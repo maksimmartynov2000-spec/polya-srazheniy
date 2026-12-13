@@ -1,0 +1,176 @@
+// ===================== БОЙ =====================
+// Бой идёт сам: стороны по очереди атакуют слева направо, цель — случайное существо противника
+// (сначала — с Провокацией). Урон одновременный. Погибшие уходят со стола, срабатывают Посмертия, Возрождение.
+// Результат — журнал событий (по нему экран показывает бой) и итог: победитель и урон герою проигравшего
+// (уровень таверны победителя + уровни его выживших существ).
+//
+// side: { board: [существа], tier, hero }. Существо: { u, id, atk, hp, g, kw: {…}, dr: [...] }.
+
+const live = (m) => !m.dead && m.hp > 0;
+const snap = (m) => ({ u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw: Object.assign({}, m.kw), dr: (m.dr || []).slice() });
+
+function runCombat(sideA, sideB, seed) {
+  const st = { s: seed >>> 0 };
+  const r = rngFrom(st, 's');
+  const sides = [sideA, sideB];
+  const B = sides.map((S, s) => (S.board || []).map((m) => Object.assign(snap(m), { s, att: false })));
+  const log = [];
+  const q = []; // отложенные срабатывания: «получив урон», «потеряло Эгиду»
+  let uid = 1000000;
+
+  const onBoard = (s) => B[s].filter((m) => !m.dead);   // стоят на столе (в том числе уже смертельно раненные)
+  const C = {
+    log,
+    rand: r.pick,
+    alive: (s) => B[s].filter(live),
+    trig(m) { log.push({ e: 'trig', u: m.u }); },
+    buff(m, a, h) { if (!m) return; m.atk = Math.max(0, m.atk + a); m.hp += h; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
+    setAtk(m, v) { m.atk = v; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
+    give(m, k) { if (m.kw[k]) return; m.kw[k] = 1; log.push({ e: 'kw', u: m.u, k, v: 1 }); },
+    take(m, k) { if (!m.kw[k]) return; delete m.kw[k]; log.push({ e: 'kw', u: m.u, k, v: 0 }); },
+    dmg(src, t, amt, heroSide) {
+      if (!t || !live(t)) return;
+      log.push({ e: 'zap', f: src ? src.u : null, s: src ? src.s : heroSide, t: t.u });
+      hit(t, amt, src);
+    },
+    zapAll(src, s, amt) { for (const t of C.alive(s)) C.dmg(src, t, amt); },
+    // призвать рядом с существом m: на место погибшего или справа от живого
+    summonFor(s, m, id, g, count) {
+      let idx = B[s].indexOf(m);
+      if (idx < 0) idx = B[s].length; else if (!m.dead) idx++;
+      const out = [];
+      for (let i = 0; i < (count || 1); i++) {
+        if (onBoard(s).length >= RULES.maxBoard) break;
+        const t = mk(id, g, s);
+        B[s].splice(idx, 0, t);
+        log.push({ e: 'sum', s, i: B[s].slice(0, idx).filter((x) => !x.dead).length, m: snap(t) });
+        idx++;
+        out.push(t);
+      }
+      return out;
+    },
+  };
+
+  function mk(id, g, s) {
+    const c = CARD[id], k = g ? 2 : 1;
+    const kw = {};
+    for (const x of c.kw) kw[x] = 1;
+    return { u: uid++, id, atk: c.atk * k, hp: c.hp * k, g: g ? 1 : 0, kw, dr: [], s, att: false };
+  }
+  function fx(m, key, extra) {
+    const f = CARD[m.id].fx[key];
+    if (f) f(C, m.s, m, m.g ? 2 : 1, extra);
+  }
+
+  function hit(t, amt, src) {
+    if (amt <= 0 || !live(t)) return;
+    if (t.kw.shield) {
+      delete t.kw.shield;
+      log.push({ e: 'kw', u: t.u, k: 'shield', v: 0 });
+      const s = t.s;
+      q.push(() => { for (const f of C.alive(s)) if (CARD[f.id].fx.shieldLost) { C.trig(f); fx(f, 'shieldLost', t); } });
+      return;
+    }
+    t.hp -= amt;
+    log.push({ e: 'hit', u: t.u, d: amt, hp: t.hp });
+    if (t.hp > 0 && src && src.kw && src.kw.poison) { t.hp = 0; log.push({ e: 'hit', u: t.u, d: 0, hp: 0, poison: 1 }); }
+    if (t.hp > 0 && CARD[t.id].fx.hurt) q.push(() => { if (live(t)) { C.trig(t); fx(t, 'hurt'); } });
+  }
+
+  const multDr = (s) => {
+    let k = 1;
+    for (const m of C.alive(s)) if (m.id === 'no_norns') k = Math.max(k, m.g ? 3 : 2);
+    return k;
+  };
+
+  // разобрать последствия: срабатывания, гибель, Посмертия, Возрождение — пока что-то происходит
+  function settle(first) {
+    for (let guard = 0; guard < 500; guard++) {
+      while (q.length) q.shift()();
+      const dead = [];
+      for (const s of [first, 1 - first]) for (const m of B[s]) if (!m.dead && m.hp <= 0) dead.push(m);
+      if (!dead.length) { if (q.length) continue; return; }
+      for (const d of dead) { d.dead = true; log.push({ e: 'die', u: d.u }); }
+      for (const d of dead) {
+        const s = d.s, k = multDr(s);
+        if (hasDr(d)) log.push({ e: 'dr', u: d.u, s });
+        for (let i = 0; i < k; i++) {
+          fx(d, 'dr');
+          for (const x of d.dr) if (EXTRA_DR[x]) EXTRA_DR[x].run(C, s, d);
+        }
+        for (const f of C.alive(s)) if (CARD[f.id].fx.friendDie) { C.trig(f); fx(f, 'friendDie', d); }
+        if (d.kw.reborn) {
+          const c = CARD[d.id];
+          const t = C.summonFor(s, d, d.id, d.g)[0];
+          if (t) {
+            if (!c.rebornFull) t.hp = 1;
+            delete t.kw.reborn;
+            if (c.rebornShield) t.kw.shield = 1;
+            const e = log[log.length - 1]; e.m = snap(t); e.reborn = 1;
+          }
+        }
+      }
+      for (const s of [0, 1]) B[s] = B[s].filter((m) => !m.dead);
+    }
+  }
+
+  function nextAttacker(s) {
+    const list = C.alive(s).filter((m) => m.atk > 0);
+    if (!list.length) return null;
+    let m = list.find((x) => !x.att);
+    if (!m) { for (const x of B[s]) x.att = false; m = list[0]; }
+    return m;
+  }
+
+  function attack(a) {
+    const s = a.s;
+    const en = C.alive(1 - s);
+    if (!en.length || !live(a)) return;
+    const taunts = en.filter((t) => t.kw.taunt);
+    const t = r.pick(taunts.length ? taunts : en);
+    log.push({ e: 'att', u: a.u, t: t.u });
+    const da = a.atk, dt = t.atk;
+    hit(t, da, a);
+    hit(a, dt, t);
+    settle(s);
+  }
+
+  const n0 = onBoard(0).length, n1 = onBoard(1).length;
+  let turn = n0 > n1 ? 0 : n1 > n0 ? 1 : r.int(2);
+  log.push({ e: 'init', b: [B[0].map(snap), B[1].map(snap)], first: turn });
+
+  // ---- начало боя: сначала герои, потом существа (сторона, что ходит первой, — раньше) ----
+  for (const s of [turn, 1 - turn]) {
+    const h = sides[s].hero;
+    if (h === 'thor') { const t = r.pick(C.alive(1 - s)); if (t) { log.push({ e: 'hero', s }); C.dmg(null, t, 3, s); settle(s); } }
+    if (h === 'isis') { const t = r.pick(C.alive(s).filter((x) => !x.kw.reborn)); if (t) { log.push({ e: 'hero', s }); C.give(t, 'reborn'); } }
+  }
+  for (const s of [turn, 1 - turn]) {
+    for (const m of B[s].slice()) {
+      if (live(m) && CARD[m.id].fx.soc) { C.trig(m); fx(m, 'soc'); settle(s); }
+    }
+  }
+
+  // ---- атаки по очереди ----
+  let attacks = 0;
+  while (attacks < 400) {
+    if (!C.alive(0).length || !C.alive(1).length) break;
+    let a = nextAttacker(turn);
+    if (!a) {
+      a = nextAttacker(1 - turn);
+      if (!a) break; // никто не может атаковать — ничья
+      turn = 1 - turn;
+    }
+    a.att = true;
+    const times = a.kw.wind ? 2 : 1;
+    for (let i = 0; i < times; i++) { if (live(a) && C.alive(1 - turn).length) { attack(a); attacks++; } }
+    turn = 1 - turn;
+  }
+
+  const a0 = C.alive(0), a1 = C.alive(1);
+  const w = a0.length && !a1.length ? 0 : a1.length && !a0.length ? 1 : -1;
+  const surv = w < 0 ? [] : (w === 0 ? a0 : a1);
+  const dmg = w < 0 ? 0 : (sides[w].tier || 1) + sum(surv, (m) => CARD[m.id].tier);
+  log.push({ e: 'end', w, dmg });
+  return { w, dmg, log, left: [a0.map(snap), a1.map(snap)] };
+}
