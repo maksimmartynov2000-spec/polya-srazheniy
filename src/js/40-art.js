@@ -133,7 +133,7 @@ function cardHTML(m, opts) {
   if (hasDr(m)) icons.push('k_dr');
   else if (c.fx.soc || c.fx.friendDie || c.fx.hurt || c.fx.shieldLost || c.fx.eot || c.fx.sot || c.fx.afterPlay || c.id === 'gr_bard' || c.id === 'no_norns') icons.push('k_fx');
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
-  const cls = ['card', 'tr-' + c.tribe, m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
+  const cls = ['card', 'tr-' + c.tribe, m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
     + `<div class="art">${glyph(c.id)}</div>`
     + (c.token ? '' : `<div class="tier">${tierPips(c.tier)}</div>`)

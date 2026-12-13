@@ -9,6 +9,7 @@ const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
 function showGame(v) {
+  const prev = tableSnap(); // где были карточки — чтобы показать, что изменилось
   const me = v.me;
   const c = App.ctrl;
   const portrait = window.innerWidth < window.innerHeight;
@@ -50,6 +51,7 @@ function showGame(v) {
   if (!keepSheet) closeSheet();
   show('game', html);
   layoutGame();
+  animateTable(prev, v);
   for (const u of me.flash || []) { const el = $(`#game .card[data-u="${u}"]`); if (el) el.classList.add('flash'); }
 
   $('#bMenu').onclick = gameMenu;
@@ -138,7 +140,7 @@ function startPress(e, el) {
     el.removeEventListener('pointercancel', up);
     const d = drag;
     drag = null;
-    if (d.ghost) d.ghost.remove();
+    if (d.ghost) { App.dropFrom = { u: d.u, r: d.ghost.getBoundingClientRect() }; d.ghost.remove(); }
     el.classList.remove('drag-src');
     clearDropMarks();
     if (!d.moved) { if (ev.type === 'pointerup') cardTap(d.from, d.u); return; }

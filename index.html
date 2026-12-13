@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-13·3cb9b42a">
+<meta name="app-build" content="2026-12-13·afb7fbce">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -395,18 +395,48 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .fight.portrait .fh.bot { grid-row: 4; grid-column: 1; }
 .fight.portrait .fctl { grid-row: 5; grid-column: 1; flex-direction: row; justify-content: center; }
 .fight .card { cursor: default; }
-.fight .card.hitme { animation: shake .3s ease; }
 @keyframes shake { 0%, 100% { translate: 0 0; } 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
-.fight .card.dying { opacity: 0; transform: scale(.6); }
-.fight .card.born { animation: born .35s ease; }
-@keyframes born { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 .fight .card.trig { animation: trig .45s ease; }
 @keyframes trig { 50% { filter: brightness(1.5) drop-shadow(0 0 10px var(--gold2)); } }
 .fight .fh.glow .hp-port { animation: trig .6s ease; }
-.dmg { position: fixed; z-index: 60; pointer-events: none; font-weight: 900; font-size: 26px; color: #fff; text-shadow: 0 0 4px #8B1A12, 0 2px 0 #8B1A12; animation: dmg .8s ease forwards; }
-.dmg.buf { color: #DFFFE6; text-shadow: 0 0 4px #1C6B3A, 0 2px 0 #1C6B3A; font-size: 20px; }
-@keyframes dmg { from { transform: translate(-50%, -30%) scale(.8); opacity: 0; } 20% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } to { transform: translate(-50%, -140%); opacity: 0; } }
-.bolt { position: fixed; z-index: 61; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: radial-gradient(#FFF6D0, #F2B33D 60%, rgba(242, 179, 61, 0)); pointer-events: none; transition: left .28s ease-in, top .28s ease-in; }
+.dmg { position: fixed; left: 0; top: 0; pointer-events: none; font-weight: 900; font-size: 28px; color: #fff; white-space: nowrap; text-shadow: 0 0 5px #8B1A12, 0 2px 0 #8B1A12, 0 0 14px rgba(255, 60, 40, .6); }
+.dmg.buf { color: #E4FFEA; text-shadow: 0 0 5px #1C6B3A, 0 2px 0 #1C6B3A; font-size: 21px; }
+.dmg.gold { color: #FFF4C8; text-shadow: 0 0 5px #8A5A00, 0 2px 0 #8A5A00, 0 0 14px rgba(255, 200, 60, .8); font-size: 21px; }
+.dmg.poison { color: #E6FFE9; text-shadow: 0 0 5px #126B2A, 0 2px 0 #126B2A, 0 0 12px rgba(80, 220, 110, .8); font-size: 22px; }
+.dmg.coin { color: #FFE9A0; text-shadow: 0 0 4px #7A5200, 0 2px 0 #7A5200; font-size: 22px; }
+.dmg.spend { color: #FFF; text-shadow: 0 0 4px #6B4A10, 0 2px 0 #6B4A10; font-size: 20px; }
+.dmg.big { font-size: 44px; }
+/* слой эффектов */
+#fxl { position: fixed; inset: 0; pointer-events: none; z-index: 65; overflow: hidden; }
+#fxl > * { position: fixed; pointer-events: none; }
+.ring { border: 3px solid #FFD66B; border-radius: 50%; box-sizing: border-box; }
+.spark { border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+.bolt { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#FFF6D0, #F2B33D 60%, rgba(242, 179, 61, 0)); box-shadow: 0 0 16px 6px rgba(255, 190, 80, .55); }
+.drop { width: 20px; height: 26px; background: radial-gradient(circle at 40% 35%, #D9FFD9, #3DBE5C 55%, #167A32); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: 0 0 10px rgba(80, 220, 110, .7); }
+.fxbadge { width: 64px; height: 64px; }
+.fxbadge .gl { width: 100%; height: 100%; stroke-width: 2.5; filter: drop-shadow(0 0 8px currentColor); }
+.fxcard { margin: 0; transition: none !important; box-sizing: border-box; }
+.crack { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.crack svg { width: 100%; height: 100%; fill: none; stroke: rgba(255, 255, 255, .95); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000); }
+.tierup { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 26px; border-radius: 20px; background: rgba(30, 22, 8, .82); color: #FFE7A3; font: 700 22px/1.2 Georgia, "Times New Roman", serif; box-shadow: 0 0 40px rgba(255, 200, 80, .55); white-space: nowrap; }
+.tierup .stars { font-size: 26px; letter-spacing: 4px; color: #FFD66B; text-shadow: 0 0 10px rgba(255, 210, 90, .9); }
+/* заморозка: по витрине проходит иней */
+.zone.shop.freezing::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; background: linear-gradient(100deg, transparent 30%, rgba(200, 235, 255, .75) 48%, rgba(255, 255, 255, .9) 50%, rgba(200, 235, 255, .75) 52%, transparent 70%); background-size: 260% 100%; animation: frost .85s ease-out forwards; }
+@keyframes frost { from { background-position: 120% 0; opacity: 1; } 80% { opacity: 1; } to { background-position: -20% 0; opacity: 0; } }
+.frozen .zone.shop { box-shadow: inset 0 0 0 2px rgba(140, 200, 240, .7), inset 0 0 22px rgba(160, 215, 250, .45); }
+/* «дыхание» карточек: золотые переливаются, у существ со свойствами — тихое свечение */
+.card.gold::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%); background-size: 280% 100%; animation: sheen 5s ease-in-out infinite; }
+@keyframes sheen { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+.card.shield, .card.rb, .card.ps, .card.wd { --glow: rgba(255, 210, 90, .8); }
+.card.rb { --glow: rgba(255, 238, 190, .75); }
+.card.ps { --glow: rgba(90, 210, 120, .7); }
+.card.wd { --glow: rgba(150, 210, 255, .7); }
+.card.shield { --glow: rgba(255, 210, 90, .95); }
+.card.shield::before, .card.rb::before, .card.ps::before, .card.wd::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 14px 3px var(--glow); opacity: .25; animation: breathe 3s ease-in-out infinite; }
+.card.shield::before { inset: -4px; box-shadow: 0 0 18px 6px var(--glow); }
+@keyframes breathe { 50% { opacity: .9; } }
+.zone .card:nth-child(2n)::before { animation-delay: -1.1s; }
+.zone .card:nth-child(3n)::before { animation-delay: -2s; }
 .result {
   position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 4, .35);
 }
@@ -463,7 +493,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 #updbar .btn { min-height: 44px; padding: 8px 16px; }
 #updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }
 
-@media (prefers-reduced-motion: reduce) { .card, .bolt { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold::after { animation: none !important; } }
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
 </style>
 </head>
@@ -1548,7 +1578,7 @@ function cardHTML(m, opts) {
   if (hasDr(m)) icons.push('k_dr');
   else if (c.fx.soc || c.fx.friendDie || c.fx.hurt || c.fx.shieldLost || c.fx.eot || c.fx.sot || c.fx.afterPlay || c.id === 'gr_bard' || c.id === 'no_norns') icons.push('k_fx');
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
-  const cls = ['card', 'tr-' + c.tribe, m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
+  const cls = ['card', 'tr-' + c.tribe, m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
     + `<div class="art">${glyph(c.id)}</div>`
     + (c.token ? '' : `<div class="tier">${tierPips(c.tier)}</div>`)
@@ -1765,6 +1795,7 @@ const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
 function showGame(v) {
+  const prev = tableSnap(); // где были карточки — чтобы показать, что изменилось
   const me = v.me;
   const c = App.ctrl;
   const portrait = window.innerWidth < window.innerHeight;
@@ -1806,6 +1837,7 @@ function showGame(v) {
   if (!keepSheet) closeSheet();
   show('game', html);
   layoutGame();
+  animateTable(prev, v);
   for (const u of me.flash || []) { const el = $(`#game .card[data-u="${u}"]`); if (el) el.classList.add('flash'); }
 
   $('#bMenu').onclick = gameMenu;
@@ -1894,7 +1926,7 @@ function startPress(e, el) {
     el.removeEventListener('pointercancel', up);
     const d = drag;
     drag = null;
-    if (d.ghost) d.ghost.remove();
+    if (d.ghost) { App.dropFrom = { u: d.u, r: d.ghost.getBoundingClientRect() }; d.ghost.remove(); }
     el.classList.remove('drag-src');
     clearDropMarks();
     if (!d.moved) { if (ev.type === 'pointerup') cardTap(d.from, d.u); return; }
@@ -2068,6 +2100,295 @@ window.addEventListener('resize', () => {
   if (App.screen === 'fight') layoutFight();
 });
 
+/* ===== js/57-anim.js ===== */
+// ===================== ОЖИВЛЕНИЕ: общие эффекты и таверна =====================
+// Эффекты рисуются в отдельном слое поверх экрана (#fxl, сквозь него можно нажимать) через Web Animations API.
+// «Уменьшение движения» в настройках устройства: анимации короче, без тряски, осколков и искр.
+
+const RM = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function fxLayer() {
+  let l = document.getElementById('fxl');
+  if (!l) { l = document.createElement('div'); l.id = 'fxl'; document.body.appendChild(l); }
+  return l;
+}
+function fxClear() { const l = document.getElementById('fxl'); if (l) l.replaceChildren(); }
+const ctr = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
+function fxEl(cls, x, y, html) {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  if (html) d.innerHTML = html;
+  fxLayer().appendChild(d);
+  return d;
+}
+function fxRun(d, frames, opts) {
+  const a = d.animate(frames, Object.assign({ fill: 'forwards' }, opts));
+  a.finished.then(() => d.remove(), () => d.remove());
+  return a;
+}
+
+// всплывающее число или слово: «−3», «+2/+2», «Эгида»
+function fxFloat(x, y, text, cls, ms) {
+  const d = fxEl('dmg ' + (cls || ''), x, y);
+  d.textContent = text;
+  return fxRun(d, [
+    { transform: 'translate(-50%, -30%) scale(.6)', opacity: 0 },
+    { transform: 'translate(-50%, -70%) scale(1.25)', opacity: 1, offset: 0.18 },
+    { transform: 'translate(-50%, -80%) scale(1)', opacity: 1, offset: 0.5 },
+    { transform: 'translate(-50%, -160%) scale(.95)', opacity: 0 },
+  ], { duration: ms || 1100, easing: 'ease-out' });
+}
+// расходящееся кольцо
+function fxRing(x, y, size, color, ms, width) {
+  const d = fxEl('ring', x, y);
+  d.style.width = d.style.height = size + 'px';
+  d.style.borderColor = color;
+  if (width) d.style.borderWidth = width + 'px';
+  return fxRun(d, [
+    { transform: 'translate(-50%, -50%) scale(.25)', opacity: 1 },
+    { transform: 'translate(-50%, -50%) scale(1.35)', opacity: 0 },
+  ], { duration: ms || 600, easing: 'cubic-bezier(.2,.7,.3,1)' });
+}
+// искры во все стороны
+function fxBurst(x, y, color, n, dist, ms) {
+  if (RM()) return;
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n + Math.random() * 0.6, r = dist * (0.55 + Math.random() * 0.6);
+    const s = 4 + Math.random() * 5;
+    const d = fxEl('spark', x, y);
+    d.style.width = d.style.height = s + 'px';
+    d.style.background = color;
+    fxRun(d, [
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.3)`, opacity: 0 },
+    ], { duration: (ms || 650) * (0.75 + Math.random() * 0.5), easing: 'cubic-bezier(.15,.7,.35,1)' });
+  }
+}
+// тряска элемента
+function fxShake(el, px, ms) {
+  if (!el || RM()) return;
+  el.animate([
+    { translate: '0 0' }, { translate: `${-px}px ${px * 0.3}px` }, { translate: `${px}px ${-px * 0.3}px` },
+    { translate: `${-px * 0.6}px 0` }, { translate: `${px * 0.4}px 0` }, { translate: '0 0' },
+  ], { duration: ms || 380, easing: 'ease-out' });
+}
+// вспышка-подсветка элемента
+function fxGlow(el, color, ms) {
+  if (!el) return;
+  el.animate([
+    { filter: 'brightness(1)' },
+    { filter: `brightness(1.45) drop-shadow(0 0 12px ${color})`, offset: 0.3 },
+    { filter: 'brightness(1)' },
+  ], { duration: ms || 700, easing: 'ease-out' });
+}
+// значок поверх существа (щит Провокации и т. п.)
+function fxBadge(x, y, key, color, ms) {
+  const d = fxEl('fxbadge', x, y, glyph(key));
+  d.style.color = color;
+  return fxRun(d, [
+    { transform: 'translate(-50%, -50%) scale(1.8)', opacity: 0 },
+    { transform: 'translate(-50%, -50%) scale(1)', opacity: 0.95, offset: 0.3 },
+    { transform: 'translate(-50%, -50%) scale(1.05)', opacity: 0.95, offset: 0.7 },
+    { transform: 'translate(-50%, -50%) scale(1.3)', opacity: 0 },
+  ], { duration: ms || 800, easing: 'ease-out' });
+}
+// копия карточки в слое эффектов (для полётов и осколков)
+function cardClone(el, r) {
+  const c = el.cloneNode(true);
+  c.removeAttribute('id');
+  c.classList.add('fxcard');
+  const cs = getComputedStyle(el);
+  c.style.setProperty('--cw', cs.getPropertyValue('--cw') || r.width + 'px');
+  c.style.setProperty('--cr', cs.getPropertyValue('--cr') || '1.28');
+  c.style.left = r.left + 'px'; c.style.top = r.top + 'px';
+  c.style.width = r.width + 'px'; c.style.height = r.height + 'px';
+  fxLayer().appendChild(c);
+  return c;
+}
+// смерть: трещины, потом карточка разлетается на осколки
+function fxShatter(el, ms) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  ms = ms || 700;
+  if (RM()) {
+    const c = cardClone(el, r);
+    fxRun(c, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.85)' }], { duration: ms * 0.6 });
+    return;
+  }
+  // куски: сетка 3×2 со сдвинутыми узлами
+  const jx = () => 8 + Math.random() * 14, jy = () => 8 + Math.random() * 14;
+  const X = [0, 33 + (Math.random() * 10 - 5), 66 + (Math.random() * 10 - 5), 100], Y = [0, 50 + (Math.random() * 16 - 8), 100];
+  const cx = r.width / 2, cy = r.height / 2;
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 2; j++) {
+      const p = [[X[i], Y[j]], [X[i + 1], Y[j]], [X[i + 1], Y[j + 1]], [X[i], Y[j + 1]]];
+      const c = cardClone(el, r);
+      c.style.clipPath = `polygon(${p.map(([a, b]) => `${a}% ${b}%`).join(',')})`;
+      const mx = ((X[i] + X[i + 1]) / 200) * r.width - cx, my = ((Y[j] + Y[j + 1]) / 200) * r.height - cy;
+      const k = 0.9 + Math.random() * 0.5;
+      fxRun(c, [
+        { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+        { transform: `translate(${mx * 0.12}px, ${my * 0.12}px) rotate(0)`, opacity: 1, offset: 0.15 },
+        { transform: `translate(${mx * k + (mx > 0 ? jx() : -jx())}px, ${my * k + jy() + 30}px) rotate(${(Math.random() * 70 - 35).toFixed(0)}deg) scale(.85)`, opacity: 0 },
+      ], { duration: ms * (0.85 + Math.random() * 0.3), easing: 'cubic-bezier(.3,.1,.6,1)' });
+    }
+  }
+  fxBurst(r.left + cx, r.top + cy, 'rgba(255,245,220,.9)', 10, r.width * 0.8, ms);
+}
+// трещины на карточке перед смертью
+function fxCrack(el) {
+  if (!el || RM()) return;
+  const d = document.createElement('div');
+  d.className = 'crack';
+  d.innerHTML = '<svg viewBox="0 0 100 128" preserveAspectRatio="none"><path d="M52 0L46 30L58 46L40 70L52 92L44 128M46 30L20 40M58 46L86 38M40 70L14 84M52 92L80 104"/></svg>';
+  el.appendChild(d);
+}
+// полёт копии карточки из одного места в другое
+function fxFly(el, from, to, ms, end) {
+  const c = cardClone(el, from);
+  const dx = to.x - (from.left + from.width / 2), dy = to.y - (from.top + from.height / 2);
+  return fxRun(c, [
+    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 30}px) scale(${(1 + (end || 0.3)) / 2 + 0.08})`, opacity: 1, offset: 0.5 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${end || 0.3})`, opacity: 0 },
+  ], { duration: ms, easing: 'cubic-bezier(.4,0,.6,1)' });
+}
+
+// ---------- таверна ----------
+// Перед перерисовкой запоминаем, где были карточки; после — показываем, что изменилось:
+// куплено/выставлено/переставлено — карточка плавно переезжает; продано — улетает в таверну;
+// новая витрина — карточки выкладываются по одной; усиление — «+1/+1»; тройка — три карточки слетаются в золотую.
+function tableSnap() {
+  if (!App.tbl) return null;
+  if (App.screen !== 'game') return Object.assign({ cards: new Map(), other: true }, App.tbl); // после боя, правил и т. п.
+  const cards = new Map();
+  for (const el of $$('#game .zone .card')) {
+    cards.set(el.dataset.u, { el, r: el.getBoundingClientRect(), zone: zoneOf(el), id: el.dataset.id, g: el.classList.contains('gold'), atk: +($('.st.atk', el) || {}).textContent, hp: +($('.st.hp', el) || {}).textContent });
+  }
+  const shop = $('#zShop');
+  return Object.assign({ cards, shopC: shop ? ctr(shop) : null }, App.tbl);
+}
+
+function animateTable(prev, v) {
+  const me = v.me, rm = RM();
+  const drop = App.dropFrom;
+  App.dropFrom = null;
+  App.tbl = { gold: me.gold, tier: me.tier, round: v.round, frozen: !!me.frozen, pcan: !!(me.power && me.power.can) };
+  const els = $$('#game .zone .card');
+  // новый ход (или первый показ): витрина выкладывается по одной
+  if (!prev || prev.round !== v.round || prev.other) {
+    if (prev && prev.round !== v.round) $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm));
+    return;
+  }
+  const seen = new Set();
+  const born = [];
+  for (const el of els) {
+    const u = el.dataset.u, p = prev.cards.get(u), z = zoneOf(el);
+    seen.add(u);
+    if (p) {
+      const from = drop && String(drop.u) === u ? drop.r : p.r;
+      const r = el.getBoundingClientRect();
+      const dx = from.left - r.left, dy = from.top - r.top;
+      if (Math.hypot(dx, dy) > 2) {
+        el.animate([
+          { transform: `translate(${dx}px, ${dy}px) scale(${drop && String(drop.u) === u ? 1.08 : 1})` },
+          { transform: 'translate(0,0) scale(1.04)', offset: 0.8 },
+          { transform: 'none' },
+        ], { duration: rm ? 200 : 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        if (p.zone === 'shop' && z === 'board' && !rm) setTimeout(() => { const c = ctr(el); fxRing(c.x, c.y + c.r.height * 0.3, c.r.width * 1.1, 'rgba(255,215,120,.85)', 520); }, 380);
+      }
+      const atk = +($('.st.atk', el) || {}).textContent, hp = +($('.st.hp', el) || {}).textContent;
+      if (p.id === el.dataset.id && (atk > p.atk || hp > p.hp)) {
+        const c = ctr(el);
+        setTimeout(() => {
+          fxFloat(c.x, c.y, `+${atk - p.atk}/+${hp - p.hp}`, 'buf', 1100);
+          fxGlow(el, 'rgba(120,230,150,.9)', 800);
+          fxBurst(c.x, c.y, 'rgba(150,240,170,.95)', 8, c.r.width * 0.7, 650);
+        }, 260);
+      }
+    } else born.push(el);
+  }
+  // пропавшие карточки
+  const gone = [...prev.cards.entries()].filter(([u]) => !seen.has(u)).map(([, p]) => p);
+  // тройка: новая золотая в руке, а три такие же пропали
+  for (const el of born) {
+    if (!el.classList.contains('gold') || zoneOf(el) !== 'hand') continue;
+    const parts = gone.filter((p) => !p.g && p.id === el.dataset.id && !p.used);
+    if (!parts.length) continue;
+    const to = ctr(el);
+    parts.forEach((p) => { p.used = true; fxFly(p.el, p.r, to, rm ? 250 : 650, 0.9); });
+    el.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 0, transform: 'scale(.4)', offset: 0.55 }, { opacity: 1, transform: 'scale(1.25)', offset: 0.8 }, { opacity: 1, transform: 'none' }], { duration: rm ? 350 : 1100, easing: 'ease-out' });
+    setTimeout(() => {
+      fxRing(to.x, to.y, to.r.width * 2.4, 'rgba(255,214,102,.95)', 900, 5);
+      fxBurst(to.x, to.y, '#FFD66B', 22, to.r.width * 1.6, 1000);
+      fxFloat(to.x, to.y - to.r.height * 0.3, 'Золотое!', 'gold', 1500);
+    }, rm ? 200 : 650);
+    el.dataset.done = '1';
+  }
+  // остальные новые: витрина — выкладывается, в руке — появляется со вспышкой
+  let k = 0;
+  for (const el of born) {
+    if (el.dataset.done) continue;
+    if (zoneOf(el) === 'shop') dealIn(el, k++, rm);
+    else {
+      el.animate([{ opacity: 0, transform: 'translateY(-24px) scale(.7)' }, { opacity: 1, transform: 'scale(1.08)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: rm ? 200 : 520, easing: 'ease-out' });
+      const c = ctr(el);
+      fxRing(c.x, c.y, c.r.width * 1.3, 'rgba(255,215,120,.8)', 600);
+    }
+  }
+  // проданные улетают в таверну, старая витрина уходит вниз
+  for (const p of gone) {
+    if (p.used) continue;
+    if (p.zone === 'board' && prev.shopC) {
+      fxFly(p.el, p.r, prev.shopC, rm ? 250 : 600, 0.35);
+      if (!rm) setTimeout(() => fxBurst(prev.shopC.x, prev.shopC.y, 'rgba(255,214,102,.9)', 10, 50, 600), 550);
+    } else if (p.zone === 'shop') {
+      const c = cardClone(p.el, p.r);
+      fxRun(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(26px) scale(.85)', opacity: 0 }], { duration: rm ? 150 : 300, easing: 'ease-in' });
+    }
+  }
+  // золото
+  const dg = me.gold - prev.gold, gb = $('#game .goldb');
+  if (dg && gb) {
+    const c = ctr(gb);
+    fxFloat(c.x, c.y + 6, (dg > 0 ? '+' : '−') + Math.abs(dg), dg > 0 ? 'coin' : 'spend', 1000);
+    gb.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+    if (dg > 0) fxBurst(c.x - 12, c.y, '#F2C14E', 8, 36, 550);
+  }
+  // улучшение таверны
+  if (me.tier > prev.tier) {
+    const b = $('#bUp'), z = $('#zShop');
+    if (b) { const c = ctr(b); fxBurst(c.x, c.y, '#FFD66B', 16, 70, 900); fxRing(c.x, c.y, 120, 'rgba(255,214,102,.9)', 800, 4); fxGlow(b, 'rgba(255,214,102,.9)', 900); }
+    if (z) {
+      const c = ctr(z);
+      fxEl('tierup', c.x, c.y, `<span class="stars">${'★'.repeat(me.tier)}</span><span>Таверна ${me.tier}-го уровня</span>`);
+      fxRun(fxLayer().lastChild, [
+        { transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 },
+        { transform: 'translate(-50%, -50%) scale(1.08)', opacity: 1, offset: 0.2 },
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.75 },
+        { transform: 'translate(-50%, -60%) scale(1)', opacity: 0 },
+      ], { duration: rm ? 800 : 1300, easing: 'ease-out' });
+    }
+  }
+  // заморозка
+  if (me.frozen && !prev.frozen) {
+    const z = $('#zShop');
+    if (z) { z.classList.remove('freezing'); void z.offsetWidth; z.classList.add('freezing'); setTimeout(() => z.classList.remove('freezing'), 900); }
+  }
+  // сила героя
+  if (prev.pcan && me.power && me.power.active && !me.power.can) {
+    const b = $('#bPow');
+    if (b) { const c = ctr(b); fxGlow(b, 'rgba(255,214,102,.9)', 800); fxRing(c.x, c.y, 90, 'rgba(255,214,102,.9)', 700, 4); fxBurst(c.x, c.y, '#FFE6A0', 12, 60, 700); }
+  }
+}
+function dealIn(el, i, rm) {
+  el.animate([
+    { opacity: 0, transform: rm ? 'none' : 'translateY(-36px) rotate(-7deg) scale(.6)' },
+    { opacity: 1, transform: rm ? 'none' : 'translateY(4px) rotate(1deg) scale(1.04)', offset: 0.7 },
+    { opacity: 1, transform: 'none' },
+  ], { duration: rm ? 180 : 460, delay: (rm ? 30 : 90) * i, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+}
+
 /* ===== js/60-fight.js ===== */
 // ===================== ЭКРАН БОЯ =====================
 // Бой уже посчитан (журнал событий в view.fight.log) — здесь его только показываем шаг за шагом.
@@ -2132,7 +2453,8 @@ function findM(u) {
 }
 function cardEl(u) { return $(`#fight .card[data-u="${u}"]`); }
 
-// перерисовать ряд, переиспользуя карточки (и плавно сдвинуть их на новые места)
+// перерисовать ряд, переиспользуя карточки (и плавно сдвинуть их на новые места).
+// Изменившуюся карточку обновляем на месте — чтобы не обрывать её анимацию (удар, возврат после атаки).
 function syncRow(side) {
   const row = rowEl(side);
   if (!row) return;
@@ -2141,77 +2463,124 @@ function syncRow(side) {
   const first = new Map();
   old.forEach((el, u) => first.set(u, el.getBoundingClientRect()));
   const out = [];
+  const fresh = [];
   for (const m of list) {
     const key = String(m.u);
     let el = old.get(key);
-    if (!el || el.dataset.sig !== sigOf(m)) {
+    if (!el) {
+      el = htmlEl(cardHTML(m));
+      el.dataset.sig = sigOf(m);
+      fresh.push(el);
+    } else if (el.dataset.sig !== sigOf(m)) {
       const n = htmlEl(cardHTML(m));
-      n.dataset.sig = sigOf(m);
-      if (!el && !FX.skip) n.classList.add('born');
-      el = n;
+      el.className = n.className;
+      el.innerHTML = n.innerHTML;
+      el.dataset.sig = sigOf(m);
     }
     old.delete(key);
     out.push(el);
   }
   row.replaceChildren(...out);
   if (FX.skip) return;
+  for (const el of fresh) bornFx(el);
   for (const el of out) {
     const fr = first.get(el.dataset.u);
     if (!fr) continue;
     const r = el.getBoundingClientRect();
     const dx = fr.left - r.left;
-    if (Math.abs(dx) > 1) {
-      el.style.transition = 'none';
-      el.style.transform = `translateX(${dx}px)`;
-      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = ''; }));
-    }
+    if (Math.abs(dx) > 1) el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: fms(160), easing: 'cubic-bezier(.3,.7,.3,1)' });
   }
 }
+function bornFx(el) {
+  el.animate([
+    { opacity: 0, transform: 'scale(.3)' },
+    { opacity: 1, transform: 'scale(1.12)', offset: 0.65 },
+    { opacity: 1, transform: 'none' },
+  ], { duration: fms(170), easing: 'ease-out' });
+  requestAnimationFrame(() => {
+    if (!el.isConnected) return;
+    const c = ctr(el);
+    fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(255,230,160,.9)', fms(220), 4);
+    fxBurst(c.x, c.y, 'rgba(255,236,180,.95)', 10, c.r.width * 0.9, fms(220));
+  });
+}
+
+// замедление показа боя: 1 — как было в версии 1; ×2 ускоряет вдвое; «Уменьшение движения» — короче
+const FSLOW = 2.6;
+const fms = (ms) => ms * FSLOW * (RM() ? 0.6 : 1) / (SET.speed || 1);
+const W8 = (ms) => (FX.skip ? Promise.resolve() : sleep(fms(ms)));
 
 function floatText(el, text, cls) {
   if (!el || FX.skip) return;
-  const r = el.getBoundingClientRect();
-  const d = document.createElement('div');
-  d.className = 'dmg ' + (cls || '');
-  d.textContent = text;
-  d.style.left = r.left + r.width / 2 + 'px';
-  d.style.top = r.top + r.height / 2 + 'px';
-  document.body.appendChild(d);
-  setTimeout(() => d.remove(), 850);
+  const c = ctr(el);
+  fxFloat(c.x, c.y, text, cls, fms(400));
 }
 
-const W8 = (ms) => (FX.skip ? Promise.resolve() : sleep(ms / (SET.speed || 1)));
-
-async function bolt(fromEl, toEl) {
+// снаряд: светящийся шар с хвостом искр
+async function bolt(fromEl, toEl, color) {
   if (!fromEl || !toEl || FX.skip) return;
-  const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
-  const d = document.createElement('div');
-  d.className = 'bolt';
-  d.style.left = a.left + a.width / 2 + 'px';
-  d.style.top = a.top + a.height / 2 + 'px';
-  d.style.transitionDuration = (0.28 / (SET.speed || 1)) + 's';
-  document.body.appendChild(d);
-  await sleep(20);
-  d.style.left = b.left + b.width / 2 + 'px';
-  d.style.top = b.top + b.height / 2 + 'px';
-  await W8(290);
+  const a = ctr(fromEl), b = ctr(toEl);
+  const d = fxEl('bolt', a.x, a.y);
+  if (color) d.style.background = color;
+  const dur = fms(150);
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const an = d.animate([
+    { transform: 'translate(-50%, -50%) scale(.6)' },
+    { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 40}px)) scale(1.3)`, offset: 0.5 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` },
+  ], { duration: dur, easing: 'cubic-bezier(.4,0,.8,1)', fill: 'forwards' });
+  const trail = setInterval(() => {
+    const r = d.getBoundingClientRect();
+    fxBurst(r.left + r.width / 2, r.top + r.height / 2, 'rgba(255,200,90,.8)', 2, 14, 300);
+  }, 40);
+  await an.finished.catch(() => {});
+  clearInterval(trail);
   d.remove();
+  fxBurst(b.x, b.y, '#FFD27A', 12, b.r.width * 0.8, fms(200));
+  fxShake(toEl, 5, fms(130));
 }
 
+// атака: замах назад, рывок, удар с отдачей, возврат
 async function lunge(u, t) {
   const a = cardEl(u), b = cardEl(t);
   if (!a || !b || FX.skip) return;
   const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-  const dx = (rb.left - ra.left) * 0.82, dy = (rb.top - ra.top) * 0.82;
-  const dur = 0.17 / (SET.speed || 1);
+  const dx = (rb.left - ra.left) * 0.8, dy = (rb.top - ra.top) * 0.8;
+  const sx = dx === 0 ? 0 : dx > 0 ? -1 : 1, sy = dy > 0 ? -1 : 1;
+  const wind = `translate(${sx * 6}px, ${sy * 16}px) scale(1.12) rotate(${sx * 5}deg)`;
+  const hit = `translate(${dx}px, ${dy}px) scale(1.06) rotate(${-sx * 4}deg)`;
   a.style.zIndex = 5;
-  a.style.transition = `transform ${dur}s ease-in`;
-  a.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
-  await sleep(dur * 1000);
-  a.style.transition = `transform ${dur * 1.2}s ease-out`;
-  a.style.transform = '';
-  setTimeout(() => { a.style.zIndex = ''; a.style.transition = ''; }, dur * 1200 + 20);
+  const tgt = findM(t);
+  if (tgt && tgt.m.kw && tgt.m.kw.taunt) { const c = ctr(b); fxBadge(c.x, c.y, 'k_taunt', '#C9CCD6', fms(260)); }
+  const k1 = a.animate([{ transform: 'none' }, { transform: wind }], { duration: fms(120), easing: 'ease-out', fill: 'forwards' });
+  await k1.finished.catch(() => {});
+  await sleep(fms(25));
+  const k2 = a.animate([{ transform: wind }, { transform: hit }], { duration: fms(70), easing: 'cubic-bezier(.6,0,1,1)', fill: 'forwards' });
+  await k2.finished.catch(() => {});
+  // удар
+  const c = ctr(b);
+  const px = c.x + (ra.left + ra.width / 2 - c.x) * 0.35, py = c.y + (ra.top + ra.height / 2 - c.y) * 0.35;
+  fxBurst(px, py, '#FFE3A0', 12, rb.width * 0.7, fms(180));
+  fxRing(px, py, rb.width * 0.9, 'rgba(255,240,200,.9)', fms(160), 4);
+  fxShake(b, 8, fms(140));
+  const k3 = a.animate([
+    { transform: hit },
+    { transform: `translate(${dx * 0.78}px, ${dy * 0.78}px) scale(1.02)`, offset: 0.2 },
+    { transform: 'none' },
+  ], { duration: fms(170), easing: 'cubic-bezier(.2,.7,.3,1)' });
+  k1.cancel(); k2.cancel();
+  k3.finished.then(() => { a.style.zIndex = ''; }, () => { a.style.zIndex = ''; });
 }
+
+// стат-кружок: подпрыгнуть
+function popStat(u, which, color) {
+  const el = cardEl(u);
+  const st = el && $('.st.' + which, el);
+  if (!st || FX.skip) return;
+  st.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', boxShadow: `0 0 12px 3px ${color}`, offset: 0.3 }, { transform: 'scale(1)' }], { duration: fms(160), easing: 'ease-out' });
+}
+
+const KW_FX = { shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'] };
 
 async function stepFight(e) {
   const at = (u) => findM(u);
@@ -2220,22 +2589,44 @@ async function stepFight(e) {
     case 'hit': {
       const x = at(e.u);
       if (!x) break;
+      const el = cardEl(e.u);
+      if (e.poison && el && !FX.skip) {
+        // ядовитая капля падает на существо
+        const c = ctr(el);
+        const d = fxEl('drop', c.x, c.y - c.r.height * 0.9);
+        await d.animate([{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.3 }, { transform: `translate(-50%, calc(-50% + ${c.r.height * 0.9}px)) scale(1)`, opacity: 1 }], { duration: fms(110), easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+        d.remove();
+        fxBurst(c.x, c.y, '#5FD27A', 14, c.r.width * 0.8, fms(200));
+        fxGlow(el, 'rgba(95,210,122,.9)', fms(220));
+      }
       x.m.hp = e.hp;
       syncRow(x.side);
-      const el = cardEl(e.u);
-      if (e.poison) floatText(el, 'Яд');
-      else if (e.d > 0) floatText(el, '−' + e.d);
-      if (el && !FX.skip) { el.classList.add('hitme'); setTimeout(() => el.classList.remove('hitme'), 320); }
-      await W8(90);
+      if (e.poison) floatText(el, 'Яд', 'poison');
+      else if (e.d > 0) { floatText(el, '−' + e.d); popStat(e.u, 'hp', 'rgba(255,90,70,.8)'); }
+      await W8(110);
       break;
     }
     case 'kw': {
       const x = at(e.u);
       if (!x) break;
+      const el = cardEl(e.u);
+      const c = el && ctr(el);
       if (e.v) x.m.kw[e.k] = 1; else delete x.m.kw[e.k];
       syncRow(x.side);
-      if (!e.v && e.k === 'shield') floatText(cardEl(e.u), 'Эгида', 'buf');
-      await W8(140);
+      if (c && !FX.skip) {
+        const [g, col] = KW_FX[e.k] || ['k_fx', '#FFD66B'];
+        if (!e.v && e.k === 'shield') {
+          // Эгида лопается: золотое кольцо и осколки
+          fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(255,214,102,.95)', fms(230), 6);
+          fxBurst(c.x, c.y, '#FFE07A', 18, c.r.width * 1.1, fms(230));
+          floatText(el, 'Эгида', 'gold');
+        } else if (e.v) {
+          fxBadge(c.x, c.y, g, col, fms(260));
+          fxRing(c.x, c.y, c.r.width * 1.3, col, fms(220), 4);
+          if (KW[e.k]) floatText(el, KW[e.k].name, 'buf');
+        }
+      }
+      await W8(170);
       break;
     }
     case 'buf': {
@@ -2244,15 +2635,32 @@ async function stepFight(e) {
       const da = e.atk - x.m.atk, dh = e.hp - x.m.hp;
       x.m.atk = e.atk; x.m.hp = e.hp;
       syncRow(x.side);
-      if (da || dh) floatText(cardEl(e.u), (da >= 0 ? '+' : '−') + Math.abs(da) + '/' + (dh >= 0 ? '+' : '−') + Math.abs(dh), 'buf');
-      await W8(140);
+      const el = cardEl(e.u);
+      if (da || dh) {
+        floatText(el, (da >= 0 ? '+' : '−') + Math.abs(da) + '/' + (dh >= 0 ? '+' : '−') + Math.abs(dh), da < 0 || dh < 0 ? '' : 'buf');
+        if (el && !FX.skip) {
+          const c = ctr(el);
+          const good = da >= 0 && dh >= 0;
+          fxGlow(el, good ? 'rgba(120,230,150,.9)' : 'rgba(255,110,90,.9)', fms(220));
+          fxBurst(c.x, c.y, good ? 'rgba(150,240,170,.95)' : 'rgba(255,140,120,.95)', 8, c.r.width * 0.7, fms(200));
+          if (da) popStat(e.u, 'atk', 'rgba(255,214,102,.8)');
+          if (dh) popStat(e.u, 'hp', 'rgba(150,240,170,.8)');
+        }
+      }
+      await W8(150);
       break;
     }
     case 'die': {
       const x = at(e.u);
       if (!x) break;
       const el = cardEl(e.u);
-      if (el && !FX.skip) { el.classList.add('dying'); await W8(260); }
+      if (el && !FX.skip) {
+        fxCrack(el);
+        await W8(80);
+        fxShatter(el, fms(260));
+        el.style.visibility = 'hidden';
+        await W8(140);
+      }
       const y = at(e.u);
       if (y) { FX.rows[y.side].splice(y.i, 1); syncRow(y.side); }
       break;
@@ -2260,7 +2668,17 @@ async function stepFight(e) {
     case 'sum': {
       FX.rows[e.s].splice(Math.min(e.i, FX.rows[e.s].length), 0, clone(e.m));
       syncRow(e.s);
-      await W8(230);
+      if (e.reborn && !FX.skip) {
+        const el = cardEl(e.m.u);
+        if (el) {
+          const c = ctr(el);
+          fxRing(c.x, c.y, c.r.width * 2, 'rgba(255,240,190,.95)', fms(300), 5);
+          fxBurst(c.x, c.y, '#FFF1C2', 16, c.r.width * 1.2, fms(300));
+          fxGlow(el, 'rgba(255,233,168,.95)', fms(300));
+          floatText(el, 'Возрождение', 'gold');
+        }
+      }
+      await W8(e.reborn ? 260 : 200);
       break;
     }
     case 'zap': {
@@ -2271,13 +2689,23 @@ async function stepFight(e) {
     }
     case 'trig': {
       const el = cardEl(e.u);
-      if (el && !FX.skip) { el.classList.remove('trig'); void el.offsetWidth; el.classList.add('trig'); }
+      if (el && !FX.skip) {
+        fxGlow(el, 'rgba(255,214,102,.95)', fms(200));
+        const c = ctr(el);
+        fxBurst(c.x, c.y - c.r.height * 0.2, '#FFE6A0', 8, c.r.width * 0.6, fms(180));
+      }
       await W8(160);
       break;
     }
     case 'hero': {
       const h = $(e.s === FX.s ? '#fhMe' : '#fhOpp');
-      if (h && !FX.skip) { h.classList.add('glow'); setTimeout(() => h.classList.remove('glow'), 600); }
+      if (h && !FX.skip) {
+        const p = $('.hp-port', h);
+        fxGlow(p, 'rgba(255,214,102,.95)', fms(260));
+        const c = ctr(p);
+        fxRing(c.x, c.y, c.r.width * 2, 'rgba(255,214,102,.9)', fms(260), 5);
+        fxBurst(c.x, c.y, '#FFE6A0', 14, c.r.width * 1.2, fms(260));
+      }
       await W8(260);
       break;
     }
@@ -2285,8 +2713,40 @@ async function stepFight(e) {
   }
 }
 
+// конец боя: уцелевшие бьют по герою проигравшего
+async function heroStrike(F) {
+  const f = F.f, s = F.s;
+  if (f.w !== 0 && f.w !== 1) return;
+  const loserMe = f.w !== s;
+  if (!loserMe && f.ghost) return; // тень урона не получает
+  const port = $(loserMe ? '#fhMe .hp-port' : '#fhOpp .hp-port');
+  const hpEl = $(loserMe ? '#hpMe' : '#hpOpp');
+  if (!port) return;
+  const shooters = $$('.card', rowEl(f.w)).slice(0, 7);
+  if (!shooters.length) return;
+  await W8(160);
+  shooters.forEach((el, i) => setTimeout(() => { if (!F.skip) bolt(el, port, 'radial-gradient(#FFF6D0, #FF8A3D 55%, rgba(255,120,60,0))'); }, fms(45) * i));
+  await sleep(fms(45) * (shooters.length - 1) + fms(150));
+  if (F.skip || FX !== F) return;
+  const c = ctr(port);
+  fxShake(port.parentElement, 10, fms(220));
+  fxGlow(port, 'rgba(255,80,60,.95)', fms(300));
+  fxRing(c.x, c.y, c.r.width * 2.4, 'rgba(255,110,80,.9)', fms(280), 6);
+  fxFloat(c.x + c.r.width * 0.9, Math.max(c.y, 70), '−' + f.dmg, 'big', fms(500));
+  // здоровье уменьшается на глазах
+  if (hpEl) {
+    const to = loserMe ? F.after.me : F.after.opp;
+    const from = +hpEl.textContent;
+    if (to != null && !Number.isNaN(from)) {
+      const steps = Math.min(12, Math.max(1, from - to));
+      for (let i = 1; i <= steps; i++) { await sleep(fms(220) / steps); if (FX !== F) return; hpEl.textContent = Math.round(from - ((from - to) * i) / steps); }
+    }
+  }
+  await W8(220);
+}
+
 async function runFight(F) {
-  await W8(650);
+  await W8(260);
   const log = F.f.log;
   for (; F.i < log.length; F.i++) {
     if (FX !== F) return;
@@ -2295,8 +2755,9 @@ async function runFight(F) {
     await stepFight(e);
   }
   if (FX !== F) return;
-  if (F.skip) { syncRow(0); syncRow(1); }
-  await W8(350);
+  if (F.skip) { syncRow(0); syncRow(1); fxClear(); } else await heroStrike(F);
+  if (FX !== F) return;
+  await W8(120);
   finishFight(F);
 }
 
@@ -2314,6 +2775,9 @@ function finishFight(F) {
   const dead = F.v.me.hp <= 0 || !F.v.me.alive;
   const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${dead ? '<br><b>Ваш герой выбыл.</b>' : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : 'В таверну'}</button></div></div>`);
   $('#fight').appendChild(box);
+  const bx = $('.box', box);
+  bx.animate([{ transform: 'scale(.6) translateY(20px)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: RM() ? 200 : 520, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  if (win && !RM()) setTimeout(() => { const c = ctr(bx); fxBurst(c.x, c.y - c.r.height * 0.3, '#FFD66B', 26, c.r.width * 0.7, 1100); }, 250);
   const next = () => {
     if (FX !== F) return;
     FX = null;
