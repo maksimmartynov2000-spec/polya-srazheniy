@@ -1,0 +1,15 @@
+// Загружает ядро игры (src/js/00–39) в отдельную область, как в браузере, и отдаёт его имена.
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const NAMES = ['RULES', 'TRIBES', 'TRIBE_IDS', 'KW', 'KW_IDS', 'CARD', 'CARD_LIST', 'POOL_IDS', 'HERO', 'HERO_LIST', 'EXTRA_DR', 'cardText', 'hasDr',
+  'rngFrom', 'clone', 'runCombat', 'newGame', 'act', 'resolveRound', 'allReady', 'startRound', 'viewFor', 'finishGame', 'playerOf', 'aliveP',
+  'mkMinion', 'upCost', 'rollCost', 'powerState', 'botTurn', 'botValue', 'botArrange', 'checkTriple', 'BOT_NAMES', 'BOT_LEVELS', 'makePairs', 'poolDraw'];
+function load(extra) {
+  const dir = path.join(__dirname, '..', 'src', 'js');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f < '4').sort();
+  const code = files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+  const ctx = vm.createContext({ console, crypto: require('crypto').webcrypto });
+  return vm.runInContext(code + '\n;({' + NAMES.concat(extra || []).join(',') + '})', ctx);
+}
+module.exports = { load };

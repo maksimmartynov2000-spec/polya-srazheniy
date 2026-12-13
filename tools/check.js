@@ -1,84 +1,459 @@
-// Проверка шаблона: вид на ширине 393 (iPhone 15) и 744 (iPad mini), светлая и тёмная тема, и самообновление.
-// Запуск: node tools/check.js   (нужен Playwright; скриншоты — в .work/)
+// Проверка «Пантеона» в браузере (Playwright): вид на телефонах, планшетах и компьютере, светлая и тёмная тема;
+// партия целиком (нажатия и перетаскивание), сохранение, игра по сети (хозяин и гость), по Wi‑Fi (настоящий WebRTC
+// между двумя страницами, обмен кодами — текстом), самообновление, работа без интернета.
+// Запуск: node tools/check.js          — всё (около 3 минут)
+//         node tools/check.js quick    — только iPhone 15 боком и iPad Pro 11, без Wi‑Fi
+// Скриншоты — в .work/check/ (в git не попадают): посмотреть их глазами.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const WORK = path.join(ROOT, '.work');
+const WORK = path.join(ROOT, '.work', 'check');
+fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
+const QUICK = process.argv.includes('quick');
 
-// копия сайта во временной папке: в ней меняем метку, чтобы изобразить «вышла новая версия»
-const SITE = path.join(WORK, 'site');
+// копия сайта: в ней меняем метку сборки, чтобы изобразить «вышла новая версия»
+const SITE = path.join(ROOT, '.work', 'site');
+fs.rmSync(SITE, { recursive: true, force: true });
 fs.mkdirSync(SITE, { recursive: true });
+const FILES = ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'vendor-qr.js', 'vendor-jsqr.js'];
+for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
 const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const put = (build) => fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build));
-
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const p = path.join(SITE, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!p.startsWith(SITE) || !fs.existsSync(p)) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
   res.end(fs.readFileSync(p));
 });
 
 let fails = 0;
-const ok = (cond, what) => { console.log((cond ? '  ✓ ' : '  ✗ ') + what); if (!cond) fails++; };
+const ok = (cond, what) => { console.log((cond ? '  ✓ ' : '  ✗ ') + what); if (!cond) fails++; return cond; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let url = '', browser = null;
 
-(async () => {
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const url = `http://127.0.0.1:${server.address().port}/`;
-  const browser = await chromium.launch();
+async function open(w, h, scheme, extra) {
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, colorScheme: scheme || 'light', deviceScaleFactor: 1, hasTouch: true }, extra || {}));
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|getUserMedia|Requested device not found|Permission/i.test(m.text())) errs.push('console: ' + m.text()); });
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('chk')) { localStorage.clear(); localStorage.setItem('pan:hinted', 'true'); sessionStorage.setItem('chk', '1'); } } catch (e) { /* */ } });
+  await page.goto(url);
+  await page.waitForFunction(() => typeof App !== 'undefined' && App.screen);
+  return { ctx, page, errs };
+}
+const shot = (page, name) => page.screenshot({ path: path.join(WORK, name + '.png') });
+const screen = (page) => page.evaluate(() => App.screen);
+const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 8000 }).then(() => true, () => false);
 
+// общие проверки вида: нет прокрутки вбок, нет мелкого текста, кнопки не меньше 44 px
+async function layout(page, label, opts) {
+  opts = opts || {};
+  const r = await page.evaluate(() => {
+    const W = innerWidth;
+    const vis = (el) => { const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none') return false; const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
+    const small = [], tiny = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (!vis(el) || el.closest('#rotate[hidden], [hidden], svg')) continue;
+      const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      if (own && parseFloat(getComputedStyle(el).fontSize) < 12) small.push((el.className || el.tagName) + ': ' + el.textContent.trim().slice(0, 16));
+      if (el.matches('button, .btn') && !el.closest('.card, .lbi') && !el.classList.contains('lbi')) {
+        const b = el.getBoundingClientRect();
+        if (b.height < 43.5 || b.width < 43.5) tiny.push((el.id || el.className) + ` ${Math.round(b.width)}×${Math.round(b.height)}`);
+      }
+    }
+    return { sw: document.documentElement.scrollWidth, W, small: [...new Set(small)].slice(0, 5), tiny: [...new Set(tiny)].slice(0, 5) };
+  });
+  ok(r.sw <= r.W, `${label}: нет прокрутки вбок (${r.sw} ≤ ${r.W})`);
+  ok(!r.small.length, `${label}: нет текста мельче 12 px ${r.small.join('; ')}`);
+  if (!opts.noButtons) ok(!r.tiny.length, `${label}: кнопки не меньше 44 px ${r.tiny.join('; ')}`);
+}
+
+// игровой стол: все ряды и карточки помещаются на экран
+async function tableFits(page, label) {
+  const r = await page.evaluate(() => {
+    const H = innerHeight, W = innerWidth, bad = [];
+    for (const z of document.querySelectorAll('#game .zone, #game .bar')) { const b = z.getBoundingClientRect(); if (b.bottom > H + 1 || b.right > W + 1 || b.left < -1) bad.push(z.id || z.className); }
+    for (const c of document.querySelectorAll('#game .card')) { const b = c.getBoundingClientRect(); if (b.bottom > H + 1 || b.right > W + 1 || b.left < -1) bad.push('карта ' + c.dataset.id); }
+    const nm = [...document.querySelectorAll('#game .card .nm')].filter((n) => getComputedStyle(n).display !== 'none' && n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent);
+    const cw = parseFloat(getComputedStyle(document.querySelector('#game')).getPropertyValue('--cw'));
+    return { bad, nm, cw };
+  });
+  ok(!r.bad.length, `${label}: всё помещается на экран ${r.bad.slice(0, 4).join(', ')}`);
+  // на совсем маленьких экранах (iPhone SE боком) длинное имя может кончаться «…» — полное имя в окне существа.
+  // Шрифт в Chromium здесь шире, чем системный шрифт iPhone, так что на устройстве запас больше.
+  if (r.cw >= 72) ok(!r.nm.length, `${label}: имена на карточках не обрезаны ${r.nm.join(', ')}`);
+  else if (r.nm.length) console.log(`  · ${label}: карточки ${Math.round(r.cw)} px — с «…»: ${r.nm.join(', ')}`);
+  return r.cw;
+}
+
+// ход вперёд: готов → бой (пропустить) → в таверну
+async function nextRound(page) {
+  await page.evaluate(() => App.ctrl.act({ t: 'ready' }));
+  if (await until(page, () => App.screen === 'fight', null, 3000)) {
+    await page.evaluate(() => { const s = document.querySelector('#fSkip'); if (s && !document.querySelector('.result')) s.click(); });
+    await until(page, () => !!document.querySelector('#fNext'), null, 8000);
+    await page.evaluate(() => document.querySelector('#fNext').click());
+  }
+  await sleep(120);
+}
+// заполнить стол: таверна 6-го уровня, 7 существ на столе, 10 в руке (самый тесный случай)
+async function stuff(page) {
+  await page.evaluate(() => {
+    const G = App.ctrl.G, P = G.players[0];
+    const ids = ['no_firegiant', 'eg_guard', 'sl_gorynych', 'no_troll', 'eg_jackal', 'gr_hydra', 'sl_svyatogor'];
+    P.tier = 6; P.gold = 10;
+    for (const m of P.shop) poolReturn(G, m);
+    P.shop = []; rollShop(G, P, true);
+    P.board = ids.map((id, i) => mkMinion(G, id, i === 2 ? 1 : 0));
+    P.board[0].kw.shield = 1; P.board[1].kw.taunt = 1; P.board[4].atk += 9;
+    P.hand = ['eg_cat', 'no_svartalf', 'gr_titan', 'sl_firebird', 'eg_isis', 'gr_muse', 'no_norns', 'eg_horus', 'sl_bayun', 'gr_bard'].map((id) => mkMinion(G, id, 0));
+    App.update();
+  });
+  await sleep(150);
+}
+
+async function views() {
   console.log('Вид:');
-  put('2026-01-01·aaaaaaaa');
-  for (const [name, w, h] of [['iphone15', 393, 852], ['ipadmini', 744, 1133], ['ipadmini-land', 1133, 744]]) {
+  const sizes = QUICK ? [['iphone15-land', 852, 393], ['ipadpro11', 834, 1194]]
+    : [['iphone15-land', 852, 393], ['iphone15', 393, 852], ['ipadpro11', 834, 1194], ['ipadpro11-land', 1194, 834], ['ipadmini', 744, 1133], ['iphone-se-land', 667, 375], ['mac', 1440, 900]];
+  for (const [name, w, h] of sizes) {
     for (const scheme of ['light', 'dark']) {
-      const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 1, hasTouch: true });
-      const page = await ctx.newPage();
-      const errs = [];
-      page.on('pageerror', (e) => errs.push(String(e)));
-      await page.goto(url);
-      await page.waitForTimeout(300);
-      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
-      const small = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => el.offsetParent && el.childNodes.length && parseFloat(getComputedStyle(el).fontSize) < 15).length);
-      ok(sw <= w, `${name} ${scheme}: нет прокрутки вбок (${sw} ≤ ${w})`);
-      ok(small === 0, `${name} ${scheme}: нет текста мельче 15px`);
-      ok(errs.length === 0, `${name} ${scheme}: без ошибок JS ${errs.join('; ')}`);
-      await page.screenshot({ path: path.join(WORK, `${name}-${scheme}.png`), fullPage: true });
+      if (QUICK && scheme === 'dark' && name !== 'iphone15-land') continue;
+      const L = `${name} ${scheme}`;
+      const { ctx, page, errs } = await open(w, h, scheme);
+      await shot(page, `${name}-${scheme}-1menu`);
+      await layout(page, L + ' меню');
+      await page.click('#mNew');
+      await shot(page, `${name}-${scheme}-2new`);
+      await page.click('#ngGo');
+      await until(page, () => App.screen === 'heroes');
+      await shot(page, `${name}-${scheme}-3heroes`);
+      await layout(page, L + ' герои');
+      await page.click('.hcard');
+      await until(page, () => App.screen === 'game');
+      const portrait = w < h && w < 600;
+      if (portrait) {
+        ok(await page.isVisible('#rotate'), `${L}: телефон стоя — просьба повернуть`);
+        await shot(page, `${name}-${scheme}-4rotate`);
+        await ctx.close();
+        continue;
+      }
+      await shot(page, `${name}-${scheme}-4game`);
+      await layout(page, L + ' таверна');
+      await tableFits(page, L + ' таверна');
+      await stuff(page);
+      await shot(page, `${name}-${scheme}-5full`);
+      const cw = await tableFits(page, L + ' полный стол');
+      ok(cw >= (h < 420 ? 70 : w < 800 ? 85 : 90), `${L}: карточки не мелкие (${Math.round(cw)} px)`);
+      await layout(page, L + ' полный стол');
+      // окно существа
+      await page.click('#zBoard .card');
+      await sleep(150);
+      await shot(page, `${name}-${scheme}-6card`);
+      await layout(page, L + ' окно существа');
+      await page.evaluate(() => closeSheet());
+      // бой
+      await page.evaluate(() => App.ctrl.act({ t: 'ready' }));
+      await until(page, () => App.screen === 'fight');
+      await sleep(700);
+      await shot(page, `${name}-${scheme}-7fight`);
+      await layout(page, L + ' бой', { noButtons: false });
+      const fr = await page.evaluate(() => [...document.querySelectorAll('#fight .card')].filter((c) => { const b = c.getBoundingClientRect(); return b.bottom > innerHeight + 1 || b.right > innerWidth + 1 || b.left < -1 || b.top < -1; }).length);
+      ok(fr === 0, `${L}: бой помещается на экран`);
+      await page.evaluate(() => { document.querySelector('#fSkip').click(); });
+      await until(page, () => !!document.querySelector('#fNext'));
+      await shot(page, `${name}-${scheme}-8result`);
+      await page.evaluate(() => document.querySelector('#fNext').click());
+      await until(page, () => App.screen === 'game' || App.screen === 'end');
+      // правила, справочник, настройки
+      await page.evaluate(() => showRules(showMenu));
+      await shot(page, `${name}-${scheme}-9rules`);
+      await layout(page, L + ' правила');
+      await page.evaluate(() => showCatalog(showMenu));
+      await shot(page, `${name}-${scheme}-10catalog`);
+      await layout(page, L + ' существа');
+      await page.evaluate(() => showSettings(showMenu));
+      await shot(page, `${name}-${scheme}-11settings`);
+      await layout(page, L + ' настройки');
+      await page.evaluate(() => netMenu('mqtt'));
+      await shot(page, `${name}-${scheme}-12net`);
+      await layout(page, L + ' игра по сети');
+      ok(!errs.length, `${L}: без ошибок JS ${errs.join('; ')}`);
       await ctx.close();
     }
   }
+}
 
-  console.log('Самообновление:');
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
-  const page = await ctx.newPage();
+async function wholeGame() {
+  console.log('Партия с ботами (iPhone 15 боком):');
+  const { ctx, page, errs } = await open(852, 393);
+  await page.click('#mNew');
+  await page.click('#ngGo');
+  await until(page, () => App.screen === 'heroes');
+  await page.click('.hcard');
+  await until(page, () => App.screen === 'game');
+  const st = () => page.evaluate(() => { const m = App.ctrl.view().me; return { gold: m.gold, shop: m.shop.length, board: m.board.length, hand: m.hand.length, tier: m.tier, round: App.view.round, frozen: m.frozen }; });
+  const center = async (sel) => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const dragTo = async (from, to) => {
+    const [x0, y0] = await center(from), [x1, y1] = await center(to);
+    await page.mouse.move(x0, y0); await page.mouse.down();
+    await page.mouse.move(x0 + 5, y0 + 12, { steps: 3 });
+    await page.mouse.move(x1, y1, { steps: 10 });
+    await page.mouse.up();
+    await sleep(150);
+  };
+  let s0 = await st();
+  await dragTo('#zShop .card', '#zBoard');
+  let s1 = await st();
+  ok(s1.board === 1 && s1.gold === s0.gold - 3, 'перетащил из таверны на стол — куплено и выставлено');
+  await nextRound(page);
+  s0 = await st();
+  ok(s0.round === 2 && s0.gold >= 4, `второй ход: золота не меньше 4 (${s0.gold}; Домовой даёт +1)`);
+  await dragTo('#zShop .card', '#zHand');
+  s1 = await st();
+  ok(s1.hand === 1 && s1.gold === s0.gold - 3, 'перетащил в руку — куплено в руку');
+  await dragTo('#zHand .card', '#zBoard');
+  s1 = await st();
+  ok(s1.board === 2 && s1.hand === 0, 'из руки на стол — выставлено');
+  s0 = await st();
+  await dragTo('#zBoard .card', '#zShop');
+  s1 = await st();
+  ok(s1.board === 1 && s1.gold > s0.gold, `со стола в таверну — продано (+${s1.gold - s0.gold}; у Анубиса первая продажа +2)`);
+  const rc = await page.evaluate(() => App.view.me.rollCost); // у Одина первое обновление бесплатно
+  await page.click('#bRoll');
+  ok((await st()).gold === s1.gold - rc, `кнопка «обновить» — минус ${rc} золотой`);
+  await page.click('#bFreeze');
+  ok((await st()).frozen, 'витрина заморожена');
+  await shot(page, 'flow-frozen');
+  // касание: окно с действиями
+  await page.click('#zShop .card');
+  ok(await page.isVisible('#sheet'), 'касание карточки — окно с действиями');
+  await page.evaluate(() => closeSheet());
+  await nextRound(page);
+  s0 = await st();
+  ok(s0.round === 3, 'третий ход');
+  await page.click('#bUp');
+  s1 = await st();
+  ok(s1.tier === 2, `таверна улучшена до 2 (${s1.tier})`);
+  // перезапуск: партия на месте
+  const before = await page.evaluate(() => JSON.stringify(App.ctrl.view().me.board.map((m) => m.u)));
+  await page.reload();
+  await until(page, () => App.screen === 'game');
+  const after = await page.evaluate(() => JSON.stringify(App.ctrl.view().me.board.map((m) => m.u)));
+  ok(after === before && (await st()).round === 3, 'после перезапуска партия продолжается с того же места');
+  // до конца
+  let guard = 0;
+  while (guard++ < 80) {
+    const sc = await screen(page);
+    if (sc === 'end') break;
+    if (sc === 'game') {
+      await page.evaluate(() => { const v = App.ctrl.view(); const me = v.me; if (me.gold >= 3 && me.shop.length && me.board.length < 7) App.ctrl.act({ t: 'buy', u: me.shop[0].u, at: me.board.length }); });
+      await nextRound(page);
+    } else if (sc === 'fight') {
+      await page.evaluate(() => { const s = document.querySelector('#fSkip'); if (s && !document.querySelector('.result')) s.click(); });
+      await until(page, () => !!document.querySelector('#fNext'));
+      await page.evaluate(() => document.querySelector('#fNext').click());
+    } else await sleep(200);
+  }
+  ok(await screen(page) === 'end', 'партия доиграна до итогов');
+  await shot(page, 'flow-end');
+  await layout(page, 'итоги');
+  await page.click('#eMenu');
+  ok(await screen(page) === 'menu', 'из итогов — в меню');
+  ok(!errs.length, `без ошибок JS ${errs.join('; ')}`);
+  await ctx.close();
+}
+
+// ---------- сеть: вместо публичных брокеров — передача сообщений между страницами через проверку ----------
+async function fakeNet(ctx, pages) {
+  await ctx.exposeBinding('__relay', (src, s) => { for (const p of pages) if (p !== src.page && !p.isClosed()) p.evaluate((x) => window.__deliver && window.__deliver(x), s).catch(() => {}); });
+}
+const installFake = (page) => page.evaluate(() => {
+  window.__rooms = [];
+  Net.available = () => true;
+  Net.room = (code, role, me, onMsg, onStatus) => {
+    const r = { code, online: 1, total: 1, recheck() {}, close() { r.closed = true; },
+      send(t, data) { const obj = Object.assign({}, data || {}, { t, from: me, mid: me + '.' + Math.random() }); if (!r.closed) window.__relay(JSON.stringify({ code, role, obj })); return Promise.resolve(); } };
+    window.__rooms.push({ r, code, role, onMsg });
+    setTimeout(() => onStatus && onStatus(1, 1), 10);
+    return r;
+  };
+  window.__deliver = (s) => { const { code, role, obj } = JSON.parse(s); for (const x of window.__rooms) if (!x.r.closed && x.code === code && x.role !== role) x.onMsg(JSON.parse(JSON.stringify(obj))); };
+});
+
+async function network() {
+  console.log('Игра по сети (хозяин — iPad, гость — iPhone боком):');
+  const pages = [];
+  const A = await open(1194, 834), B = await open(852, 393);
+  pages.push(A.page, B.page);
+  await fakeNet(A.ctx, pages); await fakeNet(B.ctx, pages);
+  await installFake(A.page); await installFake(B.page);
+  const H = A.page, G = B.page;
+  await H.click('#mNet');
+  await H.fill('#nName', 'Аня');
+  await H.click('#nHost');
+  await until(H, () => App.screen === 'lobby');
+  const code = (await H.textContent('.code')).trim();
+  ok(/^[A-Z0-9]{5}$/.test(code), `комната создана, код ${code}`);
+  await G.click('#mNet');
+  await G.fill('#nName', 'Боря');
+  await G.fill('#nCode', code.toLowerCase());
+  await G.click('#nJoin');
+  ok(await until(H, () => document.querySelectorAll('.pli').length === 2), 'хозяин видит гостя в комнате');
+  ok(await until(G, () => /Аня/.test(document.body.textContent)), 'гость видит хозяина');
+  await shot(H, 'net-lobby-host'); await shot(G, 'net-lobby-guest');
+  await layout(H, 'комната у хозяина'); await layout(G, 'комната у гостя');
+  await H.click('#lbGo');
+  ok(await until(H, () => App.screen === 'heroes') && await until(G, () => App.screen === 'heroes'), 'партия началась — оба выбирают героя');
+  await H.click('.hcard');
+  ok(await until(H, () => App.screen === 'wait'), 'хозяин выбрал — ждёт гостя');
+  await G.click('.hcard');
+  ok(await until(H, () => App.screen === 'game') && await until(G, () => App.screen === 'game'), 'оба героя выбраны — найм');
+  const gb = await G.evaluate(() => { const me = App.view.me; App.ctrl.act({ t: 'buy', u: me.shop[0].u, at: 0 }); return me.shop[0].id; });
+  ok(await until(G, () => App.view.me.board.length === 1), 'гость купил существо — пришёл ответ хозяина');
+  ok(await H.evaluate((id) => App.ctrl.G.players[1].board.some((m) => m.id === id), gb), 'у хозяина на столе гостя то же существо');
+  await G.click('#bGo');
+  ok(await until(H, () => App.view.players[1].ready), 'хозяин видит, что гость готов');
+  ok(await until(G, () => /Ждём/.test(document.querySelector('#bGo').textContent)), 'у гостя «Ждём…»');
+  await shot(G, 'net-guest-wait');
+  await H.click('#bGo');
+  ok(await until(H, () => App.screen === 'fight') && await until(G, () => App.screen === 'fight'), 'оба готовы — бой у обоих');
+  await sleep(600);
+  await shot(H, 'net-fight-host'); await shot(G, 'net-fight-guest');
+  for (const p of [H, G]) {
+    await p.evaluate(() => { const s = document.querySelector('#fSkip'); if (s && !document.querySelector('.result')) s.click(); });
+    await until(p, () => !!document.querySelector('#fNext'));
+    await p.evaluate(() => document.querySelector('#fNext').click());
+  }
+  ok(await until(H, () => App.screen === 'game' && App.view.round === 2) && await until(G, () => App.screen === 'game' && App.view.round === 2), 'второй ход у обоих');
+  // гость пропал → хозяин отдаёт его боту → гость вернулся
+  await G.evaluate(() => { App.ctrl.leave(); showMenu(); });
+  await H.click('#bMenu'); await H.click('#gmPlayers');
+  await shot(H, 'net-players');
+  await H.click('[data-bot="1"]');
+  ok(await H.evaluate(() => App.ctrl.G.players[1].bot > 0 && App.ctrl.G.players[1].ready), 'хозяин отдал гостя боту — бот сходил');
+  await H.click('#bGo');
+  ok(await until(H, () => App.screen === 'fight'), 'хозяин играет дальше');
+  await H.evaluate(() => { const s = document.querySelector('#fSkip'); if (s && !document.querySelector('.result')) s.click(); });
+  await until(H, () => !!document.querySelector('#fNext'));
+  await H.evaluate(() => document.querySelector('#fNext').click());
+  ok(await G.isVisible('#mNetCont'), 'у гостя в меню — «Вернуться в сетевую игру»');
+  await G.click('#mNetCont');
+  ok(await until(H, () => App.ctrl.G.players[1].bot === 0), 'гость вернулся — снова играет сам');
+  // за гостя сходил бот: гостю сначала показывают тот бой, потом — третий ход
+  if (await until(G, () => App.screen === 'fight', null, 3000)) {
+    await G.evaluate(() => { const s = document.querySelector('#fSkip'); if (s && !document.querySelector('.result')) s.click(); });
+    await until(G, () => !!document.querySelector('#fNext'));
+    await G.evaluate(() => document.querySelector('#fNext').click());
+  }
+  ok(await until(G, () => App.screen === 'game' && App.view.round === 3), 'у гостя — третий ход');
+  await shot(G, 'net-guest-back');
+  // хозяин выходит и возвращается: партия сохранена
+  await H.evaluate(() => { App.ctrl.leave(); showMenu(); });
+  await H.click('#mNetCont');
+  ok(await until(H, () => App.screen === 'game' && App.view.round === 3), 'хозяин вернулся в партию');
+  ok(!A.errs.length && !B.errs.length, `без ошибок JS ${A.errs.concat(B.errs).join('; ')}`);
+  await A.ctx.close(); await B.ctx.close();
+}
+
+async function wifi() {
+  console.log('Игра по Wi‑Fi (WebRTC, коды — текстом):');
+  const A = await open(834, 1194), B = await open(852, 393);
+  const H = A.page, G = B.page;
+  await H.click('#mWifi');
+  await H.fill('#nName', 'Аня');
+  await H.click('#nHost');
+  await until(H, () => App.screen === 'lobby');
+  await H.click('#lbAdd');
+  ok(await until(H, () => !!document.querySelector('#wTxt'), null, 15000), 'хозяин: QR-код приглашения готов');
+  await shot(H, 'wifi-host-qr');
+  await H.click('#wTxt');
+  const offer = await H.inputValue('#wCam textarea.codein');
+  await G.click('#mWifi');
+  await G.fill('#nName', 'Боря');
+  await G.click('#nJoinW');
+  await G.click('#wjTxt');
+  await G.fill('#wjIn', offer);
+  await G.click('#wjOk');
+  ok(await until(G, () => !!document.querySelector('.qrbox svg'), null, 15000), 'гость: QR-код ответа готов');
+  await shot(G, 'wifi-guest-qr');
+  const answer = await G.evaluate(() => App.ctrl.T.room.link.text);
+  await H.fill('#wIn', answer);
+  await H.click('#wOk');
+  const linked = await until(H, () => App.ctrl.T.links.some((L) => L.open), null, 20000);
+  ok(linked, 'соединились напрямую');
+  if (linked) {
+    ok(await until(H, () => document.querySelectorAll('.pli').length === 2, null, 10000), 'хозяин видит гостя');
+    await H.click('#lbGo');
+    ok(await until(G, () => App.screen === 'heroes', null, 10000), 'партия по Wi‑Fi началась у гостя');
+    await G.click('.hcard'); await H.click('.hcard');
+    ok(await until(G, () => App.screen === 'game', null, 10000), 'гость в таверне');
+  }
+  ok(!A.errs.length && !B.errs.length, `без ошибок JS ${A.errs.concat(B.errs).join('; ')}`);
+  await A.ctx.close(); await B.ctx.close();
+}
+
+async function selfUpdate() {
+  console.log('Самообновление и работа без интернета:');
   put('2026-01-01·aaaaaaaa');
-  await page.goto(url);
-  await page.waitForTimeout(2200); // первая проверка через 1,5 с
+  const { ctx, page, errs } = await open(852, 393);
+  await sleep(2200); // первая проверка через 1,5 с
   ok(await page.evaluate(() => window.__upd.on && window.__upd.found === null), 'та же сборка — ничего не происходит');
-
   put('2026-01-02·bbbbbbbb');
   await page.evaluate(() => window.__upd.check());
-  await page.waitForFunction(() => window.__upd && window.__upd.build === '2026-01-02·bbbbbbbb', null, { timeout: 5000 }).catch(() => {});
-  ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'новая сборка, человек свободен — обновилось само');
+  await until(page, () => window.__upd && window.__upd.build === '2026-01-02·bbbbbbbb', null, 6000);
+  ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'новая сборка, в меню — обновилось само');
   ok(!/[?&]v=/.test(page.url()), 'адрес после обновления чистый');
-
-  await page.fill('#note', 'пишу заметку');
-  await page.focus('#note');
+  await page.click('#mNew'); await page.click('#ngGo');
+  await until(page, () => App.screen === 'heroes');
+  await page.click('.hcard');
+  await until(page, () => App.screen === 'game');
+  await page.evaluate(() => { const me = App.view.me; App.ctrl.act({ t: 'buy', u: me.shop[0].u, at: 0 }); });
   put('2026-01-03·cccccccc');
   await page.evaluate(() => window.__upd.check());
-  await page.waitForTimeout(500);
-  ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'человек печатает — не перезагрузилось');
+  await sleep(600);
+  ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'идёт партия — не перезагрузилось');
   ok(await page.isVisible('#updbar'), 'показана плашка «Обновить»');
-  await page.screenshot({ path: path.join(WORK, 'updbar.png') });
+  await shot(page, 'updbar');
   await page.click('#updbar [data-upd="go"]');
-  await page.waitForFunction(() => window.__upd && window.__upd.build === '2026-01-03·cccccccc', null, { timeout: 5000 }).catch(() => {});
+  await until(page, () => window.__upd && window.__upd.build === '2026-01-03·cccccccc', null, 6000);
   ok(await page.evaluate(() => window.__upd.build) === '2026-01-03·cccccccc', 'кнопка «Обновить» — обновилось');
-  ok(await page.inputValue('#note') === 'пишу заметку', 'заметка сохранилась');
+  ok(await until(page, () => App.screen === 'game' && App.view.me.board.length === 1), 'партия на месте');
+  // без интернета
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await sleep(500);
+  ok(await page.evaluate(async () => !!(await caches.match('vendor-jsqr.js')) && !!(await caches.match('./'))), 'страница и QR-библиотеки сохранены на устройстве');
+  await ctx.setOffline(true);
+  await page.reload();
+  ok(await until(page, () => App.screen === 'game'), 'без интернета открывается, партия на месте');
+  await page.evaluate(() => showMenu());
+  await page.click('#mNew'); await page.click('#ngGo');
+  await page.click('#cfYes'); // «Начать заново?» — прежняя партия пропадёт
+  ok(await until(page, () => App.screen === 'heroes'), 'без интернета — новая партия с ботами');
+  await ctx.setOffline(false);
+  ok(!errs.length, `без ошибок JS ${errs.join('; ')}`);
+  await ctx.close();
+}
 
+(async () => {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  url = `http://127.0.0.1:${server.address().port}/`;
+  put('2026-01-01·aaaaaaaa');
+  browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
+  const t0 = Date.now();
+  await views();
+  await wholeGame();
+  await network();
+  if (!QUICK) await wifi();
+  await selfUpdate();
   await browser.close();
   server.close();
-  console.log(fails ? `\nНе прошло: ${fails}` : '\nВсё прошло. Скриншоты — в .work/');
+  console.log(`\n${fails ? 'Не прошло: ' + fails : 'Всё прошло'} · ${Math.round((Date.now() - t0) / 1000)} с. Скриншоты — в .work/check/`);
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

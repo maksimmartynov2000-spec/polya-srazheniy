@@ -1,0 +1,313 @@
+// ===================== ЭКРАН ТАВЕРНЫ =====================
+// Слева — участники (здоровье, уровень таверны; красное кольцо — следующий соперник).
+// Сверху — таверна: улучшить, обновить, заморозить, сила героя, золото, «В бой».
+// Ряды: витрина, ваш стол, рука. Существо можно перетащить (купить, выставить, переставить, продать)
+// или нажать на него — откроется окно с описанием и кнопками.
+
+const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
+
+function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
+
+function showGame(v) {
+  const me = v.me;
+  const c = App.ctrl;
+  const portrait = window.innerWidth < window.innerHeight;
+  const hero = HERO[me.hero];
+  const ps = me.power || {};
+  const order = v.players.slice().sort((a, b) => (b.alive - a.alive) || (a.alive ? b.hp - a.hp : a.place - b.place));
+  const oppName = v.opp === -1 ? (v.ghost ? 'тень ' + v.ghost.name : 'отражение') : (v.players.find((p) => p.pid === v.opp) || {}).name;
+  const netWait = c.kind !== 'solo' && me.ready;
+
+  const lb = order.map((p) => {
+    const off = c.offline && c.offline(p.pid);
+    return `<button type="button" class="lbi${p.pid === me.pid ? ' me' : ''}${p.pid === v.opp ? ' opp' : ''}${p.alive ? '' : ' dead'}" data-pl="${p.pid}" aria-label="${esc(p.name)}">`
+      + heroPortrait(p.hero)
+      + (c.kind !== 'solo' && !p.bot && p.alive ? `<i class="rdy${off ? ' off' : p.ready ? '' : ' wait'}"></i>` : '')
+      + `<span class="lbs"><span class="lbh">${p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
+  }).join('');
+
+  const html = `<div class="game${portrait ? ' portrait' : ''}${me.frozen ? ' frozen' : ''}" id="game">
+    <div class="lb" id="lb">${lb}</div>
+    <div class="tav" id="tav">
+      <div class="bar">
+        <button type="button" class="tb" id="bMenu" aria-label="Меню">${ICON_MENU}</button>
+        <button type="button" class="tb tierb" id="bUp" ${me.tier >= 6 || me.gold < me.upCost || netWait ? 'disabled' : ''} title="Улучшить таверну">${glyph('i_up')}<span class="tnum">${me.tier}</span>${me.tier < 6 ? goldCost(me.upCost) : ''}</button>
+        <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}</button>
+        <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
+        <span class="sp"></span>
+        <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
+        <span class="tb hpb" title="Здоровье">${glyph('i_heart')}${me.hp}</span>
+        <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small></span>
+        <button type="button" class="tb go${netWait ? ' wait' : ''}" id="bGo">${netWait ? 'Ждём…' : 'В бой'}</button>
+      </div>
+      <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна</span>${me.shop.map((m) => cardHTML(m)).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
+      <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
+      ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
+    </div>
+  </div>`;
+  const keepSheet = App.screen === 'game' && sheetOpen() && App.sheetKeep;
+  if (!keepSheet) closeSheet();
+  show('game', html);
+  layoutGame();
+  for (const u of me.flash || []) { const el = $(`#game .card[data-u="${u}"]`); if (el) el.classList.add('flash'); }
+
+  $('#bMenu').onclick = gameMenu;
+  $('#bUp').onclick = () => c.act({ t: 'up' });
+  $('#bRoll').onclick = () => c.act({ t: 'roll' });
+  $('#bFreeze').onclick = () => c.act({ t: 'freeze' });
+  $('#bPow').onclick = () => heroInfo(me.hero, true);
+  $('#bGo').onclick = () => {
+    if (netWait) { c.act({ t: 'unready' }); return; }
+    c.act({ t: 'ready' });
+  };
+  $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
+  bindCards();
+  if (me.disc && me.disc.length) showDiscover(me.disc);
+  if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
+}
+
+// размеры карточек под экран
+function layoutGame() {
+  const game = $('#game'), tav = $('#tav');
+  if (!game || !tav) return;
+  const W = tav.clientWidth - 16 - 36 + 26, H = tav.clientHeight; // 36 — поля ряда (слева подпись «Таверна», «Стол», «Рука»)
+  const portrait = game.classList.contains('portrait');
+  // телефон боком: высоты мало — карточки чуть ниже, рука мельче
+  const short = !portrait && H < 520;
+  const cr = short ? 1.16 : 1.28;
+  const g0 = H < 430 ? 6 : H < 700 ? 9 : 12;
+  const hand = $('#zHand') ? $$('#zHand .card').length : 0;
+  const rowsH = H - 46 - 4 * g0 - 22;
+  const hk = short ? 0.62 : 0.72;
+  // высота ряда: карточка + свисающие кружки атаки и здоровья (0,1 ширины) + отступы
+  const byH = (rowsH - 18) / ((cr + 0.1) * (2 + hk));
+  const byW = (W - 26) / (7 + 6 * 0.1); // между карточками — не меньше 0,1 ширины, чтобы кружки соседей не слипались
+  const cw = Math.max(54, Math.min(150, byH, byW, (W - 26 - 6 * g0) / 7));
+  const gap = Math.max(g0, Math.round(cw * 0.1));
+  let hw = cw * hk;
+  if (hand > 7) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));
+  game.style.setProperty('--cw', cw.toFixed(1) + 'px');
+  game.style.setProperty('--hw', Math.max(44, hw).toFixed(1) + 'px');
+  game.style.setProperty('--gap', gap + 'px');
+  game.classList.toggle('short', short);
+  game.classList.toggle('tiny', H < 340 && !portrait);
+  game.classList.toggle('hsmall', hw < 72);
+}
+
+function zoneOf(el) { const z = el.closest('[data-zone]'); return z ? z.dataset.zone : null; }
+
+// ---------- нажатия и перетаскивание ----------
+function bindCards() {
+  $$('#game .zone .card').forEach((el) => el.addEventListener('pointerdown', (e) => startPress(e, el)));
+}
+
+let drag = null;
+function startPress(e, el) {
+  if (e.button > 0 || drag) return;
+  const v = App.view;
+  if (!v || !v.me) return;
+  const from = zoneOf(el);
+  const u = +el.dataset.u;
+  const r = el.getBoundingClientRect();
+  drag = { el, from, u, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, ghost: null, pid: e.pointerId };
+  try { el.setPointerCapture(e.pointerId); } catch (err) { /* не страшно */ }
+  const move = (ev) => {
+    if (!drag || ev.pointerId !== drag.pid) return;
+    const dist = Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0);
+    if (!drag.moved && dist > 9) {
+      if (v.me.ready && App.ctrl.kind !== 'solo') return;
+      drag.moved = true;
+      const g = el.cloneNode(true);
+      g.classList.add('ghost');
+      g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+      $('#game').appendChild(g);
+      drag.ghost = g;
+      el.classList.add('drag-src');
+    }
+    if (drag.moved) {
+      drag.ghost.style.left = ev.clientX - drag.dx + 'px';
+      drag.ghost.style.top = ev.clientY - drag.dy + 'px';
+      dragOver(ev.clientX, ev.clientY);
+    }
+  };
+  const up = (ev) => {
+    if (!drag || ev.pointerId !== drag.pid) return;
+    el.removeEventListener('pointermove', move);
+    el.removeEventListener('pointerup', up);
+    el.removeEventListener('pointercancel', up);
+    const d = drag;
+    drag = null;
+    if (d.ghost) d.ghost.remove();
+    el.classList.remove('drag-src');
+    clearDropMarks();
+    if (!d.moved) { if (ev.type === 'pointerup') cardTap(d.from, d.u); return; }
+    if (ev.type === 'pointerup') dropAt(d, ev.clientX, ev.clientY);
+  };
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+}
+
+function zoneAt(x, y) {
+  for (const id of ['zShop', 'zBoard', 'zHand']) {
+    const z = $('#' + id);
+    if (!z) continue;
+    const r = z.getBoundingClientRect();
+    if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 10 && y <= r.bottom + 10) return z;
+  }
+  return null;
+}
+function boardIndexAt(x, skipU) {
+  const cards = $$('#zBoard .card').filter((c) => +c.dataset.u !== skipU);
+  let i = 0;
+  for (const c of cards) { const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) i++; }
+  return i;
+}
+function clearDropMarks() {
+  $$('.zone.drop, .zone.sell-drop').forEach((z) => z.classList.remove('drop', 'sell-drop'));
+  $$('.slot-mark').forEach((s) => s.remove());
+}
+function dragOver(x, y) {
+  clearDropMarks();
+  const z = zoneAt(x, y);
+  if (!z) return;
+  const to = z.dataset.zone, from = drag.from;
+  if (from === 'board' && to === 'shop') { z.classList.add('sell-drop'); return; }
+  if (to === 'board' && (from === 'shop' || from === 'hand' || from === 'board')) {
+    z.classList.add('drop');
+    const i = boardIndexAt(x, drag.u);
+    const cards = $$('#zBoard .card').filter((c) => +c.dataset.u !== drag.u);
+    const mark = document.createElement('i');
+    mark.className = 'slot-mark';
+    if (cards[i]) z.insertBefore(mark, cards[i]); else z.appendChild(mark);
+    return;
+  }
+  if (to === 'hand' && from === 'shop') z.classList.add('drop');
+}
+function dropAt(d, x, y) {
+  const z = zoneAt(x, y);
+  if (!z) return;
+  const to = z.dataset.zone, c = App.ctrl;
+  const at = boardIndexAt(x, d.u);
+  if (d.from === 'shop' && to === 'board') c.act({ t: 'buy', u: d.u, at });
+  else if (d.from === 'shop' && to === 'hand') c.act({ t: 'buy', u: d.u });
+  else if (d.from === 'hand' && to === 'board') c.act({ t: 'play', u: d.u, at });
+  else if (d.from === 'board' && to === 'board') c.act({ t: 'move', u: d.u, at });
+  else if (d.from === 'board' && to === 'shop') c.act({ t: 'sell', u: d.u });
+}
+
+// нажали на существо — окно с описанием и действиями
+function cardTap(from, u) {
+  const v = App.view, me = v.me, c = App.ctrl;
+  const list = from === 'shop' ? me.shop : from === 'hand' ? me.hand : me.board;
+  const m = list.find((x) => x.u === u);
+  if (!m) return;
+  const busy = me.ready && c.kind !== 'solo';
+  let acts = '';
+  if (from === 'shop') acts = `<button class="btn" id="aBuy" ${me.gold < RULES.buy || me.hand.length >= RULES.maxHand || busy ? 'disabled' : ''}>Купить · ${RULES.buy}${glyph('i_gold')}</button>`
+    + `<button class="btn sec" id="aBuyPlay" ${me.gold < RULES.buy || me.board.length >= RULES.maxBoard || busy ? 'disabled' : ''}>Купить и выставить</button>`;
+  if (from === 'hand') acts = `<button class="btn" id="aPlay" ${me.board.length >= RULES.maxBoard || busy ? 'disabled' : ''}>Выставить на стол</button>`;
+  if (from === 'board') {
+    const i = me.board.indexOf(m);
+    acts = `<button class="btn sec" id="aLeft" ${i === 0 || busy ? 'disabled' : ''} aria-label="Левее">← Левее</button><button class="btn sec" id="aRight" ${i === me.board.length - 1 || busy ? 'disabled' : ''} aria-label="Правее">Правее →</button>`
+      + `<button class="btn danger" id="aSell" ${busy ? 'disabled' : ''}>Продать · +${RULES.sell}${glyph('i_gold')}</button>`;
+  }
+  const full = me.hand.length >= RULES.maxHand && from === 'shop' ? '<p class="hint">Рука полна — сначала выставьте существо.</p>' : '';
+  const s = openSheet(infoHTML(m) + full + `<div class="acts">${acts}<button class="btn sec" data-close>Закрыть</button></div>`);
+  const on = (id, a) => { const b = $('#' + id); if (b) b.onclick = () => { s.close(); c.act(a); }; };
+  on('aBuy', { t: 'buy', u });
+  on('aBuyPlay', { t: 'buy', u, at: me.board.length });
+  on('aPlay', { t: 'play', u, at: me.board.length });
+  on('aSell', { t: 'sell', u });
+  if (from === 'board') {
+    const i = me.board.indexOf(m);
+    const lb = $('#aLeft'), rb = $('#aRight');
+    if (lb) lb.onclick = () => { App.sheetKeep = false; c.act({ t: 'move', u, at: i - 1 }); cardTap('board', u); };
+    if (rb) rb.onclick = () => { App.sheetKeep = false; c.act({ t: 'move', u, at: i + 1 }); cardTap('board', u); };
+  }
+}
+
+function showDiscover(list) {
+  const s = openSheet(`<h2>Золотое существо: выберите награду</h2><p class="muted">Одно из существ уровня ${CARD[list[0].id].tier} попадёт в руку.</p>`
+    + `<div class="mini" style="--cw:min(130px,26vw)">${list.map((m) => cardHTML(m)).join('')}</div>`
+    + `<div id="discInfo" class="hint">Нажмите на существо, чтобы прочитать о нём, затем «Взять».</div><div class="acts"><button class="btn" id="dTake" disabled>Взять</button></div>`, { modal: true });
+  let pick = null;
+  $$('.mini .card', s.el).forEach((el) => el.addEventListener('click', () => {
+    pick = +el.dataset.u;
+    $$('.mini .card', s.el).forEach((x) => x.classList.toggle('sel', x === el));
+    const m = list.find((x) => x.u === pick);
+    $('#discInfo').innerHTML = `<b>${esc(CARD[m.id].name)}</b> · ${m.atk}/${m.hp}. ${cardFullText(m) || 'Без особых свойств.'}`;
+    $('#dTake').disabled = false;
+  }));
+  $('#dTake').onclick = () => { if (pick == null) return; s.close(); App.ctrl.act({ t: 'pick', u: pick }); };
+}
+
+function heroInfo(id, mine) {
+  const h = HERO[id];
+  if (!h) return;
+  const v = App.view, me = v && v.me;
+  const ps = mine && me ? me.power : null;
+  const btn = ps && ps.active ? `<button class="btn" id="hUse" ${ps.can && !(me.ready && App.ctrl.kind !== 'solo') ? '' : 'disabled'}>Использовать · ${ps.cost}${glyph('i_gold')}</button>` : '';
+  const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${tribeName(h.tribe)} · ${h.power.cost == null ? 'действует сама' : 'раз в ход, ' + h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}</div>`
+    + `<p class="txt"><b>${esc(h.power.name)}.</b> ${esc(h.power.text)}</p>${ps && ps.active && !ps.can ? `<p class="hint">${esc(ps.why)}</p>` : ''}</div></div>`
+    + `<div class="acts">${btn}<button class="btn sec" data-close>Закрыть</button></div>`);
+  const b = $('#hUse');
+  if (b) b.onclick = () => { s.close(); App.ctrl.act({ t: 'power' }); };
+}
+
+function playerInfo(pid) {
+  const v = App.view;
+  const p = v.players.find((x) => x.pid === pid);
+  if (!p) return;
+  const h = HERO[p.hero];
+  const b = v.boards[pid];
+  const isOpp = pid === v.opp;
+  openSheet(`<div style="display:flex;gap:14px;align-items:center;margin-bottom:8px">${heroPortrait(p.hero)}<div><h2 style="margin:0">${esc(p.name)}</h2>`
+    + `<div class="muted">${h ? esc(h.name) + ' · ' : ''}${p.alive ? 'здоровье ' + p.hp + ' · таверна ' + p.tier : 'выбыл, ' + p.place + '-е место'}${p.bot ? ' · бот (' + BOT_LEVELS[p.bot].toLowerCase() + ')' : ''}</div></div></div>`
+    + (h ? `<p><b>${esc(h.power.name)}.</b> ${esc(h.power.text)}</p>` : '')
+    + (isOpp ? '<p><b>Ваш следующий соперник.</b></p>' : '')
+    + `<p class="muted">Побед ${p.wins || 0}, поражений ${p.losses || 0}.</p>`
+    + (b && b.board.length ? `<p class="muted">Стол в последнем бою (ход ${b.round}):</p><div class="mini">${b.board.map((m) => cardHTML(m)).join('')}</div>` : (pid === v.me.pid ? '' : '<p class="muted">Его стол появится после первого боя.</p>'))
+    + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>');
+}
+
+function gameMenu() {
+  const c = App.ctrl;
+  const solo = c.kind === 'solo';
+  const s = openSheet(`<h2>Меню</h2><div class="mbtns">`
+    + '<button class="btn sec" id="gmRules">Как играть</button>'
+    + '<button class="btn sec" id="gmCat">Существа и герои</button>'
+    + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')
+    + `<button class="btn sec" id="gmExit">${solo ? 'Выйти в меню (партия сохранится)' : 'Выйти в меню'}</button>`
+    + (solo ? '<button class="btn danger" id="gmResign">Сдаться</button>' : '')
+    + '<button class="btn" data-close>Продолжить</button></div>');
+  $('#gmRules').onclick = () => { s.close(); showRules(() => App.update()); };
+  $('#gmCat').onclick = () => { s.close(); showCatalog(() => App.update()); };
+  if ($('#gmPlayers')) $('#gmPlayers').onclick = () => { s.close(); c.playersSheet(); };
+  $('#gmExit').onclick = () => {
+    s.close();
+    if (solo) { c.leave(); showMenu(); return; }
+    confirmSheet('Выйти из сетевой игры?', c.kind === 'host' ? 'Вы ведёте эту партию: пока вы не вернётесь, остальные будут ждать. Партия сохранится на этом устройстве.' : 'Вернуться можно из меню — «Сетевая игра».', 'Выйти', () => { c.leave(); showMenu(); });
+  };
+  if ($('#gmResign')) $('#gmResign').onclick = () => {
+    s.close();
+    confirmSheet('Сдаться?', 'Партия закончится, ваше место — по нынешнему положению.', 'Сдаться', () => {
+      const G = c.G;
+      const P = playerOf(G, 0);
+      P.hp = 0;
+      const alive = aliveP(G).length;
+      P.alive = false; P.ready = true; P.place = alive;
+      for (const m of P.board.concat(P.hand, P.shop, P.disc || [])) poolReturn(G, m);
+      P.board = []; P.hand = []; P.shop = []; P.disc = null;
+      if (aliveP(G).length <= 1) { for (const p of aliveP(G)) p.place = 1; G.phase = 'over'; } else finishGame(G);
+      c.save();
+      App.update();
+    }, true);
+  };
+}
+
+window.addEventListener('resize', () => {
+  if (App.screen === 'game' && App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => showGame(App.view), 120); }
+  if (App.screen === 'fight') layoutFight();
+});
