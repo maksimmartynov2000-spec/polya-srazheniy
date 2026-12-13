@@ -61,7 +61,8 @@ function findM(u) {
 }
 function cardEl(u) { return $(`#fight .card[data-u="${u}"]`); }
 
-// перерисовать ряд, переиспользуя карточки (и плавно сдвинуть их на новые места)
+// перерисовать ряд, переиспользуя карточки (и плавно сдвинуть их на новые места).
+// Изменившуюся карточку обновляем на месте — чтобы не обрывать её анимацию (удар, возврат после атаки).
 function syncRow(side) {
   const row = rowEl(side);
   if (!row) return;
@@ -70,77 +71,124 @@ function syncRow(side) {
   const first = new Map();
   old.forEach((el, u) => first.set(u, el.getBoundingClientRect()));
   const out = [];
+  const fresh = [];
   for (const m of list) {
     const key = String(m.u);
     let el = old.get(key);
-    if (!el || el.dataset.sig !== sigOf(m)) {
+    if (!el) {
+      el = htmlEl(cardHTML(m));
+      el.dataset.sig = sigOf(m);
+      fresh.push(el);
+    } else if (el.dataset.sig !== sigOf(m)) {
       const n = htmlEl(cardHTML(m));
-      n.dataset.sig = sigOf(m);
-      if (!el && !FX.skip) n.classList.add('born');
-      el = n;
+      el.className = n.className;
+      el.innerHTML = n.innerHTML;
+      el.dataset.sig = sigOf(m);
     }
     old.delete(key);
     out.push(el);
   }
   row.replaceChildren(...out);
   if (FX.skip) return;
+  for (const el of fresh) bornFx(el);
   for (const el of out) {
     const fr = first.get(el.dataset.u);
     if (!fr) continue;
     const r = el.getBoundingClientRect();
     const dx = fr.left - r.left;
-    if (Math.abs(dx) > 1) {
-      el.style.transition = 'none';
-      el.style.transform = `translateX(${dx}px)`;
-      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = ''; }));
-    }
+    if (Math.abs(dx) > 1) el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: fms(160), easing: 'cubic-bezier(.3,.7,.3,1)' });
   }
 }
+function bornFx(el) {
+  el.animate([
+    { opacity: 0, transform: 'scale(.3)' },
+    { opacity: 1, transform: 'scale(1.12)', offset: 0.65 },
+    { opacity: 1, transform: 'none' },
+  ], { duration: fms(170), easing: 'ease-out' });
+  requestAnimationFrame(() => {
+    if (!el.isConnected) return;
+    const c = ctr(el);
+    fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(255,230,160,.9)', fms(220), 4);
+    fxBurst(c.x, c.y, 'rgba(255,236,180,.95)', 10, c.r.width * 0.9, fms(220));
+  });
+}
+
+// замедление показа боя: 1 — как было в версии 1; ×2 ускоряет вдвое; «Уменьшение движения» — короче
+const FSLOW = 2.6;
+const fms = (ms) => ms * FSLOW * (RM() ? 0.6 : 1) / (SET.speed || 1);
+const W8 = (ms) => (FX.skip ? Promise.resolve() : sleep(fms(ms)));
 
 function floatText(el, text, cls) {
   if (!el || FX.skip) return;
-  const r = el.getBoundingClientRect();
-  const d = document.createElement('div');
-  d.className = 'dmg ' + (cls || '');
-  d.textContent = text;
-  d.style.left = r.left + r.width / 2 + 'px';
-  d.style.top = r.top + r.height / 2 + 'px';
-  document.body.appendChild(d);
-  setTimeout(() => d.remove(), 850);
+  const c = ctr(el);
+  fxFloat(c.x, c.y, text, cls, fms(400));
 }
 
-const W8 = (ms) => (FX.skip ? Promise.resolve() : sleep(ms / (SET.speed || 1)));
-
-async function bolt(fromEl, toEl) {
+// снаряд: светящийся шар с хвостом искр
+async function bolt(fromEl, toEl, color) {
   if (!fromEl || !toEl || FX.skip) return;
-  const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
-  const d = document.createElement('div');
-  d.className = 'bolt';
-  d.style.left = a.left + a.width / 2 + 'px';
-  d.style.top = a.top + a.height / 2 + 'px';
-  d.style.transitionDuration = (0.28 / (SET.speed || 1)) + 's';
-  document.body.appendChild(d);
-  await sleep(20);
-  d.style.left = b.left + b.width / 2 + 'px';
-  d.style.top = b.top + b.height / 2 + 'px';
-  await W8(290);
+  const a = ctr(fromEl), b = ctr(toEl);
+  const d = fxEl('bolt', a.x, a.y);
+  if (color) d.style.background = color;
+  const dur = fms(150);
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const an = d.animate([
+    { transform: 'translate(-50%, -50%) scale(.6)' },
+    { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 40}px)) scale(1.3)`, offset: 0.5 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` },
+  ], { duration: dur, easing: 'cubic-bezier(.4,0,.8,1)', fill: 'forwards' });
+  const trail = setInterval(() => {
+    const r = d.getBoundingClientRect();
+    fxBurst(r.left + r.width / 2, r.top + r.height / 2, 'rgba(255,200,90,.8)', 2, 14, 300);
+  }, 40);
+  await an.finished.catch(() => {});
+  clearInterval(trail);
   d.remove();
+  fxBurst(b.x, b.y, '#FFD27A', 12, b.r.width * 0.8, fms(200));
+  fxShake(toEl, 5, fms(130));
 }
 
+// атака: замах назад, рывок, удар с отдачей, возврат
 async function lunge(u, t) {
   const a = cardEl(u), b = cardEl(t);
   if (!a || !b || FX.skip) return;
   const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-  const dx = (rb.left - ra.left) * 0.82, dy = (rb.top - ra.top) * 0.82;
-  const dur = 0.17 / (SET.speed || 1);
+  const dx = (rb.left - ra.left) * 0.8, dy = (rb.top - ra.top) * 0.8;
+  const sx = dx === 0 ? 0 : dx > 0 ? -1 : 1, sy = dy > 0 ? -1 : 1;
+  const wind = `translate(${sx * 6}px, ${sy * 16}px) scale(1.12) rotate(${sx * 5}deg)`;
+  const hit = `translate(${dx}px, ${dy}px) scale(1.06) rotate(${-sx * 4}deg)`;
   a.style.zIndex = 5;
-  a.style.transition = `transform ${dur}s ease-in`;
-  a.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
-  await sleep(dur * 1000);
-  a.style.transition = `transform ${dur * 1.2}s ease-out`;
-  a.style.transform = '';
-  setTimeout(() => { a.style.zIndex = ''; a.style.transition = ''; }, dur * 1200 + 20);
+  const tgt = findM(t);
+  if (tgt && tgt.m.kw && tgt.m.kw.taunt) { const c = ctr(b); fxBadge(c.x, c.y, 'k_taunt', '#C9CCD6', fms(260)); }
+  const k1 = a.animate([{ transform: 'none' }, { transform: wind }], { duration: fms(120), easing: 'ease-out', fill: 'forwards' });
+  await k1.finished.catch(() => {});
+  await sleep(fms(25));
+  const k2 = a.animate([{ transform: wind }, { transform: hit }], { duration: fms(70), easing: 'cubic-bezier(.6,0,1,1)', fill: 'forwards' });
+  await k2.finished.catch(() => {});
+  // удар
+  const c = ctr(b);
+  const px = c.x + (ra.left + ra.width / 2 - c.x) * 0.35, py = c.y + (ra.top + ra.height / 2 - c.y) * 0.35;
+  fxBurst(px, py, '#FFE3A0', 12, rb.width * 0.7, fms(180));
+  fxRing(px, py, rb.width * 0.9, 'rgba(255,240,200,.9)', fms(160), 4);
+  fxShake(b, 8, fms(140));
+  const k3 = a.animate([
+    { transform: hit },
+    { transform: `translate(${dx * 0.78}px, ${dy * 0.78}px) scale(1.02)`, offset: 0.2 },
+    { transform: 'none' },
+  ], { duration: fms(170), easing: 'cubic-bezier(.2,.7,.3,1)' });
+  k1.cancel(); k2.cancel();
+  k3.finished.then(() => { a.style.zIndex = ''; }, () => { a.style.zIndex = ''; });
 }
+
+// стат-кружок: подпрыгнуть
+function popStat(u, which, color) {
+  const el = cardEl(u);
+  const st = el && $('.st.' + which, el);
+  if (!st || FX.skip) return;
+  st.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', boxShadow: `0 0 12px 3px ${color}`, offset: 0.3 }, { transform: 'scale(1)' }], { duration: fms(160), easing: 'ease-out' });
+}
+
+const KW_FX = { shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'] };
 
 async function stepFight(e) {
   const at = (u) => findM(u);
@@ -149,22 +197,44 @@ async function stepFight(e) {
     case 'hit': {
       const x = at(e.u);
       if (!x) break;
+      const el = cardEl(e.u);
+      if (e.poison && el && !FX.skip) {
+        // ядовитая капля падает на существо
+        const c = ctr(el);
+        const d = fxEl('drop', c.x, c.y - c.r.height * 0.9);
+        await d.animate([{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.3 }, { transform: `translate(-50%, calc(-50% + ${c.r.height * 0.9}px)) scale(1)`, opacity: 1 }], { duration: fms(110), easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+        d.remove();
+        fxBurst(c.x, c.y, '#5FD27A', 14, c.r.width * 0.8, fms(200));
+        fxGlow(el, 'rgba(95,210,122,.9)', fms(220));
+      }
       x.m.hp = e.hp;
       syncRow(x.side);
-      const el = cardEl(e.u);
-      if (e.poison) floatText(el, 'Яд');
-      else if (e.d > 0) floatText(el, '−' + e.d);
-      if (el && !FX.skip) { el.classList.add('hitme'); setTimeout(() => el.classList.remove('hitme'), 320); }
-      await W8(90);
+      if (e.poison) floatText(el, 'Яд', 'poison');
+      else if (e.d > 0) { floatText(el, '−' + e.d); popStat(e.u, 'hp', 'rgba(255,90,70,.8)'); }
+      await W8(110);
       break;
     }
     case 'kw': {
       const x = at(e.u);
       if (!x) break;
+      const el = cardEl(e.u);
+      const c = el && ctr(el);
       if (e.v) x.m.kw[e.k] = 1; else delete x.m.kw[e.k];
       syncRow(x.side);
-      if (!e.v && e.k === 'shield') floatText(cardEl(e.u), 'Эгида', 'buf');
-      await W8(140);
+      if (c && !FX.skip) {
+        const [g, col] = KW_FX[e.k] || ['k_fx', '#FFD66B'];
+        if (!e.v && e.k === 'shield') {
+          // Эгида лопается: золотое кольцо и осколки
+          fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(255,214,102,.95)', fms(230), 6);
+          fxBurst(c.x, c.y, '#FFE07A', 18, c.r.width * 1.1, fms(230));
+          floatText(el, 'Эгида', 'gold');
+        } else if (e.v) {
+          fxBadge(c.x, c.y, g, col, fms(260));
+          fxRing(c.x, c.y, c.r.width * 1.3, col, fms(220), 4);
+          if (KW[e.k]) floatText(el, KW[e.k].name, 'buf');
+        }
+      }
+      await W8(170);
       break;
     }
     case 'buf': {
@@ -173,15 +243,32 @@ async function stepFight(e) {
       const da = e.atk - x.m.atk, dh = e.hp - x.m.hp;
       x.m.atk = e.atk; x.m.hp = e.hp;
       syncRow(x.side);
-      if (da || dh) floatText(cardEl(e.u), (da >= 0 ? '+' : '−') + Math.abs(da) + '/' + (dh >= 0 ? '+' : '−') + Math.abs(dh), 'buf');
-      await W8(140);
+      const el = cardEl(e.u);
+      if (da || dh) {
+        floatText(el, (da >= 0 ? '+' : '−') + Math.abs(da) + '/' + (dh >= 0 ? '+' : '−') + Math.abs(dh), da < 0 || dh < 0 ? '' : 'buf');
+        if (el && !FX.skip) {
+          const c = ctr(el);
+          const good = da >= 0 && dh >= 0;
+          fxGlow(el, good ? 'rgba(120,230,150,.9)' : 'rgba(255,110,90,.9)', fms(220));
+          fxBurst(c.x, c.y, good ? 'rgba(150,240,170,.95)' : 'rgba(255,140,120,.95)', 8, c.r.width * 0.7, fms(200));
+          if (da) popStat(e.u, 'atk', 'rgba(255,214,102,.8)');
+          if (dh) popStat(e.u, 'hp', 'rgba(150,240,170,.8)');
+        }
+      }
+      await W8(150);
       break;
     }
     case 'die': {
       const x = at(e.u);
       if (!x) break;
       const el = cardEl(e.u);
-      if (el && !FX.skip) { el.classList.add('dying'); await W8(260); }
+      if (el && !FX.skip) {
+        fxCrack(el);
+        await W8(80);
+        fxShatter(el, fms(260));
+        el.style.visibility = 'hidden';
+        await W8(140);
+      }
       const y = at(e.u);
       if (y) { FX.rows[y.side].splice(y.i, 1); syncRow(y.side); }
       break;
@@ -189,7 +276,17 @@ async function stepFight(e) {
     case 'sum': {
       FX.rows[e.s].splice(Math.min(e.i, FX.rows[e.s].length), 0, clone(e.m));
       syncRow(e.s);
-      await W8(230);
+      if (e.reborn && !FX.skip) {
+        const el = cardEl(e.m.u);
+        if (el) {
+          const c = ctr(el);
+          fxRing(c.x, c.y, c.r.width * 2, 'rgba(255,240,190,.95)', fms(300), 5);
+          fxBurst(c.x, c.y, '#FFF1C2', 16, c.r.width * 1.2, fms(300));
+          fxGlow(el, 'rgba(255,233,168,.95)', fms(300));
+          floatText(el, 'Возрождение', 'gold');
+        }
+      }
+      await W8(e.reborn ? 260 : 200);
       break;
     }
     case 'zap': {
@@ -200,13 +297,23 @@ async function stepFight(e) {
     }
     case 'trig': {
       const el = cardEl(e.u);
-      if (el && !FX.skip) { el.classList.remove('trig'); void el.offsetWidth; el.classList.add('trig'); }
+      if (el && !FX.skip) {
+        fxGlow(el, 'rgba(255,214,102,.95)', fms(200));
+        const c = ctr(el);
+        fxBurst(c.x, c.y - c.r.height * 0.2, '#FFE6A0', 8, c.r.width * 0.6, fms(180));
+      }
       await W8(160);
       break;
     }
     case 'hero': {
       const h = $(e.s === FX.s ? '#fhMe' : '#fhOpp');
-      if (h && !FX.skip) { h.classList.add('glow'); setTimeout(() => h.classList.remove('glow'), 600); }
+      if (h && !FX.skip) {
+        const p = $('.hp-port', h);
+        fxGlow(p, 'rgba(255,214,102,.95)', fms(260));
+        const c = ctr(p);
+        fxRing(c.x, c.y, c.r.width * 2, 'rgba(255,214,102,.9)', fms(260), 5);
+        fxBurst(c.x, c.y, '#FFE6A0', 14, c.r.width * 1.2, fms(260));
+      }
       await W8(260);
       break;
     }
@@ -214,8 +321,40 @@ async function stepFight(e) {
   }
 }
 
+// конец боя: уцелевшие бьют по герою проигравшего
+async function heroStrike(F) {
+  const f = F.f, s = F.s;
+  if (f.w !== 0 && f.w !== 1) return;
+  const loserMe = f.w !== s;
+  if (!loserMe && f.ghost) return; // тень урона не получает
+  const port = $(loserMe ? '#fhMe .hp-port' : '#fhOpp .hp-port');
+  const hpEl = $(loserMe ? '#hpMe' : '#hpOpp');
+  if (!port) return;
+  const shooters = $$('.card', rowEl(f.w)).slice(0, 7);
+  if (!shooters.length) return;
+  await W8(160);
+  shooters.forEach((el, i) => setTimeout(() => { if (!F.skip) bolt(el, port, 'radial-gradient(#FFF6D0, #FF8A3D 55%, rgba(255,120,60,0))'); }, fms(45) * i));
+  await sleep(fms(45) * (shooters.length - 1) + fms(150));
+  if (F.skip || FX !== F) return;
+  const c = ctr(port);
+  fxShake(port.parentElement, 10, fms(220));
+  fxGlow(port, 'rgba(255,80,60,.95)', fms(300));
+  fxRing(c.x, c.y, c.r.width * 2.4, 'rgba(255,110,80,.9)', fms(280), 6);
+  fxFloat(c.x + c.r.width * 0.9, Math.max(c.y, 70), '−' + f.dmg, 'big', fms(500));
+  // здоровье уменьшается на глазах
+  if (hpEl) {
+    const to = loserMe ? F.after.me : F.after.opp;
+    const from = +hpEl.textContent;
+    if (to != null && !Number.isNaN(from)) {
+      const steps = Math.min(12, Math.max(1, from - to));
+      for (let i = 1; i <= steps; i++) { await sleep(fms(220) / steps); if (FX !== F) return; hpEl.textContent = Math.round(from - ((from - to) * i) / steps); }
+    }
+  }
+  await W8(220);
+}
+
 async function runFight(F) {
-  await W8(650);
+  await W8(260);
   const log = F.f.log;
   for (; F.i < log.length; F.i++) {
     if (FX !== F) return;
@@ -224,8 +363,9 @@ async function runFight(F) {
     await stepFight(e);
   }
   if (FX !== F) return;
-  if (F.skip) { syncRow(0); syncRow(1); }
-  await W8(350);
+  if (F.skip) { syncRow(0); syncRow(1); fxClear(); } else await heroStrike(F);
+  if (FX !== F) return;
+  await W8(120);
   finishFight(F);
 }
 
@@ -243,6 +383,9 @@ function finishFight(F) {
   const dead = F.v.me.hp <= 0 || !F.v.me.alive;
   const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${dead ? '<br><b>Ваш герой выбыл.</b>' : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : 'В таверну'}</button></div></div>`);
   $('#fight').appendChild(box);
+  const bx = $('.box', box);
+  bx.animate([{ transform: 'scale(.6) translateY(20px)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: RM() ? 200 : 520, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  if (win && !RM()) setTimeout(() => { const c = ctr(bx); fxBurst(c.x, c.y - c.r.height * 0.3, '#FFD66B', 26, c.r.width * 0.7, 1100); }, 250);
   const next = () => {
     if (FX !== F) return;
     FX = null;
