@@ -341,6 +341,8 @@ function resolveRound(G) {
   const stay = left - dying.length;
   dying.forEach((p, i) => {
     p.alive = false; p.ready = true; p.place = stay + 1 + i;
+    // последний бой выбывшего храним отдельно: дальше партию доигрывают без него, и G.fights перезапишется
+    if (p.fight && G.fights[p.fight.i]) p.lastFight = G.fights[p.fight.i];
     for (const m of p.board.concat(p.hand, p.shop, p.disc || [])) poolReturn(G, m);
     G.ghost = { name: p.name, hero: p.hero, tier: p.tier, board: p.board.map(snap) };
     p.shop = []; p.hand = []; p.board = []; p.disc = null;
@@ -373,7 +375,8 @@ function viewFor(G, pid) {
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
     alive: P.alive, place: P.place, disc: P.disc, flash: P.flash, power: ps, bot: P.bot,
   } : null;
-  const f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
+  let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
+  if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
   return {
     round: G.round, phase: G.phase, me,
     opp: P ? nextOpp(G, pid) : null,
