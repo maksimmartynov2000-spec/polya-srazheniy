@@ -365,6 +365,28 @@ const POOL0 = POOL_IDS.reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
   ok(!act(G, 0, { t: 'play', u: P.hand[0].u }).ok, 'Полный стол — выставить нельзя');
 }
 
+// выбывший видит свой последний бой, даже если партию доиграли без него
+{
+  let checked = 0, good = 0;
+  for (let g = 0; g < 20; g++) {
+    const G = newGame({ seed: 7000 + g, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 2 })) });
+    const died = {};
+    let guard = 0;
+    while (G.phase === 'recruit' && guard++ < 80) {
+      const r = G.round;
+      resolveRound(G);
+      for (const p of G.players) if (!p.alive && !(p.pid in died)) died[p.pid] = r;
+    }
+    for (const pid in died) {
+      if (G.players.find((p) => p.pid === +pid).place === 1) continue;
+      checked++;
+      const f = viewFor(G, +pid).fight;
+      if (f && f.round === died[pid] && f.log && f.log.length) good++;
+    }
+  }
+  ok(checked > 50 && good === checked, `выбывший видит свой последний бой (${good} из ${checked})`);
+}
+
 console.log('Партии ботами:');
 const N = +(process.argv[2] || 300);
 const won = {}, tribes = {}, heroes = {};

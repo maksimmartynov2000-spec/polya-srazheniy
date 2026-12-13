@@ -92,12 +92,14 @@ async function tableFits(page, label) {
   return r.cw;
 }
 
+let sawFinal = false; // показан бой, после которого герой выбыл («Итоги»)
 // ход вперёд: готов → бой (пропустить) → в таверну
 async function nextRound(page) {
   await page.evaluate(() => App.ctrl.act({ t: 'ready' }));
   if (await until(page, () => App.screen === 'fight', null, 3000)) {
     await page.evaluate(() => { const s = document.querySelector('#fSkip'); if (s && !document.querySelector('.result')) s.click(); });
     await until(page, () => !!document.querySelector('#fNext'), null, 8000);
+    if (await page.evaluate(() => /Итоги/.test(document.querySelector('#fNext').textContent))) sawFinal = true;
     await page.evaluate(() => document.querySelector('#fNext').click());
   }
   await sleep(120);
@@ -248,7 +250,7 @@ async function wholeGame() {
   const after = await page.evaluate(() => JSON.stringify(App.ctrl.view().me.board.map((m) => m.u)));
   ok(after === before && (await st()).round === 3, 'после перезапуска партия продолжается с того же места');
   // до конца
-  let guard = 0;
+  let guard = 0, finalFight = false;
   while (guard++ < 80) {
     const sc = await screen(page);
     if (sc === 'end') break;
@@ -258,10 +260,13 @@ async function wholeGame() {
     } else if (sc === 'fight') {
       await page.evaluate(() => { const s = document.querySelector('#fSkip'); if (s && !document.querySelector('.result')) s.click(); });
       await until(page, () => !!document.querySelector('#fNext'));
+      if (await page.evaluate(() => /Итоги/.test(document.querySelector('#fNext').textContent))) finalFight = true;
       await page.evaluate(() => document.querySelector('#fNext').click());
     } else await sleep(200);
   }
   ok(await screen(page) === 'end', 'партия доиграна до итогов');
+  const won = await page.evaluate(() => App.view.me.place === 1);
+  ok(won || finalFight || sawFinal, 'выбыли — сначала показан последний бой, потом итоги');
   await shot(page, 'flow-end');
   await layout(page, 'итоги');
   await page.click('#eMenu');
