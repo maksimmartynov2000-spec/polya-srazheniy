@@ -1,0 +1,76 @@
+// ===================== УПРАВЛЕНИЕ ПАРТИЕЙ =====================
+// Экран не трогает состояние партии напрямую: у него есть «пульт» App.ctrl с одинаковым видом
+// для игры с ботами (партия на этом устройстве), для хозяина сетевой игры и для гостя.
+//   ctrl.view() — что видит этот игрок; ctrl.act(действие) — сделать ход; ctrl.leave() — выйти.
+// После каждого изменения пульт зовёт App.update().
+
+function soloCtrl(G) {
+  const c = {
+    kind: 'solo', me: 0, G, gid: 'solo-' + G.seed,
+    view: () => viewFor(G, 0),
+    act(a) {
+      const r = act(G, 0, a);
+      if (r.ok && a.t === 'ready' && allReady(G)) {
+        resolveRound(G);
+        const P = playerOf(G, 0);
+        if (!P.alive && G.phase !== 'over') finishGame(G);
+      }
+      c.save();
+      App.update(r);
+      return r;
+    },
+    save() { if (G.phase === 'over') store.del('solo'); else store.set('solo', G); },
+    leave() { c.save(); App.ctrl = null; },
+    resign() { store.del('solo'); App.ctrl = null; },
+  };
+  return c;
+}
+
+function startSolo() {
+  const lvl = SET.bots;
+  const names = BOT_NAMES.slice();
+  const r = rngFrom({ s: newSeed() }, 's');
+  r.shuffle(names);
+  const players = [{ name: SET.name || 'Вы', bot: 0 }];
+  for (let i = 0; i < 7; i++) players.push({ name: names[i], bot: lvl === 4 ? 1 + (i % 3) : lvl });
+  const G = newGame({ players });
+  App.ctrl = soloCtrl(G);
+  App.ctrl.save();
+  App.update();
+}
+
+function resumeSolo() {
+  const G = store.get('solo', null);
+  if (!G || G.v !== 1 || G.phase === 'over') { store.del('solo'); return false; }
+  App.ctrl = soloCtrl(G);
+  App.update();
+  return true;
+}
+
+// какой бой уже показан (чтобы после перезапуска не показывать его снова)
+function seenFight(gid) { return store.get('seen', {})[gid] || 0; }
+function markFight(gid, round) {
+  const s = store.get('seen', {});
+  s[gid] = round;
+  const keys = Object.keys(s);
+  if (keys.length > 20) delete s[keys[0]];
+  store.set('seen', s);
+}
+
+// главный распределитель экранов: что показать по свежему виду партии
+App.update = function (res) {
+  const c = App.ctrl;
+  if (!c) { showMenu(); return; }
+  const v = c.view();
+  if (!v || !v.me) { if (c.waitScreen) c.waitScreen(); return; }
+  App.view = v;
+  if (res && !res.ok && res.err) toast(res.err);
+  if (App.screen === 'fight' && App.fightBusy) return; // бой ещё идёт — обновим экран после него
+  if (v.phase === 'heroes') {
+    if (!v.me.hero) showHeroPick(v); else showWaitHeroes(v);
+    return;
+  }
+  if (v.fight && v.fight.round > seenFight(c.gid)) { showFight(v); return; }
+  if (v.phase === 'over' || !v.me.alive) { showEnd(v); return; }
+  showGame(v, res);
+};
