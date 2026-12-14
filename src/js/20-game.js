@@ -208,7 +208,8 @@ function powerState(G, P) {
 function checkTriple(G, P) {
   for (;;) {
     const cnt = {};
-    for (const m of P.board.concat(P.hand)) if (!m.g && !CARD[m.id].token) cnt[m.id] = (cnt[m.id] || 0) + 1;
+    const tok = G.v < 2; // в старой партии (версия 1) жетоны в тройку не собирались
+    for (const m of P.board.concat(P.hand)) if (!m.g && !(tok && CARD[m.id].token)) cnt[m.id] = (cnt[m.id] || 0) + 1;
     const id = Object.keys(cnt).find((x) => cnt[x] >= 3);
     if (!id) return;
     const c = CARD[id];
@@ -223,7 +224,8 @@ function checkTriple(G, P) {
       g.dr = g.dr.concat(p.dr || []);
       if (p.mg && p.mg.length) g.mg = (g.mg || []).concat(p.mg);
     }
-    P.hand.push(g);
+    // рука полна (тройка собралась на столе) — золотое встаёт на стол
+    if (P.hand.length >= RULES.maxHand && P.board.length < RULES.maxBoard) P.board.push(g); else P.hand.push(g);
     P.flash.push(g.u);
     P.tripled = (P.tripled || 0) + 1;
   }
@@ -243,6 +245,7 @@ function startRound(G) {
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
     P.frozen = false;
     for (const m of P.board.slice()) runFx(G, P, m, 'sot');
+    checkTriple(G, P);
   }
   G.pairs = makePairs(G);
   for (const P of aliveP(G)) if (P.bot) { botTurn(G, P); P.ready = true; }
@@ -284,6 +287,13 @@ function takeDisc(G, P, m) {
 
 // ---------- действия игрока ----------
 function act(G, pid, a) {
+  const r = act0(G, pid, a);
+  // призванные в таверне жетоны тоже собираются в тройку
+  if (r.ok && G.phase === 'recruit') { const P = playerOf(G, pid); if (P && P.alive) checkTriple(G, P); }
+  return r;
+}
+
+function act0(G, pid, a) {
   const P = playerOf(G, pid);
   const no = (err) => ({ ok: false, err });
   if (!P) return no('Нет такого игрока');
@@ -427,7 +437,7 @@ function act(G, pid, a) {
         if (!id) id = poolDraw(G, bt, 1)[0];
         if (id) { const m = mkMinion(G, id, 0); P.hand.push(m); P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'card' }); checkTriple(G, P); }
       }
-      else if (P.hero === 'amaterasu') { const t = R.summon('tk_hito', 0); if (t) R.buff(t, P.tier, P.tier); }
+      else if (P.hero === 'amaterasu') { const t = R.summon('tk_hito', 0); if (t && P.tier > 1) R.buff(t, P.tier - 1, P.tier - 1); }
       else if (P.hero === 'tonatiuh') {
         const l = P.board[0], rt = P.board[P.board.length - 1];
         const a2 = l.atk, h2 = l.hp;
