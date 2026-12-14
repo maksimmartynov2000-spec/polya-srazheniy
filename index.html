@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-15·95f83a01">
+<meta name="app-build" content="2026-12-15·b98c9821">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -335,6 +335,9 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .tb.on { background: #CFE6F7; color: #123A5A; }
 .tb.go { background: var(--gold); color: var(--gold-text); padding: 4px 18px; font-size: 17px; }
 .tb.go.wait { background: var(--surface2); color: var(--muted); }
+.tb.go.pick { animation: goPick 1.6s ease-in-out infinite; }
+@keyframes goPick { 50% { box-shadow: 0 0 0 4px rgba(232, 182, 60, .35), 0 0 18px rgba(232, 182, 60, .6); } }
+@media (prefers-reduced-motion: reduce) { .tb.go.pick { animation: none; box-shadow: 0 0 0 3px rgba(232, 182, 60, .45); } }
 .tierb .tnum { font-size: 20px; color: var(--gold); }
 .goldb { font-size: 19px; color: var(--gold); background: transparent; box-shadow: none; padding: 4px 6px; cursor: default; }
 .goldb .gl { width: 26px; height: 26px; }
@@ -2529,6 +2532,8 @@ function showGame(v) {
   const order = v.players.slice().sort((a, b) => (b.alive - a.alive) || (a.alive ? b.hp - a.hp : a.place - b.place));
   const oppName = v.opp === -1 ? (v.ghost ? 'тень ' + v.ghost.name : 'отражение') : (v.players.find((p) => p.pid === v.opp) || {}).name;
   const netWait = c.kind !== 'solo' && me.ready;
+  // окно Раскопок свёрнуто — стол виден целиком, вместо «В бой» кнопка «К выбору»
+  const discMin = !!(me.disc && me.disc.length && App.discMin === me.disc[0].u);
 
   const lb = order.map((p) => {
     const off = c.offline && c.offline(p.pid);
@@ -2550,7 +2555,7 @@ function showGame(v) {
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
         <span class="tb hpb" title="Здоровье">${glyph('i_heart')}${me.hp}</span>
         <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
-        <button type="button" class="tb go${netWait ? ' wait' : ''}" id="bGo">${netWait ? 'Ждём…' : 'В бой'}</button>
+        <button type="button" class="tb go${netWait ? ' wait' : ''}${discMin ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : discMin ? 'К выбору' : 'В бой'}</button>
       </div>
       <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
@@ -2572,12 +2577,13 @@ function showGame(v) {
   $('#bFreeze').onclick = () => c.act({ t: 'freeze' });
   $('#bPow').onclick = () => heroInfo(me.hero, true);
   $('#bGo').onclick = () => {
+    if (me.disc && me.disc.length) { App.discMin = null; App.update(); return; }
     if (netWait) { c.act({ t: 'unready' }); return; }
     c.act({ t: 'ready' });
   };
   $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
   bindCards();
-  if (me.disc && me.disc.length) showDiscover(me.disc, me.discT);
+  if (me.disc && me.disc.length && !discMin) showDiscover(me.disc, me.discT);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
 
@@ -2815,7 +2821,14 @@ function showDiscover(list, why) {
   const sub = gold ? `Одно из существ уровня ${tiers.join(', ')} попадёт в руку.` : `Одно из трёх существ попадёт в руку${list.some((x) => x.g) ? ' — золотым' : ''}.`;
   const s = openSheet(`<h2>${gold ? 'Золотое существо: выберите награду' : 'Раскопки: ' + esc(why)}</h2><p class="muted">${sub}</p>`
     + `<div class="mini disc" style="--cw:min(130px,26vw)">${list.map((m) => cardHTML(m)).join('')}</div>`
-    + `<div id="discInfo" class="hint">Нажмите на существо, чтобы прочитать о нём, затем «Взять».</div><div class="acts"><button class="btn" id="dTake" disabled>Взять</button></div>`, { modal: true });
+    + `<div id="discInfo" class="hint">Нажмите на существо, чтобы прочитать о нём, затем «Взять».</div><div class="acts"><button class="btn sec" id="dMin">Свернуть</button><button class="btn" id="dTake" disabled>Взять</button></div>`, { modal: true });
+  // свернуть — посмотреть на стол и соперников; вернуться — кнопкой «К выбору» на месте «В бой»
+  $('#dMin').onclick = () => {
+    App.discMin = list[0].u;
+    s.close();
+    App.update();
+    if (!store.get('hintMin', false)) { store.set('hintMin', true); toast('Окно свёрнуто. Вернуться — кнопка «К выбору» справа вверху', 3800); }
+  };
   let pick = null, taken = false;
   const cards = $$('.mini .card', s.el);
   // три карты вылетают веером из середины (один раз на выбор)

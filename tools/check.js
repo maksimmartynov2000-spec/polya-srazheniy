@@ -172,6 +172,15 @@ async function views() {
       await shot(page, `${name}-${scheme}-6disc`);
       await layout(page, L + ' Раскопки');
       ok(await page.evaluate(() => /Раскопки: существо Японии/.test(document.querySelector('.sheet h2, h2').textContent)), `${L}: заголовок Раскопок`);
+      // свернуть: окна нет, стол виден, «К выбору» вместо «В бой» возвращает окно
+      await page.click('#dMin');
+      await sleep(300);
+      ok(await page.evaluate(() => $('#sheet').hidden && $('#veil').hidden && /К выбору/.test($('#bGo').textContent)), `${L}: Раскопки свёрнуты, кнопка «К выбору»`);
+      await shot(page, `${name}-${scheme}-6discmin`);
+      await layout(page, L + ' Раскопки свёрнуты');
+      await page.click('#bGo');
+      await sleep(300);
+      ok(await page.evaluate(() => !$('#sheet').hidden && !!$('#dTake') && /В бой/.test($('#bGo').textContent)), `${L}: «К выбору» вернула окно Раскопок`);
       await page.evaluate(() => { const P = App.ctrl.G.players[0]; App.ctrl.act({ t: 'pick', u: P.disc[0].u }); closeSheet(); });
       await sleep(150);
       // окно существа
