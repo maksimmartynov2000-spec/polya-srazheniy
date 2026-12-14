@@ -259,7 +259,7 @@ async function stepFight(e) {
       if (e.poison && el && !FX.skip) {
         // ядовитая капля падает на существо
         const c = ctr(el);
-        const d = fxEl('drop', c.x, c.y - c.r.height * 0.9);
+        const d = fxEl('fxdrop', c.x, c.y - c.r.height * 0.9);
         await d.animate([{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.3 }, { transform: `translate(-50%, calc(-50% + ${c.r.height * 0.9}px)) scale(1)`, opacity: 1 }], { duration: fms(110), easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
         d.remove();
         fxBurst(c.x, c.y, '#5FD27A', 14, c.r.width * 0.8, fms(200));

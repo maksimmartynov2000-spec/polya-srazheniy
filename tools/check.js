@@ -249,6 +249,27 @@ async function wholeGame() {
   await until(page, () => App.screen === 'game');
   const after = await page.evaluate(() => JSON.stringify(App.ctrl.view().me.board.map((m) => m.u)));
   ok(after === before && (await st()).round === 3, 'после перезапуска партия продолжается с того же места');
+  // из руки — между вторым и третьим существом: стол не сжимается, существо встаёт ровно туда
+  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = ['gr_hoplite', 'gr_muse', 'sl_kolobok', 'gr_centaur'].map((id) => mkMinion(G, id, 0)); P.hand = [mkMinion(G, 'gr_satyr', 0)]; App.update(); });
+  await sleep(700);
+  {
+    const hu = await page.evaluate(() => App.view.me.hand[0].u);
+    const w0 = await page.evaluate(() => document.querySelector('#zBoard').getBoundingClientRect().width);
+    const [x0, y0] = await center('#zHand .card');
+    const b1 = await page.locator('#zBoard .card').nth(1).boundingBox(), b2 = await page.locator('#zBoard .card').nth(2).boundingBox();
+    const gx = (b1.x + b1.width + b2.x) / 2, gy = b1.y + b1.height / 2;
+    await page.mouse.move(x0, y0); await page.mouse.down();
+    await page.mouse.move(x0 + 5, y0 - 12, { steps: 3 });
+    await page.mouse.move(gx - 30, gy, { steps: 8 });
+    await page.mouse.move(gx, gy, { steps: 4 });
+    const w1 = await page.evaluate(() => document.querySelector('#zBoard').getBoundingClientRect().width);
+    const moved = await page.evaluate(() => Math.round(document.querySelectorAll('#zBoard .card')[2].getBoundingClientRect().left));
+    await shot(page, 'flow-drag-between');
+    await page.mouse.up();
+    await sleep(200);
+    ok(Math.abs(w1 - w0) < 2 && Math.abs(moved - Math.round(b2.x)) < 2, `перетаскивание: стол не сжимается и не сдвигается (${Math.round(w0)} → ${Math.round(w1)} px)`);
+    ok(await page.evaluate((u) => App.view.me.board[2] && App.view.me.board[2].u === u, hu), 'из руки между вторым и третьим — встало третьим');
+  }
   // «В конце хода»: Муза усиливает существо Эллады — перед боем показ эффектов, потом бой
   await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = [mkMinion(G, 'gr_muse', 0), mkMinion(G, 'gr_hoplite', 0)]; App.update(); });
   await sleep(200);

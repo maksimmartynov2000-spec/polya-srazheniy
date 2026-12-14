@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-14·5abd0661">
+<meta name="app-build" content="2026-12-14·73ef23ae">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -335,7 +335,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .zone.drop { box-shadow: inset 0 0 0 3px var(--gold2); }
 .zone.sell-drop { box-shadow: inset 0 0 0 3px var(--danger); }
 .zone.sell-drop::after { content: 'Продать'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px; color: var(--danger); background: rgba(255, 255, 255, .55); border-radius: 16px; }
-.slot-mark { flex: 0 0 auto; width: 6px; align-self: stretch; margin: 10px 0; border-radius: 3px; background: var(--gold2); }
+.slot-mark { position: absolute; top: 10px; bottom: 10px; width: 6px; border-radius: 3px; background: var(--gold2); box-shadow: 0 0 10px var(--gold2); pointer-events: none; }
 .frozen .zone.shop { background: rgba(120, 180, 230, .25); box-shadow: inset 0 0 0 2px rgba(110, 170, 220, .7); }
 .frozen .zone.shop .card { filter: saturate(.7) brightness(1.05); }
 
@@ -399,55 +399,55 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .fight .card.trig { animation: trig .45s ease; }
 @keyframes trig { 50% { filter: brightness(1.5) drop-shadow(0 0 10px var(--gold2)); } }
 .fight .fh.glow .hp-port { animation: trig .6s ease; }
-.dmg { position: fixed; left: 0; top: 0; pointer-events: none; font-weight: 900; font-size: 28px; color: #fff; white-space: nowrap; text-shadow: 0 0 5px #8B1A12, 0 2px 0 #8B1A12, 0 0 14px rgba(255, 60, 40, .6); }
-.dmg.buf { color: #E4FFEA; text-shadow: 0 0 5px #1C6B3A, 0 2px 0 #1C6B3A; font-size: 21px; }
-.dmg.gold { color: #FFF4C8; text-shadow: 0 0 5px #8A5A00, 0 2px 0 #8A5A00, 0 0 14px rgba(255, 200, 60, .8); font-size: 21px; }
-.dmg.poison { color: #E6FFE9; text-shadow: 0 0 5px #126B2A, 0 2px 0 #126B2A, 0 0 12px rgba(80, 220, 110, .8); font-size: 22px; }
-.dmg.coin { color: #FFE9A0; text-shadow: 0 0 4px #7A5200, 0 2px 0 #7A5200; font-size: 22px; }
-.dmg.spend { color: #FFF; text-shadow: 0 0 4px #6B4A10, 0 2px 0 #6B4A10; font-size: 20px; }
-.dmg.big { font-size: 44px; }
+#fxl > .dmg { position: fixed; left: 0; top: 0; pointer-events: none; font-weight: 900; font-size: 28px; color: #fff; white-space: nowrap; text-shadow: 0 0 5px #8B1A12, 0 2px 0 #8B1A12, 0 0 14px rgba(255, 60, 40, .6); }
+#fxl > .dmg.buf { color: #E4FFEA; text-shadow: 0 0 5px #1C6B3A, 0 2px 0 #1C6B3A; font-size: 21px; }
+#fxl > .dmg.gold { color: #FFF4C8; text-shadow: 0 0 5px #8A5A00, 0 2px 0 #8A5A00, 0 0 14px rgba(255, 200, 60, .8); font-size: 21px; }
+#fxl > .dmg.poison { color: #E6FFE9; text-shadow: 0 0 5px #126B2A, 0 2px 0 #126B2A, 0 0 12px rgba(80, 220, 110, .8); font-size: 22px; }
+#fxl > .dmg.coin { color: #FFE9A0; text-shadow: 0 0 4px #7A5200, 0 2px 0 #7A5200; font-size: 22px; }
+#fxl > .dmg.spend { color: #FFF; text-shadow: 0 0 4px #6B4A10, 0 2px 0 #6B4A10; font-size: 20px; }
+#fxl > .dmg.big { font-size: 44px; }
 /* слой эффектов */
 #fxl { position: fixed; inset: 0; pointer-events: none; z-index: 65; overflow: hidden; }
 #fxl > * { position: fixed; pointer-events: none; }
-.ring { border: 3px solid #FFD66B; border-radius: 50%; box-sizing: border-box; }
-.spark { border-radius: 50%; box-shadow: 0 0 6px currentColor; }
-.bolt { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#FFF6D0, #F2B33D 60%, rgba(242, 179, 61, 0)); box-shadow: 0 0 16px 6px rgba(255, 190, 80, .55); }
-.drop { width: 20px; height: 26px; background: radial-gradient(circle at 40% 35%, #D9FFD9, #3DBE5C 55%, #167A32); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: 0 0 10px rgba(80, 220, 110, .7); }
-.fxbadge { width: 64px; height: 64px; }
-.dmg.hero { color: #fff; font-size: 20px; text-shadow: 0 0 6px var(--c, #FFD66B), 0 0 16px var(--c, #FFD66B), 0 2px 0 rgba(0, 0, 0, .55); }
-.dmg.wind { color: #EAF7FF; font-size: 22px; text-shadow: 0 0 6px #2C7FB8, 0 2px 0 #1D5F8E, 0 0 14px rgba(120, 200, 255, .8); }
-.dmg.sleep { color: #F1E6FF; font-size: 20px; text-shadow: 0 0 6px #5B2E9E, 0 2px 0 #4A2384, 0 0 14px rgba(170, 120, 255, .8); }
-.dmg.dr { color: #F3E8FF; font-size: 19px; text-shadow: 0 0 6px #4A2384, 0 2px 0 #3A1C68; }
-.dmg.lbd { font-size: 18px; }
-.beam { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(#fff, var(--c) 55%, transparent 72%); box-shadow: 0 0 14px 5px color-mix(in srgb, var(--c) 60%, transparent); }
-.beam.arrow { width: 34px; height: 5px; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, transparent, var(--c) 40%, #fff); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--c) 60%, transparent); }
-.beam.rock { width: 22px; height: 20px; border-radius: 46% 54% 50% 50%; background: radial-gradient(circle at 35% 35%, #D9C2A0, var(--c) 55%, #5A4630); box-shadow: 0 3px 8px rgba(0, 0, 0, .4); }
-.beam.fire { width: 22px; height: 22px; background: radial-gradient(#FFF6C8, #FFB13D 40%, var(--c) 65%, transparent 74%); box-shadow: 0 0 22px 8px rgba(255, 110, 40, .6); }
-.beam.venom { width: 14px; height: 14px; }
-.beam.dark { background: radial-gradient(#E9DAFF, var(--c) 45%, #2A1240 70%, transparent 74%); }
-.beam.leaf { border-radius: 0 70% 0 70%; width: 18px; height: 18px; }
-.ray { height: 10px; transform-origin: 0 50%; border-radius: 5px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 30%, transparent), var(--c) 30%, #fff 80%, var(--c)); box-shadow: 0 0 16px 6px color-mix(in srgb, var(--c) 55%, transparent); }
-.sun { border-radius: 50%; background: radial-gradient(#fff 0 18%, var(--c) 26%, transparent 34%), repeating-conic-gradient(color-mix(in srgb, var(--c) 85%, transparent) 0 8deg, transparent 8deg 30deg); -webkit-mask: radial-gradient(circle, #000 40%, transparent 70%); mask: radial-gradient(circle, #000 40%, transparent 70%); }
-.raven { width: 54px; height: 34px; color: #1E1A2A; filter: drop-shadow(0 0 6px rgba(185, 167, 255, .9)); }
-.raven svg { width: 100%; height: 100%; fill: currentColor; }
-.wings { display: flex; gap: 6%; }
-.wings svg { width: 47%; fill: color-mix(in srgb, var(--c) 80%, #fff); filter: drop-shadow(0 0 8px var(--c)); }
+#fxl > .ring { border: 3px solid #FFD66B; border-radius: 50%; box-sizing: border-box; }
+#fxl > .spark { border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+#fxl > .bolt { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#FFF6D0, #F2B33D 60%, rgba(242, 179, 61, 0)); box-shadow: 0 0 16px 6px rgba(255, 190, 80, .55); }
+#fxl > .fxdrop { width: 20px; height: 26px; background: radial-gradient(circle at 40% 35%, #D9FFD9, #3DBE5C 55%, #167A32); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: 0 0 10px rgba(80, 220, 110, .7); }
+#fxl > .fxbadge { width: 64px; height: 64px; }
+#fxl > .dmg.hero { color: #fff; font-size: 20px; text-shadow: 0 0 6px var(--c, #FFD66B), 0 0 16px var(--c, #FFD66B), 0 2px 0 rgba(0, 0, 0, .55); }
+#fxl > .dmg.wind { color: #EAF7FF; font-size: 22px; text-shadow: 0 0 6px #2C7FB8, 0 2px 0 #1D5F8E, 0 0 14px rgba(120, 200, 255, .8); }
+#fxl > .dmg.sleep { color: #F1E6FF; font-size: 20px; text-shadow: 0 0 6px #5B2E9E, 0 2px 0 #4A2384, 0 0 14px rgba(170, 120, 255, .8); }
+#fxl > .dmg.dr { color: #F3E8FF; font-size: 19px; text-shadow: 0 0 6px #4A2384, 0 2px 0 #3A1C68; }
+#fxl > .dmg.lbd { font-size: 18px; }
+#fxl > .beam { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(#fff, var(--c) 55%, transparent 72%); box-shadow: 0 0 14px 5px color-mix(in srgb, var(--c) 60%, transparent); }
+#fxl > .beam.arrow { width: 34px; height: 5px; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, transparent, var(--c) 40%, #fff); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--c) 60%, transparent); }
+#fxl > .beam.rock { width: 22px; height: 20px; border-radius: 46% 54% 50% 50%; background: radial-gradient(circle at 35% 35%, #D9C2A0, var(--c) 55%, #5A4630); box-shadow: 0 3px 8px rgba(0, 0, 0, .4); }
+#fxl > .beam.fire { width: 22px; height: 22px; background: radial-gradient(#FFF6C8, #FFB13D 40%, var(--c) 65%, transparent 74%); box-shadow: 0 0 22px 8px rgba(255, 110, 40, .6); }
+#fxl > .beam.venom { width: 14px; height: 14px; }
+#fxl > .beam.dark { background: radial-gradient(#E9DAFF, var(--c) 45%, #2A1240 70%, transparent 74%); }
+#fxl > .beam.leaf { border-radius: 0 70% 0 70%; width: 18px; height: 18px; }
+#fxl > .ray { height: 10px; transform-origin: 0 50%; border-radius: 5px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 30%, transparent), var(--c) 30%, #fff 80%, var(--c)); box-shadow: 0 0 16px 6px color-mix(in srgb, var(--c) 55%, transparent); }
+#fxl > .sun { border-radius: 50%; background: radial-gradient(#fff 0 18%, var(--c) 26%, transparent 34%), repeating-conic-gradient(color-mix(in srgb, var(--c) 85%, transparent) 0 8deg, transparent 8deg 30deg); -webkit-mask: radial-gradient(circle, #000 40%, transparent 70%); mask: radial-gradient(circle, #000 40%, transparent 70%); }
+#fxl > .raven { width: 54px; height: 34px; color: #1E1A2A; filter: drop-shadow(0 0 6px rgba(185, 167, 255, .9)); }
+#fxl > .raven svg { width: 100%; height: 100%; fill: currentColor; }
+#fxl > .wings { display: flex; gap: 6%; }
+#fxl > .wings svg { width: 47%; fill: color-mix(in srgb, var(--c) 80%, #fff); filter: drop-shadow(0 0 8px var(--c)); }
 .zz svg { position: fixed; left: 0; top: 0; fill: none; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 8px #BFEFFF); }
 #fxl > .zz { left: 0; top: 0; }
 #fxl > .fxflash { inset: 0; left: 0; top: 0; width: 100vw; height: 100vh; background: #EAF8FF; }
-.streak { height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(220, 245, 255, .95), transparent); transform-origin: 0 50%; }
-.eotl { display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 16px; background: rgba(30, 22, 8, .8); color: #FFE7A3; font: 700 15px/1.2 Georgia, "Times New Roman", serif; box-shadow: 0 0 24px rgba(255, 200, 80, .45); white-space: nowrap; z-index: 2; }
-.eotl .gl { width: 18px; height: 18px; }
+#fxl > .streak { height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(220, 245, 255, .95), transparent); transform-origin: 0 50%; }
+#fxl > .eotl { display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 16px; background: rgba(30, 22, 8, .8); color: #FFE7A3; font: 700 15px/1.2 Georgia, "Times New Roman", serif; box-shadow: 0 0 24px rgba(255, 200, 80, .45); white-space: nowrap; z-index: 2; }
+#fxl > .eotl .gl { width: 18px; height: 18px; }
 .game.busy .tav, .game.busy .lb { pointer-events: none; }
 .lbi.opp .hp-port { animation: opp-pulse 2s ease-in-out infinite; }
 @keyframes opp-pulse { 0%, 100% { box-shadow: 0 0 0 3px var(--danger); } 50% { box-shadow: 0 0 0 3px var(--danger), 0 0 12px 5px rgba(220, 60, 50, .55); } }
 
-.fxbadge .gl { width: 100%; height: 100%; stroke-width: 2.5; filter: drop-shadow(0 0 8px currentColor); }
+#fxl > .fxbadge .gl { width: 100%; height: 100%; stroke-width: 2.5; filter: drop-shadow(0 0 8px currentColor); }
 .fxcard { margin: 0; transition: none !important; box-sizing: border-box; }
 .crack { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .crack svg { width: 100%; height: 100%; fill: none; stroke: rgba(255, 255, 255, .95); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000); }
-.tierup { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 26px; border-radius: 20px; background: rgba(30, 22, 8, .82); color: #FFE7A3; font: 700 22px/1.2 Georgia, "Times New Roman", serif; box-shadow: 0 0 40px rgba(255, 200, 80, .55); white-space: nowrap; }
-.tierup .stars { font-size: 26px; letter-spacing: 4px; color: #FFD66B; text-shadow: 0 0 10px rgba(255, 210, 90, .9); }
+#fxl > .tierup { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 26px; border-radius: 20px; background: rgba(30, 22, 8, .82); color: #FFE7A3; font: 700 22px/1.2 Georgia, "Times New Roman", serif; box-shadow: 0 0 40px rgba(255, 200, 80, .55); white-space: nowrap; }
+#fxl > .tierup .stars { font-size: 26px; letter-spacing: 4px; color: #FFD66B; text-shadow: 0 0 10px rgba(255, 210, 90, .9); }
 /* заморозка: по витрине проходит иней */
 .zone.shop.freezing::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; background: linear-gradient(100deg, transparent 30%, rgba(200, 235, 255, .75) 48%, rgba(255, 255, 255, .9) 50%, rgba(200, 235, 255, .75) 52%, transparent 70%); background-size: 260% 100%; animation: frost .85s ease-out forwards; }
 @keyframes frost { from { background-position: 120% 0; opacity: 1; } 80% { opacity: 1; } to { background-position: -20% 0; opacity: 0; } }
@@ -2012,11 +2012,19 @@ function dragOver(x, y) {
   if (from === 'board' && to === 'shop') { z.classList.add('sell-drop'); return; }
   if (to === 'board' && (from === 'shop' || from === 'hand' || from === 'board')) {
     z.classList.add('drop');
+    // отметка места — поверх ряда, не сдвигает карточки (иначе ряд дёргается и место «убегает» из-под пальца)
     const i = boardIndexAt(x, drag.u);
     const cards = $$('#zBoard .card').filter((c) => +c.dataset.u !== drag.u);
+    const zr = z.getBoundingClientRect();
+    let mx;
+    if (!cards.length) mx = zr.left + zr.width / 2;
+    else if (i === 0) mx = cards[0].getBoundingClientRect().left - 6;
+    else if (i >= cards.length) mx = cards[cards.length - 1].getBoundingClientRect().right + 6;
+    else mx = (cards[i - 1].getBoundingClientRect().right + cards[i].getBoundingClientRect().left) / 2;
     const mark = document.createElement('i');
     mark.className = 'slot-mark';
-    if (cards[i]) z.insertBefore(mark, cards[i]); else z.appendChild(mark);
+    mark.style.left = Math.round(mx - zr.left - 3) + 'px';
+    z.appendChild(mark);
     return;
   }
   if (to === 'hand' && from === 'shop') z.classList.add('drop');
@@ -3235,7 +3243,7 @@ async function stepFight(e) {
       if (e.poison && el && !FX.skip) {
         // ядовитая капля падает на существо
         const c = ctr(el);
-        const d = fxEl('drop', c.x, c.y - c.r.height * 0.9);
+        const d = fxEl('fxdrop', c.x, c.y - c.r.height * 0.9);
         await d.animate([{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.3 }, { transform: `translate(-50%, calc(-50% + ${c.r.height * 0.9}px)) scale(1)`, opacity: 1 }], { duration: fms(110), easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
         d.remove();
         fxBurst(c.x, c.y, '#5FD27A', 14, c.r.width * 0.8, fms(200));
