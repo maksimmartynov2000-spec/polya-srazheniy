@@ -197,6 +197,8 @@ const SRC_FX = {
   gr_centaur: ['arrow', '#F3E3B5', 'arrow'], gr_cyclops: ['rock', '#B08A5E', 'rock'],
   no_firegiant: ['fire', '#FF7A2E', 'fire'], no_surt: ['fire', '#FF5A1E', 'fire'], sl_gorynych: ['fire', '#FF8A2E', 'fire'],
   eg_uraeus: ['venom', '#7BE08A', 'venom'], sl_bayun: ['sleep', '#B48CFF', 'sleep'], eg_apep: ['dark', '#9B6BFF', 'dark'],
+  jp_raiju: ['lightning', '#9FE0FF', 'thunder'], az_xolotl: ['dark', '#8A4A3A', 'sac'], az_tezcat: ['dark', '#40405A', 'sac'],
+  ne_kraken: ['dark', '#4FA3D9', 'rock'], ne_dragon: ['fire', '#FF6A2E', 'fire'], ne_manticore: ['venom', '#7BE08A', 'venom'],
 };
 const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
 function srcPoint(src) {

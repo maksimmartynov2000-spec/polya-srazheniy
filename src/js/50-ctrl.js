@@ -41,7 +41,7 @@ function startSolo() {
 
 function resumeSolo() {
   const G = store.get('solo', null);
-  if (!G || G.v !== 1 || G.phase === 'over') { store.del('solo'); return false; }
+  if (!gameOk(G) || G.phase === 'over') { store.del('solo'); return false; }
   App.ctrl = soloCtrl(G);
   App.update();
   return true;

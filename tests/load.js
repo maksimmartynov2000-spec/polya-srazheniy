@@ -4,7 +4,8 @@ const path = require('path');
 const vm = require('vm');
 const NAMES = ['RULES', 'TRIBES', 'TRIBE_IDS', 'KW', 'KW_IDS', 'CARD', 'CARD_LIST', 'POOL_IDS', 'HERO', 'HERO_LIST', 'EXTRA_DR', 'cardText', 'hasDr',
   'rngFrom', 'clone', 'runCombat', 'newGame', 'act', 'resolveRound', 'allReady', 'startRound', 'viewFor', 'finishGame', 'playerOf', 'aliveP',
-  'mkMinion', 'upCost', 'rollCost', 'powerState', 'botTurn', 'botValue', 'botArrange', 'checkTriple', 'BOT_NAMES', 'BOT_LEVELS', 'makePairs', 'poolDraw'];
+  'mkMinion', 'upCost', 'rollCost', 'powerState', 'botTurn', 'botValue', 'botArrange', 'checkTriple', 'BOT_NAMES', 'BOT_LEVELS', 'makePairs', 'poolDraw',
+  'SPELL', 'SPELL_LIST', 'buyCost', 'discover', 'takeDisc', 'recruitCtx', 'poolReturn', 'rollShop', 'TERMS'];
 function load(extra) {
   const dir = path.join(__dirname, '..', 'src', 'js');
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f < '4').sort();

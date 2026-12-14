@@ -205,18 +205,25 @@ for (let s = 1; s <= 30; s++) {
 console.log('Таверна:');
 const NAMES8 = (bots) => Array.from({ length: 8 }, (_, i) => ({ name: 'И' + i, bot: i === 0 ? 0 : (bots || 2) }));
 function solo(seed) {
-  const G = newGame({ seed, players: NAMES8() });
+  const G = newGame({ seed, players: NAMES8(), tribes: E.TRIBE_IDS.slice() });
   const P = G.players[0];
   act(G, 0, { t: 'hero', id: P.heroOpts[0] });
   return { G, P };
 }
+// всё, что взято из пула, — на руках, на столах, в витринах и Раскопках (золотое — три копии, слитые — внутри)
 const poolTotal = (G) => {
   let n = 0;
-  for (const id of POOL_IDS) n += G.pool[id];
-  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [])) if (!CARD[x.id].token) n += x.g ? 3 : 1;
+  for (const id of POOL_IDS) n += G.pool[id] || 0;
+  const cnt = (x) => (CARD[x.id].token ? 0 : x.g ? 3 : 1);
+  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [])) {
+    if (x.sp) continue;
+    n += cnt(x);
+    for (const y of x.mg || []) n += cnt(y);
+  }
   return n;
 };
-const POOL0 = POOL_IDS.reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
+// в пуле партии — только пять её мифологий и нейтральные
+const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes.includes(CARD[id].tribe)).reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
 {
   const { G, P } = solo(11);
   eq([G.round, P.gold, P.shop.length, P.tier, P.hp], [1, 3, 3, 1, 40], 'Первый ход: 3 золотых, витрина из 3 существ, таверна 1, здоровье 40');
@@ -225,7 +232,7 @@ const POOL0 = POOL_IDS.reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
   ok(!act(G, 0, { t: 'roll' }).ok, 'Без золота обновить витрину нельзя');
   ok(act(G, 0, { t: 'play', u, at: 0 }).ok && P.board.length === 1, 'Выставить существо на стол');
   ok(act(G, 0, { t: 'sell', u }).ok && P.gold === 1 + (P.hero === 'anubis' ? 1 : 0) + (P.board.length ? 0 : 0), 'Продажа: +1 золотой');
-  eq(poolTotal(G), POOL0, 'Пул: ни одно существо не потерялось');
+  eq(poolTotal(G), pool0(G), 'Пул: ни одно существо не потерялось');
 }
 {
   const { G, P } = solo(12);
@@ -255,14 +262,14 @@ const POOL0 = POOL_IDS.reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
   P.hand = []; P.board = [];
   for (let i = 0; i < 3; i++) { for (const x of P.shop) G.pool[x.id]++; P.shop = [E.mkMinion(G, 'gr_hoplite', 0)]; G.pool.gr_hoplite--; act(G, 0, { t: 'buy', u: P.shop[0].u }); }
   ok(P.hand.length === 1 && P.hand[0].g === 1 && P.hand[0].atk === 4, 'Три одинаковых → одно золотое существо 4/4 в руке');
-  eq(poolTotal(G), POOL0, 'Пул после тройки сходится');
+  eq(poolTotal(G), pool0(G), 'Пул после тройки сходится');
   const gu = P.hand[0].u;
   act(G, 0, { t: 'play', u: gu });
   ok(P.disc && P.disc.length === 3 && P.disc.every((x) => CARD[x.id].tier === Math.min(6, P.tier + 1)), 'Золотое существо на столе → выбор из 3 существ следующего уровня');
   ok(!act(G, 0, { t: 'buy', u: P.shop[0] && P.shop[0].u }).ok, 'Пока не выбрал — другие действия нельзя');
   act(G, 0, { t: 'pick', u: P.disc[1].u });
   ok(!P.disc && P.hand.length === 1, 'Выбранное существо — в руку');
-  eq(poolTotal(G), POOL0, 'Пул после выбора сходится');
+  eq(poolTotal(G), pool0(G), 'Пул после выбора сходится');
 }
 {
   const { G, P } = solo(15);
@@ -333,7 +340,7 @@ const POOL0 = POOL_IDS.reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
   P.hero = 'anubis'; P.board = [E.mkMinion(G, 'gr_hoplite', 0), E.mkMinion(G, 'gr_hoplite', 0)]; G.pool.gr_hoplite -= 2;
   const g0 = P.gold;
   act(G, 0, { t: 'sell', u: P.board[0].u }); act(G, 0, { t: 'sell', u: P.board[0].u });
-  eq(P.gold - g0, 3, 'Анубис: первая продажа за ход +2, вторая +1');
+  eq(P.gold - g0, 4, 'Анубис: каждая продажа приносит ещё 1 золотой');
   P.hero = 'odin'; P.freeRef = 1; P.gold = 1;
   ok(act(G, 0, { t: 'roll' }).ok && P.gold === 1, 'Один: первое обновление бесплатно');
   ok(act(G, 0, { t: 'roll' }).ok && P.gold === 0, 'Один: второе — за 1');
@@ -353,7 +360,7 @@ const POOL0 = POOL_IDS.reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
   ok(P.board.every((x) => x.atk === 3), 'Геракл: два существа +1/+1');
   P.used = false; P.hero = 'babayaga'; const h0 = P.hand.length; act(G, 0, { t: 'power' });
   ok(P.hand.length === h0 + 1 && CARD[P.hand[P.hand.length - 1].id].tier === P.tier, 'Баба-Яга: существо уровня таверны в руку');
-  eq(poolTotal(G), POOL0, 'Пул после сил героев сходится');
+  eq(poolTotal(G), pool0(G), 'Пул после сил героев сходится');
 }
 {
   const { G, P } = solo(20);
@@ -378,7 +385,7 @@ const POOL0 = POOL_IDS.reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
   ok(pr.atk === 6, 'Титан: другие существа +2/+2');
   P.board = P.board.slice(0, 6);
   for (const x of P.board) x.flag = 1;
-  ok(poolTotal(G) <= POOL0, 'Пул не растёт');
+  ok(poolTotal(G) <= pool0(G), 'Пул не растёт');
 }
 {
   const { G, P } = solo(22);
@@ -411,6 +418,323 @@ const POOL0 = POOL_IDS.reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
   ok(checked > 50 && good === checked, `выбывший видит свой последний бой (${good} из ${checked})`);
 }
 
+console.log('Новые мифологии и механики:');
+// --- бой: призыв ---
+{
+  const k = m('jp_kappa'), t = m('jp_tanuki');
+  const r = fight([k, t], [m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], 3);
+  ok(ev(r, 'sum').some((e) => e.m.id === 'tk_hito'), 'Каппа: в начале боя призывает Огонёк');
+  ok(ev(r, 'buf').some((e) => e.u === t.u && e.atk === 4 && e.hp === 4), 'Тануки: растёт, когда призывают существо');
+}
+{
+  const k = m('jp_kappa'), tg = m('jp_tengu'), rj = m('jp_raiju'), kr = m('jp_kirin');
+  const foe = m('gr_hoplite', { atk: 0, hp: 99, kw: {} });
+  const r = fight([k, tg, rj, kr], [foe], 4);
+  const tok = ev(r, 'sum').find((e) => e.m.id === 'tk_hito');
+  ok(tok && ev(r, 'buf').some((e) => e.u === tok.m.u && e.atk >= 3), 'Тэнгу: призванное существо получает +2/+2');
+  ok(ev(r, 'zap').some((e) => e.f === rj.u && e.t === foe.u), 'Райдзю: призыв — 3 урона противнику');
+  ok(ev(r, 'buf').some((e) => e.u === k.u && e.atk === 3), 'Кирин: призыв — ваши существа +1/+1');
+}
+{
+  const t = m('jp_tanuki');
+  const r = fight([m('eg_scarab'), t], [m('gr_hoplite', { atk: 9, hp: 99, kw: {} })], 5);
+  ok(!ev(r, 'buf').some((e) => e.u === t.u), 'Возрождение — не призыв: Тануки не растёт');
+}
+{
+  const r1 = fight([m('jp_nekomata', { atk: 1, hp: 1 })], [m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], 6);
+  eq(ev(r1, 'sum').filter((e) => e.m.id === 'tk_hito').length, 2, 'Нэкомата: Посмертие — два Огонька');
+  const r2 = fight([m('jp_nue', { atk: 1, hp: 1 })], [m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], 6);
+  eq(ev(r2, 'sum').filter((e) => e.m.id === 'tk_hito').length, 3, 'Нуэ: Посмертие — три Огонька');
+  const r3 = fight([m('jp_orochi', { atk: 1, hp: 1 })], [m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], 6);
+  eq(ev(r3, 'sum').filter((e) => e.m.id === 'tk_orochi').length, 3, 'Ороти: Посмертие — три Головы');
+  const r5 = fight([m('jp_kitsune', { hp: 20 })], [m('gr_hoplite', { atk: 1, hp: 99, kw: {} })], 6);
+  ok(ev(r5, 'sum').some((e) => e.m.id === 'tk_hito'), 'Кицунэ: получив урон, призывает Огонёк');
+}
+// --- бой: Ацтеки, нейтральные, герои ---
+{
+  const l = m('eg_ushabti', { atk: 4, hp: 5 }), x = m('az_xolotl');
+  const r = fight([l, x], [m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], 7);
+  ok(ev(r, 'die').some((e) => e.u === l.u), 'Шолотль: уничтожает существо слева (Эгида не спасает)');
+  ok(ev(r, 'buf').some((e) => e.u === x.u && e.atk === 8 && e.hp === 9), 'Шолотль: получает его атаку и здоровье');
+  const d = m('no_draugr'), x2 = m('az_xolotl');
+  const r2 = fight([d, x2], [m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], 7);
+  ok(ev(r2, 'sum').some((e) => e.m.id === 'tk_skel'), 'Шолотль: Посмертие уничтоженного срабатывает');
+  const a = m('gr_hoplite', { atk: 1, hp: 1, kw: {} }), b = m('gr_hoplite', { atk: 1, hp: 1, kw: {} }), tz = m('az_tezcat');
+  const r3 = fight([a, tz, b], [m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], 7);
+  ok(ev(r3, 'die').some((e) => e.u === a.u) && ev(r3, 'buf').some((e) => e.u === b.u && e.atk === 3), 'Тескатлипока: уничтожает левого, остальные +2/+2');
+}
+{
+  const foes = [m('gr_hoplite', { atk: 1, hp: 3, kw: {} }), m('eg_ushabti', { atk: 1, hp: 2 })];
+  const r = fight([m('gr_hoplite', { atk: 0, hp: 9, kw: {} })], foes, 8, 1, 1, 'susanoo');
+  ok(ev(r, 'hit').some((e) => e.u === foes[0].u && e.d === 1) && ev(r, 'kw').some((e) => e.u === foes[1].u && e.k === 'shield' && e.v === 0), 'Сусаноо: 1 урон всем существам противника');
+  const me = m('gr_hoplite', { atk: 1, hp: 1, kw: {} });
+  const r2 = fight([me, m('gr_hoplite', { atk: 1, hp: 1, kw: {} })], [m('gr_hoplite', { atk: 1, hp: 99, kw: {} })], 8, 4, 1, 'izanami');
+  const iz = ev(r2, 'sum').filter((e) => e.m.id === 'tk_hito');
+  ok(iz.length === 1 && ev(r2, 'buf').some((e) => e.u === iz[0].m.u && e.atk === 4 && e.hp === 4), 'Идзанами: первое погибшее — Огонёк 4/4 при таверне 4 (один раз)');
+}
+{
+  const t = m('gr_hoplite', { atk: 1, hp: 99, kw: {} });
+  const r = fight([m('ne_manticore'), t], [m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], 9);
+  ok(ev(r, 'kw').some((e) => e.k === 'poison' && e.v === 1), 'Мантикора: в начале боя Яд союзнику');
+  const r2 = fight([m('ne_kraken')], [m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], 9);
+  eq(ev(r2, 'zap').length, 2, 'Кракен: два удара в начале боя');
+  const r3 = fight([m('ne_dragon', { atk: 1, hp: 1 })], [m('gr_hoplite', { atk: 3, hp: 99, kw: {} }), m('gr_hoplite', { atk: 3, hp: 99, kw: {} })], 9);
+  ok(ev(r3, 'hit').filter((e) => e.d === 2).length === 2, 'Дракон: Посмертие — 2 урона всем существам противника');
+}
+// --- таверна ---
+function put(G, P, id, g, where) { const x = E.mkMinion(G, id, g); G.pool[id] -= g ? 3 : 1; (where || P.board).push(x); return x; }
+function soloT(seed, hero) {
+  const G = newGame({ seed, players: NAMES8(), tribes: E.TRIBE_IDS.slice() });
+  const P = G.players[0];
+  act(G, 0, { t: 'hero', id: P.heroOpts[0] });
+  if (hero) P.hero = hero;
+  P.gold = 30; P.shop = P.shop.filter((x) => !x.sp);
+  return { G, P };
+}
+{
+  const G = newGame({ seed: 31, players: NAMES8() });
+  ok(G.v === 2 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять мифологий из шести');
+  const out = E.TRIBE_IDS.find((t) => !G.tribes.includes(t));
+  ok(POOL_IDS.every((id) => (CARD[id].tribe === out ? !(id in G.pool) : G.pool[id] > 0)), 'Пул: без шестой мифологии, нейтральные есть');
+  const seen = new Set();
+  for (let s = 0; s < 60; s++) seen.add(newGame({ seed: 100 + s, players: NAMES8() }).tribes.join());
+  ok(seen.size >= 6, 'Состав мифологий меняется от партии к партии');
+}
+{
+  const { G, P } = soloT(32);
+  const tn = put(G, P, 'jp_tanuki', 0), tg = put(G, P, 'jp_tengu', 0);
+  const k = put(G, P, 'jp_kodama', 0, P.hand);
+  act(G, 0, { t: 'play', u: k.u });
+  const tok = P.board.find((x) => x.id === 'tk_hito');
+  ok(tok && P.board.indexOf(tok) === P.board.indexOf(P.board.find((x) => x.id === 'jp_kodama')) + 1, 'Кодама: Огонёк справа от себя');
+  ok(tok && tok.atk === 3 && tn.atk === 4 && tg.atk === 4, 'Таверна: Тэнгу усиливает Огонёк (+2/+2), Тануки растёт');
+  const z = put(G, P, 'jp_zashiki', 0);
+  for (const p of G.players) p.ready = true;
+  const n0 = P.board.length;
+  resolveRound(G);
+  ok(P.board.length === n0 + 1 && P.board.filter((x) => x.id === 'tk_hito').length === 2, 'Дзасики-вараси: в конце хода призывает Огонёк');
+  ok(P.eot && P.eot.log.some((x) => x.k === 'sum'), 'Призыв в конце хода попадает в показ «В конце хода»');
+  ok(z && true, '');
+  const ry = put(G, P, 'jp_ryujin', 0);
+  P.board = [ry];
+  for (const p of G.players) p.ready = true;
+  resolveRound(G);
+  eq(P.board.filter((x) => x.id === 'tk_hito').length, 2, 'Рюдзин: в конце хода — два Огонька');
+}
+{
+  const { G, P } = soloT(33);
+  P.board = []; P.hand = [];
+  const low = put(G, P, 'gr_hoplite', 0);
+  const eagle = put(G, P, 'az_eagle', 0);
+  const nov = put(G, P, 'az_novice', 0, P.hand);
+  const before = E.poolReturn ? 0 : 0;
+  act(G, 0, { t: 'play', u: nov.u, at: 1 });
+  ok(!P.board.includes(low) && nov.atk === 2 + low.atk && nov.hp === 3 + low.hp, 'Послушник: жертва слева, получает её атаку и здоровье');
+  ok(eagle.atk === 3, 'Воин-орёл: после жертвы +1/+1');
+  const pr = put(G, P, 'az_priest', 0, P.hand);
+  const g0 = P.gold;
+  act(G, 0, { t: 'play', u: pr.u, at: 0 });
+  ok(P.gold === g0 && P.board.includes(eagle), 'Жрец Тлалока: слева никого — ни жертвы, ни золота');
+  const pr2 = put(G, P, 'az_priest', 0, P.hand);
+  act(G, 0, { t: 'play', u: pr2.u, at: P.board.indexOf(eagle) + 1 });
+  ok(P.gold === g0 + 2 && !P.board.includes(eagle), 'Жрец Тлалока: жертва слева — +2 золотых');
+  eq(poolTotal(G), pool0(G), 'Жертвы: пул сходится');
+}
+{
+  const { G, P } = soloT(34, 'tlaloc');
+  P.board = [];
+  const ah = put(G, P, 'az_ahuizotl', 0), a = put(G, P, 'gr_hoplite', 0), mi = put(G, P, 'az_mictlan', 0);
+  const s0 = a.atk + mi.atk;
+  act(G, 0, { t: 'sell', u: ah.u });
+  ok(a.atk + mi.atk === s0 + 2 + 2 + 2, 'Ауисотль: Жертва +2/+2, с Миктлантекутли — дважды; Тлалок +2/+1');
+  const po = put(G, P, 'az_pochteca', 0);
+  act(G, 0, { t: 'sell', u: po.u });
+  eq(P.bank, 4, 'Почтека с Миктлантекутли: +4 золотых на следующий ход');
+  const ja = put(G, P, 'az_jaguar', 0), az2 = put(G, P, 'az_eagle', 0), hp0 = az2.hp;
+  act(G, 0, { t: 'sell', u: ja.u });
+  ok(az2.hp >= hp0 + 2 + 1, 'Воин-ягуар: Жертва — существа Ацтеков +1/+1 (дважды)');
+  const co = put(G, P, 'az_coatlicue', 0), h1 = a.hp;
+  act(G, 0, { t: 'sell', u: co.u });
+  ok(a.hp >= h1 + 4, 'Коатликуэ: Жертва — ваши существа +2/+2');
+  for (const p of G.players) p.ready = true;
+  resolveRound(G);
+  ok(P.gold === RULES.goldAt(G.round) + 4 || P.gold >= RULES.goldAt(G.round) + 4, 'Золото из прошлого хода пришло');
+  eq(P.bank, 0, 'Запас на следующий ход обнулился');
+}
+{
+  const { G, P } = soloT(35);
+  P.board = []; P.hand = [];
+  const h = put(G, P, 'gr_hoplite', 0);
+  for (let i = 0; i < 6; i++) put(G, P, 'gr_hoplite', 0);
+  const ta = put(G, P, 'gr_talos', 0, P.hand);
+  ok(act(G, 0, { t: 'play', u: ta.u, onto: h.u }).ok, 'Слияние: можно и при полном столе');
+  ok(h.atk === 2 + 3 && h.hp === 3 + 4 && h.kw.shield && P.board.length === 7 && !P.hand.includes(ta), 'Талос: отдаёт атаку, здоровье и Эгиду');
+  const ei = put(G, P, 'no_einherjar', 1, P.hand);
+  act(G, 0, { t: 'play', u: ei.u, onto: h.u });
+  ok(h.dr.filter((x) => x === 'skel').length === 2, 'Золотой Эйнхерий: Посмертие переходит дважды');
+  ok(P.disc && P.disc.length === 3 && P.discT === 'gold', 'Слияние золотого — тоже награда: Раскопки уровнем выше');
+  act(G, 0, { t: 'pick', u: P.disc[0].u });
+  ok(!act(G, 0, { t: 'play', u: P.hand[0].u, onto: h.u }).ok || CARD[P.hand[0] ? P.hand[0].id : 'gr_talos'].merge, 'Обычное существо слить нельзя');
+  act(G, 0, { t: 'sell', u: h.u });
+  eq(poolTotal(G), pool0(G), 'Слияние: при продаже в пул возвращаются все слитые');
+}
+{
+  const { G, P } = soloT(36);
+  P.board = []; P.hand = []; P.tier = 3;
+  const o = put(G, P, 'gr_oracle', 0, P.hand);
+  act(G, 0, { t: 'play', u: o.u });
+  ok(P.disc && P.disc.length === 3 && new Set(P.disc.map((x) => x.id)).size === 3 && P.disc.every((x) => CARD[x.id].tribe === 'gr' && CARD[x.id].tier <= 3), 'Оракул: три разных существа Эллады не выше уровня таверны');
+  ok(!act(G, 0, { t: 'roll' }).ok, 'Пока идут Раскопки, другие действия ждут');
+  act(G, 0, { t: 'pick', u: P.disc[1].u });
+  ok(!P.disc && P.hand.length === 1, 'Раскопки: выбранное — в руку');
+  const c = put(G, P, 'ne_carto', 1, P.hand);
+  act(G, 0, { t: 'play', u: c.u });
+  ok(P.disc && P.discQ.length === 2, 'Золотой Картограф: две Раскопки + награда золотого — в очереди');
+  let picks = 0;
+  while (P.disc && picks < 5) { act(G, 0, { t: 'pick', u: P.disc[0].u }); picks++; }
+  eq(picks, 3, 'Очередь Раскопок: три выбора подряд');
+  const mi = put(G, P, 'no_mimir', 0, P.hand);
+  act(G, 0, { t: 'play', u: mi.u });
+  ok(P.disc && P.disc.every((x) => CARD[x.id].fx.dr), 'Мимир: существа с Посмертием');
+  act(G, 0, { t: 'pick', u: P.disc[0].u });
+  eq(poolTotal(G), pool0(G), 'Раскопки: пул сходится');
+}
+{
+  const { G, P } = soloT(37);
+  P.board = [put(G, P, 'gr_hoplite', 0)]; P.tier = 5;
+  const add = (id) => { const x = { u: G.uid++, id, sp: 1 }; P.shop.push(x); return x; };
+  const g0 = P.gold;
+  ok(act(G, 0, { t: 'buy', u: add('sp_coin').u }).ok && P.gold === g0 - 1 && P.bank === 2, 'Клад: −1 сейчас, +2 в следующем ходу');
+  act(G, 0, { t: 'buy', u: add('sp_wind').u });
+  const g1 = P.gold;
+  act(G, 0, { t: 'roll' }); act(G, 0, { t: 'roll' });
+  ok(P.gold === g1, 'Попутный ветер: два обновления бесплатно');
+  const up0 = E.upCost(P);
+  act(G, 0, { t: 'buy', u: add('sp_plan').u });
+  eq(E.upCost(P), Math.max(0, up0 - 2), 'Чертёж: улучшение дешевле на 2');
+  act(G, 0, { t: 'buy', u: add('sp_relic').u });
+  ok(P.disc && P.disc.every((x) => x.g && CARD[x.id].tier <= 4), 'Золотая реликвия: золотые существа уровнем ниже');
+  eq(poolTotal(G), pool0(G), 'Золотые Раскопки берут из пула по три копии');
+  act(G, 0, { t: 'pick', u: P.disc[0].u });
+  ok(P.hand.some((x) => x.g), 'Золотое существо — в руке');
+  eq(poolTotal(G), pool0(G), 'Пул сходится после золотых Раскопок');
+  const v0 = P.board[0].kw.poison;
+  act(G, 0, { t: 'buy', u: add('sp_venom').u });
+  ok(!v0 && P.board[0].kw.poison, 'Змеиный яд: Яд существу');
+  ok(!act(G, 0, { t: 'buy', u: add('sp_venom').u }).ok, 'Заклинание без цели не покупается');
+  P.board = []; ok(!act(G, 0, { t: 'buy', u: add('sp_feast').u }).ok, 'Пир без существ на столе — нельзя');
+  const G2 = newGame({ seed: 38, players: NAMES8() });
+  let spells = 0, rolls = 0;
+  const P2 = G2.players[0]; act(G2, 0, { t: 'hero', id: P2.heroOpts[0] });
+  for (let i = 0; i < 300; i++) { P2.gold = 5; act(G2, 0, { t: 'roll' }); rolls++; spells += P2.shop.filter((x) => x.sp).length; }
+  ok(spells > rolls * 0.2 && spells < rolls * 0.5, `Заклинание в витрине примерно в трети обновлений (${spells} из ${rolls})`);
+}
+{
+  const { G, P } = soloT(39, 'hermes');
+  P.board = []; P.hand = [];
+  act(G, 0, { t: 'roll' });
+  eq([P.shop.filter((x) => !x.sp).length, P.shop.filter((x) => x.sp).length], [RULES.shopSize[P.tier] + 1, 1], 'Гермес: в витрине на одно существо больше и всегда заклинание');
+  P.shop = P.shop.filter((x) => !x.sp);
+  const me = put(G, P, 'ne_merchant', 0, P.hand);
+  act(G, 0, { t: 'play', u: me.u });
+  eq(E.buyCost(P), 2, 'Торговец: следующая покупка дешевле на 1');
+  act(G, 0, { t: 'roll' });
+  const g1 = P.gold; act(G, 0, { t: 'buy', u: P.shop[0].u });
+  ok(g1 - P.gold === 2 && E.buyCost(P) === 3, 'Скидка — на одну покупку');
+}
+{
+  const { G, P } = soloT(40, 'sadko');
+  P.board = []; P.hand = [];
+  put(G, P, 'sl_emelya', 0); put(G, P, 'ne_seeker', 0); put(G, P, 'eg_khepri', 0); put(G, P, 'gr_midas', 0);
+  const egg = put(G, P, 'ne_egg', 0, P.hand);
+  put(G, P, 'no_dwarf', 0); const dg = put(G, P, 'no_draugr', 0), dg0 = dg.atk;
+  P.gold = 5;
+  for (const p of G.players) p.ready = true;
+  resolveRound(G);
+  ok(egg.atk === 2 && egg.hp === 5, 'Яйцо Рух и Цверг-кузнец: в руке растёт в конце хода');
+  eq(dg.atk, dg0 + 1, 'Цверг-кузнец: существа с Посмертием на столе +1/+1');
+  eq(P.gold, RULES.goldAt(G.round) + RULES.bankMax + 1, 'Садко: остаток до ' + RULES.bankMax + ' переходит; Мидас: +1');
+  eq([P.cheap, P.freeRef], [1, 3], 'Емеля: скидка 1; Кладоискатель и Хепри: 3 бесплатных обновления');
+}
+{
+  const { G, P } = soloT(41, 'thoth');
+  P.gold = 30;
+  const c0 = E.upCost(P); P.hero = 'hel'; const c1 = E.upCost(P); P.hero = 'thoth';
+  eq(c0 - c1, 2, 'Тот: улучшение таверны на 2 дороже');
+  act(G, 0, { t: 'up' });
+  ok(P.disc && P.disc.every((x) => CARD[x.id].tier === 1), 'Тот: улучшив таверну, Раскопки существа прежнего уровня');
+  act(G, 0, { t: 'pick', u: P.disc[0].u });
+  P.hero = 'freya'; P.used = false; const g0 = P.gold;
+  act(G, 0, { t: 'power' });
+  ok(P.gold === g0 - 2 && P.bank === 3, 'Фрейя: 2 золотых сейчас — 3 в следующем ходу');
+  P.hero = 'amaterasu'; P.used = false; P.board = [];
+  act(G, 0, { t: 'power' });
+  ok(P.board.length === 1 && P.board[0].id === 'tk_hito' && P.board[0].atk === 1 + P.tier && P.board[0].hp === 1 + P.tier, 'Аматэрасу: Огонёк на стол, на 1 больше уровня таверны');
+  P.hero = 'tonatiuh'; P.used = false;
+  const l = P.board[0], rt = put(G, P, 'gr_hoplite', 0), ra = rt.atk + l.atk, rh = rt.hp + l.hp;
+  act(G, 0, { t: 'power' });
+  ok(!P.board.includes(l) && rt.atk === ra && rt.hp === rh, 'Тонатиу: крайний левый — в жертву, крайний правый получает его атаку и здоровье');
+  P.hero = 'xochiquetzal'; P.used = false; const g1 = P.gold;
+  act(G, 0, { t: 'power' });
+  ok(!P.board.length && P.gold === g1 + 4, 'Шочикецаль: жертва крайнего левого — +4 золотых');
+  eq(poolTotal(G), pool0(G), 'Силы новых героев: пул сходится');
+}
+{
+  const { G, P } = soloT(42);
+  P.board = [];
+  const a = put(G, P, 'eg_ushabti', 0), b = put(G, P, 'gr_hoplite', 0);
+  const al = put(G, P, 'ne_alch', 0, P.hand);
+  act(G, 0, { t: 'play', u: al.u, at: 1 });
+  ok(a.kw.taunt && a.kw.shield && b.kw.shield && b.kw.taunt && a.atk === 3, 'Алхимик: соседи получают свойства друг друга и +1/+1');
+  const ob = put(G, P, 'az_obsidian', 0);
+  act(G, 0, { t: 'sell', u: ob.u });
+  ok(P.board.some((x) => x.kw.poison), 'Обсидиановый змей: Жертва — Яд другому существу');
+}
+{
+  // старая партия (до обновления) продолжается: без заклинаний в витрине и без новых существ
+  const G = newGame({ seed: 43, players: NAMES8(), tribes: ['gr', 'no', 'eg', 'sl'] });
+  G.v = 1; delete G.tribes;
+  for (const id of Object.keys(G.pool)) if (!['gr', 'no', 'eg', 'sl'].includes(CARD[id].tribe)) delete G.pool[id];
+  const P = G.players[0]; act(G, 0, { t: 'hero', id: P.heroOpts[0] });
+  let sp = 0, fresh = 0;
+  for (let i = 0; i < 100; i++) { P.gold = 5; act(G, 0, { t: 'roll' }); sp += P.shop.filter((x) => x.sp).length; fresh += P.shop.filter((x) => !['gr', 'no', 'eg', 'sl'].includes(CARD[x.id].tribe)).length; }
+  eq([sp, fresh], [0, 0], 'Партия прежней версии: без заклинаний и новых существ');
+  ok(viewFor(G, 0).tribes.length === 4, 'Партия прежней версии: в ней четыре мифологии');
+}
+// каждое новое существо: выставить, продать, сыграть бой — без ошибок, пул сходится
+{
+  let bad = 0;
+  const NEW = E.CARD_LIST.filter((c) => !c.token && ['jp', 'az', 'ne'].includes(c.tribe) || ['gr_oracle', 'gr_midas', 'gr_talos', 'no_einherjar', 'no_mimir', 'no_dwarf', 'eg_thoth', 'eg_canopic', 'eg_khepri', 'sl_skazitel', 'sl_emelya', 'sl_sivka'].includes(c.id));
+  ok(NEW.length === 15 + 15 + 10 + 12, `Новых существ ${NEW.length} (Япония 15, Ацтеки 15, нейтральные 10, старым по 3)`);
+  for (const [i, c] of NEW.entries()) {
+    for (const g of [0, 1]) {
+      try {
+        const { G, P } = soloT(500 + i * 2 + g);
+        P.board = []; P.hand = [];
+        for (const id of ['gr_hoplite', 'tk_hito', 'eg_ushabti']) put(G, P, id, 0);
+        const x = put(G, P, c.id, g, P.hand);
+        const r = c.merge ? act(G, 0, { t: 'play', u: x.u, onto: P.board[0].u }) : act(G, 0, { t: 'play', u: x.u, at: 1 });
+        if (!r.ok) { bad++; console.log('  не выставить', c.id, r.err); }
+        while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u });
+        if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после', c.id, g); }
+        for (const p of G.players) p.ready = true;
+        resolveRound(G);
+        if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после боя', c.id, g); }
+        const y = P.board.find((z) => z.id === c.id);
+        if (y) { act(G, 0, { t: 'sell', u: y.u }); while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u }); }
+        if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после продажи', c.id, g); }
+      } catch (err) { bad++; console.log(c.id, err); }
+    }
+  }
+  eq(bad, 0, 'Каждое новое существо (и золотое): Клич, Слияние, бой, продажа — без ошибок, пул сходится');
+}
+{
+  const txt = E.CARD_LIST.concat(E.SPELL_LIST).filter((c) => /\{\d+\}/.test(c.text || '') && !c.token);
+  ok(E.CARD_LIST.every((c) => c.token || c.text !== undefined), 'У каждого существа есть текст (хотя бы пустой)');
+  ok(txt.every((c) => !/\{\d+\}/.test(E.cardText(c.id, 1)) && !/\{\d+\}/.test(E.cardText(c.id, 0))), 'Числа в текстах подставляются');
+  ok(E.HERO_LIST.length === 20 && new Set(E.HERO_LIST.map((h) => h.id)).size === 20, '20 героев');
+}
+
 console.log('Партии ботами:');
 const N = +(process.argv[2] || 300);
 const won = {}, tribes = {}, heroes = {};
@@ -423,9 +747,9 @@ for (let g = 0; g < N; g++) {
     resolveRound(G);
     for (const p of G.players) {
       if (p.gold < 0 || p.board.length > 7 || p.hand.length > 10) bad++;
-      if (p.alive && (p.board.some((x) => x.hp <= 0) || p.shop.length > RULES.shopSize[p.tier])) bad++;
+      if (p.alive && (p.board.some((x) => x.hp <= 0) || p.shop.filter((x) => !x.sp).length > RULES.shopSize[p.tier] + (p.hero === 'hermes' ? 1 : 0) || p.shop.filter((x) => x.sp).length > 1)) bad++;
     }
-    if (poolTotal(G) !== POOL0) { bad++; console.log('  пул разошёлся в партии', g, 'ход', G.round); break; }
+    if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул разошёлся в партии', g, 'ход', G.round); break; }
     const us = new Set();
     for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop)) { if (us.has(x.u)) bad++; us.add(x.u); }
   }

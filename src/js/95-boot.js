@@ -108,6 +108,6 @@
   applyTheme();
   // запоминаем, куда вернуться: незаконченная партия с ботами открывается сразу
   const solo = store.get('solo', null);
-  if (solo && solo.v === 1 && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
+  if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
   else showMenu();
 })();
