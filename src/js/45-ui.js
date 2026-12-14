@@ -10,7 +10,7 @@ const store = {
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 
-const SET = Object.assign({ theme: 'auto', bots: 2, speed: 1, name: '' }, store.get('settings', {}));
+const SET = Object.assign({ theme: 'auto', bots: 2, speed: 1, name: '', sound: true }, store.get('settings', {}));
 function saveSettings() { store.set('settings', SET); store.set('theme', SET.theme); }
 function applyTheme() {
   const t = SET.theme;

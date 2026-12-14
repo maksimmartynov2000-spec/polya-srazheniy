@@ -1,0 +1,127 @@
+// ===================== ЗВУК =====================
+// Все звуки синтезируются в самой игре (Web Audio): файлов нет, сайт не тяжелеет.
+// Включаются первым касанием (так требуют браузеры). На iPhone звук подчиняется переключателю «Без звука»
+// (тип сессии «ambient»: не прерывает музыку и подкасты). Выключить — «Настройки → Звук».
+
+const SND = { ctx: null, out: null, noise: null, last: {} };
+
+function sndCtx() {
+  if (SND.ctx) return SND.ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+  } catch (e) { /* старый Safari */ }
+  try {
+    const ctx = new AC();
+    const out = ctx.createGain();
+    out.gain.value = 0.55;
+    // мягкий ограничитель: много звуков сразу не хрипят
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 6;
+    out.connect(comp); comp.connect(ctx.destination);
+    const len = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    SND.ctx = ctx; SND.out = out; SND.noise = buf;
+  } catch (e) { return null; }
+  return SND.ctx;
+}
+function sndUnlock() {
+  if (SET.sound === false) return;
+  const ctx = sndCtx();
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+document.addEventListener('pointerdown', sndUnlock, true);
+document.addEventListener('keydown', sndUnlock, true);
+
+// тон: частота (можно со скольжением к f2), длительность, форма волны, громкость, задержка
+function tone(f, dur, o) {
+  o = o || {};
+  const ctx = SND.ctx, t0 = ctx.currentTime + (o.at || 0);
+  const osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(f, t0);
+  if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t0 + dur);
+  if (o.det) osc.detune.value = o.det;
+  const v = o.vol == null ? 0.3 : o.vol, a = o.att || 0.005;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g); g.connect(SND.out);
+  osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+// шум через фильтр: шорох, удар, свист, треск
+function hiss(dur, o) {
+  o = o || {};
+  const ctx = SND.ctx, t0 = ctx.currentTime + (o.at || 0);
+  const src = ctx.createBufferSource();
+  src.buffer = SND.noise;
+  src.playbackRate.value = o.rate || 1;
+  const flt = ctx.createBiquadFilter();
+  flt.type = o.ft || 'bandpass';
+  flt.frequency.setValueAtTime(o.f || 1200, t0);
+  if (o.f2) flt.frequency.exponentialRampToValueAtTime(o.f2, t0 + dur);
+  flt.Q.value = o.q || 1;
+  const g = ctx.createGain();
+  const v = o.vol == null ? 0.3 : o.vol, a = o.att || 0.004;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(flt); flt.connect(g); g.connect(SND.out);
+  src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.02);
+}
+const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12); // номер ноты MIDI → частота
+
+const SFX = {
+  coin() { tone(1568, 0.09, { type: 'triangle', vol: 0.22 }); tone(2093, 0.22, { type: 'triangle', vol: 0.2, at: 0.06 }); },
+  spend() { tone(1175, 0.08, { type: 'triangle', vol: 0.18 }); tone(880, 0.16, { type: 'triangle', vol: 0.16, at: 0.05 }); },
+  sell() { [1319, 1568, 2093].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.18, at: i * 0.05 })); hiss(0.25, { f: 5000, q: 2, vol: 0.05, at: 0.05 }); },
+  roll() { for (let i = 0; i < 4; i++) hiss(0.07, { f: 1800 + i * 500, q: 3, vol: 0.2, at: i * 0.05 }); tone(660, 0.12, { type: 'triangle', vol: 0.08, at: 0.2, f2: 990 }); },
+  deal() { hiss(0.06, { f: 2600, q: 2.5, vol: 0.12 }); },
+  freeze() { hiss(0.5, { f: 6000, f2: 2500, q: 4, vol: 0.12 }); [2637, 3136, 3520].forEach((f, i) => tone(f, 0.35, { vol: 0.07, at: i * 0.06 })); },
+  up() { [60, 64, 67, 72].forEach((n, i) => tone(NOTE(n + 12), i === 3 ? 0.55 : 0.16, { type: 'square', vol: 0.07, at: i * 0.09 })); [72, 76, 79].forEach((n) => tone(NOTE(n), 0.6, { type: 'triangle', vol: 0.08, at: 0.27 })); },
+  play() { tone(180, 0.16, { f2: 70, vol: 0.4 }); hiss(0.08, { f: 900, q: 1, vol: 0.18 }); },
+  pick() { tone(520, 0.08, { type: 'triangle', vol: 0.12 }); },
+  buff() { tone(523, 0.22, { type: 'triangle', f2: 1047, vol: 0.14 }); tone(1568, 0.18, { vol: 0.06, at: 0.08 }); },
+  kw() { tone(1319, 0.3, { vol: 0.12 }); tone(1976, 0.35, { vol: 0.08, at: 0.05 }); },
+  eot() { tone(NOTE(84), 0.5, { vol: 0.1 }); tone(NOTE(91), 0.6, { vol: 0.06, at: 0.04 }); },
+  golden() { [76, 79, 84, 88, 91, 96].forEach((n, i) => tone(NOTE(n), 0.4, { type: 'triangle', vol: 0.1, at: i * 0.06 })); hiss(0.8, { f: 7000, q: 3, vol: 0.05, at: 0.1 }); },
+  discover() { hiss(0.35, { f: 800, f2: 4000, q: 1.5, vol: 0.12 }); [79, 83, 86].forEach((n, i) => tone(NOTE(n), 0.3, { vol: 0.08, at: 0.12 + i * 0.07 })); },
+  power() { hiss(0.45, { f: 500, f2: 3500, q: 2, vol: 0.12 }); tone(392, 0.5, { type: 'triangle', f2: 784, vol: 0.12 }); },
+  raven() { for (let i = 0; i < 2; i++) { tone(700, 0.12, { type: 'sawtooth', f2: 380, vol: 0.05, at: i * 0.16 }); hiss(0.1, { f: 1400, q: 4, vol: 0.06, at: i * 0.16 }); } },
+  sun() { [67, 71, 74, 79].forEach((n) => tone(NOTE(n), 0.8, { vol: 0.05, att: 0.08 })); },
+  dark() { tone(110, 0.6, { type: 'sawtooth', f2: 55, vol: 0.06 }); hiss(0.6, { f: 300, q: 1, vol: 0.12 }); },
+  whoosh() { hiss(0.22, { f: 500, f2: 2600, q: 1.2, vol: 0.2 }); },
+  wind() { hiss(0.4, { f: 300, f2: 3000, q: 0.8, vol: 0.22 }); hiss(0.3, { f: 600, f2: 4000, q: 1, vol: 0.12, at: 0.12 }); },
+  hit() { tone(140, 0.14, { f2: 55, vol: 0.45 }); hiss(0.09, { f: 1500, q: 0.8, vol: 0.25 }); },
+  shield() { hiss(0.4, { ft: 'highpass', f: 3000, vol: 0.18 }); [2349, 2793, 3520].forEach((f, i) => tone(f, 0.25, { vol: 0.07, at: i * 0.03 })); },
+  poison() { for (let i = 0; i < 3; i++) tone(500 - i * 60, 0.1, { f2: 900, vol: 0.09, at: i * 0.07 }); },
+  die() { hiss(0.45, { ft: 'lowpass', f: 1800, f2: 200, vol: 0.3 }); tone(220, 0.3, { type: 'triangle', f2: 70, vol: 0.12 }); },
+  summon() { tone(330, 0.25, { type: 'triangle', f2: 660, vol: 0.12 }); hiss(0.2, { f: 2500, q: 2, vol: 0.05 }); },
+  reborn() { [NOTE(76), NOTE(83), NOTE(88)].forEach((f, i) => tone(f, 0.9, { vol: 0.1, at: i * 0.05, att: 0.01 })); },
+  zap() { tone(880, 0.18, { type: 'triangle', f2: 220, vol: 0.12 }); },
+  arrow() { hiss(0.18, { f: 3000, f2: 1200, q: 6, vol: 0.16 }); tone(1800, 0.05, { vol: 0.05 }); },
+  rock() { hiss(0.3, { ft: 'lowpass', f: 600, vol: 0.3 }); tone(90, 0.3, { f2: 40, vol: 0.35, at: 0.02 }); },
+  fire() { hiss(0.4, { ft: 'lowpass', f: 2200, f2: 400, vol: 0.3 }); hiss(0.25, { f: 900, q: 0.7, vol: 0.12, at: 0.05 }); },
+  venom() { hiss(0.15, { f: 4000, q: 3, vol: 0.12 }); tone(600, 0.15, { f2: 300, vol: 0.08 }); },
+  sleep() { tone(NOTE(79), 0.35, { vol: 0.08, att: 0.05 }); tone(NOTE(74), 0.5, { vol: 0.08, at: 0.2, att: 0.05 }); },
+  thunder() { hiss(0.08, { ft: 'highpass', f: 2500, vol: 0.35 }); hiss(0.9, { ft: 'lowpass', f: 900, f2: 120, vol: 0.4, at: 0.05 }); tone(60, 0.7, { f2: 35, vol: 0.3, at: 0.04 }); },
+  boom() { tone(95, 0.55, { f2: 38, vol: 0.55 }); hiss(0.4, { ft: 'lowpass', f: 1200, f2: 150, vol: 0.35 }); },
+  win() { [72, 76, 79, 84].forEach((n, i) => tone(NOTE(n), i === 3 ? 0.8 : 0.2, { type: 'triangle', vol: 0.13, at: i * 0.11 })); },
+  lose() { [67, 63, 60].forEach((n, i) => tone(NOTE(n), i === 2 ? 0.8 : 0.25, { type: 'triangle', vol: 0.12, at: i * 0.16 })); },
+  out() { [55, 51, 48, 43].forEach((n, i) => tone(NOTE(n), 0.4, { type: 'sawtooth', vol: 0.04, at: i * 0.12 })); },
+  tick() { tone(1200, 0.03, { type: 'square', vol: 0.03 }); },
+};
+
+// sfx('coin') — сыграть звук (не чаще раза в 45 мс одного и того же)
+function sfx(name) {
+  if (SET.sound === false) return;
+  const ctx = SND.ctx;
+  if (!ctx || ctx.state !== 'running' || !SFX[name]) return;
+  const now = performance.now();
+  if (now - (SND.last[name] || 0) < 45) return;
+  SND.last[name] = now;
+  try { SFX[name](); } catch (e) { /* звук не главное */ }
+}

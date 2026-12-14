@@ -68,31 +68,34 @@ function poolReturn(G, m) {
 }
 
 // ---------- контекст эффектов во время найма ----------
-function recruitCtx(G, P) {
+// src — кто действует (номер существа или 'hero'): для показа лучей «кто кого усилил» (P.fxl)
+function fxLog(P, o) { (P.fxl = P.fxl || []).push(o); }
+function recruitCtx(G, P, src) {
   const r = gameRng(G);
+  const L = (o) => fxLog(P, Object.assign({ s: src == null ? null : src }, o));
   const R = {
     G, P,
     rand: (arr) => r.pick(arr),
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
-    buff(t, a, h) { t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); },
-    give(t, k) { t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); },
-    addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); },
-    gold(n) { P.gold += n; },
-    refresh() { rollShop(G, P, true); },
+    buff(t, a, h) { t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'buff', a, h }); },
+    give(t, k) { t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
+    addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'dr' }); },
+    gold(n) { P.gold += n; L({ k: 'gold', n }); },
+    refresh() { L({ k: 'roll' }); rollShop(G, P, true); },
   };
   return R;
 }
 function runFx(G, P, m, key, extra) {
   const f = CARD[m.id].fx[key];
-  if (f) f(recruitCtx(G, P), m, m.g ? 2 : 1, extra);
+  if (f) f(recruitCtx(G, P, m.u), m, m.g ? 2 : 1, extra);
 }
 
 function rollShop(G, P, full) {
   if (full) { for (const m of P.shop) poolReturn(G, m); P.shop = []; }
   const need = RULES.shopSize[P.tier] - P.shop.length;
   if (need > 0) for (const id of poolDraw(G, P.tier, need)) P.shop.push(mkMinion(G, id, 0));
-  if (full && P.hero === 'veles' && P.shop.length) { const t = gameRng(G).pick(P.shop); t.atk++; t.hp++; P.flash.push(t.u); }
+  if (full && P.hero === 'veles' && P.shop.length) { const t = gameRng(G).pick(P.shop); t.atk++; t.hp++; P.flash.push(t.u); fxLog(P, { s: 'hero', t: t.u, k: 'buff', a: 1, h: 1 }); }
 }
 
 function upCost(P) {
@@ -144,7 +147,7 @@ function startRound(G) {
     P.maxGold = RULES.goldAt(G.round);
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc++;
-    P.used = false; P.sold = 0; P.ready = false; P.flash = [];
+    P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
     P.freeRef = P.hero === 'odin' ? 1 : 0;
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
     P.frozen = false;
@@ -197,7 +200,7 @@ function act(G, pid, a) {
   if (a.t === 'unready') { P.ready = false; return { ok: true }; }
   if (P.ready) return no('Вы уже готовы к бою');
   if (P.disc && a.t !== 'pick') return no('Сначала выберите существо');
-  P.flash = [];
+  P.flash = []; P.fxl = [];
   const find = (list, u) => list.findIndex((m) => m.u === u);
 
   switch (a.t) {
@@ -219,7 +222,7 @@ function act(G, pid, a) {
       if (i < 0) return no('Нет такого существа на столе');
       const m = P.board.splice(i, 1)[0];
       P.gold += RULES.sell;
-      if (P.hero === 'anubis' && P.sold === 0) P.gold += 1;
+      if (P.hero === 'anubis' && P.sold === 0) { P.gold += 1; fxLog(P, { s: 'hero', k: 'gold', n: 1 }); }
       P.sold++;
       runFx(G, P, m, 'sell');
       poolReturn(G, m);
@@ -270,7 +273,7 @@ function act(G, pid, a) {
       const c = rollCost(P);
       if (P.gold < c) return no('Не хватает золота');
       P.gold -= c;
-      if (P.freeRef > 0) P.freeRef--;
+      if (P.freeRef > 0) { P.freeRef--; fxLog(P, { s: 'hero', k: 'free' }); }
       rollShop(G, P, true);
       P.frozen = false;
       return { ok: true };
@@ -281,6 +284,7 @@ function act(G, pid, a) {
       const c = upCost(P);
       if (P.gold < c) return no('Не хватает золота');
       P.gold -= c; P.tier++; P.upDisc = 0;
+      if (P.hero === 'athena') fxLog(P, { s: 'hero', k: 'disc' });
       return { ok: true };
     }
     case 'power': {
@@ -288,14 +292,14 @@ function act(G, pid, a) {
       if (!ps.active) return no('У этого героя сила действует сама');
       if (!ps.can) return no(ps.why);
       P.gold -= ps.cost; P.used = true;
-      const R = recruitCtx(G, P);
+      const R = recruitCtx(G, P, 'hero');
       if (P.hero === 'hercules') { const pool = P.board.slice(); for (let j = 0; j < 2 && pool.length; j++) { const t = R.rand(pool); pool.splice(pool.indexOf(t), 1); R.buff(t, 1, 1); } }
       else if (P.hero === 'hel') R.addDr(R.rand(P.board), 'shade');
       else if (P.hero === 'ra') R.give(R.rand(P.board.filter((m) => !m.kw.shield)), 'shield');
       else if (P.hero === 'babayaga') {
         let id = poolDraw(G, P.tier, 1, P.tier)[0];
         if (!id) id = poolDraw(G, P.tier, 1)[0];
-        if (id) { const m = mkMinion(G, id, 0); P.hand.push(m); P.flash.push(m.u); checkTriple(G, P); }
+        if (id) { const m = mkMinion(G, id, 0); P.hand.push(m); P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'card' }); checkTriple(G, P); }
       }
       return { ok: true };
     }
@@ -312,8 +316,12 @@ function resolveRound(G) {
   const r = gameRng(G);
   for (const P of aliveP(G)) {
     if (P.disc) act(G, P.pid, { t: 'pick', u: P.disc[0].u });
-    P.flash = [];
+    P.flash = []; P.fxl = [];
+    // «В конце хода»: запоминаем стол до и что сделало каждое существо — экран покажет это перед боем
+    const before = clone(P.board);
     for (const m of P.board.slice()) if (P.board.includes(m)) runFx(G, P, m, 'eot');
+    P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
+    P.fxl = [];
   }
   const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero });
   G.fights = [];
@@ -373,7 +381,7 @@ function viewFor(G, pid) {
   const me = P ? {
     pid: P.pid, name: P.name, hero: P.hero, heroOpts: P.heroOpts, hp: P.hp, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
-    alive: P.alive, place: P.place, disc: P.disc, flash: P.flash, power: ps, bot: P.bot,
+    alive: P.alive, place: P.place, disc: P.disc, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
   } : null;
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;

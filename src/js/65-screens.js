@@ -170,6 +170,7 @@ function showSettings(back) {
       <div class="field"><label>Тема</label>${segHTML('sTheme', [['auto', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']], SET.theme)}</div>
       <div class="field"><label>Боты в новой партии</label>${segHTML('sBots', BOT_CHOICE, SET.bots)}</div>
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, 'Обычная'], [2, 'Быстрая']], SET.speed)}</div>
+      <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
     <div class="panel"><h2>О приложении</h2><p>«Пантеон» — карточный автобаттлер на мотивах мифов Греции, Скандинавии, Египта и Руси. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${esc(window.__BUILD || '')}</p></div>
   </div></div>`);
@@ -178,4 +179,5 @@ function showSettings(back) {
   bindSeg('sTheme', (v) => { SET.theme = v; saveSettings(); applyTheme(); });
   bindSeg('sBots', (v) => { SET.bots = +v; saveSettings(); });
   bindSeg('sSpeed', (v) => { SET.speed = +v; saveSettings(); });
+  bindSeg('sSound', (v) => { SET.sound = v === 'on'; saveSettings(); if (SET.sound) { sndUnlock(); setTimeout(() => sfx('coin'), 60); } });
 }

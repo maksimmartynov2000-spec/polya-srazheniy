@@ -249,6 +249,14 @@ async function wholeGame() {
   await until(page, () => App.screen === 'game');
   const after = await page.evaluate(() => JSON.stringify(App.ctrl.view().me.board.map((m) => m.u)));
   ok(after === before && (await st()).round === 3, 'после перезапуска партия продолжается с того же места');
+  // «В конце хода»: Муза усиливает существо Эллады — перед боем показ эффектов, потом бой
+  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = [mkMinion(G, 'gr_muse', 0), mkMinion(G, 'gr_hoplite', 0)]; App.update(); });
+  await sleep(200);
+  await page.evaluate(() => App.ctrl.act({ t: 'ready' }));
+  ok(await until(page, () => App.eotBusy && !!document.querySelector('.eotl'), null, 2000), '«В конце хода»: перед боем показано, что сделали существа');
+  await sleep(500);
+  await shot(page, 'flow-eot');
+  ok(await until(page, () => App.screen === 'fight', null, 8000), '«В конце хода»: после показа — бой');
   // до конца
   let guard = 0, finalFight = false;
   while (guard++ < 80) {
@@ -323,11 +331,13 @@ async function network() {
   const gb = await G.evaluate(() => { const me = App.view.me; App.ctrl.act({ t: 'buy', u: me.shop[0].u, at: 0 }); return me.shop[0].id; });
   ok(await until(G, () => App.view.me.board.length === 1), 'гость купил существо — пришёл ответ хозяина');
   ok(await H.evaluate((id) => App.ctrl.G.players[1].board.some((m) => m.id === id), gb), 'у хозяина на столе гостя то же существо');
+  await H.evaluate(() => { const G = App.ctrl.G, P = G.players[1]; P.board.push(mkMinion(G, 'gr_muse', 0), mkMinion(G, 'gr_hoplite', 0)); });
   await G.click('#bGo');
   ok(await until(H, () => App.view.players[1].ready), 'хозяин видит, что гость готов');
   ok(await until(G, () => /Ждём/.test(document.querySelector('#bGo').textContent)), 'у гостя «Ждём…»');
   await shot(G, 'net-guest-wait');
   await H.click('#bGo');
+  ok(await until(G, () => App.eotBusy, null, 4000), 'гость видит показ «В конце хода» перед боем');
   ok(await until(H, () => App.screen === 'fight') && await until(G, () => App.screen === 'fight'), 'оба готовы — бой у обоих');
   await sleep(600);
   await shot(H, 'net-fight-host'); await shot(G, 'net-fight-guest');

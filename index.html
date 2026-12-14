@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-13·fba82acd">
+<meta name="app-build" content="2026-12-14·5abd0661">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -414,6 +414,34 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .bolt { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#FFF6D0, #F2B33D 60%, rgba(242, 179, 61, 0)); box-shadow: 0 0 16px 6px rgba(255, 190, 80, .55); }
 .drop { width: 20px; height: 26px; background: radial-gradient(circle at 40% 35%, #D9FFD9, #3DBE5C 55%, #167A32); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: 0 0 10px rgba(80, 220, 110, .7); }
 .fxbadge { width: 64px; height: 64px; }
+.dmg.hero { color: #fff; font-size: 20px; text-shadow: 0 0 6px var(--c, #FFD66B), 0 0 16px var(--c, #FFD66B), 0 2px 0 rgba(0, 0, 0, .55); }
+.dmg.wind { color: #EAF7FF; font-size: 22px; text-shadow: 0 0 6px #2C7FB8, 0 2px 0 #1D5F8E, 0 0 14px rgba(120, 200, 255, .8); }
+.dmg.sleep { color: #F1E6FF; font-size: 20px; text-shadow: 0 0 6px #5B2E9E, 0 2px 0 #4A2384, 0 0 14px rgba(170, 120, 255, .8); }
+.dmg.dr { color: #F3E8FF; font-size: 19px; text-shadow: 0 0 6px #4A2384, 0 2px 0 #3A1C68; }
+.dmg.lbd { font-size: 18px; }
+.beam { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(#fff, var(--c) 55%, transparent 72%); box-shadow: 0 0 14px 5px color-mix(in srgb, var(--c) 60%, transparent); }
+.beam.arrow { width: 34px; height: 5px; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, transparent, var(--c) 40%, #fff); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--c) 60%, transparent); }
+.beam.rock { width: 22px; height: 20px; border-radius: 46% 54% 50% 50%; background: radial-gradient(circle at 35% 35%, #D9C2A0, var(--c) 55%, #5A4630); box-shadow: 0 3px 8px rgba(0, 0, 0, .4); }
+.beam.fire { width: 22px; height: 22px; background: radial-gradient(#FFF6C8, #FFB13D 40%, var(--c) 65%, transparent 74%); box-shadow: 0 0 22px 8px rgba(255, 110, 40, .6); }
+.beam.venom { width: 14px; height: 14px; }
+.beam.dark { background: radial-gradient(#E9DAFF, var(--c) 45%, #2A1240 70%, transparent 74%); }
+.beam.leaf { border-radius: 0 70% 0 70%; width: 18px; height: 18px; }
+.ray { height: 10px; transform-origin: 0 50%; border-radius: 5px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 30%, transparent), var(--c) 30%, #fff 80%, var(--c)); box-shadow: 0 0 16px 6px color-mix(in srgb, var(--c) 55%, transparent); }
+.sun { border-radius: 50%; background: radial-gradient(#fff 0 18%, var(--c) 26%, transparent 34%), repeating-conic-gradient(color-mix(in srgb, var(--c) 85%, transparent) 0 8deg, transparent 8deg 30deg); -webkit-mask: radial-gradient(circle, #000 40%, transparent 70%); mask: radial-gradient(circle, #000 40%, transparent 70%); }
+.raven { width: 54px; height: 34px; color: #1E1A2A; filter: drop-shadow(0 0 6px rgba(185, 167, 255, .9)); }
+.raven svg { width: 100%; height: 100%; fill: currentColor; }
+.wings { display: flex; gap: 6%; }
+.wings svg { width: 47%; fill: color-mix(in srgb, var(--c) 80%, #fff); filter: drop-shadow(0 0 8px var(--c)); }
+.zz svg { position: fixed; left: 0; top: 0; fill: none; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 8px #BFEFFF); }
+#fxl > .zz { left: 0; top: 0; }
+#fxl > .fxflash { inset: 0; left: 0; top: 0; width: 100vw; height: 100vh; background: #EAF8FF; }
+.streak { height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(220, 245, 255, .95), transparent); transform-origin: 0 50%; }
+.eotl { display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 16px; background: rgba(30, 22, 8, .8); color: #FFE7A3; font: 700 15px/1.2 Georgia, "Times New Roman", serif; box-shadow: 0 0 24px rgba(255, 200, 80, .45); white-space: nowrap; z-index: 2; }
+.eotl .gl { width: 18px; height: 18px; }
+.game.busy .tav, .game.busy .lb { pointer-events: none; }
+.lbi.opp .hp-port { animation: opp-pulse 2s ease-in-out infinite; }
+@keyframes opp-pulse { 0%, 100% { box-shadow: 0 0 0 3px var(--danger); } 50% { box-shadow: 0 0 0 3px var(--danger), 0 0 12px 5px rgba(220, 60, 50, .55); } }
+
 .fxbadge .gl { width: 100%; height: 100%; stroke-width: 2.5; filter: drop-shadow(0 0 8px currentColor); }
 .fxcard { margin: 0; transition: none !important; box-sizing: border-box; }
 .crack { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
@@ -493,7 +521,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 #updbar .btn { min-height: 44px; padding: 8px 16px; }
 #updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }
 
-@media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold::after, .lbi.opp .hp-port { animation: none !important; } }
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
 </style>
 </head>
@@ -996,31 +1024,34 @@ function poolReturn(G, m) {
 }
 
 // ---------- контекст эффектов во время найма ----------
-function recruitCtx(G, P) {
+// src — кто действует (номер существа или 'hero'): для показа лучей «кто кого усилил» (P.fxl)
+function fxLog(P, o) { (P.fxl = P.fxl || []).push(o); }
+function recruitCtx(G, P, src) {
   const r = gameRng(G);
+  const L = (o) => fxLog(P, Object.assign({ s: src == null ? null : src }, o));
   const R = {
     G, P,
     rand: (arr) => r.pick(arr),
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
-    buff(t, a, h) { t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); },
-    give(t, k) { t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); },
-    addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); },
-    gold(n) { P.gold += n; },
-    refresh() { rollShop(G, P, true); },
+    buff(t, a, h) { t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'buff', a, h }); },
+    give(t, k) { t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
+    addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'dr' }); },
+    gold(n) { P.gold += n; L({ k: 'gold', n }); },
+    refresh() { L({ k: 'roll' }); rollShop(G, P, true); },
   };
   return R;
 }
 function runFx(G, P, m, key, extra) {
   const f = CARD[m.id].fx[key];
-  if (f) f(recruitCtx(G, P), m, m.g ? 2 : 1, extra);
+  if (f) f(recruitCtx(G, P, m.u), m, m.g ? 2 : 1, extra);
 }
 
 function rollShop(G, P, full) {
   if (full) { for (const m of P.shop) poolReturn(G, m); P.shop = []; }
   const need = RULES.shopSize[P.tier] - P.shop.length;
   if (need > 0) for (const id of poolDraw(G, P.tier, need)) P.shop.push(mkMinion(G, id, 0));
-  if (full && P.hero === 'veles' && P.shop.length) { const t = gameRng(G).pick(P.shop); t.atk++; t.hp++; P.flash.push(t.u); }
+  if (full && P.hero === 'veles' && P.shop.length) { const t = gameRng(G).pick(P.shop); t.atk++; t.hp++; P.flash.push(t.u); fxLog(P, { s: 'hero', t: t.u, k: 'buff', a: 1, h: 1 }); }
 }
 
 function upCost(P) {
@@ -1072,7 +1103,7 @@ function startRound(G) {
     P.maxGold = RULES.goldAt(G.round);
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc++;
-    P.used = false; P.sold = 0; P.ready = false; P.flash = [];
+    P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
     P.freeRef = P.hero === 'odin' ? 1 : 0;
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
     P.frozen = false;
@@ -1125,7 +1156,7 @@ function act(G, pid, a) {
   if (a.t === 'unready') { P.ready = false; return { ok: true }; }
   if (P.ready) return no('Вы уже готовы к бою');
   if (P.disc && a.t !== 'pick') return no('Сначала выберите существо');
-  P.flash = [];
+  P.flash = []; P.fxl = [];
   const find = (list, u) => list.findIndex((m) => m.u === u);
 
   switch (a.t) {
@@ -1147,7 +1178,7 @@ function act(G, pid, a) {
       if (i < 0) return no('Нет такого существа на столе');
       const m = P.board.splice(i, 1)[0];
       P.gold += RULES.sell;
-      if (P.hero === 'anubis' && P.sold === 0) P.gold += 1;
+      if (P.hero === 'anubis' && P.sold === 0) { P.gold += 1; fxLog(P, { s: 'hero', k: 'gold', n: 1 }); }
       P.sold++;
       runFx(G, P, m, 'sell');
       poolReturn(G, m);
@@ -1198,7 +1229,7 @@ function act(G, pid, a) {
       const c = rollCost(P);
       if (P.gold < c) return no('Не хватает золота');
       P.gold -= c;
-      if (P.freeRef > 0) P.freeRef--;
+      if (P.freeRef > 0) { P.freeRef--; fxLog(P, { s: 'hero', k: 'free' }); }
       rollShop(G, P, true);
       P.frozen = false;
       return { ok: true };
@@ -1209,6 +1240,7 @@ function act(G, pid, a) {
       const c = upCost(P);
       if (P.gold < c) return no('Не хватает золота');
       P.gold -= c; P.tier++; P.upDisc = 0;
+      if (P.hero === 'athena') fxLog(P, { s: 'hero', k: 'disc' });
       return { ok: true };
     }
     case 'power': {
@@ -1216,14 +1248,14 @@ function act(G, pid, a) {
       if (!ps.active) return no('У этого героя сила действует сама');
       if (!ps.can) return no(ps.why);
       P.gold -= ps.cost; P.used = true;
-      const R = recruitCtx(G, P);
+      const R = recruitCtx(G, P, 'hero');
       if (P.hero === 'hercules') { const pool = P.board.slice(); for (let j = 0; j < 2 && pool.length; j++) { const t = R.rand(pool); pool.splice(pool.indexOf(t), 1); R.buff(t, 1, 1); } }
       else if (P.hero === 'hel') R.addDr(R.rand(P.board), 'shade');
       else if (P.hero === 'ra') R.give(R.rand(P.board.filter((m) => !m.kw.shield)), 'shield');
       else if (P.hero === 'babayaga') {
         let id = poolDraw(G, P.tier, 1, P.tier)[0];
         if (!id) id = poolDraw(G, P.tier, 1)[0];
-        if (id) { const m = mkMinion(G, id, 0); P.hand.push(m); P.flash.push(m.u); checkTriple(G, P); }
+        if (id) { const m = mkMinion(G, id, 0); P.hand.push(m); P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'card' }); checkTriple(G, P); }
       }
       return { ok: true };
     }
@@ -1240,8 +1272,12 @@ function resolveRound(G) {
   const r = gameRng(G);
   for (const P of aliveP(G)) {
     if (P.disc) act(G, P.pid, { t: 'pick', u: P.disc[0].u });
-    P.flash = [];
+    P.flash = []; P.fxl = [];
+    // «В конце хода»: запоминаем стол до и что сделало каждое существо — экран покажет это перед боем
+    const before = clone(P.board);
     for (const m of P.board.slice()) if (P.board.includes(m)) runFx(G, P, m, 'eot');
+    P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
+    P.fxl = [];
   }
   const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero });
   G.fights = [];
@@ -1301,7 +1337,7 @@ function viewFor(G, pid) {
   const me = P ? {
     pid: P.pid, name: P.name, hero: P.hero, heroOpts: P.heroOpts, hp: P.hp, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
-    alive: P.alive, place: P.place, disc: P.disc, flash: P.flash, power: ps, bot: P.bot,
+    alive: P.alive, place: P.place, disc: P.disc, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
   } : null;
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
@@ -1621,7 +1657,7 @@ const store = {
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 
-const SET = Object.assign({ theme: 'auto', bots: 2, speed: 1, name: '' }, store.get('settings', {}));
+const SET = Object.assign({ theme: 'auto', bots: 2, speed: 1, name: '', sound: true }, store.get('settings', {}));
 function saveSettings() { store.set('settings', SET); store.set('theme', SET.theme); }
 function applyTheme() {
   const t = SET.theme;
@@ -1781,7 +1817,13 @@ App.update = function (res) {
     if (!v.me.hero) showHeroPick(v); else showWaitHeroes(v);
     return;
   }
-  if (v.fight && v.fight.round > seenFight(c.gid)) { showFight(v); return; }
+  if (App.eotBusy) return; // идёт показ «В конце хода» — бой покажем после него
+  if (v.fight && v.fight.round > seenFight(c.gid)) {
+    const e = v.me.eot;
+    if (e && e.round === v.fight.round && e.log && e.log.length && App.eotDone !== c.gid + ':' + e.round) { showEot(v); return; }
+    showFight(v);
+    return;
+  }
   if (v.phase === 'over' || !v.me.alive) { showEnd(v); return; }
   showGame(v, res);
 };
@@ -1799,6 +1841,8 @@ function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`
 
 function showGame(v) {
   const prev = tableSnap(); // где были карточки — чтобы показать, что изменилось
+  const lbs = lbSnap();
+  if (!App.eotShow) App.lastGv = v;
   const me = v.me;
   const c = App.ctrl;
   const portrait = window.innerWidth < window.innerHeight;
@@ -1841,6 +1885,7 @@ function showGame(v) {
   show('game', html);
   layoutGame();
   animateTable(prev, v);
+  animateLb(v, lbs);
   for (const u of me.flash || []) { const el = $(`#game .card[data-u="${u}"]`); if (el) el.classList.add('flash'); }
 
   $('#bMenu').onclick = gameMenu;
@@ -1895,7 +1940,7 @@ function bindCards() {
 
 let drag = null;
 function startPress(e, el) {
-  if (e.button > 0 || drag) return;
+  if (e.button > 0 || drag || App.eotBusy) return;
   const v = App.view;
   if (!v || !v.me) return;
   const from = zoneOf(el);
@@ -2021,17 +2066,60 @@ function cardTap(from, u) {
 
 function showDiscover(list) {
   const s = openSheet(`<h2>Золотое существо: выберите награду</h2><p class="muted">Одно из существ уровня ${CARD[list[0].id].tier} попадёт в руку.</p>`
-    + `<div class="mini" style="--cw:min(130px,26vw)">${list.map((m) => cardHTML(m)).join('')}</div>`
+    + `<div class="mini disc" style="--cw:min(130px,26vw)">${list.map((m) => cardHTML(m)).join('')}</div>`
     + `<div id="discInfo" class="hint">Нажмите на существо, чтобы прочитать о нём, затем «Взять».</div><div class="acts"><button class="btn" id="dTake" disabled>Взять</button></div>`, { modal: true });
-  let pick = null;
-  $$('.mini .card', s.el).forEach((el) => el.addEventListener('click', () => {
+  let pick = null, taken = false;
+  const cards = $$('.mini .card', s.el);
+  // три карты вылетают веером из середины (один раз на выбор)
+  if (App.discShown !== list[0].u) {
+    App.discShown = list[0].u;
+    sfx('discover');
+    const rm = RM();
+    requestAnimationFrame(() => {
+      const mid = cards[1] ? cards[1].getBoundingClientRect() : null;
+      cards.forEach((el, i) => {
+        const r = el.getBoundingClientRect(), dx = mid ? mid.left - r.left : 0, k = i - (cards.length - 1) / 2;
+        el.animate(rm ? [{ opacity: 0 }, { opacity: 1 }] : [
+          { transform: `translate(${dx}px, 40px) rotate(0) scale(.4)`, opacity: 0 },
+          { transform: `translate(${dx * 0.4}px, -14px) rotate(${k * 12}deg) scale(1.05)`, opacity: 1, offset: 0.5 },
+          { transform: `translate(0, ${Math.abs(k) * 6}px) rotate(${k * 5}deg)`, opacity: 1, offset: 0.8 },
+          { transform: 'none', opacity: 1 },
+        ], { duration: rm ? 200 : 750, delay: rm ? 0 : 120, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+      });
+    });
+  }
+  cards.forEach((el) => el.addEventListener('click', () => {
+    if (taken) return;
     pick = +el.dataset.u;
-    $$('.mini .card', s.el).forEach((x) => x.classList.toggle('sel', x === el));
+    cards.forEach((x) => x.classList.toggle('sel', x === el));
     const m = list.find((x) => x.u === pick);
     $('#discInfo').innerHTML = `<b>${esc(CARD[m.id].name)}</b> · ${m.atk}/${m.hp}. ${cardFullText(m) || 'Без особых свойств.'}`;
     $('#dTake').disabled = false;
+    sfx('tick');
   }));
-  $('#dTake').onclick = () => { if (pick == null) return; s.close(); App.ctrl.act({ t: 'pick', u: pick }); };
+  $('#dTake').onclick = () => {
+    if (pick == null || taken) return;
+    taken = true;
+    $('#dTake').disabled = true;
+    // выбранная улетает в руку, остальные гаснут
+    const el = cards.find((x) => +x.dataset.u === pick);
+    const hand = $('#zHand'), hc = $$('#zHand .card');
+    let to = null;
+    if (hand) {
+      const last = hc[hc.length - 1];
+      if (last) { const r = last.getBoundingClientRect(); to = { x: r.right + r.width * 0.6, y: r.top + r.height / 2 }; } else to = ctr(hand);
+    }
+    const rm = RM();
+    cards.forEach((x) => { if (x !== el) x.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(30px) scale(.8)' }], { duration: rm ? 120 : 300, fill: 'forwards' }); });
+    sfx('pick');
+    if (el && to && !rm) {
+      const r = el.getBoundingClientRect();
+      fxFly(el, r, to, 600, 0.6);
+      el.style.visibility = 'hidden';
+      s.close();
+      setTimeout(() => App.ctrl.act({ t: 'pick', u: pick }), 520);
+    } else { s.close(); App.ctrl.act({ t: 'pick', u: pick }); }
+  };
 }
 
 function heroInfo(id, mine) {
@@ -2280,9 +2368,12 @@ function animateTable(prev, v) {
   const els = $$('#game .zone .card');
   // новый ход (или первый показ): витрина выкладывается по одной
   if (!prev || prev.round !== v.round || prev.other) {
-    if (prev && prev.round !== v.round) $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm));
+    if (prev && prev.round !== v.round) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); }
+    playFxl(me, null, rm ? 300 : 700); // «В начале хода» и сила героя при новой витрине
     return;
   }
+  const tgt = playFxl(me, prev, rm ? 150 : 320); // лучи: кто кого усилил
+  const snd = {};
   const seen = new Set();
   const born = [];
   for (const el of els) {
@@ -2298,10 +2389,11 @@ function animateTable(prev, v) {
           { transform: 'translate(0,0) scale(1.04)', offset: 0.8 },
           { transform: 'none' },
         ], { duration: rm ? 200 : 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        if (z === 'board' && p.zone !== 'board') snd.play = 1;
         if (p.zone === 'shop' && z === 'board' && !rm) setTimeout(() => { const c = ctr(el); fxRing(c.x, c.y + c.r.height * 0.3, c.r.width * 1.1, 'rgba(255,215,120,.85)', 520); }, 380);
       }
       const atk = +($('.st.atk', el) || {}).textContent, hp = +($('.st.hp', el) || {}).textContent;
-      if (p.id === el.dataset.id && (atk > p.atk || hp > p.hp)) {
+      if (p.id === el.dataset.id && (atk > p.atk || hp > p.hp) && !tgt.has(u)) {
         const c = ctr(el);
         setTimeout(() => {
           fxFloat(c.x, c.y, `+${atk - p.atk}/+${hp - p.hp}`, 'buf', 1100);
@@ -2327,13 +2419,15 @@ function animateTable(prev, v) {
       fxFloat(to.x, to.y - to.r.height * 0.3, 'Золотое!', 'gold', 1500);
     }, rm ? 200 : 650);
     el.dataset.done = '1';
+    snd.golden = 1;
   }
   // остальные новые: витрина — выкладывается, в руке — появляется со вспышкой
   let k = 0;
   for (const el of born) {
     if (el.dataset.done) continue;
-    if (zoneOf(el) === 'shop') dealIn(el, k++, rm);
+    if (zoneOf(el) === 'shop') { dealIn(el, k++, rm); snd.deal = (snd.deal || 0) + 1; }
     else {
+      if (zoneOf(el) === 'board') snd.play = 1; else snd.hand = 1;
       el.animate([{ opacity: 0, transform: 'translateY(-24px) scale(.7)' }, { opacity: 1, transform: 'scale(1.08)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: rm ? 200 : 520, easing: 'ease-out' });
       const c = ctr(el);
       fxRing(c.x, c.y, c.r.width * 1.3, 'rgba(255,215,120,.8)', 600);
@@ -2343,6 +2437,7 @@ function animateTable(prev, v) {
   for (const p of gone) {
     if (p.used) continue;
     if (p.zone === 'board' && prev.shopC) {
+      snd.sell = 1;
       fxFly(p.el, p.r, prev.shopC, rm ? 250 : 600, 0.35);
       if (!rm) setTimeout(() => fxBurst(prev.shopC.x, prev.shopC.y, 'rgba(255,214,102,.9)', 10, 50, 600), 550);
     } else if (p.zone === 'shop') {
@@ -2378,11 +2473,17 @@ function animateTable(prev, v) {
     const z = $('#zShop');
     if (z) { z.classList.remove('freezing'); void z.offsetWidth; z.classList.add('freezing'); setTimeout(() => z.classList.remove('freezing'), 900); }
   }
-  // сила героя
-  if (prev.pcan && me.power && me.power.active && !me.power.can) {
-    const b = $('#bPow');
-    if (b) { const c = ctr(b); fxGlow(b, 'rgba(255,214,102,.9)', 800); fxRing(c.x, c.y, 90, 'rgba(255,214,102,.9)', 700, 4); fxBurst(c.x, c.y, '#FFE6A0', 12, 60, 700); }
-  }
+  // сила героя (если её действие не попало в журнал — просто вспышка у портрета)
+  if (prev.pcan && me.power && me.power.active && !me.power.can && !(me.fxl || []).some((x) => x.s === 'hero')) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'));
+  // звук: самое заметное из случившегося
+  if (snd.golden) sfx('golden');
+  else if (me.tier > prev.tier) sfx('up');
+  else if (snd.sell) sfx('sell');
+  else if (snd.play) sfx('play');
+  else if (snd.hand) sfx(dg < 0 ? 'spend' : 'pick');
+  else if (snd.deal > 1) sfx('roll');
+  else if (snd.deal) sfx('deal');
+  if (me.frozen && !prev.frozen) sfx('freeze');
 }
 function dealIn(el, i, rm) {
   el.animate([
@@ -2390,6 +2491,486 @@ function dealIn(el, i, rm) {
     { opacity: 1, transform: rm ? 'none' : 'translateY(4px) rotate(1deg) scale(1.04)', offset: 0.7 },
     { opacity: 1, transform: 'none' },
   ], { duration: rm ? 180 : 460, delay: (rm ? 30 : 90) * i, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+}
+
+// ---------- лучи и эффекты героев ----------
+// у каждого героя свой цвет, снаряд и звук силы
+const HERO_FX = {
+  hercules: { c: '#FF9F43', beam: 'orb', snd: 'power' },
+  athena: { c: '#8FB8FF', beam: 'orb', snd: 'kw' },
+  odin: { c: '#B9A7FF', beam: 'raven', snd: 'raven' },
+  thor: { c: '#9FE0FF', beam: 'lightning', snd: 'thunder' },
+  hel: { c: '#B07CFF', beam: 'dark', snd: 'dark' },
+  ra: { c: '#FFD24A', beam: 'ray', snd: 'sun' },
+  anubis: { c: '#F2C14E', beam: 'orb', snd: 'coin' },
+  isis: { c: '#FFE9A8', beam: 'orb', snd: 'reborn' },
+  babayaga: { c: '#7FD07F', beam: 'orb', snd: 'power' },
+  veles: { c: '#8FD86B', beam: 'leaf', snd: 'buff' },
+};
+const hfx = (h) => HERO_FX[h] || { c: '#FFE07A', beam: 'orb', snd: 'power' };
+
+// снаряд от точки a к точке b; обещание сбывается в момент попадания
+function fxBeam(a, b, o) {
+  o = o || {};
+  const ms = o.ms || 450, style = o.style || 'orb', col = o.color || '#FFE07A';
+  if (!a || !b) return Promise.resolve();
+  if (style === 'lightning') return fxLightning(a, b, col, ms);
+  if (style === 'ray') return fxRay(a, b, col, ms);
+  if (style === 'raven') return fxRaven(a, b, ms);
+  const d = fxEl('beam ' + style, a.x, a.y);
+  d.style.setProperty('--c', col);
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const arc = style === 'arrow' ? 0 : style === 'rock' ? 120 : style === 'fire' ? 55 : Math.min(60, 20 + Math.hypot(dx, dy) * 0.12);
+  const rot = style === 'arrow' ? (Math.atan2(dy, dx) * 180) / Math.PI : 0;
+  const frames = [];
+  for (let i = 0; i <= 8; i++) {
+    const k = i / 8;
+    const s = (style === 'rock' ? 1.5 : style === 'fire' ? 1.25 : 1) * (k === 0 ? 0.55 : 1);
+    frames.push({ transform: `translate(calc(-50% + ${(dx * k).toFixed(1)}px), calc(-50% + ${(dy * k - arc * 4 * k * (1 - k)).toFixed(1)}px)) rotate(${rot.toFixed(1)}deg) scale(${s})`, offset: k });
+  }
+  const an = d.animate(frames, { duration: ms, easing: style === 'arrow' ? 'cubic-bezier(.5,0,1,1)' : 'cubic-bezier(.35,0,.7,1)', fill: 'forwards' });
+  const tc = style === 'fire' ? '#FF8A3D' : style === 'rock' ? 'rgba(170,140,100,.8)' : col;
+  const trail = RM() ? 0 : setInterval(() => {
+    const r = d.getBoundingClientRect();
+    fxBurst(r.left + r.width / 2, r.top + r.height / 2, tc, style === 'fire' ? 3 : 2, style === 'fire' ? 20 : 12, 320);
+    if (style === 'sleep' && Math.random() < 0.3) fxFloat(r.left, r.top, 'z', 'sleep', 600);
+  }, 40);
+  return an.finished.catch(() => {}).then(() => {
+    clearInterval(trail);
+    d.remove();
+    fxBurst(b.x, b.y, col, style === 'fire' || style === 'rock' ? 16 : 10, style === 'rock' ? 50 : 36, 420);
+    if (style === 'fire' || style === 'rock') fxRing(b.x, b.y, 80, col, 380, 5);
+  });
+}
+// молния зигзагом (Тор)
+function fxLightning(a, b, col, ms) {
+  const W = window.innerWidth, H = window.innerHeight;
+  const n = 9, pts = [];
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+  for (let i = 0; i <= n; i++) {
+    const k = i / n, j = i === 0 || i === n ? 0 : (Math.random() * 2 - 1) * Math.min(26, len * 0.08);
+    pts.push(`${(a.x + dx * k + nx * j).toFixed(1)},${(a.y + dy * k + ny * j).toFixed(1)}`);
+  }
+  const d = fxEl('zz', 0, 0, `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts.join(' ')}" stroke="${col}" stroke-width="9" opacity=".55"/><polyline points="${pts.join(' ')}" stroke="#fff" stroke-width="3"/></svg>`);
+  fxRun(d, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 0.25, offset: 0.2 }, { opacity: 1, offset: 0.32 }, { opacity: 0.8, offset: 0.6 }, { opacity: 0 }], { duration: ms * 1.3 });
+  if (!RM()) {
+    const fl = fxEl('fxflash', 0, 0);
+    fxRun(fl, [{ opacity: 0.35 }, { opacity: 0 }], { duration: ms * 0.6 });
+  }
+  return sleep(ms * 0.35).then(() => { fxBurst(b.x, b.y, col, 14, 46, 420); fxRing(b.x, b.y, 90, col, 400, 5); });
+}
+// луч света (Ра): прямая полоса вырастает от героя к цели
+function fxRay(a, b, col, ms) {
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+  const d = fxEl('ray', a.x, a.y);
+  d.style.width = len + 'px';
+  d.style.setProperty('--c', col);
+  const rot = (Math.atan2(dy, dx) * 180) / Math.PI;
+  fxRun(d, [
+    { transform: `translateY(-50%) rotate(${rot}deg) scaleX(0)`, opacity: 1 },
+    { transform: `translateY(-50%) rotate(${rot}deg) scaleX(1)`, opacity: 1, offset: 0.45 },
+    { transform: `translateY(-50%) rotate(${rot}deg) scaleX(1)`, opacity: 0 },
+  ], { duration: ms * 1.4, easing: 'ease-out' });
+  return sleep(ms * 0.6).then(() => fxSun(b.x, b.y, 70, col, 600));
+}
+// солнце с лучами
+function fxSun(x, y, size, col, ms) {
+  const d = fxEl('sun', x, y);
+  d.style.width = d.style.height = size + 'px';
+  d.style.setProperty('--c', col);
+  return fxRun(d, [
+    { transform: 'translate(-50%, -50%) scale(.3) rotate(0)', opacity: 0 },
+    { transform: 'translate(-50%, -50%) scale(1.1) rotate(25deg)', opacity: 1, offset: 0.35 },
+    { transform: 'translate(-50%, -50%) scale(1.4) rotate(60deg)', opacity: 0 },
+  ], { duration: ms || 700, easing: 'ease-out' });
+}
+// ворон (Один) летит дугой, взмахивая крыльями
+const RAVEN_SVG = '<svg viewBox="0 0 64 40"><path d="M2 14c10-2 18 2 24 9 2-6 6-9 12-9l6-6 2 5 8 1-8 4c-1 7-6 12-14 14l6 8-10-6c-8 1-14-2-18-7-2-6 0-9-8-13z"/></svg>';
+function fxRaven(a, b, ms) {
+  const d = fxEl('raven', a.x, a.y, RAVEN_SVG);
+  const dx = b.x - a.x, dy = b.y - a.y, flip = dx < 0 ? -1 : 1;
+  const frames = [];
+  for (let i = 0; i <= 8; i++) {
+    const k = i / 8;
+    frames.push({ transform: `translate(calc(-50% + ${dx * k}px), calc(-50% + ${dy * k - 70 * 4 * k * (1 - k)}px)) scaleX(${flip}) scale(${0.6 + 0.6 * Math.sin(Math.PI * k)})`, offset: k, opacity: k === 1 ? 0 : 1 });
+  }
+  fxRun(d, frames, { duration: ms * 1.3, easing: 'ease-in-out' });
+  const svg = d.firstChild;
+  if (!RM()) svg.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.35)' }, { transform: 'scaleY(1)' }], { duration: 220, iterations: Math.ceil((ms * 1.3) / 220) });
+  return sleep(ms * 1.1).then(() => fxBurst(b.x, b.y, '#B9A7FF', 10, 34, 420));
+}
+// крылья (Исида)
+function fxWings(x, y, size, col, ms) {
+  const wing = (s) => `<svg viewBox="0 0 60 50" style="transform:scaleX(${s})"><path d="M58 44C40 40 18 30 4 6c10 4 18 6 24 6-4 2-6 4-6 6 8 0 14 2 18 6-4 1-6 3-6 5 8 1 16 6 24 15z"/></svg>`;
+  const d = fxEl('wings', x, y, wing(1) + wing(-1));
+  d.style.width = size + 'px';
+  d.style.setProperty('--c', col);
+  return fxRun(d, [
+    { transform: 'translate(-50%, -60%) scale(.3)', opacity: 0 },
+    { transform: 'translate(-50%, -60%) scale(1.05)', opacity: 1, offset: 0.35 },
+    { transform: 'translate(-50%, -75%) scale(1.2)', opacity: 0 },
+  ], { duration: ms || 900, easing: 'ease-out' });
+}
+// сила героя у портрета: вспышка его цвета и особый знак
+function heroFx(hero, el, label) {
+  if (!el) return;
+  const h = hfx(hero), c = ctr(el), w = Math.max(40, c.r.width);
+  fxGlow(el, h.c, 800);
+  fxRing(c.x, c.y, w * 2.2, h.c, 700, 4);
+  fxBurst(c.x, c.y, h.c, 12, w * 1.2, 700);
+  if (hero === 'ra') fxSun(c.x, c.y, w * 2.2, h.c, 900);
+  if (hero === 'isis') fxWings(c.x, c.y, w * 2.4, h.c, 1000);
+  if (hero === 'hel') fxBurst(c.x, c.y, 'rgba(60,30,90,.85)', 14, w * 1.6, 1100);
+  if (hero === 'thor' && !RM()) for (let i = 0; i < 3; i++) setTimeout(() => fxLightning({ x: c.x + (Math.random() * 2 - 1) * w, y: c.y - w * 1.3 }, { x: c.x, y: c.y }, h.c, 220), i * 120);
+  if (label) {
+    // надпись — рядом с портретом, но не у самого края экрана (там её обрезает)
+    const lx = Math.min(Math.max(c.x, 80 + w * 0.6), window.innerWidth - 80), ly = c.y < 90 ? c.y + c.r.height * 0.95 : c.y - c.r.height * 0.55;
+    fxFloat(lx, ly, label, 'hero', 1400).effect.target.style.setProperty('--c', h.c);
+  }
+  sfx(h.snd);
+}
+
+// ---------- журнал «кто кого усилил» в таверне ----------
+const KW_NAME = { taunt: 'Провокация', shield: 'Эгида', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость' };
+function tavCard(u) { return u == null ? null : $(`#game .zone .card[data-u="${u}"]`); }
+function fxlSource(me, s, prev) {
+  if (s === 'hero') { const b = $('#bPow'); return b ? ctr(b) : null; }
+  const el = tavCard(s);
+  if (el) return Object.assign(ctr(el), { el });
+  const p = prev && prev.cards && prev.cards.get(String(s));
+  return p ? { x: p.r.left + p.r.width / 2, y: p.r.top + p.r.height / 2, r: p.r } : null;
+}
+// попадание: число над карточкой, вспышка, звук
+function fxlHit(x, el, opt) {
+  const c = el ? ctr(el) : null;
+  if (x.k === 'buff') {
+    if (!c) return;
+    fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1100);
+    fxGlow(el, 'rgba(120,230,150,.9)', 700);
+    fxBurst(c.x, c.y, 'rgba(150,240,170,.95)', 8, c.r.width * 0.7, 600);
+    for (const w of ['atk', 'hp']) { const st = $('.st.' + w, el); if (st && (w === 'atk' ? x.a : x.h)) st.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 420 }); }
+    sfx('buff');
+  } else if (x.k === 'give' || x.k === 'dr') {
+    if (!c) return;
+    const key = x.k === 'dr' ? 'k_dr' : 'k_' + x.kw;
+    const col = x.k === 'dr' ? '#B07CFF' : (KW_FX[x.kw] || [0, '#FFD66B'])[1];
+    fxBadge(c.x, c.y, key, col, 800);
+    fxRing(c.x, c.y, c.r.width * 1.3, col, 600, 4);
+    fxFloat(c.x, c.y - c.r.height * 0.2, x.k === 'dr' ? 'Посмертие' : KW_NAME[x.kw] || '', 'buf', 1200);
+    if (x.kw === 'reborn') fxWings(c.x, c.y, c.r.width * 1.6, col, 900);
+    sfx('kw');
+  } else if (x.k === 'gold' || x.k === 'free' || x.k === 'roll' || x.k === 'disc') {
+    if (c) fxBurst(c.x, c.y, '#F2C14E', 10, 40, 600);
+    if (x.k === 'free' && c) fxFloat(c.x, c.y + 14, 'Бесплатно', 'coin', 1100);
+    if (x.k === 'disc' && c) fxFloat(c.x, c.y + 14, '−1', 'coin', 1100);
+    sfx(x.k === 'roll' ? 'roll' : 'coin');
+  } else if (x.k === 'card' && c) {
+    fxRing(c.x, c.y, c.r.width * 1.6, opt && opt.color || '#7FD07F', 600, 4);
+  }
+}
+// куда летит луч
+function fxlTarget(x) {
+  if (x.t != null) return tavCard(x.t);
+  if (x.k === 'gold') return $('#game .goldb');
+  if (x.k === 'free' || x.k === 'roll') return $('#bRoll');
+  if (x.k === 'disc') return $('#bUp');
+  return null;
+}
+// проиграть журнал: по источникам, лучи — к каждой цели
+function playFxl(me, prev, delay) {
+  const list = me.fxl || [];
+  const sig = list.length ? JSON.stringify([App.ctrl && App.ctrl.gid, App.view && App.view.round, me.gold, me.hand.length, me.board.length, me.shop.length, list]) : '';
+  if (!list.length || sig === App.fxlSig) return new Set();
+  App.fxlSig = sig;
+  const tgt = new Set(list.filter((x) => x.k === 'buff').map((x) => String(x.t)));
+  const groups = [];
+  for (const x of list) { const g = groups[groups.length - 1]; if (g && g.s === x.s) g.list.push(x); else groups.push({ s: x.s, list: [x] }); }
+  const rm = RM(), per = Math.max(rm ? 150 : 260, Math.min(rm ? 300 : 520, 1800 / groups.length));
+  groups.forEach((g, gi) => setTimeout(() => {
+    if (App.screen !== 'game') return;
+    const src = fxlSource(me, g.s, prev);
+    const hero = g.s === 'hero';
+    const h = hfx(me.hero);
+    if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), HERO[me.hero] ? HERO[me.hero].power.name : '');
+    else if (src && src.el) { fxGlow(src.el, 'rgba(255,214,102,.95)', 600); fxRing(src.x, src.y, src.r.width * 1.25, 'rgba(255,214,102,.85)', 520, 3); }
+    g.list.forEach((x, i) => setTimeout(() => {
+      const el = fxlTarget(x);
+      if (!el || App.screen !== 'game') return;
+      const b = ctr(el);
+      if (!src || (src.el && src.el === el)) { fxlHit(x, el); return; }
+      const style = hero ? h.beam : 'orb';
+      const color = hero ? h.c : x.k === 'buff' ? '#9BF0B0' : '#FFE07A';
+      fxBeam(src, b, { style, color, ms: rm ? 220 : 420 }).then(() => fxlHit(x, el.isConnected ? el : fxlTarget(x), { color }));
+    }, hero ? 220 + i * 90 : 120 + i * 90));
+  }, delay + gi * per));
+  return tgt;
+}
+
+// ---------- «В конце хода»: перед боем ----------
+// Стол показываем таким, каким он был до конца хода, и по очереди проигрываем, что сделало каждое существо.
+// Потом — бой. Касание экрана ускоряет.
+function showEot(v) {
+  const c = App.ctrl, e = v.me.eot;
+  App.eotBusy = true;
+  const key = c.gid + ':' + e.round;
+  const base = App.lastGv && App.lastGv.round === e.round && App.lastGv.me ? App.lastGv : v;
+  const pv = Object.assign({}, base, { round: e.round, phase: 'recruit', me: Object.assign({}, base.me, { board: clone(e.board), ready: false, flash: [], fxl: [], disc: null }) });
+  const same = App.screen === 'game' && sameBoard(e.board);
+  if (!same) { App.eotShow = true; showGame(pv); App.eotShow = false; }
+  const game = $('#game');
+  if (game) game.classList.add('busy');
+  const wn = $('#game .wait-note');
+  if (wn) wn.hidden = true;
+  closeSheet();
+  const board = clone(e.board);
+  const groups = [];
+  for (const x of e.log) { const g = groups[groups.length - 1]; if (g && g.s === x.s) g.list.push(x); else groups.push({ s: x.s, list: [x] }); }
+  let fast = false;
+  const tap = () => { fast = true; };
+  if (game) game.addEventListener('pointerdown', tap);
+  const rm = RM();
+  const spd = (SET.speed || 1) * (rm ? 1.6 : 1);
+  const per = Math.max(320, Math.min(760, 2600 / groups.length)) / spd;
+  const wait = (ms) => (fast ? Promise.resolve() : sleep(ms));
+  const zb = $('#zBoard');
+  const done = () => {
+    if (game) game.removeEventListener('pointerdown', tap);
+    App.eotBusy = false;
+    App.eotDone = key;
+    App.update();
+  };
+  (async () => {
+    if (zb) {
+      const z = ctr(zb);
+      // в правом верхнем углу стола: карточки стоят посередине и почти никогда туда не доходят
+      const lbl = fxEl('eotl', z.r.right - 10, z.r.top + 2, `${glyph('k_fx')}<span>В конце хода</span>`);
+      fxRun(lbl, [
+        { transform: 'translate(-100%, -50%) scale(.7)', opacity: 0 },
+        { transform: 'translate(-100%, -50%) scale(1)', opacity: 1, offset: 0.08 },
+        { transform: 'translate(-100%, -50%) scale(1)', opacity: 1, offset: 0.9 },
+        { transform: 'translate(-100%, -50%) scale(.9)', opacity: 0 },
+      ], { duration: per * groups.length + 900 / spd });
+    }
+    await wait(380 / spd);
+    for (const g of groups) {
+      if (App.ctrl !== c) { App.eotBusy = false; return; }
+      const sEl = tavCard(g.s);
+      const src = sEl ? Object.assign(ctr(sEl), { el: sEl }) : null;
+      if (src && !fast) {
+        fxGlow(sEl, 'rgba(255,214,102,.95)', per * 1.1);
+        fxRing(src.x, src.y, src.r.width * 1.35, 'rgba(255,214,102,.9)', per * 0.9, 4);
+        sEl.animate([{ transform: 'none' }, { transform: 'translateY(-8px) scale(1.07)', offset: 0.4 }, { transform: 'none' }], { duration: per * 0.9, easing: 'ease-out' });
+        sfx('eot');
+      }
+      await wait(per * 0.3);
+      const hits = g.list.map((x) => {
+        const apply = () => {
+          const m = board.find((y) => y.u === x.t);
+          if (m) {
+            if (x.k === 'buff') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
+            const el = tavCard(x.t);
+            if (el) { const n = htmlEl(cardHTML(m)); el.className = n.className; el.innerHTML = n.innerHTML; if (!fast) fxlHit(x, el); }
+          }
+        };
+        const tEl = tavCard(x.t);
+        if (fast || !src || !tEl || tEl === sEl) { apply(); return Promise.resolve(); }
+        return fxBeam(src, ctr(tEl), { color: x.k === 'buff' ? '#9BF0B0' : '#FFE07A', ms: per * 0.45 }).then(apply);
+      });
+      await Promise.all(hits);
+      await wait(per * 0.4);
+    }
+    await wait(520 / spd);
+    if (App.ctrl === c) done(); else App.eotBusy = false;
+  })().catch((err) => { console.error(err); App.eotBusy = false; App.eotDone = key; App.update(); });
+}
+// на экране уже этот стол (тот же состав и числа)?
+function sameBoard(board) {
+  const els = $$('#zBoard .card');
+  if (els.length !== board.length) return false;
+  return board.every((m, i) => els[i].dataset.u === String(m.u) && +($('.st.atk', els[i]) || {}).textContent === m.atk && +($('.st.hp', els[i]) || {}).textContent === m.hp);
+}
+
+// ---------- список героев слева ----------
+// здоровье убывает на глазах, выбывший тускнеет и «падает», следующий соперник подсвечен
+function lbSnap() {
+  const rects = new Map();
+  if (App.screen === 'game') for (const el of $$('#lb .lbi')) rects.set(el.dataset.pl, el.getBoundingClientRect());
+  return { prev: App.lbPrev, gid: App.lbGid, round: App.lbRound, rects };
+}
+function animateLb(v, s) {
+  const gid = App.ctrl && App.ctrl.gid;
+  App.lbPrev = {};
+  for (const p of v.players) App.lbPrev[p.pid] = { hp: p.hp, alive: p.alive };
+  App.lbGid = gid; App.lbRound = v.round;
+  if (!s || !s.prev || s.gid !== gid) return;
+  const rm = RM();
+  for (const p of v.players) {
+    const el = $(`#lb .lbi[data-pl="${p.pid}"]`), was = s.prev[p.pid];
+    if (!el || !was) continue;
+    const r0 = s.rects.get(String(p.pid));
+    if (r0) {
+      const r = el.getBoundingClientRect(), dx = r0.left - r.left, dy = r0.top - r.top;
+      if (Math.hypot(dx, dy) > 2) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: rm ? 150 : 500, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    }
+    const port = $('.hp-port', el), hpEl = $('.lbh', el);
+    if (was.alive && !p.alive) {
+      // выбыл: дрожит, сереет, оседает
+      el.animate([
+        { opacity: 1, transform: 'none', filter: 'none' },
+        { opacity: 1, transform: 'translateX(-3px) rotate(-3deg)', offset: 0.15 },
+        { opacity: 1, transform: 'translateX(3px) rotate(3deg)', offset: 0.3 },
+        { opacity: 0.7, transform: 'translateY(4px) rotate(-2deg)', filter: 'grayscale(.6)', offset: 0.6 },
+        { opacity: 0.38, transform: 'none', filter: 'none' },
+      ], { duration: rm ? 300 : 1300, delay: 300, easing: 'ease-in', fill: 'backwards' });
+      if (port && !rm) setTimeout(() => { const c = ctr(port); fxBurst(c.x, c.y, 'rgba(90,80,70,.9)', 12, 40, 800); fxRing(c.x, c.y, 70, 'rgba(200,60,50,.8)', 600, 3); }, 500);
+      setTimeout(() => sfx('out'), 400);
+    } else if (p.alive && p.hp < was.hp && hpEl) {
+      const from = was.hp, to = p.hp, steps = Math.min(10, from - to);
+      hpEl.textContent = from;
+      for (let i = 1; i <= steps; i++) setTimeout(() => { if (hpEl.isConnected) hpEl.textContent = Math.round(from - ((from - to) * i) / steps); }, 350 + (i * (rm ? 200 : 700)) / steps);
+      if (port) setTimeout(() => {
+        if (!port.isConnected) return;
+        const c = ctr(port);
+        fxGlow(port, 'rgba(255,80,60,.95)', 700);
+        fxShake(el, 4, 350);
+        fxFloat(c.x + c.r.width * 0.9, c.y, '−' + (from - to), 'lbd', 1100);
+      }, 300);
+    }
+  }
+  // новый раунд: кольцо на следующем сопернике
+  if (s.round !== v.round) {
+    const o = $('#lb .lbi.opp .hp-port');
+    if (o) setTimeout(() => { if (o.isConnected) { const c = ctr(o); fxRing(c.x, c.y, 80, 'rgba(230,70,60,.9)', 800, 4); } }, 700);
+  }
+}
+
+/* ===== js/58-sound.js ===== */
+// ===================== ЗВУК =====================
+// Все звуки синтезируются в самой игре (Web Audio): файлов нет, сайт не тяжелеет.
+// Включаются первым касанием (так требуют браузеры). На iPhone звук подчиняется переключателю «Без звука»
+// (тип сессии «ambient»: не прерывает музыку и подкасты). Выключить — «Настройки → Звук».
+
+const SND = { ctx: null, out: null, noise: null, last: {} };
+
+function sndCtx() {
+  if (SND.ctx) return SND.ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+  } catch (e) { /* старый Safari */ }
+  try {
+    const ctx = new AC();
+    const out = ctx.createGain();
+    out.gain.value = 0.55;
+    // мягкий ограничитель: много звуков сразу не хрипят
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 6;
+    out.connect(comp); comp.connect(ctx.destination);
+    const len = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    SND.ctx = ctx; SND.out = out; SND.noise = buf;
+  } catch (e) { return null; }
+  return SND.ctx;
+}
+function sndUnlock() {
+  if (SET.sound === false) return;
+  const ctx = sndCtx();
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+document.addEventListener('pointerdown', sndUnlock, true);
+document.addEventListener('keydown', sndUnlock, true);
+
+// тон: частота (можно со скольжением к f2), длительность, форма волны, громкость, задержка
+function tone(f, dur, o) {
+  o = o || {};
+  const ctx = SND.ctx, t0 = ctx.currentTime + (o.at || 0);
+  const osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(f, t0);
+  if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t0 + dur);
+  if (o.det) osc.detune.value = o.det;
+  const v = o.vol == null ? 0.3 : o.vol, a = o.att || 0.005;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g); g.connect(SND.out);
+  osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+// шум через фильтр: шорох, удар, свист, треск
+function hiss(dur, o) {
+  o = o || {};
+  const ctx = SND.ctx, t0 = ctx.currentTime + (o.at || 0);
+  const src = ctx.createBufferSource();
+  src.buffer = SND.noise;
+  src.playbackRate.value = o.rate || 1;
+  const flt = ctx.createBiquadFilter();
+  flt.type = o.ft || 'bandpass';
+  flt.frequency.setValueAtTime(o.f || 1200, t0);
+  if (o.f2) flt.frequency.exponentialRampToValueAtTime(o.f2, t0 + dur);
+  flt.Q.value = o.q || 1;
+  const g = ctx.createGain();
+  const v = o.vol == null ? 0.3 : o.vol, a = o.att || 0.004;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(flt); flt.connect(g); g.connect(SND.out);
+  src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.02);
+}
+const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12); // номер ноты MIDI → частота
+
+const SFX = {
+  coin() { tone(1568, 0.09, { type: 'triangle', vol: 0.22 }); tone(2093, 0.22, { type: 'triangle', vol: 0.2, at: 0.06 }); },
+  spend() { tone(1175, 0.08, { type: 'triangle', vol: 0.18 }); tone(880, 0.16, { type: 'triangle', vol: 0.16, at: 0.05 }); },
+  sell() { [1319, 1568, 2093].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.18, at: i * 0.05 })); hiss(0.25, { f: 5000, q: 2, vol: 0.05, at: 0.05 }); },
+  roll() { for (let i = 0; i < 4; i++) hiss(0.07, { f: 1800 + i * 500, q: 3, vol: 0.2, at: i * 0.05 }); tone(660, 0.12, { type: 'triangle', vol: 0.08, at: 0.2, f2: 990 }); },
+  deal() { hiss(0.06, { f: 2600, q: 2.5, vol: 0.12 }); },
+  freeze() { hiss(0.5, { f: 6000, f2: 2500, q: 4, vol: 0.12 }); [2637, 3136, 3520].forEach((f, i) => tone(f, 0.35, { vol: 0.07, at: i * 0.06 })); },
+  up() { [60, 64, 67, 72].forEach((n, i) => tone(NOTE(n + 12), i === 3 ? 0.55 : 0.16, { type: 'square', vol: 0.07, at: i * 0.09 })); [72, 76, 79].forEach((n) => tone(NOTE(n), 0.6, { type: 'triangle', vol: 0.08, at: 0.27 })); },
+  play() { tone(180, 0.16, { f2: 70, vol: 0.4 }); hiss(0.08, { f: 900, q: 1, vol: 0.18 }); },
+  pick() { tone(520, 0.08, { type: 'triangle', vol: 0.12 }); },
+  buff() { tone(523, 0.22, { type: 'triangle', f2: 1047, vol: 0.14 }); tone(1568, 0.18, { vol: 0.06, at: 0.08 }); },
+  kw() { tone(1319, 0.3, { vol: 0.12 }); tone(1976, 0.35, { vol: 0.08, at: 0.05 }); },
+  eot() { tone(NOTE(84), 0.5, { vol: 0.1 }); tone(NOTE(91), 0.6, { vol: 0.06, at: 0.04 }); },
+  golden() { [76, 79, 84, 88, 91, 96].forEach((n, i) => tone(NOTE(n), 0.4, { type: 'triangle', vol: 0.1, at: i * 0.06 })); hiss(0.8, { f: 7000, q: 3, vol: 0.05, at: 0.1 }); },
+  discover() { hiss(0.35, { f: 800, f2: 4000, q: 1.5, vol: 0.12 }); [79, 83, 86].forEach((n, i) => tone(NOTE(n), 0.3, { vol: 0.08, at: 0.12 + i * 0.07 })); },
+  power() { hiss(0.45, { f: 500, f2: 3500, q: 2, vol: 0.12 }); tone(392, 0.5, { type: 'triangle', f2: 784, vol: 0.12 }); },
+  raven() { for (let i = 0; i < 2; i++) { tone(700, 0.12, { type: 'sawtooth', f2: 380, vol: 0.05, at: i * 0.16 }); hiss(0.1, { f: 1400, q: 4, vol: 0.06, at: i * 0.16 }); } },
+  sun() { [67, 71, 74, 79].forEach((n) => tone(NOTE(n), 0.8, { vol: 0.05, att: 0.08 })); },
+  dark() { tone(110, 0.6, { type: 'sawtooth', f2: 55, vol: 0.06 }); hiss(0.6, { f: 300, q: 1, vol: 0.12 }); },
+  whoosh() { hiss(0.22, { f: 500, f2: 2600, q: 1.2, vol: 0.2 }); },
+  wind() { hiss(0.4, { f: 300, f2: 3000, q: 0.8, vol: 0.22 }); hiss(0.3, { f: 600, f2: 4000, q: 1, vol: 0.12, at: 0.12 }); },
+  hit() { tone(140, 0.14, { f2: 55, vol: 0.45 }); hiss(0.09, { f: 1500, q: 0.8, vol: 0.25 }); },
+  shield() { hiss(0.4, { ft: 'highpass', f: 3000, vol: 0.18 }); [2349, 2793, 3520].forEach((f, i) => tone(f, 0.25, { vol: 0.07, at: i * 0.03 })); },
+  poison() { for (let i = 0; i < 3; i++) tone(500 - i * 60, 0.1, { f2: 900, vol: 0.09, at: i * 0.07 }); },
+  die() { hiss(0.45, { ft: 'lowpass', f: 1800, f2: 200, vol: 0.3 }); tone(220, 0.3, { type: 'triangle', f2: 70, vol: 0.12 }); },
+  summon() { tone(330, 0.25, { type: 'triangle', f2: 660, vol: 0.12 }); hiss(0.2, { f: 2500, q: 2, vol: 0.05 }); },
+  reborn() { [NOTE(76), NOTE(83), NOTE(88)].forEach((f, i) => tone(f, 0.9, { vol: 0.1, at: i * 0.05, att: 0.01 })); },
+  zap() { tone(880, 0.18, { type: 'triangle', f2: 220, vol: 0.12 }); },
+  arrow() { hiss(0.18, { f: 3000, f2: 1200, q: 6, vol: 0.16 }); tone(1800, 0.05, { vol: 0.05 }); },
+  rock() { hiss(0.3, { ft: 'lowpass', f: 600, vol: 0.3 }); tone(90, 0.3, { f2: 40, vol: 0.35, at: 0.02 }); },
+  fire() { hiss(0.4, { ft: 'lowpass', f: 2200, f2: 400, vol: 0.3 }); hiss(0.25, { f: 900, q: 0.7, vol: 0.12, at: 0.05 }); },
+  venom() { hiss(0.15, { f: 4000, q: 3, vol: 0.12 }); tone(600, 0.15, { f2: 300, vol: 0.08 }); },
+  sleep() { tone(NOTE(79), 0.35, { vol: 0.08, att: 0.05 }); tone(NOTE(74), 0.5, { vol: 0.08, at: 0.2, att: 0.05 }); },
+  thunder() { hiss(0.08, { ft: 'highpass', f: 2500, vol: 0.35 }); hiss(0.9, { ft: 'lowpass', f: 900, f2: 120, vol: 0.4, at: 0.05 }); tone(60, 0.7, { f2: 35, vol: 0.3, at: 0.04 }); },
+  boom() { tone(95, 0.55, { f2: 38, vol: 0.55 }); hiss(0.4, { ft: 'lowpass', f: 1200, f2: 150, vol: 0.35 }); },
+  win() { [72, 76, 79, 84].forEach((n, i) => tone(NOTE(n), i === 3 ? 0.8 : 0.2, { type: 'triangle', vol: 0.13, at: i * 0.11 })); },
+  lose() { [67, 63, 60].forEach((n, i) => tone(NOTE(n), i === 2 ? 0.8 : 0.25, { type: 'triangle', vol: 0.12, at: i * 0.16 })); },
+  out() { [55, 51, 48, 43].forEach((n, i) => tone(NOTE(n), 0.4, { type: 'sawtooth', vol: 0.04, at: i * 0.12 })); },
+  tick() { tone(1200, 0.03, { type: 'square', vol: 0.03 }); },
+};
+
+// sfx('coin') — сыграть звук (не чаще раза в 45 мс одного и того же)
+function sfx(name) {
+  if (SET.sound === false) return;
+  const ctx = SND.ctx;
+  if (!ctx || ctx.state !== 'running' || !SFX[name]) return;
+  const now = performance.now();
+  if (now - (SND.last[name] || 0) < 45) return;
+  SND.last[name] = now;
+  try { SFX[name](); } catch (e) { /* звук не главное */ }
 }
 
 /* ===== js/60-fight.js ===== */
@@ -2425,6 +3006,10 @@ function showFight(v) {
   layoutFight();
   const init = f.log[0];
   FX = { v, f, s, rows: [init.b[0].map((m) => clone(m)), init.b[1].map((m) => clone(m))], i: 1, skip: false, done: false, after: { me: me.hp, opp: opp.hp } };
+  // кто есть кто: герои сторон, номера существ → карты (снаряд по карте), где погибли (откуда летит Посмертие)
+  FX.heroes = { [s]: me.hero, [1 - s]: opp.hero };
+  FX.ids = {}; FX.pos = {}; FX.src = null; FX.lastAtt = null;
+  for (const row of init.b) for (const m of row) FX.ids[m.u] = m.id;
   syncRow(0); syncRow(1);
   $('#fSpeed').onclick = () => {
     SET.speed = SET.speed > 1 ? 1 : 2; saveSettings();
@@ -2583,12 +3168,66 @@ function popStat(u, which, color) {
   st.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', boxShadow: `0 0 12px 3px ${color}`, offset: 0.3 }, { transform: 'scale(1)' }], { duration: fms(160), easing: 'ease-out' });
 }
 
+// снаряды существ «В начале боя» и «Посмертие»: [вид, цвет, звук]
+const SRC_FX = {
+  gr_centaur: ['arrow', '#F3E3B5', 'arrow'], gr_cyclops: ['rock', '#B08A5E', 'rock'],
+  no_firegiant: ['fire', '#FF7A2E', 'fire'], no_surt: ['fire', '#FF5A1E', 'fire'], sl_gorynych: ['fire', '#FF8A2E', 'fire'],
+  eg_uraeus: ['venom', '#7BE08A', 'venom'], sl_bayun: ['sleep', '#B48CFF', 'sleep'], eg_apep: ['dark', '#9B6BFF', 'dark'],
+};
+const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
+function srcPoint(src) {
+  if (!src) return null;
+  if (src.hero) { const p = portEl(src.s); return p ? ctr(p) : null; }
+  const el = cardEl(src.u);
+  return el ? ctr(el) : FX.pos[src.u] || null;
+}
+function srcStyle(src) {
+  if (src && src.hero) { const h = hfx(src.hero); return [h.beam, h.c, h.snd]; }
+  return (src && SRC_FX[FX.ids[src.u]]) || ['orb', '#FFE07A', 'zap'];
+}
+// луч от источника (существо, погибшее существо, герой) к существу u
+async function beamFrom(src, u) {
+  if (FX.skip || !src) return;
+  const el = cardEl(u);
+  if (!el || (!src.hero && String(src.u) === el.dataset.u)) return;
+  const a = srcPoint(src);
+  if (!a) return;
+  const [style, color, snd] = srcStyle(src);
+  sfx(snd);
+  await fxBeam(a, ctr(el), { style, color, ms: fms(130) });
+}
+// Ярость: вторая атака подряд — ветер и рывок
+async function windFx(u) {
+  const el = cardEl(u);
+  if (!el || FX.skip) return;
+  const c = ctr(el);
+  fxBadge(c.x, c.y, 'k_wind', '#9FD8FF', fms(260));
+  floatText(el, 'Ярость', 'wind');
+  sfx('wind');
+  if (!RM()) {
+    for (let i = 0; i < 5; i++) {
+      const d = fxEl('streak', c.x - c.r.width * 0.9, c.y - c.r.height * 0.4 + i * c.r.height * 0.2);
+      d.style.width = c.r.width * 1.8 + 'px';
+      fxRun(d, [{ transform: 'translateX(-30px) scaleX(.2)', opacity: 0 }, { transform: 'translateX(0) scaleX(1)', opacity: 0.9, offset: 0.4 }, { transform: 'translateX(50px) scaleX(.4)', opacity: 0 }], { duration: fms(200), delay: i * fms(20), fill: 'both' });
+    }
+  }
+  el.animate([{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.08)', offset: 0.5 }, { transform: 'none' }], { duration: fms(200), easing: 'ease-out' });
+  await W8(210);
+}
+
 const KW_FX = { shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'] };
 
 async function stepFight(e) {
   const at = (u) => findM(u);
   switch (e.e) {
-    case 'att': await lunge(e.u, e.t); break;
+    case 'att': {
+      FX.src = null;
+      if (FX.lastAtt === e.u) await windFx(e.u); // Ярость: тот же атакует ещё раз
+      FX.lastAtt = e.u;
+      sfx('whoosh');
+      await lunge(e.u, e.t);
+      break;
+    }
     case 'hit': {
       const x = at(e.u);
       if (!x) break;
@@ -2604,17 +3243,22 @@ async function stepFight(e) {
       }
       x.m.hp = e.hp;
       syncRow(x.side);
+      if (!FX.skip) sfx(e.poison ? 'poison' : 'hit');
       if (e.poison) floatText(el, 'Яд', 'poison');
       else if (e.d > 0) { floatText(el, '−' + e.d); popStat(e.u, 'hp', 'rgba(255,90,70,.8)'); }
       await W8(110);
       break;
     }
     case 'kw': {
+      if (!at(e.u)) break;
+      if (FX.src) await beamFrom(FX.src, e.u);
       const x = at(e.u);
       if (!x) break;
       const el = cardEl(e.u);
       const c = el && ctr(el);
       if (e.v) x.m.kw[e.k] = 1; else delete x.m.kw[e.k];
+      if (!FX.skip) sfx(!e.v && e.k === 'shield' ? 'shield' : 'kw');
+      if (c && !FX.skip && e.v && e.k === 'reborn') fxWings(c.x, c.y, c.r.width * 1.7, '#FFE9A8', fms(380));
       syncRow(x.side);
       if (c && !FX.skip) {
         const [g, col] = KW_FX[e.k] || ['k_fx', '#FFD66B'];
@@ -2633,6 +3277,8 @@ async function stepFight(e) {
       break;
     }
     case 'buf': {
+      if (!at(e.u)) break;
+      if (FX.src) await beamFrom(FX.src, e.u);
       const x = at(e.u);
       if (!x) break;
       const da = e.atk - x.m.atk, dh = e.hp - x.m.hp;
@@ -2640,7 +3286,9 @@ async function stepFight(e) {
       syncRow(x.side);
       const el = cardEl(e.u);
       if (da || dh) {
-        floatText(el, (da >= 0 ? '+' : '−') + Math.abs(da) + '/' + (dh >= 0 ? '+' : '−') + Math.abs(dh), da < 0 || dh < 0 ? '' : 'buf');
+        const sleepy = FX.src && FX.ids[FX.src.u] === 'sl_bayun';
+        floatText(el, sleepy ? 'Сон  −' + Math.abs(da) : (da >= 0 ? '+' : '−') + Math.abs(da) + '/' + (dh >= 0 ? '+' : '−') + Math.abs(dh), sleepy ? 'sleep' : da < 0 || dh < 0 ? '' : 'buf');
+        if (!FX.skip && !sleepy) sfx(da < 0 || dh < 0 ? 'venom' : 'buff');
         if (el && !FX.skip) {
           const c = ctr(el);
           const good = da >= 0 && dh >= 0;
@@ -2657,7 +3305,9 @@ async function stepFight(e) {
       const x = at(e.u);
       if (!x) break;
       const el = cardEl(e.u);
+      if (el) FX.pos[e.u] = ctr(el);
       if (el && !FX.skip) {
+        sfx('die');
         fxCrack(el);
         await W8(80);
         fxShatter(el, fms(260));
@@ -2668,7 +3318,21 @@ async function stepFight(e) {
       if (y) { FX.rows[y.side].splice(y.i, 1); syncRow(y.side); }
       break;
     }
+    case 'dr': {
+      // Посмертие: знак над местом, где стояло существо; дальше лучи летят отсюда
+      FX.src = { u: e.u };
+      const p = FX.pos[e.u];
+      if (p && !FX.skip) {
+        fxBadge(p.x, p.y, 'k_dr', '#C9A2FF', fms(260));
+        fxFloat(p.x, p.y - p.r.height * 0.2, 'Посмертие', 'dr', fms(420));
+        sfx('dark');
+      }
+      await W8(150);
+      break;
+    }
     case 'sum': {
+      FX.ids[e.m.u] = e.m.id;
+      if (!FX.skip) sfx(e.reborn ? 'reborn' : 'summon');
       FX.rows[e.s].splice(Math.min(e.i, FX.rows[e.s].length), 0, clone(e.m));
       syncRow(e.s);
       if (e.reborn && !FX.skip) {
@@ -2685,30 +3349,46 @@ async function stepFight(e) {
       break;
     }
     case 'zap': {
-      const from = e.f != null ? cardEl(e.f) : null;
-      const src = from || $(e.s === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
-      await bolt(src, cardEl(e.t));
+      const src = e.f != null ? { u: e.f } : { hero: FX.heroes[e.s], s: e.s };
+      const to = cardEl(e.t), from = e.f != null ? cardEl(e.f) : null;
+      const [style, color, snd] = srcStyle(src);
+      if (!to || FX.skip) break;
+      sfx(snd);
+      if (style === 'orb' && from) await bolt(from, to); // обычный снаряд
+      else {
+        const a = srcPoint(src);
+        if (a) await fxBeam(a, ctr(to), { style, color, ms: fms(style === 'arrow' ? 95 : style === 'lightning' ? 120 : 150) });
+        fxShake(to, style === 'rock' || style === 'lightning' ? 11 : 5, fms(140));
+      }
+      FX.src = null;
       break;
     }
     case 'trig': {
+      FX.src = { u: e.u };
       const el = cardEl(e.u);
       if (el && !FX.skip) {
-        fxGlow(el, 'rgba(255,214,102,.95)', fms(200));
+        const id = FX.ids[e.u], st = SRC_FX[id];
+        const col = st ? st[1] : 'rgba(255,214,102,.95)';
+        fxGlow(el, col, fms(200));
         const c = ctr(el);
-        fxBurst(c.x, c.y - c.r.height * 0.2, '#FFE6A0', 8, c.r.width * 0.6, fms(180));
+        fxBurst(c.x, c.y - c.r.height * 0.2, st ? col : '#FFE6A0', 8, c.r.width * 0.6, fms(180));
+        // «В начале боя»: карта приподнимается, над ней — её имя в цвете её снаряда
+        if (FX.lastAtt == null && CARD[id] && CARD[id].fx.soc) {
+          el.animate([{ transform: 'none' }, { transform: 'translateY(-12px) scale(1.1)', offset: 0.4 }, { transform: 'none' }], { duration: fms(260), easing: 'ease-out' });
+          fxRing(c.x, c.y, c.r.width * 1.6, col, fms(240), 4);
+          const a = fxFloat(c.x, c.y - c.r.height * 0.45, CARD[id].name, 'hero', fms(480));
+          a.effect.target.style.setProperty('--c', col);
+          sfx('power');
+        }
       }
       await W8(160);
       break;
     }
     case 'hero': {
-      const h = $(e.s === FX.s ? '#fhMe' : '#fhOpp');
-      if (h && !FX.skip) {
-        const p = $('.hp-port', h);
-        fxGlow(p, 'rgba(255,214,102,.95)', fms(260));
-        const c = ctr(p);
-        fxRing(c.x, c.y, c.r.width * 2, 'rgba(255,214,102,.9)', fms(260), 5);
-        fxBurst(c.x, c.y, '#FFE6A0', 14, c.r.width * 1.2, fms(260));
-      }
+      const hero = FX.heroes[e.s];
+      FX.src = { hero, s: e.s };
+      const p = portEl(e.s);
+      if (p && !FX.skip) heroFx(hero, p, HERO[hero] ? HERO[hero].power.name : '');
       await W8(260);
       break;
     }
@@ -2728,10 +3408,12 @@ async function heroStrike(F) {
   const shooters = $$('.card', rowEl(f.w)).slice(0, 7);
   if (!shooters.length) return;
   await W8(160);
+  sfx('whoosh');
   shooters.forEach((el, i) => setTimeout(() => { if (!F.skip) bolt(el, port, 'radial-gradient(#FFF6D0, #FF8A3D 55%, rgba(255,120,60,0))'); }, fms(45) * i));
   await sleep(fms(45) * (shooters.length - 1) + fms(150));
   if (F.skip || FX !== F) return;
   const c = ctr(port);
+  sfx('boom');
   fxShake(port.parentElement, 10, fms(220));
   fxGlow(port, 'rgba(255,80,60,.95)', fms(300));
   fxRing(c.x, c.y, c.r.width * 2.4, 'rgba(255,110,80,.9)', fms(280), 6);
@@ -2780,6 +3462,7 @@ function finishFight(F) {
   $('#fight').appendChild(box);
   const bx = $('.box', box);
   bx.animate([{ transform: 'scale(.6) translateY(20px)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: RM() ? 200 : 520, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  sfx(win ? 'win' : lose ? 'lose' : 'tick');
   if (win && !RM()) setTimeout(() => { const c = ctr(bx); fxBurst(c.x, c.y - c.r.height * 0.3, '#FFD66B', 26, c.r.width * 0.7, 1100); }, 250);
   const next = () => {
     if (FX !== F) return;
@@ -2964,6 +3647,7 @@ function showSettings(back) {
       <div class="field"><label>Тема</label>${segHTML('sTheme', [['auto', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']], SET.theme)}</div>
       <div class="field"><label>Боты в новой партии</label>${segHTML('sBots', BOT_CHOICE, SET.bots)}</div>
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, 'Обычная'], [2, 'Быстрая']], SET.speed)}</div>
+      <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
     <div class="panel"><h2>О приложении</h2><p>«Пантеон» — карточный автобаттлер на мотивах мифов Греции, Скандинавии, Египта и Руси. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${esc(window.__BUILD || '')}</p></div>
   </div></div>`);
@@ -2972,6 +3656,7 @@ function showSettings(back) {
   bindSeg('sTheme', (v) => { SET.theme = v; saveSettings(); applyTheme(); });
   bindSeg('sBots', (v) => { SET.bots = +v; saveSettings(); });
   bindSeg('sSpeed', (v) => { SET.speed = +v; saveSettings(); });
+  bindSeg('sSound', (v) => { SET.sound = v === 'on'; saveSettings(); if (SET.sound) { sndUnlock(); setTimeout(() => sfx('coin'), 60); } });
 }
 
 /* ===== js/70-net.js ===== */
