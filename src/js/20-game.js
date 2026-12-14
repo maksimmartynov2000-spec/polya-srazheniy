@@ -7,14 +7,16 @@ function gameRng(G) { return rngFrom(G, 'rs'); }
 
 function newGame(opts) {
   const seed = (opts.seed == null ? newSeed() : opts.seed) >>> 0;
-  const G = { v: 1, rs: seed, seed, round: 0, phase: 'heroes', players: [], pool: {}, uid: 1, ghost: null, pairs: [], fights: [], boards: {}, deadOrder: [] };
-  for (const id of POOL_IDS) G.pool[id] = RULES.copies[CARD[id].tier];
+  // v2 (14.12.2026): пять мифологий из шести + нейтральные, заклинания в витрине
+  const G = { v: 2, rs: seed, seed, round: 0, phase: 'heroes', players: [], pool: {}, uid: 1, ghost: null, pairs: [], fights: [], boards: {}, deadOrder: [] };
   const r = gameRng(G);
+  G.tribes = opts.tribes || r.shuffle(TRIBE_IDS.slice()).slice(0, RULES.tribesPerGame).sort((a, b) => TRIBE_IDS.indexOf(a) - TRIBE_IDS.indexOf(b));
+  for (const id of POOL_IDS) if (CARD[id].tribe === 'ne' || G.tribes.includes(CARD[id].tribe)) G.pool[id] = RULES.copies[CARD[id].tier];
   (opts.players || []).forEach((p, i) => {
     G.players.push({
       pid: p.pid != null ? p.pid : i, name: p.name || ('Игрок ' + (i + 1)), bot: p.bot || 0,
       hero: null, heroOpts: [], hp: RULES.hp, tier: 1, gold: 0, maxGold: 0, upDisc: 0,
-      shop: [], frozen: false, board: [], hand: [], used: false, freeRef: 0, sold: 0,
+      shop: [], frozen: false, board: [], hand: [], used: false, freeRef: 0, sold: 0, bank: 0, cheap: 0, bought: 0, discQ: [],
       ready: false, alive: true, place: 0, disc: null, flash: [], fight: null, hist: [], wins: 0, losses: 0,
     });
   });
@@ -63,8 +65,40 @@ function poolDraw(G, maxTier, count, exactTier) {
   return out;
 }
 function poolReturn(G, m) {
-  if (!m || CARD[m.id].token) return;
-  G.pool[m.id] = (G.pool[m.id] || 0) + (m.g ? 3 : 1);
+  if (!m || m.sp) return;
+  if (!CARD[m.id].token) G.pool[m.id] = (G.pool[m.id] || 0) + (m.g ? 3 : 1);
+  // слитые в него существа тоже возвращаются
+  for (const x of m.mg || []) if (!CARD[x.id].token) G.pool[x.id] = (G.pool[x.id] || 0) + (x.g ? 3 : 1);
+}
+// существа для Раскопок: три разных, по условию spec ({tier} — ровно этот уровень, {max} — не выше,
+// {tribe}, {dr} — с Посмертием, {gold} — золотые: забирают из пула по три копии). Не хватает — любые не выше уровня.
+function discDraw(G, P, spec) {
+  const r = gameRng(G);
+  const need = spec.gold ? 3 : 1;
+  const maxT = spec.tier || spec.max || P.tier;
+  const has = (id) => (G.pool[id] || 0) >= need;
+  const f1 = (id) => has(id) && (spec.tier ? CARD[id].tier === spec.tier : CARD[id].tier <= maxT)
+    && (!spec.tribe || CARD[id].tribe === spec.tribe) && (!spec.dr || !!CARD[id].fx.dr);
+  const f2 = (id) => has(id) && CARD[id].tier <= maxT;
+  const ids = [];
+  for (const f of [f1, f2]) {
+    while (ids.length < 3) {
+      const cand = POOL_IDS.filter((id) => f(id) && !ids.includes(id));
+      if (!cand.length) break;
+      let x = r.int(sum(cand, (id) => G.pool[id]));
+      for (const id of cand) { x -= G.pool[id]; if (x < 0) { ids.push(id); break; } }
+    }
+  }
+  return ids.map((id) => { G.pool[id] -= need; return mkMinion(G, id, spec.gold ? 1 : 0); });
+}
+// Раскопки: если уже идёт выбор — встанет в очередь
+function discover(G, P, spec) {
+  if (P.disc) { (P.discQ = P.discQ || []).push(spec); return; }
+  const list = discDraw(G, P, spec);
+  if (!list.length) return;
+  P.disc = list;
+  P.discT = spec.why === 'gold' ? 'gold' : (spec.gold ? 'золотое существо' : spec.tribe ? 'существо ' + TRIBES[spec.tribe].of
+    : spec.dr ? 'существо с Посмертием' : spec.tier ? 'существо уровня ' + spec.tier : 'существо');
 }
 
 // ---------- контекст эффектов во время найма ----------
@@ -83,8 +117,43 @@ function recruitCtx(G, P, src) {
     addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'dr' }); },
     gold(n) { P.gold += n; L({ k: 'gold', n }); },
     refresh() { L({ k: 'roll' }); rollShop(G, P, true); },
+    bank(n) { P.bank = (P.bank || 0) + n; L({ k: 'bank', n }); },
+    cheap(n) { P.cheap = (P.cheap || 0) + n; L({ k: 'cheap', n }); },
+    freeRoll(n) { P.freeRef += n; L({ k: 'free', n }); },
+    upDisc(n) { P.upDisc += n; L({ k: 'disc', n }); },
+    discover(spec) { L({ k: 'find' }); discover(G, P, spec); },
+    left(m) { const i = P.board.indexOf(m); return i > 0 ? P.board[i - 1] : null; },
+    // призвать на стол справа от after (или в конец); нет места — ничего
+    summon(id, g, after) {
+      if (P.board.length >= RULES.maxBoard) return null;
+      const t = mkMinion(G, id, g);
+      const i = after ? P.board.indexOf(after) : -1;
+      P.board.splice(i < 0 ? P.board.length : i + 1, 0, t);
+      if (!P.flash.includes(t.u)) P.flash.push(t.u);
+      L({ t: t.u, k: 'sum' });
+      for (const x of P.board.slice()) if (x !== t && P.board.includes(x)) runFx(G, P, x, 'sumR', t);
+      return t;
+    },
+    // принести в жертву своё существо со стола
+    sacrifice(t) {
+      const i = P.board.indexOf(t);
+      if (i < 0) return false;
+      P.board.splice(i, 1);
+      L({ t: t.u, k: 'sac' });
+      afterGone(G, P, t);
+      poolReturn(G, t);
+      return true;
+    },
   };
   return R;
+}
+// существо ушло со стола в жертву (продали или принесли в жертву): его «Жертва» и «После вашей жертвы»
+function afterGone(G, P, m) {
+  let k = 1;
+  for (const x of P.board) if (x.id === 'az_mictlan') k = Math.max(k, x.g ? 3 : 2);
+  if (CARD[m.id].fx.gone) for (let j = 0; j < k; j++) runFx(G, P, m, 'gone');
+  for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'sacr', m);
+  if (P.hero === 'tlaloc' && P.board.length) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 2, 1);
 }
 function runFx(G, P, m, key, extra) {
   const f = CARD[m.id].fx[key];
@@ -93,14 +162,26 @@ function runFx(G, P, m, key, extra) {
 
 function rollShop(G, P, full) {
   if (full) { for (const m of P.shop) poolReturn(G, m); P.shop = []; }
-  const need = RULES.shopSize[P.tier] - P.shop.length;
+  const need = RULES.shopSize[P.tier] + (P.hero === 'hermes' ? 1 : 0) - P.shop.filter((m) => !m.sp).length;
   if (need > 0) for (const id of poolDraw(G, P.tier, need)) P.shop.push(mkMinion(G, id, 0));
-  if (full && P.hero === 'veles' && P.shop.length) { const t = gameRng(G).pick(P.shop); t.atk++; t.hp++; P.flash.push(t.u); fxLog(P, { s: 'hero', t: t.u, k: 'buff', a: 1, h: 1 }); }
+  // заклинание таверны — иногда, одно, справа
+  if (full && G.v >= 2 && (P.hero === 'hermes' || gameRng(G).chance(RULES.spellChance))) {
+    const sp = gameRng(G).pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
+    if (sp) P.shop.push({ u: G.uid++, id: sp.id, sp: 1 });
+  }
+  P.shop = P.shop.filter((m) => !m.sp).concat(P.shop.filter((m) => m.sp));
+  const mins = P.shop.filter((m) => !m.sp);
+  if (full && P.hero === 'veles' && mins.length) { const t = gameRng(G).pick(mins); t.atk++; t.hp++; P.flash.push(t.u); fxLog(P, { s: 'hero', t: t.u, k: 'buff', a: 1, h: 1 }); }
+}
+// цена существа в витрине (заклинание — своя цена)
+function buyCost(P, m) {
+  if (m && m.sp) return SPELL[m.id].cost;
+  return Math.max(0, RULES.buy - (P.cheap || 0) - 0);
 }
 
 function upCost(P) {
   if (P.tier >= 6) return 0;
-  return Math.max(0, RULES.upBase[P.tier + 1] - P.upDisc - (P.hero === 'athena' ? 1 : 0));
+  return Math.max(0, RULES.upBase[P.tier + 1] - P.upDisc - (P.hero === 'athena' ? 1 : 0) + (P.hero === 'thoth' ? 2 : 0));
 }
 const rollCost = (P) => (P.freeRef > 0 ? 0 : RULES.refresh);
 
@@ -113,6 +194,9 @@ function powerState(G, P) {
   else if ((P.hero === 'hercules' || P.hero === 'hel') && !P.board.length) why = 'Нужно существо на столе';
   else if (P.hero === 'ra' && !P.board.some((m) => !m.kw.shield)) why = 'Нет существа без Эгиды';
   else if (P.hero === 'babayaga' && P.hand.length >= RULES.maxHand) why = 'Рука полна';
+  else if (P.hero === 'amaterasu' && P.board.length >= RULES.maxBoard) why = 'На столе нет места';
+  else if (P.hero === 'tonatiuh' && P.board.length < 2) why = 'Нужно два существа на столе';
+  else if (P.hero === 'xochiquetzal' && !P.board.length) why = 'Нужно существо на столе';
   return { active: true, cost: h.power.cost, can: !why, why };
 }
 
@@ -133,6 +217,7 @@ function checkTriple(G, P) {
       g.atk += p.atk - c.atk; g.hp += p.hp - c.hp;
       for (const k of Object.keys(p.kw)) g.kw[k] = 1;
       g.dr = g.dr.concat(p.dr || []);
+      if (p.mg && p.mg.length) g.mg = (g.mg || []).concat(p.mg);
     }
     P.hand.push(g);
     P.flash.push(g.u);
@@ -148,6 +233,8 @@ function startRound(G) {
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc++;
     P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
+    P.cheap = 0; P.bought = 0; P.odd = G.round % 2;
+    if (P.bank) { P.gold += P.bank; fxLog(P, { s: null, k: 'gold', n: P.bank }); P.bank = 0; }
     P.freeRef = P.hero === 'odin' ? 1 : 0;
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
     P.frozen = false;
@@ -183,6 +270,14 @@ function nextOpp(G, pid) {
   return null;
 }
 
+// выбор в Раскопках: выбранное — в руку (рука полна — обратно в пул), остальные — в пул; дальше — очередь
+function takeDisc(G, P, m) {
+  for (const x of P.disc) if (x !== m) poolReturn(G, x);
+  P.disc = null; P.discT = null;
+  if (P.hand.length < RULES.maxHand) { P.hand.push(m); P.flash.push(m.u); checkTriple(G, P); } else poolReturn(G, m);
+  while (!P.disc && P.discQ && P.discQ.length) discover(G, P, P.discQ.shift());
+}
+
 // ---------- действия игрока ----------
 function act(G, pid, a) {
   const P = playerOf(G, pid);
@@ -207,13 +302,27 @@ function act(G, pid, a) {
     case 'buy': {
       const i = find(P.shop, a.u);
       if (i < 0) return no('Этого существа уже нет в витрине');
-      if (P.gold < RULES.buy) return no('Не хватает золота');
+      const cost = buyCost(P, P.shop[i]);
+      if (P.gold < cost) return no('Не хватает золота');
+      if (P.shop[i].sp) {
+        // заклинание действует сразу
+        const sp = SPELL[P.shop[i].id];
+        const why = sp.can ? sp.can(P) : '';
+        if (why) return no(why);
+        const m = P.shop.splice(i, 1)[0];
+        P.gold -= cost;
+        fxLog(P, { s: m.u, k: 'spell', id: m.id });
+        sp.cast(recruitCtx(G, P, m.u));
+        return { ok: true };
+      }
       if (P.hand.length >= RULES.maxHand) return no('Рука полна');
       const m = P.shop.splice(i, 1)[0];
-      P.gold -= RULES.buy;
+      P.gold -= cost;
+      P.cheap = 0; P.bought = (P.bought || 0) + 1;
       P.hand.push(m);
       checkTriple(G, P);
-      // купить и сразу выставить (перетащили из витрины на стол)
+      // купить и сразу выставить или слить (перетащили из витрины на стол)
+      if (a.onto != null && P.hand.includes(m) && CARD[m.id].merge) return act(G, pid, { t: 'play', u: m.u, onto: a.onto });
       if (a.at != null && P.hand.includes(m) && P.board.length < RULES.maxBoard) return act(G, pid, { t: 'play', u: m.u, at: a.at });
       return { ok: true };
     }
@@ -222,15 +331,35 @@ function act(G, pid, a) {
       if (i < 0) return no('Нет такого существа на столе');
       const m = P.board.splice(i, 1)[0];
       P.gold += RULES.sell;
-      if (P.hero === 'anubis' && P.sold === 0) { P.gold += 1; fxLog(P, { s: 'hero', k: 'gold', n: 1 }); }
+      if (P.hero === 'anubis') { P.gold += 1; fxLog(P, { s: 'hero', k: 'gold', n: 1 }); }
       P.sold++;
       runFx(G, P, m, 'sell');
+      afterGone(G, P, m);
       poolReturn(G, m);
       return { ok: true };
     }
     case 'play': {
       const i = find(P.hand, a.u);
       if (i < 0) return no('Нет такого существа в руке');
+      const m0 = P.hand[i];
+      // Слияние: существо уходит в другое существо на столе — место не нужно
+      if (a.onto != null) {
+        if (!CARD[m0.id].merge) return no('Это существо не умеет сливаться');
+        const host = P.board.find((x) => x.u === a.onto);
+        if (!host) return no('Нет такого существа на столе');
+        const m = P.hand.splice(i, 1)[0];
+        host.atk += m.atk; host.hp += m.hp;
+        for (const k of Object.keys(m.kw)) host.kw[k] = 1;
+        const dr = (m.dr || []).slice();
+        if (CARD[m.id].mdr) for (let j = 0; j < (m.g ? 2 : 1); j++) dr.push(CARD[m.id].mdr);
+        host.dr = (host.dr || []).concat(dr);
+        host.mg = (host.mg || []).concat([{ id: m.id, g: m.g }], m.mg || []);
+        if (!P.flash.includes(host.u)) P.flash.push(host.u);
+        fxLog(P, { s: m.u, t: host.u, k: 'merge', a: m.atk, h: m.hp, kw: Object.keys(m.kw)[0] || null });
+        for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'afterPlay', m);
+        if (m.g) discover(G, P, { tier: Math.min(6, P.tier + 1), why: 'gold' });
+        return { ok: true };
+      }
       if (P.board.length >= RULES.maxBoard) return no('На столе нет места');
       const m = P.hand.splice(i, 1)[0];
       const at = Math.max(0, Math.min(P.board.length, a.at == null ? P.board.length : a.at | 0));
@@ -239,26 +368,17 @@ function act(G, pid, a) {
       if (CARD[m.id].fx.play) {
         let k = 1;
         for (const x of P.board) if (x !== m && x.id === 'gr_bard') k = Math.max(k, x.g ? 3 : 2);
-        for (let j = 0; j < k; j++) runFx(G, P, m, 'play');
+        for (let j = 0; j < k && P.board.includes(m); j++) runFx(G, P, m, 'play');
       }
       for (const x of P.board.slice()) if (x !== m && P.board.includes(x)) runFx(G, P, x, 'afterPlay', m);
-      if (m.g) {
-        const ids = [];
-        const t = Math.min(6, P.tier + 1);
-        for (const id of poolDraw(G, t, 3, t)) ids.push(id);
-        if (ids.length < 3) for (const id of poolDraw(G, t, 3 - ids.length)) ids.push(id);
-        if (ids.length) P.disc = ids.map((id) => mkMinion(G, id, 0));
-      }
+      if (m.g) discover(G, P, { tier: Math.min(6, P.tier + 1), why: 'gold' });
       return { ok: true };
     }
     case 'pick': {
       if (!P.disc) return no('Выбирать нечего');
-      const i = find(P.disc, a.u);
-      if (i < 0) return no('Нет такого варианта');
-      const m = P.disc[i];
-      for (const x of P.disc) if (x !== m) poolReturn(G, x);
-      P.disc = null;
-      if (P.hand.length < RULES.maxHand) { P.hand.push(m); P.flash.push(m.u); checkTriple(G, P); } else poolReturn(G, m);
+      const m = P.disc.find((x) => x.u === a.u);
+      if (!m) return no('Нет такого варианта');
+      takeDisc(G, P, m);
       return { ok: true };
     }
     case 'move': {
@@ -285,6 +405,7 @@ function act(G, pid, a) {
       if (P.gold < c) return no('Не хватает золота');
       P.gold -= c; P.tier++; P.upDisc = 0;
       if (P.hero === 'athena') fxLog(P, { s: 'hero', k: 'disc' });
+      if (P.hero === 'thoth') { fxLog(P, { s: 'hero', k: 'find' }); discover(G, P, { tier: P.tier - 1 }); }
       return { ok: true };
     }
     case 'power': {
@@ -297,10 +418,19 @@ function act(G, pid, a) {
       else if (P.hero === 'hel') R.addDr(R.rand(P.board), 'shade');
       else if (P.hero === 'ra') R.give(R.rand(P.board.filter((m) => !m.kw.shield)), 'shield');
       else if (P.hero === 'babayaga') {
-        let id = poolDraw(G, P.tier, 1, P.tier)[0];
-        if (!id) id = poolDraw(G, P.tier, 1)[0];
+        const bt = Math.max(1, P.tier - 1);
+        let id = poolDraw(G, bt, 1, bt)[0];
+        if (!id) id = poolDraw(G, bt, 1)[0];
         if (id) { const m = mkMinion(G, id, 0); P.hand.push(m); P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'card' }); checkTriple(G, P); }
       }
+      else if (P.hero === 'amaterasu') { const t = R.summon('tk_hito', 0); if (t) R.buff(t, P.tier, P.tier); }
+      else if (P.hero === 'tonatiuh') {
+        const l = P.board[0], rt = P.board[P.board.length - 1];
+        const a2 = l.atk, h2 = l.hp;
+        if (R.sacrifice(l) && P.board.includes(rt)) R.buff(rt, a2, h2);
+      }
+      else if (P.hero === 'xochiquetzal') { if (R.sacrifice(P.board[0])) R.gold(4); }
+      else if (P.hero === 'freya') R.bank(3);
       return { ok: true };
     }
     case 'ready': { P.ready = true; return { ok: true }; }
@@ -315,11 +445,15 @@ function resolveRound(G) {
   if (G.phase !== 'recruit') return;
   const r = gameRng(G);
   for (const P of aliveP(G)) {
-    if (P.disc) act(G, P.pid, { t: 'pick', u: P.disc[0].u });
+    for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
     P.flash = []; P.fxl = [];
     // «В конце хода»: запоминаем стол до и что сделало каждое существо — экран покажет это перед боем
     const before = clone(P.board);
     for (const m of P.board.slice()) if (P.board.includes(m)) runFx(G, P, m, 'eot');
+    for (const m of P.hand.slice()) runFx(G, P, m, 'hand');
+    // Раскопки из «В конце хода» не ждут: берётся первое
+    for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
+    if (P.hero === 'sadko' && P.gold > 0) { P.bank = (P.bank || 0) + Math.min(RULES.bankMax, P.gold); fxLog(P, { s: 'hero', k: 'bank', n: Math.min(RULES.bankMax, P.gold) }); }
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
@@ -353,7 +487,7 @@ function resolveRound(G) {
     if (p.fight && G.fights[p.fight.i]) p.lastFight = G.fights[p.fight.i];
     for (const m of p.board.concat(p.hand, p.shop, p.disc || [])) poolReturn(G, m);
     G.ghost = { name: p.name, hero: p.hero, tier: p.tier, board: p.board.map(snap) };
-    p.shop = []; p.hand = []; p.board = []; p.disc = null;
+    p.shop = []; p.hand = []; p.board = []; p.disc = null; p.discQ = [];
     G.deadOrder.push(p.pid);
   });
   left = aliveP(G).length;
@@ -381,12 +515,13 @@ function viewFor(G, pid) {
   const me = P ? {
     pid: P.pid, name: P.name, hero: P.hero, heroOpts: P.heroOpts, hp: P.hp, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
-    alive: P.alive, place: P.place, disc: P.disc, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
+    alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
+    buyCost: buyCost(P), bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
   } : null;
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
   return {
-    round: G.round, phase: G.phase, me,
+    round: G.round, phase: G.phase, me, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
     opp: P ? nextOpp(G, pid) : null,
     ghost: G.ghost ? { name: G.ghost.name, hero: G.ghost.hero } : null,
     players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, hp: p.hp, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null })),

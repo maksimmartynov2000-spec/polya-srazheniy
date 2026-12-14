@@ -34,8 +34,18 @@ function runCombat(sideA, sideB, seed) {
       hit(t, amt, src);
     },
     zapAll(src, s, amt) { for (const t of C.alive(s)) C.dmg(src, t, amt); },
-    // призвать рядом с существом m: на место погибшего или справа от живого
-    summonFor(s, m, id, g, count) {
+    // живое существо слева от m (на его стороне)
+    left(m) { const a = C.alive(m.s); const i = a.indexOf(m); return i > 0 ? a[i - 1] : null; },
+    // уничтожить своё существо (Шолотль, Тескатлипока): Эгида не спасает
+    kill(src, t) {
+      if (!t || !live(t)) return;
+      log.push({ e: 'zap', f: src.u, s: src.s, t: t.u });
+      log.push({ e: 'hit', u: t.u, d: t.hp, hp: 0 });
+      t.hp = 0;
+    },
+    // призвать рядом с существом m: на место погибшего или справа от живого.
+    // back — это Возрождение, а не призыв: «когда вы призываете» не срабатывает
+    summonFor(s, m, id, g, count, back) {
       let idx = B[s].indexOf(m);
       if (idx < 0) idx = B[s].length; else if (!m.dead) idx++;
       const out = [];
@@ -46,6 +56,7 @@ function runCombat(sideA, sideB, seed) {
         log.push({ e: 'sum', s, i: B[s].slice(0, idx).filter((x) => !x.dead).length, m: snap(t) });
         idx++;
         out.push(t);
+        if (!back) q.push(() => { for (const f of C.alive(s)) if (f !== t && CARD[f.id].fx.sum) { C.trig(f); fx(f, 'sum', t); } });
       }
       return out;
     },
@@ -77,6 +88,7 @@ function runCombat(sideA, sideB, seed) {
     if (t.hp > 0 && CARD[t.id].fx.hurt) q.push(() => { if (live(t)) { C.trig(t); fx(t, 'hurt'); } });
   }
 
+  const iz = [0, 0];
   const multDr = (s) => {
     let k = 1;
     for (const m of C.alive(s)) if (m.id === 'no_norns') k = Math.max(k, m.g ? 3 : 2);
@@ -99,9 +111,17 @@ function runCombat(sideA, sideB, seed) {
           for (const x of d.dr) if (EXTRA_DR[x]) EXTRA_DR[x].run(C, s, d);
         }
         for (const f of C.alive(s)) if (CARD[f.id].fx.friendDie) { C.trig(f); fx(f, 'friendDie', d); }
+        // Идзанами: первое погибшее существо призывает Огонёк по уровню таверны
+        if (sides[s].hero === 'izanami' && !iz[s]) {
+          iz[s] = 1;
+          const lv = sides[s].tier || 1;
+          log.push({ e: 'hero', s });
+          const t = C.summonFor(s, d, 'tk_hito', 0)[0];
+          if (t && lv > 1) C.buff(t, lv - 1, lv - 1);
+        }
         if (d.kw.reborn) {
           const c = CARD[d.id];
-          const t = C.summonFor(s, d, d.id, d.g)[0];
+          const t = C.summonFor(s, d, d.id, d.g, 1, true)[0];
           if (t) {
             if (!c.rebornFull) t.hp = 1;
             delete t.kw.reborn;
@@ -144,6 +164,7 @@ function runCombat(sideA, sideB, seed) {
     const h = sides[s].hero;
     if (h === 'thor') { const t = r.pick(C.alive(1 - s)); if (t) { log.push({ e: 'hero', s }); C.dmg(null, t, 3, s); settle(s); } }
     if (h === 'isis') { const t = r.pick(C.alive(s).filter((x) => !x.kw.reborn)); if (t) { log.push({ e: 'hero', s }); C.give(t, 'reborn'); } }
+    if (h === 'susanoo' && C.alive(1 - s).length) { log.push({ e: 'hero', s }); for (const t of r.shuffle(C.alive(1 - s)).slice(0, 3)) C.dmg(null, t, 1, s); settle(s); }
   }
   for (const s of [turn, 1 - turn]) {
     for (const m of B[s].slice()) {

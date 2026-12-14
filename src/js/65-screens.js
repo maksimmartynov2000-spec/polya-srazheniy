@@ -46,7 +46,7 @@ function bindSeg(id, fn) {
 function newGameSheet() {
   const s = openSheet(`<h2>Новая партия</h2>
     <div class="field"><label for="nmIn">Ваше имя</label><input type="text" id="nmIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
-    <div class="field"><label>Боты</label>${segHTML('botSeg', BOT_CHOICE, SET.bots)}<div class="hint">7 ботов. Сильные держатся одной мифологии и вовремя улучшают таверну.</div></div>
+    <div class="field"><label>Боты</label>${segHTML('botSeg', BOT_CHOICE, SET.bots)}<div class="hint">7 ботов. Сильные считают точнее, раньше улучшают таверну и замораживают витрину.</div></div>
     <div class="acts"><button class="btn sec" data-close>Отмена</button><button class="btn" id="ngGo">Начать</button></div>`);
   bindSeg('botSeg', (v) => { SET.bots = +v; saveSettings(); });
   $('#nmIn').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
