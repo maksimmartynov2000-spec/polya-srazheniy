@@ -181,11 +181,19 @@ function dragOver(x, y) {
   if (from === 'board' && to === 'shop') { z.classList.add('sell-drop'); return; }
   if (to === 'board' && (from === 'shop' || from === 'hand' || from === 'board')) {
     z.classList.add('drop');
+    // отметка места — поверх ряда, не сдвигает карточки (иначе ряд дёргается и место «убегает» из-под пальца)
     const i = boardIndexAt(x, drag.u);
     const cards = $$('#zBoard .card').filter((c) => +c.dataset.u !== drag.u);
+    const zr = z.getBoundingClientRect();
+    let mx;
+    if (!cards.length) mx = zr.left + zr.width / 2;
+    else if (i === 0) mx = cards[0].getBoundingClientRect().left - 6;
+    else if (i >= cards.length) mx = cards[cards.length - 1].getBoundingClientRect().right + 6;
+    else mx = (cards[i - 1].getBoundingClientRect().right + cards[i].getBoundingClientRect().left) / 2;
     const mark = document.createElement('i');
     mark.className = 'slot-mark';
-    if (cards[i]) z.insertBefore(mark, cards[i]); else z.appendChild(mark);
+    mark.style.left = Math.round(mx - zr.left - 3) + 'px';
+    z.appendChild(mark);
     return;
   }
   if (to === 'hand' && from === 'shop') z.classList.add('drop');
