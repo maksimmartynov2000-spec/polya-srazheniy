@@ -308,6 +308,9 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .tb.on { background: #CFE6F7; color: #123A5A; }
 .tb.go { background: var(--gold); color: var(--gold-text); padding: 4px 18px; font-size: 17px; }
 .tb.go.wait { background: var(--surface2); color: var(--muted); }
+.tb.go.pick { animation: goPick 1.6s ease-in-out infinite; }
+@keyframes goPick { 50% { box-shadow: 0 0 0 4px rgba(232, 182, 60, .35), 0 0 18px rgba(232, 182, 60, .6); } }
+@media (prefers-reduced-motion: reduce) { .tb.go.pick { animation: none; box-shadow: 0 0 0 3px rgba(232, 182, 60, .45); } }
 .tierb .tnum { font-size: 20px; color: var(--gold); }
 .goldb { font-size: 19px; color: var(--gold); background: transparent; box-shadow: none; padding: 4px 6px; cursor: default; }
 .goldb .gl { width: 26px; height: 26px; }
