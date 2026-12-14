@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-14·2948a151">
+<meta name="app-build" content="2026-12-15·95f83a01">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -965,7 +965,7 @@ const SPELL_LIST = [
 
 // ---------- новые герои ----------
 HERO_LIST.push(
-  { id: 'amaterasu', name: 'Аматэрасу', tribe: 'jp', power: { name: 'Восход', cost: 1, text: 'Призывает на ваш стол Огонёк с атакой и здоровьем на 1 больше уровня вашей таверны.' } },
+  { id: 'amaterasu', name: 'Аматэрасу', tribe: 'jp', power: { name: 'Восход', cost: 1, text: 'Призывает на ваш стол Огонёк с атакой и здоровьем, равными уровню вашей таверны.' } },
   { id: 'susanoo', name: 'Сусаноо', tribe: 'jp', power: { name: 'Буря', cost: null, text: 'В начале боя наносит 1 урон трём случайным существам противника.' } },
   { id: 'izanami', name: 'Идзанами', tribe: 'jp', power: { name: 'Ёми', cost: null, text: 'Когда в бою погибает первое ваше существо, призывает Огонёк с атакой и здоровьем, равными уровню вашей таверны.' } },
   { id: 'tonatiuh', name: 'Тонатиу', tribe: 'az', power: { name: 'Пятое солнце', cost: 1, text: 'Приносит в жертву ваше крайнее левое существо, крайнее правое получает его атаку и здоровье.' } },
@@ -1412,7 +1412,8 @@ function powerState(G, P) {
 function checkTriple(G, P) {
   for (;;) {
     const cnt = {};
-    for (const m of P.board.concat(P.hand)) if (!m.g && !CARD[m.id].token) cnt[m.id] = (cnt[m.id] || 0) + 1;
+    const tok = G.v < 2; // в старой партии (версия 1) жетоны в тройку не собирались
+    for (const m of P.board.concat(P.hand)) if (!m.g && !(tok && CARD[m.id].token)) cnt[m.id] = (cnt[m.id] || 0) + 1;
     const id = Object.keys(cnt).find((x) => cnt[x] >= 3);
     if (!id) return;
     const c = CARD[id];
@@ -1427,7 +1428,8 @@ function checkTriple(G, P) {
       g.dr = g.dr.concat(p.dr || []);
       if (p.mg && p.mg.length) g.mg = (g.mg || []).concat(p.mg);
     }
-    P.hand.push(g);
+    // рука полна (тройка собралась на столе) — золотое встаёт на стол
+    if (P.hand.length >= RULES.maxHand && P.board.length < RULES.maxBoard) P.board.push(g); else P.hand.push(g);
     P.flash.push(g.u);
     P.tripled = (P.tripled || 0) + 1;
   }
@@ -1447,6 +1449,7 @@ function startRound(G) {
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
     P.frozen = false;
     for (const m of P.board.slice()) runFx(G, P, m, 'sot');
+    checkTriple(G, P);
   }
   G.pairs = makePairs(G);
   for (const P of aliveP(G)) if (P.bot) { botTurn(G, P); P.ready = true; }
@@ -1488,6 +1491,13 @@ function takeDisc(G, P, m) {
 
 // ---------- действия игрока ----------
 function act(G, pid, a) {
+  const r = act0(G, pid, a);
+  // призванные в таверне жетоны тоже собираются в тройку
+  if (r.ok && G.phase === 'recruit') { const P = playerOf(G, pid); if (P && P.alive) checkTriple(G, P); }
+  return r;
+}
+
+function act0(G, pid, a) {
   const P = playerOf(G, pid);
   const no = (err) => ({ ok: false, err });
   if (!P) return no('Нет такого игрока');
@@ -1631,7 +1641,7 @@ function act(G, pid, a) {
         if (!id) id = poolDraw(G, bt, 1)[0];
         if (id) { const m = mkMinion(G, id, 0); P.hand.push(m); P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'card' }); checkTriple(G, P); }
       }
-      else if (P.hero === 'amaterasu') { const t = R.summon('tk_hito', 0); if (t) R.buff(t, P.tier, P.tier); }
+      else if (P.hero === 'amaterasu') { const t = R.summon('tk_hito', 0); if (t && P.tier > 1) R.buff(t, P.tier - 1, P.tier - 1); }
       else if (P.hero === 'tonatiuh') {
         const l = P.board[0], rt = P.board[P.board.length - 1];
         const a2 = l.atk, h2 = l.hp;
@@ -4424,7 +4434,7 @@ function showRules(back) {
       <li>Существо стоит 3, продажа приносит 1, обновить витрину — 1, заморозить — бесплатно (витрина останется на следующий ход).</li>
       <li>Улучшение таверны открывает существ следующего уровня и увеличивает витрину. Каждый ход, пока не улучшаете, оно дешевеет на 1.</li>
       <li>На столе до 7 существ, в руке до 10. Купленное попадает в руку — выставьте его на стол.</li>
-      <li>Три одинаковых существа сливаются в одно <b>золотое</b>: оно вдвое сильнее, а когда выставляете его, можно выбрать существо уровнем выше.</li>
+      <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: оно вдвое сильнее, а когда выставляете его, можно выбрать существо уровнем выше.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
       <li>В каждой партии — пять мифологий из шести (какие — написано в меню партии) и нейтральные существа.</li>
       <li>Иногда в витрине бывает <b>заклинание</b>: оно стоит своё число золотых и действует сразу.</li>

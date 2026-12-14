@@ -482,7 +482,7 @@ console.log('Новые мифологии и механики:');
   ok(ev(r3, 'hit').filter((e) => e.d === 2).length === 2, 'Дракон: Посмертие — 2 урона всем существам противника');
 }
 // --- таверна ---
-function put(G, P, id, g, where) { const x = E.mkMinion(G, id, g); G.pool[id] -= g ? 3 : 1; (where || P.board).push(x); return x; }
+function put(G, P, id, g, where) { const x = E.mkMinion(G, id, g); if (!CARD[id].token) G.pool[id] -= g ? 3 : 1; (where || P.board).push(x); return x; }
 function soloT(seed, hero) {
   const G = newGame({ seed, players: NAMES8(), tribes: E.TRIBE_IDS.slice() });
   const P = G.players[0];
@@ -565,7 +565,7 @@ function soloT(seed, hero) {
   const { G, P } = soloT(35);
   P.board = []; P.hand = [];
   const h = put(G, P, 'gr_hoplite', 0);
-  for (let i = 0; i < 6; i++) put(G, P, 'gr_hoplite', 0);
+  for (const id of ['gr_satyr', 'no_draugr', 'eg_scarab', 'sl_domovoy', 'jp_kodama', 'az_eagle']) put(G, P, id, 0);
   const ta = put(G, P, 'gr_talos', 0, P.hand);
   ok(act(G, 0, { t: 'play', u: ta.u, onto: h.u }).ok, 'Слияние: можно и при полном столе');
   ok(h.atk === 2 + 3 && h.hp === 3 + 4 && h.kw.shield && P.board.length === 7 && !P.hand.includes(ta), 'Талос: отдаёт атаку, здоровье и Эгиду');
@@ -577,6 +577,45 @@ function soloT(seed, hero) {
   ok(!act(G, 0, { t: 'play', u: P.hand[0].u, onto: h.u }).ok || CARD[P.hand[0] ? P.hand[0].id : 'gr_talos'].merge, 'Обычное существо слить нельзя');
   act(G, 0, { t: 'sell', u: h.u });
   eq(poolTotal(G), pool0(G), 'Слияние: при продаже в пул возвращаются все слитые');
+}
+{
+  // жетоны тоже собираются в тройку (с 15.12.2026), находка — как у обычной тройки
+  const { G, P } = soloT(36);
+  P.board = []; P.hand = [];
+  const z = put(G, P, 'jp_zashiki', 0);
+  const t1 = put(G, P, 'tk_hito', 0); const t2 = put(G, P, 'tk_hito', 0);
+  t1.atk += 2; t1.hp += 1;
+  const n0 = poolTotal(G);
+  ok(act(G, 0, { t: 'ready' }).ok, 'Готов к бою');
+  // в конце хода Дзасики призывает третий Огонёк — в бой идут все три, тройка собирается в начале следующего хода
+  resolveRound(G);
+  const gt = P.hand.find((x) => x.id === 'tk_hito' && x.g);
+  ok(gt && !P.board.some((x) => x.id === 'tk_hito') && P.board.includes(z), 'Три Огонька → золотой Огонёк в руке');
+  ok(gt && gt.atk === 2 + 2 && gt.hp === 2 + 1, 'Золотой Огонёк 2/2 сохраняет усиления частей');
+  eq(poolTotal(G), n0, 'Тройка жетонов не трогает пул');
+  act(G, 0, { t: 'play', u: gt.u });
+  ok(P.disc && P.disc.length === 3 && P.disc.every((x) => CARD[x.id].tier === Math.min(6, P.tier + 1)), 'Золотой жетон на столе → выбор существа уровнем выше');
+}
+{
+  // тройка из призыва в таверне собирается сразу; рука полна — золотое встаёт на стол
+  const { G, P } = soloT(37);
+  P.board = []; P.hand = [];
+  put(G, P, 'tk_hito', 0); put(G, P, 'tk_hito', 0);
+  const k = put(G, P, 'jp_kodama', 0, P.hand);
+  ok(act(G, 0, { t: 'play', u: k.u }).ok && P.hand.some((x) => x.id === 'tk_hito' && x.g) && !P.board.some((x) => x.id === 'tk_hito'), 'Клич Кодамы призвал третий Огонёк → золотой в руке');
+  P.board = P.board.filter((x) => x.id !== 'jp_kodama'); P.hand = [];
+  for (let i = 0; i < 3; i++) put(G, P, 'tk_inu', 0);
+  for (let i = 0; i < RULES.maxHand; i++) put(G, P, 'gr_satyr', 1, P.hand);
+  act(G, 0, { t: 'freeze' });
+  ok(P.board.some((x) => x.id === 'tk_inu' && x.g) && P.hand.length === RULES.maxHand, 'Рука полна — золотой жетон встаёт на стол');
+}
+{
+  // старая партия (версия 1) — жетоны в тройку не собираются
+  const { G, P } = soloT(38);
+  G.v = 1; P.board = []; P.hand = [];
+  for (let i = 0; i < 3; i++) put(G, P, 'tk_skel', 0);
+  act(G, 0, { t: 'freeze' });
+  eq(P.board.filter((x) => x.id === 'tk_skel' && !x.g).length, 3, 'Старая партия: жетоны в тройку не собираются');
 }
 {
   const { G, P } = soloT(36);
@@ -669,7 +708,7 @@ function soloT(seed, hero) {
   ok(P.gold === g0 - 2 && P.bank === 3, 'Фрейя: 2 золотых сейчас — 3 в следующем ходу');
   P.hero = 'amaterasu'; P.used = false; P.board = [];
   act(G, 0, { t: 'power' });
-  ok(P.board.length === 1 && P.board[0].id === 'tk_hito' && P.board[0].atk === 1 + P.tier && P.board[0].hp === 1 + P.tier, 'Аматэрасу: Огонёк на стол, на 1 больше уровня таверны');
+  ok(P.board.length === 1 && P.board[0].id === 'tk_hito' && P.board[0].atk === P.tier && P.board[0].hp === P.tier, 'Аматэрасу: Огонёк на стол, атака и здоровье — уровень таверны');
   P.hero = 'tonatiuh'; P.used = false;
   const l = P.board[0], rt = put(G, P, 'gr_hoplite', 0), ra = rt.atk + l.atk, rh = rt.hp + l.hp;
   act(G, 0, { t: 'power' });
