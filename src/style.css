@@ -23,6 +23,10 @@
   --no: #3F7F8E; --no2: #285661;
   --eg: #C08A2E; --eg2: #8A5E16;
   --sl: #B0433C; --sl2: #7C2722;
+  --jp: #7A4E9C; --jp2: #4E2F6B;
+  --az: #3D8A4C; --az2: #245C2F;
+  --ne: #6E6A62; --ne2: #45423C;
+  --sp: #9A3F78; --sp2: #66244F;
   --ivory: #F7EFDC;
   color-scheme: light;
 }
@@ -194,6 +198,22 @@ input { -webkit-user-select: text; user-select: text; }
 .tr-no { --tc: var(--no); --tc2: var(--no2); }
 .tr-eg { --tc: var(--eg); --tc2: var(--eg2); }
 .tr-sl { --tc: var(--sl); --tc2: var(--sl2); }
+.tr-jp { --tc: var(--jp); --tc2: var(--jp2); }
+.tr-az { --tc: var(--az); --tc2: var(--az2); }
+.tr-ne { --tc: var(--ne); --tc2: var(--ne2); }
+.tr-sp { --tc: var(--sp); --tc2: var(--sp2); }
+/* заклинание: медальон вместо портрета, цена вместо атаки и здоровья */
+.card.spell { border-style: double; border-width: 4px; border-color: var(--sp); }
+.card.spell .art { left: 20%; right: 20%; border-radius: 50%; height: auto; aspect-ratio: 1; top: 6%; }
+.card.spell .nm { top: 59%; }
+.card .scost {
+  position: absolute; bottom: calc(var(--cw, 90px) * -.09); left: 50%; transform: translateX(-50%);
+  width: max(24px, calc(var(--cw, 90px) * .34)); height: max(24px, calc(var(--cw, 90px) * .34));
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: max(13px, calc(var(--cw, 90px) * .19)); color: #3A2A08; font-variant-numeric: tabular-nums;
+  background: radial-gradient(circle at 40% 35%, #FFE9A6, #D9A63A); border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+.card .scost.cheap { bottom: auto; top: -7%; left: -7%; transform: none; width: max(22px, calc(var(--cw, 90px) * .28)); height: max(22px, calc(var(--cw, 90px) * .28)); font-size: max(12px, calc(var(--cw, 90px) * .16)); box-shadow: 0 0 0 2px var(--good), 0 1px 3px rgba(0, 0, 0, .35); }
 .card .art {
   position: absolute; left: 7%; right: 7%; top: 6%; height: 53%;
   border-radius: calc(var(--cw, 90px) * .09);
@@ -308,6 +328,8 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .zone.drop { box-shadow: inset 0 0 0 3px var(--gold2); }
 .zone.sell-drop { box-shadow: inset 0 0 0 3px var(--danger); }
 .zone.sell-drop::after { content: 'Продать'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px; color: var(--danger); background: rgba(255, 255, 255, .55); border-radius: 16px; }
+.card.merge-tgt { transform: scale(1.1); box-shadow: 0 0 0 3px var(--good), 0 0 18px 4px rgba(80, 200, 120, .6); }
+.goldb .bank { color: var(--good); font-weight: 800; margin-left: 3px; }
 .slot-mark { position: absolute; top: 10px; bottom: 10px; width: 6px; border-radius: 3px; background: var(--gold2); box-shadow: 0 0 10px var(--gold2); pointer-events: none; }
 .frozen .zone.shop { background: rgba(120, 180, 230, .25); box-shadow: inset 0 0 0 2px rgba(110, 170, 220, .7); }
 .frozen .zone.shop .card { filter: saturate(.7) brightness(1.05); }
@@ -326,6 +348,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 
 .mini { display: flex; flex-wrap: wrap; gap: 8px 6px; justify-content: center; --cw: 62px; margin: 10px 0; }
 .mini .card { cursor: default; }
+.mini.disc { gap: 14px calc(var(--cw) * .14); }
 
 /* ---------- выбор героя ---------- */
 .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }

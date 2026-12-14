@@ -5,7 +5,7 @@ GLYPH.logo = '<path d="M5 17L24 6l19 11z" class="fo"/><path d="M7 17h34M10 21v15
 function showMenu() {
   App.ctrl = null;
   const solo = store.get('solo', null);
-  const hasSolo = !!(solo && solo.v === 1 && solo.phase !== 'over');
+  const hasSolo = !!(gameOk(solo) && solo.phase !== 'over');
   const net = store.get('net', null);
   const el = show('menu', `<div class="page menu"><div class="wrap">
     <div class="logo">${glyph('logo', 'mark')}<h1 class="serif">Пантеон</h1><p>Таверна мифов: собери стол, и пусть бьются</p></div>
@@ -109,6 +109,15 @@ function showRules(back) {
       <li>На столе до 7 существ, в руке до 10. Купленное попадает в руку — выставьте его на стол.</li>
       <li>Три одинаковых существа сливаются в одно <b>золотое</b>: оно вдвое сильнее, а когда выставляете его, можно выбрать существо уровнем выше.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
+      <li>В каждой партии — пять мифологий из шести (какие — написано в меню партии) и нейтральные существа.</li>
+      <li>Иногда в витрине бывает <b>заклинание</b>: оно стоит своё число золотых и действует сразу.</li>
+    </ul></div>
+    <div class="panel"><h2>Экономика и находки</h2><ul>
+      <li><b>Раскопки</b> — выберите одно из трёх существ, оно попадёт в руку. Бывают по уровню, по мифологии и золотые.</li>
+      <li><b>Запас на следующий ход</b> — золото сверх обычного; оно видно рядом с вашим золотом (+2).</li>
+      <li><b>Скидка</b> — на карточках витрины появляется новая цена.</li>
+      <li><b>Слияние</b> — существо можно не выставлять, а слить с другим вашим существом: перетащите его на середину карточки или нажмите «Слить». Место на столе не нужно.</li>
+      <li><b>Жертва</b> — продажа или жертвоприношение своего существа. Ацтеки получают за это силу и золото.</li>
     </ul></div>
     <div class="panel"><h2>Бой</h2><ul>
       <li>Первым атакует тот, у кого больше существ (при равенстве — случайно). Дальше стороны атакуют по очереди, существа — слева направо.</li>
@@ -123,9 +132,9 @@ function showRules(back) {
       <div>${glyph('k_fx')}<span><b>Особое свойство</b> — срабатывает в бою или в таверне, читайте текст существа.</span></div>
       ${TERMS.filter(([t]) => t !== 'Посмертие').map(([t, d]) => `<div>${glyph('k_fx')}<span><b>${t}</b> — ${d}</span></div>`).join('')}
     </div></div>
-    <div class="panel"><h2>Мифологии</h2>${TRIBE_IDS.map((t) => `<p><b>${TRIBES[t].name}</b> — ${TRIBES[t].hint.toLowerCase()}.</p>`).join('')}<p class="muted">Существа одной мифологии усиливают друг друга, но смешивать можно свободно.</p></div>
+    <div class="panel"><h2>Мифологии</h2>${TRIBE_IDS.concat(['ne']).map((t) => `<p><b>${TRIBES[t].name}</b> — ${TRIBES[t].hint.toLowerCase()}.</p>`).join('')}<p class="muted">Существа одной мифологии усиливают друг друга, но смешивать можно свободно.</p></div>
     <div class="panel"><h2>Управление</h2><ul>
-      <li>Перетащите существо из витрины на стол — купить и выставить; в руку — только купить.</li>
+      <li>Перетащите существо из витрины на стол — купить и выставить; в руку — только купить. Заклинание — на стол или в руку: оно сразу сработает.</li>
       <li>Со стола обратно в витрину — продать. По столу — переставить.</li>
       <li>Нажмите на любое существо — откроется описание и кнопки.</li>
       <li>Слева — все участники: здоровье и уровень таверны. Красное кольцо — ваш следующий соперник. Нажмите на героя, чтобы увидеть его последний стол.</li>
@@ -136,12 +145,18 @@ function showRules(back) {
 
 function showCatalog(back, tab) {
   tab = tab || 'gr';
-  const tabs = TRIBE_IDS.map((t) => [t, TRIBES[t].name]).concat([['heroes', 'Герои']]);
+  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои']]);
   let body = '';
-  if (tab === 'heroes') {
+  if (tab === 'sp') {
+    body = '<p class="muted">Заклинания иногда появляются в витрине (у Гермеса — всегда). Действуют сразу при покупке. Нажмите, чтобы прочитать.</p>';
+    for (let t = 1; t <= 6; t++) {
+      const list = SPELL_LIST.filter((c) => c.tier === t);
+      if (list.length) body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${list.map((c, i) => cardHTML({ u: 950000 + i + t * 100, id: c.id, sp: 1 })).join('')}</div>`;
+    }
+  } else if (tab === 'heroes') {
     body = `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${tribeName(h.tribe)}</div><div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}<br>${esc(h.power.text)}</div></div>`).join('')}</div>`;
   } else {
-    body = `<p class="muted">${esc(TRIBES[tab].hint)}. Нажмите на существо, чтобы прочитать о нём.</p>`;
+    body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять мифологий из шести.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
     for (let t = 1; t <= 6; t++) {
       const cards = CARD_LIST.filter((c) => c.tribe === tab && c.tier === t && !c.token);
       body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${cards.map((c, i) => cardHTML({ u: 900000 + i + t * 100, id: c.id, atk: c.atk, hp: c.hp, g: 0, kw: Object.fromEntries(c.kw.map((k) => [k, 1])), dr: [] })).join('')}</div>`;
@@ -155,6 +170,7 @@ function showCatalog(back, tab) {
   bindSeg('catSeg', (v) => showCatalog(back, v));
   $$('.catgrid .card', el).forEach((c) => c.addEventListener('click', () => {
     const card = CARD[c.dataset.id];
+    if (card.spell) { openSheet(infoHTML({ u: 0, id: card.id, sp: 1 }) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>'); return; }
     const m = { u: 0, id: card.id, atk: card.atk, hp: card.hp, g: 0, kw: Object.fromEntries(card.kw.map((k) => [k, 1])), dr: [] };
     const gm = { u: 0, id: card.id, atk: card.atk * 2, hp: card.hp * 2, g: 1, kw: m.kw, dr: [] };
     const s = openSheet(infoHTML(m) + `<div class="acts"><button class="btn sec" id="cGold">Золотое</button><button class="btn sec" data-close>Закрыть</button></div>`);
@@ -172,7 +188,7 @@ function showSettings(back) {
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, 'Обычная'], [2, 'Быстрая']], SET.speed)}</div>
       <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
-    <div class="panel"><h2>О приложении</h2><p>«Пантеон» — карточный автобаттлер на мотивах мифов Греции, Скандинавии, Египта и Руси. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${esc(window.__BUILD || '')}</p></div>
+    <div class="panel"><h2>О приложении</h2><p>«Пантеон» — карточный автобаттлер на мотивах мифов Греции, Скандинавии, Египта, Руси, Японии и ацтеков. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${esc(window.__BUILD || '')}</p></div>
   </div></div>`);
   onBack(el, back);
   $('#sName').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });

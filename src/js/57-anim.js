@@ -240,6 +240,14 @@ function animateTable(prev, v) {
     }
   }
   // проданные улетают в таверну, старая витрина уходит вниз
+  const sacd = new Set((me.fxl || []).filter((x) => x.k === 'sac').map((x) => String(x.t)));
+  const spells = new Set((me.fxl || []).filter((x) => x.k === 'spell').map((x) => String(x.s)));
+  const merged = new Map((me.fxl || []).filter((x) => x.k === 'merge').map((x) => [String(x.s), x.t]));
+  for (const [u, p] of prev.cards) {
+    if (seen.has(u)) continue;
+    if (sacd.has(u) || spells.has(u)) p.used = true; // их показывает журнал эффектов
+    else if (merged.has(u)) { const t = tavCard(merged.get(u)); if (t) { p.used = true; fxFly(p.el, p.r, ctr(t), rm ? 220 : 520, 0.5); } }
+  }
   for (const p of gone) {
     if (p.used) continue;
     if (p.zone === 'board' && prev.shopC) {
@@ -312,6 +320,16 @@ const HERO_FX = {
   isis: { c: '#FFE9A8', beam: 'orb', snd: 'reborn' },
   babayaga: { c: '#7FD07F', beam: 'orb', snd: 'power' },
   veles: { c: '#8FD86B', beam: 'leaf', snd: 'buff' },
+  amaterasu: { c: '#FFB347', beam: 'ray', snd: 'sun' },
+  susanoo: { c: '#7FC8FF', beam: 'lightning', snd: 'thunder' },
+  izanami: { c: '#C08BFF', beam: 'dark', snd: 'dark' },
+  tonatiuh: { c: '#FF8A3D', beam: 'ray', snd: 'drum' },
+  tlaloc: { c: '#6FD3FF', beam: 'orb', snd: 'rain' },
+  xochiquetzal: { c: '#FF8FC8', beam: 'leaf', snd: 'flower' },
+  hermes: { c: '#FFD86B', beam: 'orb', snd: 'coin' },
+  freya: { c: '#FFC94A', beam: 'orb', snd: 'bank' },
+  thoth: { c: '#9FE6D0', beam: 'orb', snd: 'discover' },
+  sadko: { c: '#6FB7E0', beam: 'orb', snd: 'pluck' },
 };
 const hfx = (h) => HERO_FX[h] || { c: '#FFE07A', beam: 'orb', snd: 'power' };
 
@@ -424,7 +442,10 @@ function heroFx(hero, el, label) {
   fxGlow(el, h.c, 800);
   fxRing(c.x, c.y, w * 2.2, h.c, 700, 4);
   fxBurst(c.x, c.y, h.c, 12, w * 1.2, 700);
-  if (hero === 'ra') fxSun(c.x, c.y, w * 2.2, h.c, 900);
+  if (hero === 'ra' || hero === 'amaterasu' || hero === 'tonatiuh') fxSun(c.x, c.y, w * 2.2, h.c, 900);
+  if (hero === 'xochiquetzal') fxBurst(c.x, c.y, '#FFC4E1', 16, w * 1.7, 1000);
+  if (hero === 'izanami') fxBurst(c.x, c.y, 'rgba(70,30,100,.85)', 14, w * 1.6, 1100);
+  if (hero === 'susanoo' && !RM()) for (let i = 0; i < 2; i++) setTimeout(() => fxLightning({ x: c.x + (i ? 1 : -1) * w, y: c.y - w * 1.2 }, { x: c.x, y: c.y }, h.c, 200), i * 140);
   if (hero === 'isis') fxWings(c.x, c.y, w * 2.4, h.c, 1000);
   if (hero === 'hel') fxBurst(c.x, c.y, 'rgba(60,30,90,.85)', 14, w * 1.6, 1100);
   if (hero === 'thor' && !RM()) for (let i = 0; i < 3; i++) setTimeout(() => fxLightning({ x: c.x + (Math.random() * 2 - 1) * w, y: c.y - w * 1.3 }, { x: c.x, y: c.y }, h.c, 220), i * 120);
@@ -472,6 +493,48 @@ function fxlHit(x, el, opt) {
     sfx(x.k === 'roll' ? 'roll' : 'coin');
   } else if (x.k === 'card' && c) {
     fxRing(c.x, c.y, c.r.width * 1.6, opt && opt.color || '#7FD07F', 600, 4);
+  } else if (x.k === 'sum' && c) {
+    // призыв: существо появляется из вспышки
+    fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(200,170,255,.95)', 650, 5);
+    fxBurst(c.x, c.y, '#E6D4FF', 12, c.r.width, 650);
+    fxFloat(c.x, c.y - c.r.height * 0.25, 'Призыв', 'buf', 1000);
+    sfx('summon');
+  } else if (x.k === 'merge' && c) {
+    fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);
+    fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(120,230,150,.95)', 700, 5);
+    fxGlow(el, 'rgba(120,230,150,.95)', 800);
+    fxFloat(c.x, c.y - c.r.height * 0.35, 'Слияние', 'hero', 1200);
+    sfx('merge');
+  } else if (x.k === 'bank' && c) {
+    fxBurst(c.x, c.y, '#F2C14E', 10, 40, 600);
+    fxFloat(c.x, c.y + 14, `+${x.n} в след. ход`, 'coin', 1300);
+    sfx('bank');
+  } else if (x.k === 'cheap' && c) {
+    fxRing(c.x, c.y, Math.min(260, c.r.width * 0.5), 'rgba(120,230,150,.8)', 600, 4);
+    fxFloat(c.x, c.y, `Скидка −${x.n}`, 'coin', 1200);
+    sfx('coin');
+  } else if (x.k === 'find' && c) {
+    fxRing(c.x, c.y, Math.min(240, c.r.width * 0.4), 'rgba(255,214,102,.9)', 600, 4);
+    sfx('discover');
+  }
+}
+// эффект в месте, где карточки уже нет (жертва, сыгранное заклинание): берём её прежнее место
+function fxlGone(x, prev) {
+  const u = x.k === 'sac' ? x.t : x.s;
+  const p = prev && prev.cards && prev.cards.get(String(u));
+  if (!p) return;
+  const cx = p.r.left + p.r.width / 2, cy = p.r.top + p.r.height / 2;
+  if (x.k === 'sac') {
+    if (!RM()) { const c0 = cardClone(p.el, p.r); fxShatter(c0, 650); c0.remove(); }
+    fxBurst(cx, cy, 'rgba(200,40,40,.9)', 14, p.r.width, 700);
+    fxFloat(cx, cy - p.r.height * 0.2, 'Жертва', 'spend', 1100);
+    sfx('sac');
+  } else {
+    const col = '#E39AD0';
+    fxRing(cx, cy, p.r.width * 1.8, col, 700, 5);
+    fxBurst(cx, cy, col, 16, p.r.width * 1.3, 800);
+    fxFloat(cx, cy - p.r.height * 0.3, CARD[x.id] ? CARD[x.id].name : 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
+    sfx('spell');
   }
 }
 // куда летит луч
@@ -480,6 +543,9 @@ function fxlTarget(x) {
   if (x.k === 'gold') return $('#game .goldb');
   if (x.k === 'free' || x.k === 'roll') return $('#bRoll');
   if (x.k === 'disc') return $('#bUp');
+  if (x.k === 'bank') return $('#game .goldb');
+  if (x.k === 'cheap') return $('#zShop');
+  if (x.k === 'find') return $('#zHand');
   return null;
 }
 // проиграть журнал: по источникам, лучи — к каждой цели
@@ -500,8 +566,10 @@ function playFxl(me, prev, delay) {
     if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), HERO[me.hero] ? HERO[me.hero].power.name : '');
     else if (src && src.el) { fxGlow(src.el, 'rgba(255,214,102,.95)', 600); fxRing(src.x, src.y, src.r.width * 1.25, 'rgba(255,214,102,.85)', 520, 3); }
     g.list.forEach((x, i) => setTimeout(() => {
+      if (App.screen !== 'game') return;
+      if (x.k === 'sac' || x.k === 'spell') { fxlGone(x, prev); return; }
       const el = fxlTarget(x);
-      if (!el || App.screen !== 'game') return;
+      if (!el) return;
       const b = ctr(el);
       if (!src || (src.el && src.el === el)) { fxlHit(x, el); return; }
       const style = hero ? h.beam : 'orb';
@@ -570,8 +638,17 @@ function showEot(v) {
       }
       await wait(per * 0.3);
       const hits = g.list.map((x) => {
+        if (x.k === 'sum') { eotSummon(v, x, board, sEl, fast); return Promise.resolve(); }
+        if (x.t == null) {
+          // золото, запас, скидка — луч к кнопке или полю
+          const el = fxlTarget(x);
+          if (!el || fast) return Promise.resolve();
+          if (!src) { fxlHit(x, el); return Promise.resolve(); }
+          return fxBeam(src, ctr(el), { color: '#FFE07A', ms: per * 0.45 }).then(() => fxlHit(x, el));
+        }
         const apply = () => {
           const m = board.find((y) => y.u === x.t);
+          if (!m) { const hEl = tavCard(x.t); if (hEl && !fast) fxlHit(x, hEl); } // существо в руке
           if (m) {
             if (x.k === 'buff') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
             const el = tavCard(x.t);
@@ -588,6 +665,19 @@ function showEot(v) {
     await wait(520 / spd);
     if (App.ctrl === c) done(); else App.eotBusy = false;
   })().catch((err) => { console.error(err); App.eotBusy = false; App.eotDone = key; App.update(); });
+}
+// призыв в конце хода: на «прежнем» столе призванного ещё нет — ставим его справа от того, кто призвал
+function eotSummon(v, x, board, sEl, fast) {
+  const fin = (v.me.board || []).find((y) => y.u === x.t);
+  const zb = $('#zBoard');
+  if (!fin || !zb || board.some((y) => y.u === x.t)) return;
+  const c = CARD[fin.id], k = fin.g ? 2 : 1;
+  const m = Object.assign(clone(fin), { atk: c.atk * k, hp: c.hp * k, kw: Object.fromEntries(c.kw.map((q) => [q, 1])), dr: [] });
+  const si = board.findIndex((y) => y.u === x.s);
+  board.splice(si < 0 ? board.length : si + 1, 0, m);
+  const el = htmlEl(cardHTML(m));
+  if (sEl && sEl.parentNode === zb) sEl.after(el); else zb.appendChild(el);
+  if (!fast) fxlHit(x, el);
 }
 // на экране уже этот стол (тот же состав и числа)?
 function sameBoard(board) {

@@ -5,10 +5,14 @@
 
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
+// версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
+const GAME_V = 2;
+const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
+
 function newGame(opts) {
   const seed = (opts.seed == null ? newSeed() : opts.seed) >>> 0;
   // v2 (14.12.2026): пять мифологий из шести + нейтральные, заклинания в витрине
-  const G = { v: 2, rs: seed, seed, round: 0, phase: 'heroes', players: [], pool: {}, uid: 1, ghost: null, pairs: [], fights: [], boards: {}, deadOrder: [] };
+  const G = { v: GAME_V, rs: seed, seed, round: 0, phase: 'heroes', players: [], pool: {}, uid: 1, ghost: null, pairs: [], fights: [], boards: {}, deadOrder: [] };
   const r = gameRng(G);
   G.tribes = opts.tribes || r.shuffle(TRIBE_IDS.slice()).slice(0, RULES.tribesPerGame).sort((a, b) => TRIBE_IDS.indexOf(a) - TRIBE_IDS.indexOf(b));
   for (const id of POOL_IDS) if (CARD[id].tribe === 'ne' || G.tribes.includes(CARD[id].tribe)) G.pool[id] = RULES.copies[CARD[id].tier];
@@ -176,7 +180,7 @@ function rollShop(G, P, full) {
 // цена существа в витрине (заклинание — своя цена)
 function buyCost(P, m) {
   if (m && m.sp) return SPELL[m.id].cost;
-  return Math.max(0, RULES.buy - (P.cheap || 0) - 0);
+  return Math.max(0, RULES.buy - (P.cheap || 0));
 }
 
 function upCost(P) {

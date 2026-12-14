@@ -85,8 +85,17 @@ function infoHTML(m) {
   const kws = KW_IDS.filter((k) => m.kw && m.kw[k]);
   const txt = cardText(m.id, m.g);
   let terms = '';
-  const all = (txt + ' ' + (m.dr || []).length).toString();
-  for (const [t, d] of TERMS) if (all.includes(t) || ((m.dr || []).length && t === 'Посмертие')) terms += `<p class="kwx"><b>${t}</b> — ${d}</p>`;
+  const low = txt.toLowerCase();
+  for (const [t, d, stem] of TERMS) {
+    if (low.includes((stem || t).toLowerCase()) || (t === 'Посмертие' && (m.dr || []).length) || (t === 'Слияние' && c.merge)) terms += `<p class="kwx"><b>${t}</b> — ${d}</p>`;
+  }
+  if (c.spell) {
+    return `<div class="info">${cardHTML(m)}<div>`
+      + `<h3>${esc(c.name)}</h3><div class="sub">Заклинание · уровень ${c.tier} · ${c.cost} ${plural(c.cost, 'золотой', 'золотых', 'золотых')}</div>`
+      + `<p class="txt">${txt}</p>` + terms
+      + '<p class="kwx"><b>Заклинание</b> — действует сразу при покупке и в руку не попадает. Бывает в витрине не всегда.</p>'
+      + '</div></div>';
+  }
   return `<div class="info">${cardHTML(m)}<div>`
     + `<h3>${esc(c.name)}${m.g ? ' · золотое' : ''}</h3>`
     + `<div class="sub">${tribeName(c.tribe)}${c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`

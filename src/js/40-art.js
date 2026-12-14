@@ -122,16 +122,27 @@ const SHORT_NAME = {
   no_firegiant: 'Великан', no_troll: 'Тролль', eg_guard: 'Страж', eg_jackal: 'Шакал', tk_skel: 'Скелет', eg_cat: 'Бастет',
   sl_gorynych: 'Горыныч', tk_head: 'Голова', no_svartalf: 'Альв', eg_isis: 'Жрица', eg_horus: 'Сокол',
 };
+// свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
+const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand'];
+const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan'];
 function cardHTML(m, opts) {
   opts = opts || {};
   const c = CARD[m.id];
+  if (c.spell) {
+    // заклинание: цена вместо атаки и здоровья
+    return `<div class="card spell tr-sp${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
+      + `<div class="art">${glyph(c.id)}</div><div class="tier">${tierPips(c.tier)}</div>`
+      + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
+      + `<div class="scost">${c.cost}</div></div>`;
+  }
   const kw = m.kw || {};
   const icons = [];
   if (kw.poison) icons.push('k_poison');
   if (kw.reborn) icons.push('k_reborn');
   if (kw.wind) icons.push('k_wind');
+  if (c.merge) icons.push('k_merge');
   if (hasDr(m)) icons.push('k_dr');
-  else if (c.fx.soc || c.fx.friendDie || c.fx.hurt || c.fx.shieldLost || c.fx.eot || c.fx.sot || c.fx.afterPlay || c.id === 'gr_bard' || c.id === 'no_norns') icons.push('k_fx');
+  else if (FX_HOOKS.some((h) => c.fx[h]) || FX_IDS.includes(c.id)) icons.push('k_fx');
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
   const cls = ['card', 'tr-' + c.tribe, m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
@@ -141,6 +152,7 @@ function cardHTML(m, opts) {
     + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
     + `<div class="st atk${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
     + `<div class="st hp${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${m.hp}</div>`
+    + (opts.cost != null ? `<div class="scost cheap">${opts.cost}</div>` : '')
     + '</div>';
 }
 
@@ -157,5 +169,6 @@ function cardFullText(m) {
   const body = cardText(m.id, m.g);
   if (body) t += (t ? ' ' : '') + body;
   for (const x of m.dr || []) if (EXTRA_DR[x]) t += (t ? ' ' : '') + `<b>Посмертие:</b> ${EXTRA_DR[x].text}.`;
+  if (m.mg && m.mg.length) t += (t ? ' ' : '') + `<span class="muted">Слиты: ${m.mg.map((x) => esc(CARD[x.id].name) + (x.g ? ' (золотое)' : '')).join(', ')}.</span>`;
   return t;
 }

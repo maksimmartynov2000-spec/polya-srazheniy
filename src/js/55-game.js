@@ -35,15 +35,15 @@ function showGame(v) {
       <div class="bar">
         <button type="button" class="tb" id="bMenu" aria-label="Меню">${ICON_MENU}</button>
         <button type="button" class="tb tierb" id="bUp" ${me.tier >= 6 || me.gold < me.upCost || netWait ? 'disabled' : ''} title="Улучшить таверну">${glyph('i_up')}<span class="tnum">${me.tier}</span>${me.tier < 6 ? goldCost(me.upCost) : ''}</button>
-        <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}</button>
+        <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
         <span class="tb hpb" title="Здоровье">${glyph('i_heart')}${me.hp}</span>
-        <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small></span>
+        <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
         <button type="button" class="tb go${netWait ? ' wait' : ''}" id="bGo">${netWait ? 'Ждём…' : 'В бой'}</button>
       </div>
-      <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна</span>${me.shop.map((m) => cardHTML(m)).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
@@ -68,7 +68,7 @@ function showGame(v) {
   };
   $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
   bindCards();
-  if (me.disc && me.disc.length) showDiscover(me.disc);
+  if (me.disc && me.disc.length) showDiscover(me.disc, me.discT);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
 
@@ -83,6 +83,7 @@ function layoutGame() {
   const cr = short ? 1.16 : 1.28;
   const g0 = H < 430 ? 6 : H < 700 ? 9 : 12;
   const hand = $('#zHand') ? $$('#zHand .card').length : 0;
+  const shopN = $$('#zShop .card').length; // у Гермеса в витрине бывает 8 — тогда мельче только витрина
   const rowsH = H - 46 - 4 * g0 - 22;
   const hk = short ? 0.62 : 0.72;
   // высота ряда: карточка + свисающие кружки атаки и здоровья (0,1 ширины) + отступы
@@ -93,6 +94,11 @@ function layoutGame() {
   let hw = cw * hk;
   if (hand > 7) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));
   game.style.setProperty('--cw', cw.toFixed(1) + 'px');
+  const zs = $('#zShop');
+  if (zs) {
+    const sw = shopN > 7 ? Math.min(cw, (W - 26) / (shopN + (shopN - 1) * 0.1), (W - 26 - (shopN - 1) * g0) / shopN) : cw;
+    if (sw < cw) zs.style.setProperty('--cw', sw.toFixed(1) + 'px'); else zs.style.removeProperty('--cw');
+  }
   game.style.setProperty('--hw', Math.max(44, hw).toFixed(1) + 'px');
   game.style.setProperty('--gap', gap + 'px');
   game.classList.toggle('short', short);
@@ -173,11 +179,34 @@ function clearDropMarks() {
   $$('.zone.drop, .zone.sell-drop').forEach((z) => z.classList.remove('drop', 'sell-drop'));
   $$('.slot-mark').forEach((s) => s.remove());
 }
+// Слияние: существо со свойством «Слияние» отпускают на середину существа на столе
+function mergeTarget(x, y, d) {
+  const id = cardIdOf(d);
+  if (!id || !CARD[id].merge || (d.from !== 'hand' && d.from !== 'shop')) return null;
+  for (const c of $$('#zBoard .card')) {
+    if (+c.dataset.u === d.u) continue;
+    const r = c.getBoundingClientRect();
+    if (x > r.left + r.width * 0.22 && x < r.right - r.width * 0.22 && y > r.top - 4 && y < r.bottom + 4) return c;
+  }
+  return null;
+}
+function cardIdOf(d) {
+  const me = App.view && App.view.me;
+  if (!me) return null;
+  const m = me.shop.concat(me.hand, me.board).find((x) => x.u === d.u);
+  return m ? m.id : null;
+}
+function unmarkMerge() { for (const c of $$('#zBoard .card.merge-tgt')) c.classList.toggle('merge-tgt', false); }
 function dragOver(x, y) {
   clearDropMarks();
+  unmarkMerge();
+  const mt = mergeTarget(x, y, drag);
+  if (mt) { mt.classList.add('merge-tgt'); return; }
   const z = zoneAt(x, y);
   if (!z) return;
   const to = z.dataset.zone, from = drag.from;
+  const sid = cardIdOf(drag);
+  if (from === 'shop' && sid && CARD[sid].spell) { if (to !== 'shop') z.classList.add('drop'); return; }
   if (from === 'board' && to === 'shop') { z.classList.add('sell-drop'); return; }
   if (to === 'board' && (from === 'shop' || from === 'hand' || from === 'board')) {
     z.classList.add('drop');
@@ -199,9 +228,15 @@ function dragOver(x, y) {
   if (to === 'hand' && from === 'shop') z.classList.add('drop');
 }
 function dropAt(d, x, y) {
+  unmarkMerge();
+  const c = App.ctrl;
+  const mt = mergeTarget(x, y, d);
+  if (mt) { c.act(d.from === 'shop' ? { t: 'buy', u: d.u, onto: +mt.dataset.u } : { t: 'play', u: d.u, onto: +mt.dataset.u }); return; }
   const z = zoneAt(x, y);
   if (!z) return;
-  const to = z.dataset.zone, c = App.ctrl;
+  const to = z.dataset.zone;
+  const sid = cardIdOf(d);
+  if (d.from === 'shop' && sid && CARD[sid].spell) { if (to !== 'shop') c.act({ t: 'buy', u: d.u }); return; }
   const at = boardIndexAt(x, d.u);
   if (d.from === 'shop' && to === 'board') c.act({ t: 'buy', u: d.u, at });
   else if (d.from === 'shop' && to === 'hand') c.act({ t: 'buy', u: d.u });
@@ -217,22 +252,33 @@ function cardTap(from, u) {
   const m = list.find((x) => x.u === u);
   if (!m) return;
   const busy = me.ready && c.kind !== 'solo';
+  const card = CARD[m.id];
+  const cost = m.sp ? card.cost : me.buyCost;
+  const canMerge = card.merge && me.board.length > 0 && !busy;
   let acts = '';
-  if (from === 'shop') acts = `<button class="btn" id="aBuy" ${me.gold < RULES.buy || me.hand.length >= RULES.maxHand || busy ? 'disabled' : ''}>Купить · ${RULES.buy}${glyph('i_gold')}</button>`
-    + `<button class="btn sec" id="aBuyPlay" ${me.gold < RULES.buy || me.board.length >= RULES.maxBoard || busy ? 'disabled' : ''}>Купить и выставить</button>`;
-  if (from === 'hand') acts = `<button class="btn" id="aPlay" ${me.board.length >= RULES.maxBoard || busy ? 'disabled' : ''}>Выставить на стол</button>`;
+  if (from === 'shop' && m.sp) {
+    const why = card.can ? card.can(me) : '';
+    acts = `<button class="btn" id="aBuy" ${me.gold < cost || why || busy ? 'disabled' : ''}>Применить · ${cost}${glyph('i_gold')}</button>`;
+    if (why) acts = `<p class="hint">${esc(why)}</p>` + acts;
+  } else if (from === 'shop') acts = `<button class="btn" id="aBuy" ${me.gold < cost || me.hand.length >= RULES.maxHand || busy ? 'disabled' : ''}>Купить · ${cost}${glyph('i_gold')}</button>`
+    + `<button class="btn sec" id="aBuyPlay" ${me.gold < cost || me.board.length >= RULES.maxBoard || me.hand.length >= RULES.maxHand || busy ? 'disabled' : ''}>Купить и выставить</button>`
+    + (card.merge ? `<button class="btn sec" id="aBuyMerge" ${me.gold < cost || me.hand.length >= RULES.maxHand || !canMerge ? 'disabled' : ''}>Купить и слить…</button>` : '');
+  if (from === 'hand') acts = `<button class="btn" id="aPlay" ${me.board.length >= RULES.maxBoard || busy ? 'disabled' : ''}>Выставить на стол</button>`
+    + (card.merge ? `<button class="btn sec" id="aMerge" ${canMerge ? '' : 'disabled'}>Слить с существом…</button>` : '');
   if (from === 'board') {
     const i = me.board.indexOf(m);
     acts = `<button class="btn sec" id="aLeft" ${i === 0 || busy ? 'disabled' : ''} aria-label="Левее">← Левее</button><button class="btn sec" id="aRight" ${i === me.board.length - 1 || busy ? 'disabled' : ''} aria-label="Правее">Правее →</button>`
       + `<button class="btn danger" id="aSell" ${busy ? 'disabled' : ''}>Продать · +${RULES.sell}${glyph('i_gold')}</button>`;
   }
-  const full = me.hand.length >= RULES.maxHand && from === 'shop' ? '<p class="hint">Рука полна — сначала выставьте существо.</p>' : '';
+  const full = me.hand.length >= RULES.maxHand && from === 'shop' && !m.sp ? '<p class="hint">Рука полна — сначала выставьте существо.</p>' : '';
   const s = openSheet(infoHTML(m) + full + `<div class="acts">${acts}<button class="btn sec" data-close>Закрыть</button></div>`);
   const on = (id, a) => { const b = $('#' + id); if (b) b.onclick = () => { s.close(); c.act(a); }; };
   on('aBuy', { t: 'buy', u });
   on('aBuyPlay', { t: 'buy', u, at: me.board.length });
   on('aPlay', { t: 'play', u, at: me.board.length });
   on('aSell', { t: 'sell', u });
+  const mb = $('#aMerge') || $('#aBuyMerge');
+  if (mb) mb.onclick = () => { s.close(); mergePick(m, from); };
   if (from === 'board') {
     const i = me.board.indexOf(m);
     const lb = $('#aLeft'), rb = $('#aRight');
@@ -241,8 +287,24 @@ function cardTap(from, u) {
   }
 }
 
-function showDiscover(list) {
-  const s = openSheet(`<h2>Золотое существо: выберите награду</h2><p class="muted">Одно из существ уровня ${CARD[list[0].id].tier} попадёт в руку.</p>`
+// Слияние из окна: выбрать, в кого слить
+function mergePick(m, from) {
+  const me = App.view.me, c = App.ctrl;
+  const s = openSheet(`<h2>Слить: ${esc(CARD[m.id].name)}</h2><p class="muted">Выбранное существо получит его атаку, здоровье и свойства. Место на столе не нужно.</p>`
+    + `<div class="mini merge-pick" style="--cw:min(96px,22vw)">${me.board.map((x) => cardHTML(x)).join('')}</div>`
+    + '<div class="acts"><button class="btn sec" data-close>Отмена</button></div>');
+  for (const el of $$('.merge-pick .card', s.el)) el.addEventListener('click', () => {
+    s.close();
+    const onto = +el.dataset.u;
+    c.act(from === 'shop' ? { t: 'buy', u: m.u, onto } : { t: 'play', u: m.u, onto });
+  });
+}
+
+function showDiscover(list, why) {
+  const gold = !why || why === 'gold';
+  const tiers = [...new Set(list.map((x) => CARD[x.id].tier))].sort();
+  const sub = gold ? `Одно из существ уровня ${tiers.join(', ')} попадёт в руку.` : `Одно из трёх существ попадёт в руку${list.some((x) => x.g) ? ' — золотым' : ''}.`;
+  const s = openSheet(`<h2>${gold ? 'Золотое существо: выберите награду' : 'Раскопки: ' + esc(why)}</h2><p class="muted">${sub}</p>`
     + `<div class="mini disc" style="--cw:min(130px,26vw)">${list.map((m) => cardHTML(m)).join('')}</div>`
     + `<div id="discInfo" class="hint">Нажмите на существо, чтобы прочитать о нём, затем «Взять».</div><div class="acts"><button class="btn" id="dTake" disabled>Взять</button></div>`, { modal: true });
   let pick = null, taken = false;
@@ -331,7 +393,8 @@ function playerInfo(pid) {
 function gameMenu() {
   const c = App.ctrl;
   const solo = c.kind === 'solo';
-  const s = openSheet(`<h2>Меню</h2><div class="mbtns">`
+  const tr = (App.view && App.view.tribes) || [];
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}<div class="mbtns">`
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')
@@ -355,7 +418,7 @@ function gameMenu() {
       const alive = aliveP(G).length;
       P.alive = false; P.ready = true; P.place = alive;
       for (const m of P.board.concat(P.hand, P.shop, P.disc || [])) poolReturn(G, m);
-      P.board = []; P.hand = []; P.shop = []; P.disc = null;
+      P.board = []; P.hand = []; P.shop = []; P.disc = null; P.discQ = [];
       if (aliveP(G).length <= 1) { for (const p of aliveP(G)) p.place = 1; G.phase = 'over'; } else finishGame(G);
       c.save();
       App.update();

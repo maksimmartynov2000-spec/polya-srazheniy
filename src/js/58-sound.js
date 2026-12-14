@@ -113,6 +113,15 @@ const SFX = {
   lose() { [67, 63, 60].forEach((n, i) => tone(NOTE(n), i === 2 ? 0.8 : 0.25, { type: 'triangle', vol: 0.12, at: i * 0.16 })); },
   out() { [55, 51, 48, 43].forEach((n, i) => tone(NOTE(n), 0.4, { type: 'sawtooth', vol: 0.04, at: i * 0.12 })); },
   tick() { tone(1200, 0.03, { type: 'square', vol: 0.03 }); },
+  // новые мифологии и механики
+  sac() { tone(110, 0.28, { f2: 55, vol: 0.4 }); hiss(0.18, { ft: 'lowpass', f: 600, vol: 0.25 }); tone(NOTE(45), 0.6, { type: 'sawtooth', vol: 0.04, at: 0.12 }); },
+  spell() { [79, 86, 91, 98].forEach((n, i) => tone(NOTE(n), 0.45, { vol: 0.07, at: i * 0.05 })); hiss(0.5, { ft: 'highpass', f: 5000, vol: 0.06 }); },
+  merge() { tone(300, 0.16, { f2: 140, vol: 0.32 }); tone(NOTE(84), 0.45, { type: 'triangle', vol: 0.1, at: 0.1 }); tone(NOTE(91), 0.45, { vol: 0.06, at: 0.15 }); },
+  bank() { hiss(0.12, { ft: 'lowpass', f: 900, vol: 0.2 }); [1568, 1760, 2093].forEach((f, i) => tone(f, 0.14, { type: 'triangle', vol: 0.12, at: 0.06 + i * 0.05 })); },
+  pluck() { [69, 76, 81].forEach((n, i) => tone(NOTE(n), 0.7, { type: 'triangle', vol: 0.13, at: i * 0.11, att: 0.002 })); },
+  drum() { [0, 0.14, 0.28].forEach((t, i) => tone(i === 2 ? 95 : 130, 0.22, { f2: 60, vol: 0.38, at: t })); },
+  rain() { hiss(0.9, { f: 4200, q: 0.6, vol: 0.1 }); for (let i = 0; i < 5; i++) tone(1800 + (i % 3) * 400, 0.05, { vol: 0.05, at: 0.08 + i * 0.12 }); },
+  flower() { [72, 76, 79, 83].forEach((n, i) => tone(NOTE(n), 0.5, { vol: 0.07, at: i * 0.08, att: 0.03 })); },
 };
 
 // sfx('coin') — сыграть звук (не чаще раза в 45 мс одного и того же)
