@@ -30,6 +30,10 @@ function showFight(v) {
   layoutFight();
   const init = f.log[0];
   FX = { v, f, s, rows: [init.b[0].map((m) => clone(m)), init.b[1].map((m) => clone(m))], i: 1, skip: false, done: false, after: { me: me.hp, opp: opp.hp } };
+  // кто есть кто: герои сторон, номера существ → карты (снаряд по карте), где погибли (откуда летит Посмертие)
+  FX.heroes = { [s]: me.hero, [1 - s]: opp.hero };
+  FX.ids = {}; FX.pos = {}; FX.src = null; FX.lastAtt = null;
+  for (const row of init.b) for (const m of row) FX.ids[m.u] = m.id;
   syncRow(0); syncRow(1);
   $('#fSpeed').onclick = () => {
     SET.speed = SET.speed > 1 ? 1 : 2; saveSettings();
@@ -188,12 +192,66 @@ function popStat(u, which, color) {
   st.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', boxShadow: `0 0 12px 3px ${color}`, offset: 0.3 }, { transform: 'scale(1)' }], { duration: fms(160), easing: 'ease-out' });
 }
 
+// снаряды существ «В начале боя» и «Посмертие»: [вид, цвет, звук]
+const SRC_FX = {
+  gr_centaur: ['arrow', '#F3E3B5', 'arrow'], gr_cyclops: ['rock', '#B08A5E', 'rock'],
+  no_firegiant: ['fire', '#FF7A2E', 'fire'], no_surt: ['fire', '#FF5A1E', 'fire'], sl_gorynych: ['fire', '#FF8A2E', 'fire'],
+  eg_uraeus: ['venom', '#7BE08A', 'venom'], sl_bayun: ['sleep', '#B48CFF', 'sleep'], eg_apep: ['dark', '#9B6BFF', 'dark'],
+};
+const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
+function srcPoint(src) {
+  if (!src) return null;
+  if (src.hero) { const p = portEl(src.s); return p ? ctr(p) : null; }
+  const el = cardEl(src.u);
+  return el ? ctr(el) : FX.pos[src.u] || null;
+}
+function srcStyle(src) {
+  if (src && src.hero) { const h = hfx(src.hero); return [h.beam, h.c, h.snd]; }
+  return (src && SRC_FX[FX.ids[src.u]]) || ['orb', '#FFE07A', 'zap'];
+}
+// луч от источника (существо, погибшее существо, герой) к существу u
+async function beamFrom(src, u) {
+  if (FX.skip || !src) return;
+  const el = cardEl(u);
+  if (!el || (!src.hero && String(src.u) === el.dataset.u)) return;
+  const a = srcPoint(src);
+  if (!a) return;
+  const [style, color, snd] = srcStyle(src);
+  sfx(snd);
+  await fxBeam(a, ctr(el), { style, color, ms: fms(130) });
+}
+// Ярость: вторая атака подряд — ветер и рывок
+async function windFx(u) {
+  const el = cardEl(u);
+  if (!el || FX.skip) return;
+  const c = ctr(el);
+  fxBadge(c.x, c.y, 'k_wind', '#9FD8FF', fms(260));
+  floatText(el, 'Ярость', 'wind');
+  sfx('wind');
+  if (!RM()) {
+    for (let i = 0; i < 5; i++) {
+      const d = fxEl('streak', c.x - c.r.width * 0.9, c.y - c.r.height * 0.4 + i * c.r.height * 0.2);
+      d.style.width = c.r.width * 1.8 + 'px';
+      fxRun(d, [{ transform: 'translateX(-30px) scaleX(.2)', opacity: 0 }, { transform: 'translateX(0) scaleX(1)', opacity: 0.9, offset: 0.4 }, { transform: 'translateX(50px) scaleX(.4)', opacity: 0 }], { duration: fms(200), delay: i * fms(20), fill: 'both' });
+    }
+  }
+  el.animate([{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.08)', offset: 0.5 }, { transform: 'none' }], { duration: fms(200), easing: 'ease-out' });
+  await W8(210);
+}
+
 const KW_FX = { shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'] };
 
 async function stepFight(e) {
   const at = (u) => findM(u);
   switch (e.e) {
-    case 'att': await lunge(e.u, e.t); break;
+    case 'att': {
+      FX.src = null;
+      if (FX.lastAtt === e.u) await windFx(e.u); // Ярость: тот же атакует ещё раз
+      FX.lastAtt = e.u;
+      sfx('whoosh');
+      await lunge(e.u, e.t);
+      break;
+    }
     case 'hit': {
       const x = at(e.u);
       if (!x) break;
@@ -209,17 +267,22 @@ async function stepFight(e) {
       }
       x.m.hp = e.hp;
       syncRow(x.side);
+      if (!FX.skip) sfx(e.poison ? 'poison' : 'hit');
       if (e.poison) floatText(el, 'Яд', 'poison');
       else if (e.d > 0) { floatText(el, '−' + e.d); popStat(e.u, 'hp', 'rgba(255,90,70,.8)'); }
       await W8(110);
       break;
     }
     case 'kw': {
+      if (!at(e.u)) break;
+      if (FX.src) await beamFrom(FX.src, e.u);
       const x = at(e.u);
       if (!x) break;
       const el = cardEl(e.u);
       const c = el && ctr(el);
       if (e.v) x.m.kw[e.k] = 1; else delete x.m.kw[e.k];
+      if (!FX.skip) sfx(!e.v && e.k === 'shield' ? 'shield' : 'kw');
+      if (c && !FX.skip && e.v && e.k === 'reborn') fxWings(c.x, c.y, c.r.width * 1.7, '#FFE9A8', fms(380));
       syncRow(x.side);
       if (c && !FX.skip) {
         const [g, col] = KW_FX[e.k] || ['k_fx', '#FFD66B'];
@@ -238,6 +301,8 @@ async function stepFight(e) {
       break;
     }
     case 'buf': {
+      if (!at(e.u)) break;
+      if (FX.src) await beamFrom(FX.src, e.u);
       const x = at(e.u);
       if (!x) break;
       const da = e.atk - x.m.atk, dh = e.hp - x.m.hp;
@@ -245,7 +310,9 @@ async function stepFight(e) {
       syncRow(x.side);
       const el = cardEl(e.u);
       if (da || dh) {
-        floatText(el, (da >= 0 ? '+' : '−') + Math.abs(da) + '/' + (dh >= 0 ? '+' : '−') + Math.abs(dh), da < 0 || dh < 0 ? '' : 'buf');
+        const sleepy = FX.src && FX.ids[FX.src.u] === 'sl_bayun';
+        floatText(el, sleepy ? 'Сон  −' + Math.abs(da) : (da >= 0 ? '+' : '−') + Math.abs(da) + '/' + (dh >= 0 ? '+' : '−') + Math.abs(dh), sleepy ? 'sleep' : da < 0 || dh < 0 ? '' : 'buf');
+        if (!FX.skip && !sleepy) sfx(da < 0 || dh < 0 ? 'venom' : 'buff');
         if (el && !FX.skip) {
           const c = ctr(el);
           const good = da >= 0 && dh >= 0;
@@ -262,7 +329,9 @@ async function stepFight(e) {
       const x = at(e.u);
       if (!x) break;
       const el = cardEl(e.u);
+      if (el) FX.pos[e.u] = ctr(el);
       if (el && !FX.skip) {
+        sfx('die');
         fxCrack(el);
         await W8(80);
         fxShatter(el, fms(260));
@@ -273,7 +342,21 @@ async function stepFight(e) {
       if (y) { FX.rows[y.side].splice(y.i, 1); syncRow(y.side); }
       break;
     }
+    case 'dr': {
+      // Посмертие: знак над местом, где стояло существо; дальше лучи летят отсюда
+      FX.src = { u: e.u };
+      const p = FX.pos[e.u];
+      if (p && !FX.skip) {
+        fxBadge(p.x, p.y, 'k_dr', '#C9A2FF', fms(260));
+        fxFloat(p.x, p.y - p.r.height * 0.2, 'Посмертие', 'dr', fms(420));
+        sfx('dark');
+      }
+      await W8(150);
+      break;
+    }
     case 'sum': {
+      FX.ids[e.m.u] = e.m.id;
+      if (!FX.skip) sfx(e.reborn ? 'reborn' : 'summon');
       FX.rows[e.s].splice(Math.min(e.i, FX.rows[e.s].length), 0, clone(e.m));
       syncRow(e.s);
       if (e.reborn && !FX.skip) {
@@ -290,30 +373,46 @@ async function stepFight(e) {
       break;
     }
     case 'zap': {
-      const from = e.f != null ? cardEl(e.f) : null;
-      const src = from || $(e.s === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
-      await bolt(src, cardEl(e.t));
+      const src = e.f != null ? { u: e.f } : { hero: FX.heroes[e.s], s: e.s };
+      const to = cardEl(e.t), from = e.f != null ? cardEl(e.f) : null;
+      const [style, color, snd] = srcStyle(src);
+      if (!to || FX.skip) break;
+      sfx(snd);
+      if (style === 'orb' && from) await bolt(from, to); // обычный снаряд
+      else {
+        const a = srcPoint(src);
+        if (a) await fxBeam(a, ctr(to), { style, color, ms: fms(style === 'arrow' ? 95 : style === 'lightning' ? 120 : 150) });
+        fxShake(to, style === 'rock' || style === 'lightning' ? 11 : 5, fms(140));
+      }
+      FX.src = null;
       break;
     }
     case 'trig': {
+      FX.src = { u: e.u };
       const el = cardEl(e.u);
       if (el && !FX.skip) {
-        fxGlow(el, 'rgba(255,214,102,.95)', fms(200));
+        const id = FX.ids[e.u], st = SRC_FX[id];
+        const col = st ? st[1] : 'rgba(255,214,102,.95)';
+        fxGlow(el, col, fms(200));
         const c = ctr(el);
-        fxBurst(c.x, c.y - c.r.height * 0.2, '#FFE6A0', 8, c.r.width * 0.6, fms(180));
+        fxBurst(c.x, c.y - c.r.height * 0.2, st ? col : '#FFE6A0', 8, c.r.width * 0.6, fms(180));
+        // «В начале боя»: карта приподнимается, над ней — её имя в цвете её снаряда
+        if (FX.lastAtt == null && CARD[id] && CARD[id].fx.soc) {
+          el.animate([{ transform: 'none' }, { transform: 'translateY(-12px) scale(1.1)', offset: 0.4 }, { transform: 'none' }], { duration: fms(260), easing: 'ease-out' });
+          fxRing(c.x, c.y, c.r.width * 1.6, col, fms(240), 4);
+          const a = fxFloat(c.x, c.y - c.r.height * 0.45, CARD[id].name, 'hero', fms(480));
+          a.effect.target.style.setProperty('--c', col);
+          sfx('power');
+        }
       }
       await W8(160);
       break;
     }
     case 'hero': {
-      const h = $(e.s === FX.s ? '#fhMe' : '#fhOpp');
-      if (h && !FX.skip) {
-        const p = $('.hp-port', h);
-        fxGlow(p, 'rgba(255,214,102,.95)', fms(260));
-        const c = ctr(p);
-        fxRing(c.x, c.y, c.r.width * 2, 'rgba(255,214,102,.9)', fms(260), 5);
-        fxBurst(c.x, c.y, '#FFE6A0', 14, c.r.width * 1.2, fms(260));
-      }
+      const hero = FX.heroes[e.s];
+      FX.src = { hero, s: e.s };
+      const p = portEl(e.s);
+      if (p && !FX.skip) heroFx(hero, p, HERO[hero] ? HERO[hero].power.name : '');
       await W8(260);
       break;
     }
@@ -333,10 +432,12 @@ async function heroStrike(F) {
   const shooters = $$('.card', rowEl(f.w)).slice(0, 7);
   if (!shooters.length) return;
   await W8(160);
+  sfx('whoosh');
   shooters.forEach((el, i) => setTimeout(() => { if (!F.skip) bolt(el, port, 'radial-gradient(#FFF6D0, #FF8A3D 55%, rgba(255,120,60,0))'); }, fms(45) * i));
   await sleep(fms(45) * (shooters.length - 1) + fms(150));
   if (F.skip || FX !== F) return;
   const c = ctr(port);
+  sfx('boom');
   fxShake(port.parentElement, 10, fms(220));
   fxGlow(port, 'rgba(255,80,60,.95)', fms(300));
   fxRing(c.x, c.y, c.r.width * 2.4, 'rgba(255,110,80,.9)', fms(280), 6);
@@ -385,6 +486,7 @@ function finishFight(F) {
   $('#fight').appendChild(box);
   const bx = $('.box', box);
   bx.animate([{ transform: 'scale(.6) translateY(20px)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: RM() ? 200 : 520, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  sfx(win ? 'win' : lose ? 'lose' : 'tick');
   if (win && !RM()) setTimeout(() => { const c = ctr(bx); fxBurst(c.x, c.y - c.r.height * 0.3, '#FFD66B', 26, c.r.width * 0.7, 1100); }, 250);
   const next = () => {
     if (FX !== F) return;

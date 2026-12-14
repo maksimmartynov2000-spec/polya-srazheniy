@@ -70,7 +70,13 @@ App.update = function (res) {
     if (!v.me.hero) showHeroPick(v); else showWaitHeroes(v);
     return;
   }
-  if (v.fight && v.fight.round > seenFight(c.gid)) { showFight(v); return; }
+  if (App.eotBusy) return; // идёт показ «В конце хода» — бой покажем после него
+  if (v.fight && v.fight.round > seenFight(c.gid)) {
+    const e = v.me.eot;
+    if (e && e.round === v.fight.round && e.log && e.log.length && App.eotDone !== c.gid + ':' + e.round) { showEot(v); return; }
+    showFight(v);
+    return;
+  }
   if (v.phase === 'over' || !v.me.alive) { showEnd(v); return; }
   showGame(v, res);
 };

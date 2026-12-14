@@ -10,6 +10,8 @@ function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`
 
 function showGame(v) {
   const prev = tableSnap(); // где были карточки — чтобы показать, что изменилось
+  const lbs = lbSnap();
+  if (!App.eotShow) App.lastGv = v;
   const me = v.me;
   const c = App.ctrl;
   const portrait = window.innerWidth < window.innerHeight;
@@ -52,6 +54,7 @@ function showGame(v) {
   show('game', html);
   layoutGame();
   animateTable(prev, v);
+  animateLb(v, lbs);
   for (const u of me.flash || []) { const el = $(`#game .card[data-u="${u}"]`); if (el) el.classList.add('flash'); }
 
   $('#bMenu').onclick = gameMenu;
@@ -106,7 +109,7 @@ function bindCards() {
 
 let drag = null;
 function startPress(e, el) {
-  if (e.button > 0 || drag) return;
+  if (e.button > 0 || drag || App.eotBusy) return;
   const v = App.view;
   if (!v || !v.me) return;
   const from = zoneOf(el);
@@ -232,17 +235,60 @@ function cardTap(from, u) {
 
 function showDiscover(list) {
   const s = openSheet(`<h2>Золотое существо: выберите награду</h2><p class="muted">Одно из существ уровня ${CARD[list[0].id].tier} попадёт в руку.</p>`
-    + `<div class="mini" style="--cw:min(130px,26vw)">${list.map((m) => cardHTML(m)).join('')}</div>`
+    + `<div class="mini disc" style="--cw:min(130px,26vw)">${list.map((m) => cardHTML(m)).join('')}</div>`
     + `<div id="discInfo" class="hint">Нажмите на существо, чтобы прочитать о нём, затем «Взять».</div><div class="acts"><button class="btn" id="dTake" disabled>Взять</button></div>`, { modal: true });
-  let pick = null;
-  $$('.mini .card', s.el).forEach((el) => el.addEventListener('click', () => {
+  let pick = null, taken = false;
+  const cards = $$('.mini .card', s.el);
+  // три карты вылетают веером из середины (один раз на выбор)
+  if (App.discShown !== list[0].u) {
+    App.discShown = list[0].u;
+    sfx('discover');
+    const rm = RM();
+    requestAnimationFrame(() => {
+      const mid = cards[1] ? cards[1].getBoundingClientRect() : null;
+      cards.forEach((el, i) => {
+        const r = el.getBoundingClientRect(), dx = mid ? mid.left - r.left : 0, k = i - (cards.length - 1) / 2;
+        el.animate(rm ? [{ opacity: 0 }, { opacity: 1 }] : [
+          { transform: `translate(${dx}px, 40px) rotate(0) scale(.4)`, opacity: 0 },
+          { transform: `translate(${dx * 0.4}px, -14px) rotate(${k * 12}deg) scale(1.05)`, opacity: 1, offset: 0.5 },
+          { transform: `translate(0, ${Math.abs(k) * 6}px) rotate(${k * 5}deg)`, opacity: 1, offset: 0.8 },
+          { transform: 'none', opacity: 1 },
+        ], { duration: rm ? 200 : 750, delay: rm ? 0 : 120, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+      });
+    });
+  }
+  cards.forEach((el) => el.addEventListener('click', () => {
+    if (taken) return;
     pick = +el.dataset.u;
-    $$('.mini .card', s.el).forEach((x) => x.classList.toggle('sel', x === el));
+    cards.forEach((x) => x.classList.toggle('sel', x === el));
     const m = list.find((x) => x.u === pick);
     $('#discInfo').innerHTML = `<b>${esc(CARD[m.id].name)}</b> · ${m.atk}/${m.hp}. ${cardFullText(m) || 'Без особых свойств.'}`;
     $('#dTake').disabled = false;
+    sfx('tick');
   }));
-  $('#dTake').onclick = () => { if (pick == null) return; s.close(); App.ctrl.act({ t: 'pick', u: pick }); };
+  $('#dTake').onclick = () => {
+    if (pick == null || taken) return;
+    taken = true;
+    $('#dTake').disabled = true;
+    // выбранная улетает в руку, остальные гаснут
+    const el = cards.find((x) => +x.dataset.u === pick);
+    const hand = $('#zHand'), hc = $$('#zHand .card');
+    let to = null;
+    if (hand) {
+      const last = hc[hc.length - 1];
+      if (last) { const r = last.getBoundingClientRect(); to = { x: r.right + r.width * 0.6, y: r.top + r.height / 2 }; } else to = ctr(hand);
+    }
+    const rm = RM();
+    cards.forEach((x) => { if (x !== el) x.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(30px) scale(.8)' }], { duration: rm ? 120 : 300, fill: 'forwards' }); });
+    sfx('pick');
+    if (el && to && !rm) {
+      const r = el.getBoundingClientRect();
+      fxFly(el, r, to, 600, 0.6);
+      el.style.visibility = 'hidden';
+      s.close();
+      setTimeout(() => App.ctrl.act({ t: 'pick', u: pick }), 520);
+    } else { s.close(); App.ctrl.act({ t: 'pick', u: pick }); }
+  };
 }
 
 function heroInfo(id, mine) {

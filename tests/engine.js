@@ -295,6 +295,30 @@ const POOL0 = POOL_IDS.reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
   ok(l.hp >= CARD.sl_leshy.hp + 1 + 1, 'Леший +1 к здоровью и сосед Русалки');
   ok(ho.atk === CARD.gr_hoplite.atk + 2 && ho.hp === CARD.gr_hoplite.hp + 2, 'Муза: другое существо Эллады +2/+2');
 }
+// журнал «В конце хода»: стол до + кто кого усилил; если проиграть журнал на старом столе, выйдет стол перед боем
+{
+  const { G, P } = solo(16);
+  P.board = [E.mkMinion(G, 'sl_kolobok', 0), E.mkMinion(G, 'sl_rusalka', 0), E.mkMinion(G, 'sl_leshy', 0), E.mkMinion(G, 'gr_muse', 0), E.mkMinion(G, 'gr_hoplite', 0)];
+  for (const x of P.board) G.pool[x.id]--;
+  const r0 = G.round;
+  act(G, 0, { t: 'ready' }); resolveRound(G);
+  const e = viewFor(G, 0).me.eot;
+  ok(e && e.round === r0 && e.board.length === 5 && e.log.length >= 4, 'В конце хода: журнал и стол до эффектов попали в вид игрока');
+  const b = JSON.parse(JSON.stringify(e.board));
+  for (const x of e.log) if (x.k === 'buff') { const t = b.find((m) => m.u === x.t); t.atk += x.a; t.hp += x.h; }
+  eq(b.map((m) => [m.u, m.atk, m.hp]), P.board.map((m) => [m.u, m.atk, m.hp]), 'В конце хода: журнал на старом столе даёт стол перед боем');
+  ok(e.log.every((x) => P.board.some((m) => m.u === x.s)), 'В конце хода: у каждой записи есть существо-источник');
+}
+{
+  const { G, P } = solo(18);
+  P.gold = 100; P.board = [E.mkMinion(G, 'gr_hoplite', 0), E.mkMinion(G, 'gr_hoplite', 0)]; G.pool.gr_hoplite -= 2;
+  const pg = E.mkMinion(G, 'gr_pegasus', 0); G.pool.gr_pegasus--; P.hand = [pg];
+  act(G, 0, { t: 'play', u: pg.u });
+  const L = viewFor(G, 0).me.fxl;
+  ok(L.length === 2 && L.every((x) => x.s === pg.u && x.k === 'buff') && L[0].t !== L[1].t, 'Боевой клич: в журнале лучи от выставленного существа к каждому усиленному');
+  act(G, 0, { t: 'move', u: pg.u, at: 0 });
+  eq(viewFor(G, 0).me.fxl, [], 'Журнал эффектов очищается следующим действием');
+}
 {
   const { G, P } = solo(17);
   P.board = [E.mkMinion(G, 'sl_domovoy', 1)]; G.pool.sl_domovoy -= 3;
