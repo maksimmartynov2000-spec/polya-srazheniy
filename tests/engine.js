@@ -3,7 +3,7 @@
 // Запуск: node tests/engine.js          node tests/engine.js 50 — меньше партий (быстро)
 const { load } = require('./load');
 const E = load();
-const { CARD, HERO, RULES, runCombat, newGame, act, resolveRound, viewFor, POOL_IDS } = E;
+const { CARD, HERO, HERO_LIST, RULES, runCombat, newGame, act, resolveRound, viewFor, POOL_IDS, cardText } = E;
 
 let fails = 0, passed = 0;
 function ok(cond, what) { if (cond) passed++; else { fails++; console.log('  ✗ ' + what); } }
@@ -226,7 +226,7 @@ const poolTotal = (G) => {
 const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes.includes(CARD[id].tribe)).reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
 {
   const { G, P } = solo(11);
-  eq([G.round, P.gold, P.shop.length, P.tier, P.hp], [1, 3, 3, 1, 40], 'Первый ход: 3 золотых, витрина из 3 существ, таверна 1, здоровье 40');
+  eq([G.round, P.gold, P.shop.length, P.tier, P.hp], [1, 3, 3, 1, 30], 'Первый ход: 3 золотых, витрина из 3 существ, таверна 1, здоровье 30');
   const u = P.shop[0].u;
   ok(act(G, 0, { t: 'buy', u }).ok && P.gold === 0 && P.hand.length === 1, 'Покупка: −3 золотых, существо в руку');
   ok(!act(G, 0, { t: 'roll' }).ok, 'Без золота обновить витрину нельзя');
@@ -493,7 +493,7 @@ function soloT(seed, hero) {
 }
 {
   const G = newGame({ seed: 31, players: NAMES8() });
-  ok(G.v === 2 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять мифологий из шести');
+  ok(G.v === 3 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять мифологий из шести');
   const out = E.TRIBE_IDS.find((t) => !G.tribes.includes(t));
   ok(POOL_IDS.every((id) => (CARD[id].tribe === out ? !(id in G.pool) : G.pool[id] > 0)), 'Пул: без шестой мифологии, нейтральные есть');
   const seen = new Set();
@@ -740,11 +740,84 @@ function soloT(seed, hero) {
   eq([sp, fresh], [0, 0], 'Партия прежней версии: без заклинаний и новых существ');
   ok(viewFor(G, 0).tribes.length === 4, 'Партия прежней версии: в ней четыре мифологии');
 }
+// ===== правила версии 3 (15.12.2026) =====
+{
+  const sideR = (board, tier) => ({ board, tier: tier || 1, hero: null, rep: true });
+  // золотая змея: получив урон, призывает две обычные Головы, а не одну золотую
+  const r = runCombat(sideR([m('gr_hydra', { g: 1, hp: 99, atk: 1 })]), sideR([m('gr_hoplite', { atk: 1, hp: 99, kw: {} })]), 1);
+  const heads = ev(r, 'sum').filter((x) => x.m.id === 'tk_head');
+  ok(heads.length >= 2 && heads.every((x) => !x.m.g && x.m.atk === 3), 'Золотое (правила 3): Голова змеи призывается ещё раз — две обычные 3/3');
+  // по старым правилам — одна золотая
+  const r0 = runCombat(side([m('gr_hydra', { g: 1, hp: 99, atk: 1 })]), side([m('gr_hoplite', { atk: 1, hp: 99, kw: {} })]), 1);
+  ok(ev(r0, 'sum').some((x) => x.m.id === 'tk_head' && x.m.g), 'Старая партия: золотая змея призывает золотую Голову');
+  // золотой громовой зверь: 3 урона ещё раз (два удара по 3), а не 6
+  const rr = runCombat(sideR([m('jp_raiju', { g: 1, hp: 99 }), m('jp_kappa', { hp: 99 })]), sideR([m('gr_hoplite', { atk: 0, hp: 99, kw: {} })]), 2);
+  const zaps = ev(rr, 'hit').filter((x) => x.d === 3).length, six = ev(rr, 'hit').filter((x) => x.d === 6).length;
+  ok(zaps >= 2 && six === 0, 'Золотой громовой зверь: 3 урона, срабатывает ещё раз');
+  eq(cardText('jp_raiju', true).includes('3 урона') && cardText('jp_raiju', true).includes('ещё раз'), true, 'Текст золотого: те же числа и «срабатывает ещё раз»');
+  eq(cardText('gr_bard', true), CARD.gr_bard.gtext, 'Глашатай золотой: «ещё 2 раза»');
+}
+{
+  // таверна: золотой дух дерева призывает два обычных Огонька
+  const { G, P } = soloT(41);
+  P.board = []; P.hand = [];
+  const k = put(G, P, 'jp_kodama', 1, P.hand);
+  act(G, 0, { t: 'play', u: k.u });
+  eq(P.board.filter((x) => x.id === 'tk_hito' && !x.g).length, 2, 'Золотой дух дерева: Клич ещё раз — два Огонька');
+}
+{
+  // броня и ограничение урона
+  const G = newGame({ seed: 42, players: NAMES8(), autoHeroes: true });
+  ok(G.players.every((p) => p.hp === 30 && p.armor === (HERO[p.hero].armor || 0)), 'У всех 30 здоровья и броня своего героя');
+  ok(HERO_LIST.every((h) => h.armor >= 0 && h.armor <= 15), 'Броня героев от 0 до 15');
+  eq([RULES.cap(1), RULES.cap(3), RULES.cap(4), RULES.cap(7), RULES.cap(8), RULES.cap(20)], [5, 5, 10, 10, 15, 15], 'Ограничение урона: 5 / 10 / 15 по ходам');
+  // большой стол против пустого на 2-м ходу: урон не больше 5, сначала броня
+  const P = G.players[0], Q = G.players[1];
+  for (const p of G.players) p.ready = true;
+  G.pairs = [[P.pid, Q.pid]].concat(G.pairs.filter(([a, b]) => a !== P.pid && b !== P.pid && a !== Q.pid && b !== Q.pid));
+  P.board = [0, 1, 2, 3, 4, 5].map(() => E.mkMinion(G, 'gr_titan', 0)); Q.board = []; Q.armor = 3;
+  E.resolveRound(G);
+  const f = G.fights.find((x) => x.a === P.pid || x.b === P.pid);
+  ok(f && f.dmg === 5 && f.full > 5 && Q.armor === 0 && Q.hp === 28, `Урон ограничен 5, броня 3 ушла первой (здоровье ${Q.hp}, броня ${Q.armor})`);
+}
+{
+  // ограничение снимается, когда живых четверо
+  const G = newGame({ seed: 43, players: NAMES8(), autoHeroes: true });
+  for (const p of G.players.slice(4)) { p.alive = false; p.place = 8; }
+  const P = G.players[0], Q = G.players[1];
+  G.pairs = [[P.pid, Q.pid], [G.players[2].pid, G.players[3].pid]];
+  P.board = [0, 1, 2, 3, 4, 5].map(() => E.mkMinion(G, 'gr_titan', 0)); Q.board = []; Q.armor = 0;
+  E.resolveRound(G);
+  ok(Q.hp < 30 - 5, 'Живых четверо — урон не ограничен');
+}
+{
+  // карты «ещё раз»: утренний звонарь и вечерний фонарщик
+  const { G, P } = soloT(44);
+  P.board = []; P.hand = [];
+  const kol = put(G, P, 'sl_kolobok', 0); put(G, P, 'ne_dusk', 0);
+  const a0 = kol.atk;
+  act(G, 0, { t: 'ready' }); E.resolveRound(G);
+  eq(kol.atk - a0, 2, 'Вечерний фонарщик: «В конце хода» Колобка срабатывает ещё раз (+2)');
+  ok(CARD.gr_bard.tribe === 'ne' && CARD.no_norns.tribe === 'ne', 'Глашатай и Пряхи судьбы — нейтральные');
+}
+{
+  // олимпийский наставник и вестник Вальгаллы
+  const { G, P } = soloT(45);
+  P.board = []; P.hand = [];
+  const c = put(G, P, 'gr_coach', 0), h = put(G, P, 'gr_hoplite', 0);
+  const sat = put(G, P, 'gr_satyr', 0, P.hand);
+  const h0 = h.atk;
+  act(G, 0, { t: 'play', u: sat.u });
+  ok(h.atk >= h0 + 1 && c.atk >= CARD.gr_coach.atk + 1, 'Олимпийский наставник: после Клича существа Эллады +1/+1');
+  const r = fight([m('no_herald', { hp: 99, atk: 0 }), m('no_draugr', { atk: 0, hp: 1 })], [m('gr_hoplite', { atk: 1, hp: 99, kw: {} })], 3);
+  ok(ev(r, 'buf').some((b) => b.atk === 1 && b.hp === 100), 'Вестник Вальгаллы: погибло существо с Посмертием — ваши +1/+1');
+}
+
 // каждое новое существо: выставить, продать, сыграть бой — без ошибок, пул сходится
 {
   let bad = 0;
-  const NEW = E.CARD_LIST.filter((c) => !c.token && ['jp', 'az', 'ne'].includes(c.tribe) || ['gr_oracle', 'gr_midas', 'gr_talos', 'no_einherjar', 'no_mimir', 'no_dwarf', 'eg_thoth', 'eg_canopic', 'eg_khepri', 'sl_skazitel', 'sl_emelya', 'sl_sivka'].includes(c.id));
-  ok(NEW.length === 15 + 15 + 10 + 12, `Новых существ ${NEW.length} (Япония 15, Ацтеки 15, нейтральные 10, старым по 3)`);
+  const NEW = E.CARD_LIST.filter((c) => !c.token && ['jp', 'az', 'ne'].includes(c.tribe) || ['gr_oracle', 'gr_midas', 'gr_talos', 'no_einherjar', 'no_mimir', 'no_dwarf', 'eg_thoth', 'eg_canopic', 'eg_khepri', 'sl_skazitel', 'sl_emelya', 'sl_sivka', 'gr_coach', 'no_herald'].includes(c.id));
+  ok(NEW.length === 15 + 15 + 14 + 14, `Новых существ ${NEW.length} (Япония 15, Ацтеки 15, нейтральные 14, старым 14)`);
   for (const [i, c] of NEW.entries()) {
     for (const g of [0, 1]) {
       try {

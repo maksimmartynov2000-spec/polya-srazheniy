@@ -70,7 +70,9 @@ function runCombat(sideA, sideB, seed) {
   }
   function fx(m, key, extra) {
     const f = CARD[m.id].fx[key];
-    if (f) f(C, m.s, m, m.g ? 2 : 1, extra);
+    if (!f) return;
+    if (m.g && sides[m.s].rep) { for (let j = 0; j < 2; j++) f(C, m.s, m, 1, extra); } // золотое — ещё раз
+    else f(C, m.s, m, m.g ? 2 : 1, extra);
   }
 
   function hit(t, amt, src) {

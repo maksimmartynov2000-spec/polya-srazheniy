@@ -101,6 +101,7 @@ const GLYPH = {
   i_up: '<path d="M24 8L10 24h8v16h12V24h8z" class="fo"/>',
   i_roll: '<path d="M38 20a15 15 0 0 0-27-5M10 28a15 15 0 0 0 27 5"/><path d="M11 6v9h9M37 42v-9h-9"/>',
   i_freeze: '<path d="M24 5v38M8 14l32 20M8 34l32-20M19 8l5 5 5-5M19 40l5-5 5 5M7 20l7 1-2 6M41 28l-7-1 2-6M7 28l7-1-2-6M41 20l-7 1 2 6"/>',
+  i_armor: '<path d="M24 5l16 6v11c0 10-7 17-16 21C15 39 8 32 8 22V11z" class="fo"/><path d="M24 12v24"/>',
   i_heart: '<path d="M24 41C10 32 5 24 5 16a9 9 0 0 1 19-3 9 9 0 0 1 19 3c0 8-5 16-19 25z" class="fo"/>',
   i_sword: '<path d="M36 6l6 0 0 6-20 20-6-6zM16 26l6 6M12 30l6 6M10 38l4-4"/>',
 };
@@ -119,12 +120,10 @@ function tierPips(t) { return '<span class="pips">' + '<i></i>'.repeat(t) + '</s
 // карточка существа: m — существо (или данные из журнала боя); opts.cls — дополнительные классы
 // длинные имена на маленькой карточке не помещаются — на ней короткое, полное — в подробностях
 const SHORT_NAME = {
-  no_firegiant: 'Великан', no_troll: 'Тролль', eg_guard: 'Страж', eg_jackal: 'Шакал', tk_skel: 'Скелет', eg_cat: 'Бастет',
-  sl_gorynych: 'Горыныч', tk_head: 'Голова', no_svartalf: 'Альв', eg_isis: 'Жрица', eg_horus: 'Сокол',
-};
+    };
 // свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
 const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand'];
-const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan'];
+const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk'];
 function cardHTML(m, opts) {
   opts = opts || {};
   const c = CARD[m.id];

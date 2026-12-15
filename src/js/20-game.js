@@ -6,7 +6,7 @@
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
 // версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
-const GAME_V = 2;
+const GAME_V = 3;
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 
 function newGame(opts) {
@@ -19,7 +19,7 @@ function newGame(opts) {
   (opts.players || []).forEach((p, i) => {
     G.players.push({
       pid: p.pid != null ? p.pid : i, name: p.name || ('Игрок ' + (i + 1)), bot: p.bot || 0,
-      hero: null, heroOpts: [], hp: RULES.hp, tier: 1, gold: 0, maxGold: 0, upDisc: 0,
+      hero: null, heroOpts: [], hp: RULES.hp, armor: 0, tier: 1, gold: 0, maxGold: 0, upDisc: 0,
       shop: [], frozen: false, board: [], hand: [], used: false, freeRef: 0, sold: 0, bank: 0, cheap: 0, bought: 0, discQ: [],
       ready: false, alive: true, place: 0, disc: null, flash: [], fight: null, hist: [], wins: 0, losses: 0,
     });
@@ -159,9 +159,13 @@ function afterGone(G, P, m) {
   for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'sacr', m);
   if (P.hero === 'tlaloc' && P.board.length) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 2, 1);
 }
+// сколько раз срабатывают эффекты при карте «ещё раз» на столе: 2, у золотой — 3 (несколько не складываются)
+function doubler(P, id) { let k = 1; for (const x of P.board) if (x.id === id) k = Math.max(k, x.g ? 3 : 2); return k; }
 function runFx(G, P, m, key, extra) {
   const f = CARD[m.id].fx[key];
-  if (f) f(recruitCtx(G, P, m.u), m, m.g ? 2 : 1, extra);
+  if (!f) return;
+  if (m.g && goldRep(G)) { for (let j = 0; j < 2; j++) f(recruitCtx(G, P, m.u), m, 1, extra); } // золотое — ещё раз
+  else f(recruitCtx(G, P, m.u), m, m.g ? 2 : 1, extra);
 }
 
 function rollShop(G, P, full) {
@@ -234,6 +238,7 @@ function checkTriple(G, P) {
 function startRound(G) {
   G.round++;
   G.phase = 'recruit';
+  if (G.round === 1 && rules3(G)) for (const P of G.players) P.armor = (HERO[P.hero] && HERO[P.hero].armor) || 0;
   for (const P of aliveP(G)) {
     P.maxGold = RULES.goldAt(G.round);
     P.gold = P.maxGold;
@@ -244,7 +249,8 @@ function startRound(G) {
     P.freeRef = P.hero === 'odin' ? 1 : 0;
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
     P.frozen = false;
-    for (const m of P.board.slice()) runFx(G, P, m, 'sot');
+    const ks = doubler(P, 'ne_dawn');
+    for (const m of P.board.slice()) for (let j = 0; j < ks && P.board.includes(m); j++) runFx(G, P, m, 'sot');
     checkTriple(G, P);
   }
   G.pairs = makePairs(G);
@@ -463,7 +469,8 @@ function resolveRound(G) {
     P.flash = []; P.fxl = [];
     // «В конце хода»: запоминаем стол до и что сделало каждое существо — экран покажет это перед боем
     const before = clone(P.board);
-    for (const m of P.board.slice()) if (P.board.includes(m)) runFx(G, P, m, 'eot');
+    const ke = doubler(P, 'ne_dusk');
+    for (const m of P.board.slice()) for (let j = 0; j < ke && P.board.includes(m); j++) runFx(G, P, m, 'eot');
     for (const m of P.hand.slice()) runFx(G, P, m, 'hand');
     // Раскопки из «В конце хода» не ждут: берётся первое
     for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
@@ -471,23 +478,29 @@ function resolveRound(G) {
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
-  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero });
+  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G) });
   G.fights = [];
+  // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
+  const cap = rules3(G) && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
+  const hurt = (P, d) => { const a = Math.min(P.armor || 0, d); P.armor = (P.armor || 0) - a; P.hp -= d - a; };
   for (const [a, b] of G.pairs) {
     const A = playerOf(G, a);
     let Bs, B = null;
     if (b === -1) {
-      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero };
-      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero } : { board: [], tier: 1, hero: null }; }
+      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, rep: goldRep(G) };
+      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero, rep: goldRep(G) } : { board: [], tier: 1, hero: null }; }
     } else B = playerOf(G, b);
     const res = runCombat(side(A), B ? side(B) : Bs, r.int(4294967296));
-    const f = { round: G.round, a, b, w: res.w, dmg: res.dmg, log: res.log, ghost: b === -1 ? (G.ghost ? { name: G.ghost.name, hero: G.ghost.hero } : { name: 'Отражение', hero: null }) : null };
+    const dmg = Math.min(res.dmg, cap);
+    const pre = { [a]: [A.hp, A.armor || 0] };
+    if (B) pre[b] = [B.hp, B.armor || 0];
+    const f = { round: G.round, a, b, w: res.w, dmg, full: res.dmg > dmg ? res.dmg : 0, pre, log: res.log, ghost: b === -1 ? (G.ghost ? { name: G.ghost.name, hero: G.ghost.hero } : { name: 'Отражение', hero: null }) : null };
     G.fights.push(f);
     const fi = { round: G.round, i: G.fights.length - 1 };
     A.fight = fi; A.hist.push(b);
     if (B) { B.fight = fi; B.hist.push(a); }
-    if (res.w === 0) { if (B) { B.hp -= res.dmg; B.losses++; } A.wins++; }
-    else if (res.w === 1) { A.hp -= res.dmg; A.losses++; if (B) B.wins++; }
+    if (res.w === 0) { if (B) { hurt(B, dmg); B.losses++; } A.wins++; }
+    else if (res.w === 1) { hurt(A, dmg); A.losses++; if (B) B.wins++; }
     G.boards[a] = { round: G.round, tier: A.tier, board: A.board.map(snap) };
     if (B) G.boards[b] = { round: G.round, tier: B.tier, board: B.board.map(snap) };
   }
@@ -527,7 +540,7 @@ function viewFor(G, pid) {
   const P = playerOf(G, pid);
   const ps = P ? powerState(G, P) : { active: false };
   const me = P ? {
-    pid: P.pid, name: P.name, hero: P.hero, heroOpts: P.heroOpts, hp: P.hp, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
+    pid: P.pid, name: P.name, hero: P.hero, heroOpts: P.heroOpts, hp: P.hp, armor: P.armor || 0, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
     alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
     buyCost: buyCost(P), bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
@@ -535,11 +548,11 @@ function viewFor(G, pid) {
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
   return {
-    round: G.round, phase: G.phase, me, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
+    v: G.v, round: G.round, phase: G.phase, me, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
     opp: P ? nextOpp(G, pid) : null,
     ghost: G.ghost ? { name: G.ghost.name, hero: G.ghost.hero } : null,
-    players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, hp: p.hp, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null })),
+    players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, hp: p.hp, armor: p.armor || 0, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null })),
     boards: G.boards,
-    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, log: f.log, ghost: f.ghost, side: f.a === pid ? 0 : 1 } : null,
+    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, full: f.full || 0, pre: f.pre || null, log: f.log, ghost: f.ghost, side: f.a === pid ? 0 : 1 } : null,
   };
 }

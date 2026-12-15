@@ -15,21 +15,26 @@ function showFight(v) {
   const opp = f.ghost ? { name: 'Тень: ' + f.ghost.name, hero: f.ghost.hero, hp: null } : { name: oppP ? oppP.name : '—', hero: oppP && oppP.hero, hp: oppP ? oppP.hp : null };
   // здоровье до боя: если проиграл — прибавить полученный урон
   const lostMe = f.w === 1 - s, lostOpp = f.w === s;
-  const hpMeBefore = me.hp + (lostMe ? f.dmg : 0);
-  const hpOppBefore = opp.hp == null ? null : opp.hp + (lostOpp ? f.dmg : 0);
+  // до боя: здоровье и броня (в старых партиях брони нет — прибавляем урон)
+  const pre = f.pre || {};
+  const oppId = s === 0 ? f.b : f.a;
+  const hpMeBefore = pre[me.pid] ? pre[me.pid][0] : me.hp + (lostMe ? f.dmg : 0);
+  const hpOppBefore = opp.hp == null ? null : pre[oppId] ? pre[oppId][0] : opp.hp + (lostOpp ? f.dmg : 0);
+  const arMe = pre[me.pid] ? pre[me.pid][1] : 0, arOpp = pre[oppId] ? pre[oppId][1] : 0;
+  const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
   const portrait = window.innerWidth < window.innerHeight;
   show('fight', `<div class="fight${portrait ? ' portrait' : ''}" id="fight">
-    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span></div>`}</div>
+    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
-    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpMeBefore}</span></div></div>
+    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpMeBefore}</span>${arm(arMe, 'arMe')}</div></div>
     <div class="fctl"><button type="button" class="tb${SET.speed > 1 ? ' on' : ''}" id="fSpeed" aria-pressed="${SET.speed > 1}">×2</button><button type="button" class="tb" id="fSkip">Пропустить</button></div>
   </div>`);
   closeSheet();
   $('#toast').hidden = true;
   layoutFight();
   const init = f.log[0];
-  FX = { v, f, s, rows: [init.b[0].map((m) => clone(m)), init.b[1].map((m) => clone(m))], i: 1, skip: false, done: false, after: { me: me.hp, opp: opp.hp } };
+  FX = { v, f, s, rows: [init.b[0].map((m) => clone(m)), init.b[1].map((m) => clone(m))], i: 1, skip: false, done: false, after: { me: me.hp, opp: opp.hp, arMe: me.armor || 0, arOpp: oppP ? oppP.armor || 0 : 0 } };
   // кто есть кто: герои сторон, номера существ → карты (снаряд по карте), где погибли (откуда летит Посмертие)
   FX.heroes = { [s]: me.hero, [1 - s]: opp.hero };
   FX.ids = {}; FX.pos = {}; FX.src = null; FX.lastAtt = null;
@@ -422,6 +427,9 @@ async function stepFight(e) {
   }
 }
 
+// урон ограничен (5 / 10 / 15 по ходам, пока живых больше четырёх)
+const capNote = (f) => (f.full ? `<br><span class="muted">Без ограничения было бы ${f.full}.</span>` : '');
+
 // конец боя: уцелевшие бьют по герою проигравшего
 async function heroStrike(F) {
   const f = F.f, s = F.s;
@@ -444,6 +452,9 @@ async function heroStrike(F) {
   fxGlow(port, 'rgba(255,80,60,.95)', fms(300));
   fxRing(c.x, c.y, c.r.width * 2.4, 'rgba(255,110,80,.9)', fms(280), 6);
   fxFloat(c.x + c.r.width * 0.9, Math.max(c.y, 70), '−' + f.dmg, 'big', fms(500));
+  // броня принимает урон первой
+  const arEl = $(loserMe ? '#arMe' : '#arOpp');
+  if (arEl) { const n = loserMe ? F.after.arMe : F.after.arOpp; $('b', arEl).textContent = n; arEl.classList.toggle('none', !n); }
   // здоровье уменьшается на глазах
   if (hpEl) {
     const to = loserMe ? F.after.me : F.after.opp;
@@ -480,9 +491,10 @@ function finishFight(F) {
   const hm = $('#hpMe'), ho = $('#hpOpp');
   if (hm) hm.textContent = F.after.me;
   if (ho && F.after.opp != null) ho.textContent = F.after.opp;
+  for (const [id, n] of [['#arMe', F.after.arMe], ['#arOpp', F.after.arOpp]]) { const e = $(id); if (e) { $('b', e).textContent = n; e.classList.toggle('none', !n); } }
   const opp = $('#fhOpp .fn') ? $('#fhOpp .fn').textContent : 'Соперник';
   const title = win ? 'Победа!' : lose ? 'Поражение' : 'Ничья';
-  const text = win ? (f.ghost ? 'Тень не получает урона.' : `${esc(opp)} получает ${f.dmg} урона.`) : lose ? `Вы получаете ${f.dmg} урона.` : 'Никто не получает урона.';
+  const text = win ? (f.ghost ? 'Тень не получает урона.' : `${esc(opp)} получает ${f.dmg} урона.`) + capNote(f) : lose ? `Вы получаете ${f.dmg} урона.` + capNote(f) : 'Никто не получает урона.';
   const dead = F.v.me.hp <= 0 || !F.v.me.alive;
   const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${dead ? '<br><b>Ваш герой выбыл.</b>' : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : 'В таверну'}</button></div></div>`);
   $('#fight').appendChild(box);
