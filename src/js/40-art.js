@@ -130,7 +130,7 @@ function cardHTML(m, opts) {
   if (c.spell) {
     // заклинание: цена вместо атаки и здоровья
     return `<div class="card spell tr-sp${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
-      + `<div class="art">${glyph(c.id)}</div><div class="tier">${tierPips(c.tier)}</div>`
+      + `<div class="art">${cardArt(c.id)}</div><div class="tier">${tierPips(c.tier)}</div>`
       + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
       + `<div class="scost">${c.cost}</div></div>`;
   }
@@ -145,7 +145,7 @@ function cardHTML(m, opts) {
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
   const cls = ['card', 'tr-' + c.tribe, m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
-    + `<div class="art">${glyph(c.id)}</div>`
+    + `<div class="art">${cardArt(c.id)}</div>`
     + (c.token ? '' : `<div class="tier">${tierPips(c.tier)}</div>`)
     + (icons.length ? `<div class="kws">${icons.map((k) => glyph(k)).join('')}</div>` : '')
     + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
@@ -157,7 +157,7 @@ function cardHTML(m, opts) {
 
 function heroPortrait(id, cls) {
   const h = HERO[id];
-  return `<div class="hp-port ${h ? 'tr-' + h.tribe : ''} ${cls || ''}">${h ? glyph('h_' + id) : glyph('tk_shade')}</div>`;
+  return `<div class="hp-port ${h ? 'tr-' + h.tribe : ''} ${cls || ''}">${h ? heroArt(id) : glyph('tk_shade')}</div>`;
 }
 
 // полный текст существа (для окна подробностей)
