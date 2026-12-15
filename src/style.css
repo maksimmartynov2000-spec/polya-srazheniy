@@ -217,6 +217,10 @@ input { -webkit-user-select: text; user-select: text; }
   border: 2px solid var(--card-line);
   box-shadow: var(--shadow);
   touch-action: none; cursor: pointer;
+  /* рамка и низ карточки — цветом мифологии (сразу видно, чья карта) */
+  border-color: color-mix(in srgb, var(--tc) 85%, #000);
+  border-width: 2px;
+  background: linear-gradient(180deg, var(--card) 50%, color-mix(in srgb, var(--tc) 26%, var(--card)) 100%);
   transition: transform .22s ease, opacity .22s ease, box-shadow .2s;
 }
 .tr-gr { --tc: var(--gr); --tc2: var(--gr2); }
@@ -252,6 +256,8 @@ input { -webkit-user-select: text; user-select: text; }
 .card .art .gl { width: 76%; height: 76%; color: var(--ivory); }
 /* цветные существа (43-color.js): светлая кайма → цвет тела → контур, заливка и акцент */
 .card .art .gl.cg { width: 84%; height: 84%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35)); }
+/* рисунок — готовая картинка (43-color.js, artURL): тень уже внутри, поля под светлую кайму — 6 из 60 с каждой стороны */
+.card .art img.ci { width: 105%; height: 105%; flex: 0 0 auto; object-fit: contain; filter: none; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 .gl.cg .cg-h * { stroke: #FFF8E8; stroke-width: 7.4; fill: none; }
 .gl.cg .cg-h .fo, .gl.cg .cg-h .f { fill: #FFF8E8; fill-opacity: 1; }
 .gl.cg .cg-u * { stroke: var(--c1); stroke-width: 4.8; fill: none; }
@@ -280,19 +286,28 @@ input { -webkit-user-select: text; user-select: text; }
 .card .hp { right: calc(var(--cw, 90px) * -.04); background: #A8352F; }
 .card .st.up { color: #CFFFD9; }
 .card .st.down { color: #FFD0C8; }
+/* знак мифологии — медальон внизу, между атакой и здоровьем */
+.card .trb {
+  position: absolute; left: 50%; bottom: calc(var(--cw, 90px) * -.06); transform: translateX(-50%);
+  width: max(16px, calc(var(--cw, 90px) * .24)); height: max(16px, calc(var(--cw, 90px) * .24));
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 40% 35%, var(--tc), var(--tc2)); border: 1.5px solid rgba(255, 255, 255, .85); box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+.card .trb .gl { width: 74%; height: 74%; color: #fff; stroke-width: 3.4; }
+.card.token .trb { opacity: .8; }
 .card .tier { position: absolute; top: calc(var(--cw, 90px) * -.07); left: 50%; transform: translateX(-50%); }
 .pips { display: inline-flex; gap: 2px; background: var(--card); border: 1px solid var(--card-line); border-radius: 8px; padding: 2px 4px; }
 .pips i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold2); display: block; }
 .card .kws { position: absolute; right: 9%; top: 13%; display: flex; flex-direction: column; gap: 2px; }
 .card .kws .gl { width: max(14px, calc(var(--cw, 90px) * .17)); height: max(14px, calc(var(--cw, 90px) * .17)); color: #fff; background: rgba(0, 0, 0, .35); border-radius: 50%; padding: 2px; stroke-width: 3; }
-.card.taunt { border: 3px solid #8C8F98; box-shadow: var(--shadow), 0 0 0 2px rgba(140, 143, 152, .45); border-radius: calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .38) calc(var(--cw, 90px) * .38); }
+.card.taunt { border-width: max(3px, calc(var(--cw, 90px) * .035)); box-shadow: var(--shadow), 0 0 0 3px rgba(120, 124, 134, .8); border-radius: calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .38) calc(var(--cw, 90px) * .38); }
 .card.shield { box-shadow: 0 0 0 3px #FFE07A, 0 0 16px 4px rgba(255, 210, 90, .75); }
 .card.gold { background: linear-gradient(160deg, #FFF3C9, #F2CF6B 60%, #DDAA3A); border-color: #C8961F; color: #3A2A08; }
 .card.gold .art { box-shadow: inset 0 0 0 2px #FFE9A6; }
 .card.token { border-style: dashed; }
 .card.sel { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--gold2), var(--shadow); }
 .card.flash { animation: flash .9s ease; }
-@keyframes flash { 0% { filter: brightness(1.6); transform: scale(1.08); } 100% { filter: none; transform: none; } }
+@keyframes flash { 0% { transform: scale(1.1); opacity: .5; } 100% { transform: none; opacity: 1; } }
 .card.drag-src { opacity: .25; }
 .card.ghost { position: fixed; z-index: 70; pointer-events: none; transform: scale(1.08) rotate(-2deg); box-shadow: 0 14px 30px rgba(0, 0, 0, .35); transition: none; }
 
@@ -336,7 +351,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .game:not(.short) .zone { flex: 1 1 auto; }
 .game:not(.short) .zone.board { flex-grow: 1.3; }
 .game:not(.short) .zone.hand { flex-grow: .8; }
-.game.hsmall .zone.hand .nm, .game.hsmall .zone.hand .tier { display: none; }
+.game.hsmall .zone.hand .nm, .game.hsmall .zone.hand .tier, .game.hsmall .zone.hand .trb { display: none; }
 .game.hsmall .zone.hand .card .art { height: 62%; }
 
 .tav { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 6px 10px 8px 6px; gap: var(--gap, 8px); }
@@ -363,6 +378,15 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .goldb { font-size: 19px; color: var(--gold); background: transparent; box-shadow: none; padding: 4px 6px; cursor: default; }
 .goldb .gl { width: 26px; height: 26px; }
 .goldb small { color: var(--muted); }
+.goldb .gcol { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.goldb .gtop { display: flex; align-items: baseline; }
+/* покупок за ход (правила версии 6): под золотом, мелко; кончились — красным */
+.goldb .buyc { display: flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--text); opacity: .85; }
+.goldb .buyc .gl { width: 14px; height: 14px; stroke-width: 3; }
+.goldb .buyc small { font-size: 12px; }
+.goldb .buyc.out { color: var(--danger); opacity: 1; }
+.goldb.wbuy { padding-top: 1px; padding-bottom: 1px; }
+.zone.shop.nobuy .card { opacity: .55; }
 .pow { padding: 3px 10px 3px 3px; }
 .pow .hp-port { width: 38px; height: 38px; }
 .pow.used .hp-port { filter: grayscale(.9); opacity: .6; }
@@ -458,6 +482,11 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 #fxl > * { position: fixed; pointer-events: none; }
 #fxl > .ring { border: 3px solid #FFD66B; border-radius: 50%; box-sizing: border-box; }
 #fxl > .spark { border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+/* подсветка карточки — рамка-свечение поверх неё (fxGlow) */
+#fxl > .glow { box-shadow: 0 0 0 3px var(--c), 0 0 18px 6px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }
+/* снаряд со значком: у каждого вида эффекта свой цвет и знак (fxKind) */
+#fxl > .beam.icon { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 72%); border: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 0 12px 4px color-mix(in srgb, var(--c) 65%, transparent); }
+#fxl > .beam.icon .gl { width: 68%; height: 68%; color: #fff; stroke-width: 3.4; }
 #fxl > .bolt { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#FFF6D0, #F2B33D 60%, rgba(242, 179, 61, 0)); box-shadow: 0 0 16px 6px rgba(255, 190, 80, .55); }
 #fxl > .fxdrop { width: 20px; height: 26px; background: radial-gradient(circle at 40% 35%, #D9FFD9, #3DBE5C 55%, #167A32); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: 0 0 10px rgba(80, 220, 110, .7); }
 #fxl > .fxbadge { width: 64px; height: 64px; }
@@ -502,8 +531,8 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 @keyframes frost { from { background-position: 120% 0; opacity: 1; } 80% { opacity: 1; } to { background-position: -20% 0; opacity: 0; } }
 .frozen .zone.shop { box-shadow: inset 0 0 0 2px rgba(140, 200, 240, .7), inset 0 0 22px rgba(160, 215, 250, .45); }
 /* «дыхание» карточек: золотые переливаются, у существ со свойствами — тихое свечение */
-.card.gold::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%); background-size: 280% 100%; animation: sheen 5s ease-in-out infinite; }
-@keyframes sheen { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+.card.gold .art::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; right: -60%; pointer-events: none; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .5) 50%, transparent 58%); animation: sheen 5s ease-in-out infinite; will-change: transform; }
+@keyframes sheen { 0%, 55% { transform: translateX(-40%); } 100% { transform: translateX(40%); } }
 .card.shield, .card.rb, .card.ps, .card.wd { --glow: rgba(255, 210, 90, .8); }
 .card.rb { --glow: rgba(255, 238, 190, .75); }
 .card.ps { --glow: rgba(90, 210, 120, .7); }
@@ -570,7 +599,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 #updbar .btn { min-height: 44px; padding: 8px 16px; }
 #updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }
 
-@media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold::after, .lbi.opp .hp-port { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold .art::after, .lbi.opp .hp-port { animation: none !important; } }
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
 
 /* Нефрит и «витрина навсегда» — в подписи зоны (15.12.2026) */

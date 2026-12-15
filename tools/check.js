@@ -300,7 +300,8 @@ async function wholeGame() {
   const after = await page.evaluate(() => JSON.stringify(App.ctrl.view().me.board.map((m) => m.u)));
   ok(after === before && (await st()).round === 3, 'после перезапуска партия продолжается с того же места');
   // из руки — между вторым и третьим существом: стол не сжимается, существо встаёт ровно туда
-  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = ['gr_hoplite', 'gr_muse', 'sl_kolobok', 'gr_centaur'].map((id) => mkMinion(G, id, 0)); P.hand = [mkMinion(G, 'gr_satyr', 0)]; App.update(); });
+  // герой — без Раскопок и прочего в начале хода (иначе окно выбора закрывает стол; герой в проверке случайный)
+  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hero = 'athena'; P.disc = null; P.discQ = []; P.choice = null; closeSheet(); P.board = ['gr_hoplite', 'gr_muse', 'sl_kolobok', 'gr_centaur'].map((id) => mkMinion(G, id, 0)); P.hand = [mkMinion(G, 'gr_satyr', 0)]; App.update(); });
   await sleep(700);
   {
     const hu = await page.evaluate(() => App.view.me.hand[0].u);
@@ -520,6 +521,9 @@ async function spellsHand() {
     ok(await until(page, () => /Купить в руку/.test(document.querySelector('#sheet').textContent), null, 2000), `${nm}: у заклинания в витрине — «Купить в руку»`);
     await page.click('#aBuy');
     ok(await until(page, (u) => App.view.me.hand.some((x) => x.u === u) && !!document.querySelector(`#zHand .card.spell[data-u="${u}"]`), su, 2000), `${nm}: заклинание лежит в руке`);
+    ok(await page.evaluate(() => { const b = document.querySelector('#bBuys'), me = App.view.me; return !!b && b.textContent === `${me.buyMax - me.buys}/${me.buyMax}` && me.buys === 1; }), `${nm}: счётчик покупок под золотом: заклинание — тоже покупка`);
+    ok(await page.evaluate(() => { const s = {}; for (const id of Object.keys(CARD)) { const n = SHORT_NAME[id] || CARD[id].name; if (s[n]) return false; s[n] = 1; } return true; }), `${nm}: короткие имена на карточках не повторяются`);
+    ok(await page.evaluate(() => [...document.querySelectorAll('#zBoard .card')].every((el) => el.querySelector('.trb') && getComputedStyle(el).borderTopColor !== getComputedStyle(document.querySelector('#zBoard')).color)), `${nm}: у карточек — рамка и знак мифологии`);
     await sleep(500); await shot(page, `${nm}-spell-hand`);
     const a0 = await page.evaluate(() => App.view.me.board[0].atk);
     await page.evaluate((u) => cardTap('hand', u), su);
@@ -528,6 +532,15 @@ async function spellsHand() {
     ok(await until(page, (a) => App.view.me.board[0].atk === a + 1 && !App.view.me.hand.some((x) => x.sp), a0, 2000), `${nm}: «Применить» — Пир сработал, заклинание ушло из руки`);
     await shot(page, `${nm}-spell-cast`);
     await sleep(1500);
+    // лимит покупок: кончились — витрина тусклая, кнопки покупки неактивны
+    await page.evaluate(() => { const P = App.ctrl.G.players[0]; P.buys = 99; App.update(); });
+    await sleep(300);
+    ok(await page.evaluate(() => document.querySelector('#zShop').classList.contains('nobuy') && document.querySelector('#bBuys').classList.contains('out')), `${nm}: покупки кончились — витрина тусклая, счётчик красный`);
+    await page.evaluate(() => cardTap('shop', App.view.me.shop.find((x) => !x.sp).u));
+    ok(await until(page, () => { const b = document.querySelector('#aBuy'); return !!b && b.disabled && /Покупки на этот ход кончились/.test(document.querySelector('#sheet').textContent); }, null, 2000), `${nm}: «Купить» неактивна, сказано почему`);
+    await shot(page, `${nm}-buys-out`);
+    await page.evaluate(() => { closeSheet(); const P = App.ctrl.G.players[0]; P.buys = 1; App.update(); });
+    await sleep(300);
     // конец хода: Котёл применяет заклинание, гуль поглощает — оба показаны крупно с подписью
     await page.evaluate(() => App.ctrl.act({ t: 'ready' }));
     const lbl = (w) => until(page, (t) => [...document.querySelectorAll('#fxl .cardlbl')].some((l) => l.textContent.startsWith(t)), w, 15000);

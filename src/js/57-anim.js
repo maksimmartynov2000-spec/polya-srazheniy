@@ -46,19 +46,22 @@ function fxRing(x, y, size, color, ms, width) {
     { transform: 'translate(-50%, -50%) scale(1.35)', opacity: 0 },
   ], { duration: ms || 600, easing: 'cubic-bezier(.2,.7,.3,1)' });
 }
-// искры во все стороны
+// искры во все стороны (не больше SPARK_MAX на экране сразу — иначе на телефоне проседают кадры)
+let SPARKS = 0;
+const SPARK_MAX = 70;
 function fxBurst(x, y, color, n, dist, ms) {
   if (RM()) return;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n && SPARKS < SPARK_MAX; i++) {
     const a = (Math.PI * 2 * i) / n + Math.random() * 0.6, r = dist * (0.55 + Math.random() * 0.6);
     const s = 4 + Math.random() * 5;
     const d = fxEl('spark', x, y);
     d.style.width = d.style.height = s + 'px';
     d.style.background = color;
+    SPARKS++;
     fxRun(d, [
       { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
       { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.3)`, opacity: 0 },
-    ], { duration: (ms || 650) * (0.75 + Math.random() * 0.5), easing: 'cubic-bezier(.15,.7,.35,1)' });
+    ], { duration: (ms || 650) * (0.75 + Math.random() * 0.5), easing: 'cubic-bezier(.15,.7,.35,1)' }).finished.then(() => SPARKS--, () => SPARKS--);
   }
 }
 // тряска элемента
@@ -69,14 +72,38 @@ function fxShake(el, px, ms) {
     { translate: `${-px * 0.6}px 0` }, { translate: `${px * 0.4}px 0` }, { translate: '0 0' },
   ], { duration: ms || 380, easing: 'ease-out' });
 }
-// вспышка-подсветка элемента
+// вспышка-подсветка элемента: светящаяся рамка в слое эффектов поверх него
+// (раньше — фильтр яркости на самой карточке: на iPhone он перерисовывал её в каждом кадре)
 function fxGlow(el, color, ms) {
-  if (!el) return;
-  el.animate([
-    { filter: 'brightness(1)' },
-    { filter: `brightness(1.45) drop-shadow(0 0 12px ${color})`, offset: 0.3 },
-    { filter: 'brightness(1)' },
+  if (!el || !el.isConnected) return;
+  const r = el.getBoundingClientRect();
+  if (!r.width) return;
+  const d = fxEl('glow', r.left + r.width / 2, r.top + r.height / 2);
+  d.style.width = r.width + 'px'; d.style.height = r.height + 'px';
+  d.style.borderRadius = getComputedStyle(el).borderTopLeftRadius;
+  d.style.setProperty('--c', color);
+  return fxRun(d, [
+    { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 },
+    { transform: 'translate(-50%, -50%) scale(1.06)', opacity: 1, offset: 0.3 },
+    { transform: 'translate(-50%, -50%) scale(1.02)', opacity: 0 },
   ], { duration: ms || 700, easing: 'ease-out' });
+}
+// у каждого вида эффекта — свой цвет и значок снаряда: усиление, свойство, золото, призыв, Нефрит, поглощение, заклинание
+function fxKind(x) {
+  switch (x.k) {
+    case 'buff': return { c: '#4FCB6E', icon: 'i_up' };
+    case 'give': { const f = (typeof KW_FX !== 'undefined' && KW_FX[x.kw]) || ['k_fx', '#FFD66B']; return { c: f[1], icon: f[0] }; }
+    case 'dr': return { c: '#B07CFF', icon: 'k_dr' };
+    case 'gold': case 'free': case 'roll': case 'disc': return { c: '#F2B92E', icon: 'i_gold' };
+    case 'bank': return { c: '#F2B92E', icon: 'i_bank' };
+    case 'cheap': return { c: '#5FD3A0', icon: 'i_cheap' };
+    case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
+    case 'jade': return { c: '#1FBF7A', icon: 't_cn' };
+    case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
+    case 'merge': return { c: '#4FCB6E', icon: 'k_merge' };
+    case 'spell': return { c: '#E07CC4', icon: 't_sp' };
+    default: return { c: '#FFD24A', icon: 'k_fx' };
+  }
 }
 // значок поверх существа (щит Провокации и т. п.)
 function fxBadge(x, y, key, color, ms) {
@@ -175,7 +202,7 @@ function animateTable(prev, v) {
   // новый ход (или первый показ): витрина выкладывается по одной
   if (!prev || prev.round !== v.round || prev.other) {
     if (prev && prev.round !== v.round) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); }
-    playFxl(me, null, rm ? 300 : 700); // «В начале хода» и сила героя при новой витрине
+    playFxl(me, null, rm ? 300 : 950); // «В начале хода» и сила героя — после того, как выложится витрина
     return;
   }
   const tgt = playFxl(me, prev, rm ? 150 : 320); // лучи: кто кого усилил
@@ -305,7 +332,7 @@ function dealIn(el, i, rm) {
     { opacity: 0, transform: rm ? 'none' : 'translateY(-36px) rotate(-7deg) scale(.6)' },
     { opacity: 1, transform: rm ? 'none' : 'translateY(4px) rotate(1deg) scale(1.04)', offset: 0.7 },
     { opacity: 1, transform: 'none' },
-  ], { duration: rm ? 180 : 460, delay: (rm ? 30 : 90) * i, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+  ], { duration: rm ? 180 : 560, delay: (rm ? 30 : 120) * i, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
 }
 
 // ---------- лучи и эффекты героев ----------
@@ -342,7 +369,7 @@ function fxBeam(a, b, o) {
   if (style === 'lightning') return fxLightning(a, b, col, ms);
   if (style === 'ray') return fxRay(a, b, col, ms);
   if (style === 'raven') return fxRaven(a, b, ms);
-  const d = fxEl('beam ' + style, a.x, a.y);
+  const d = fxEl('beam ' + style, a.x, a.y, style === 'icon' && o.icon ? glyph(o.icon) : '');
   d.style.setProperty('--c', col);
   const dx = b.x - a.x, dy = b.y - a.y;
   const arc = style === 'arrow' ? 0 : style === 'rock' ? 120 : style === 'fire' ? 55 : Math.min(60, 20 + Math.hypot(dx, dy) * 0.12);
@@ -355,16 +382,20 @@ function fxBeam(a, b, o) {
   }
   const an = d.animate(frames, { duration: ms, easing: style === 'arrow' ? 'cubic-bezier(.5,0,1,1)' : 'cubic-bezier(.35,0,.7,1)', fill: 'forwards' });
   const tc = style === 'fire' ? '#FF8A3D' : style === 'rock' ? 'rgba(170,140,100,.8)' : col;
+  // хвост: место снаряда считаем по той же дуге, что и сам полёт (без замеров страницы)
+  const t0 = performance.now();
   const trail = RM() ? 0 : setInterval(() => {
-    const r = d.getBoundingClientRect();
-    fxBurst(r.left + r.width / 2, r.top + r.height / 2, tc, style === 'fire' ? 3 : 2, style === 'fire' ? 20 : 12, 320);
-    if (style === 'sleep' && Math.random() < 0.3) fxFloat(r.left, r.top, 'z', 'sleep', 600);
-  }, 40);
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    const x = a.x + dx * k, y = a.y + dy * k - arc * 4 * k * (1 - k);
+    fxBurst(x, y, tc, style === 'fire' ? 2 : 1, style === 'fire' ? 20 : 12, 360);
+    if (style === 'sleep' && Math.random() < 0.3) fxFloat(x, y, 'z', 'sleep', 600);
+  }, 70);
   return an.finished.catch(() => {}).then(() => {
     clearInterval(trail);
     d.remove();
     fxBurst(b.x, b.y, col, style === 'fire' || style === 'rock' ? 16 : 10, style === 'rock' ? 50 : 36, 420);
     if (style === 'fire' || style === 'rock') fxRing(b.x, b.y, 80, col, 380, 5);
+    if (style === 'icon') fxRing(b.x, b.y, 64, col, 420, 4);
   });
 }
 // молния зигзагом (Тор)
@@ -473,8 +504,9 @@ function fxlHit(x, el, opt) {
   const c = el ? ctr(el) : null;
   if (x.k === 'buff') {
     if (!c) return;
-    fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1100);
-    fxGlow(el, 'rgba(120,230,150,.9)', 700);
+    fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);
+    fxGlow(el, 'rgba(90,210,120,.9)', 750);
+    fxRing(c.x, c.y, c.r.width * 1.3, 'rgba(90,210,120,.9)', 600, 3);
     fxBurst(c.x, c.y, 'rgba(150,240,170,.95)', 8, c.r.width * 0.7, 600);
     for (const w of ['atk', 'hp']) { const st = $('.st.' + w, el); if (st && (w === 'atk' ? x.a : x.h)) st.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 420 }); }
     sfx('buff');
@@ -571,25 +603,29 @@ function fxShowCard(m, x, y, label, ms, to) {
     end,
   ], { duration: ms, easing: 'ease-out' }).finished.catch(() => {});
 }
-// эффект в месте, где карточки уже нет (жертва, сыгранное заклинание): берём её прежнее место
+// эффект в месте, где карточки уже нет (жертва, сыгранное заклинание): берём её прежнее место.
+// Заклинание показывается крупно; повтор (Верховный друид) — «ещё раз». Возвращает обещание конца показа.
 function fxlGone(x, prev) {
   const u = x.k === 'sac' ? x.t : x.s;
   const p = prev && prev.cards && prev.cards.get(String(u));
-  if (!p) return;
-  const cx = p.r.left + p.r.width / 2, cy = p.r.top + p.r.height / 2;
+  const cur = !p && tavCard(u); // заклинание из «В начале хода»: источник — существо, оно на месте
+  const r = p ? p.r : cur ? cur.getBoundingClientRect() : null;
+  if (!r) return Promise.resolve();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   if (x.k === 'sac') {
-    if (!RM()) { const c0 = cardClone(p.el, p.r); fxShatter(c0, 650); c0.remove(); }
-    fxBurst(cx, cy, 'rgba(200,40,40,.9)', 14, p.r.width, 700);
-    fxFloat(cx, cy - p.r.height * 0.2, 'Жертва', 'spend', 1100);
+    if (p && !RM()) { const c0 = cardClone(p.el, p.r); fxShatter(c0, 650); c0.remove(); }
+    fxBurst(cx, cy, 'rgba(200,40,40,.9)', 14, r.width, 700);
+    fxFloat(cx, cy - r.height * 0.2, 'Жертва', 'spend', 1100);
     sfx('sac');
-  } else {
-    const col = '#E39AD0';
-    fxRing(cx, cy, p.r.width * 1.8, col, 700, 5);
-    fxBurst(cx, cy, col, 16, p.r.width * 1.3, 800);
-    if (CARD[x.id]) fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - p.r.height * 0.6, CARD[x.id].name, RM() ? 900 : 1300);
-    else fxFloat(cx, cy - p.r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
-    sfx('spell');
+    return Promise.resolve();
   }
+  const col = fxKind(x).c;
+  fxRing(cx, cy, r.width * 1.8, col, 800, 5);
+  fxBurst(cx, cy, col, 14, r.width * 1.3, 800);
+  sfx('spell');
+  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, RM() ? 900 : 1500);
+  fxFloat(cx, cy - r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
+  return sleep(600);
 }
 // куда летит луч
 function fxlTarget(x) {
@@ -604,7 +640,10 @@ function fxlTarget(x) {
   if (x.k === 'perk' || x.k === 'quest') return $('#bMods') || $('#bPow');
   return null;
 }
-// проиграть журнал: по источникам, лучи — к каждой цели
+// проиграть журнал: по источникам, по очереди. Источник вспыхивает, к каждой цели летит снаряд своего вида
+// (значок и цвет — fxKind), заклинание показывается крупно и только потом действует.
+// Новое действие обрывает прежний показ (FXL_RUN): стол на экране уже верный, эффекты — только подсказка.
+let FXL_RUN = 0;
 function playFxl(me, prev, delay) {
   const list = me.fxl || [];
   const sig = list.length ? JSON.stringify([App.ctrl && App.ctrl.gid, App.view && App.view.round, me.gold, me.hand.length, me.board.length, me.shop.length, list]) : '';
@@ -613,26 +652,41 @@ function playFxl(me, prev, delay) {
   const tgt = new Set(list.filter((x) => x.k === 'buff').map((x) => String(x.t)));
   const groups = [];
   for (const x of list) { const g = groups[groups.length - 1]; if (g && g.s === x.s) g.list.push(x); else groups.push({ s: x.s, list: [x] }); }
-  const rm = RM(), per = Math.max(rm ? 150 : 260, Math.min(rm ? 300 : 520, 1800 / groups.length));
-  groups.forEach((g, gi) => setTimeout(() => {
-    if (App.screen !== 'game') return;
-    const src = fxlSource(me, g.s, prev);
-    const hero = g.s === 'hero';
-    const h = hfx(me.hero);
-    if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), HERO[me.hero] ? HERO[me.hero].power.name : '');
-    else if (src && src.el) { fxGlow(src.el, 'rgba(255,214,102,.95)', 600); fxRing(src.x, src.y, src.r.width * 1.25, 'rgba(255,214,102,.85)', 520, 3); }
-    g.list.forEach((x, i) => setTimeout(() => {
-      if (App.screen !== 'game') return;
-      if (x.k === 'sac' || x.k === 'spell') { fxlGone(x, prev); return; }
-      const el = fxlTarget(x);
-      if (!el) return;
-      const b = ctr(el);
-      if (!src || (src.el && src.el === el)) { fxlHit(x, el); return; }
-      const style = hero ? h.beam : 'orb';
-      const color = hero ? h.c : x.k === 'buff' ? '#9BF0B0' : '#FFE07A';
-      fxBeam(src, b, { style, color, ms: rm ? 220 : 420 }).then(() => fxlHit(x, el.isConnected ? el : fxlTarget(x), { color }));
-    }, hero ? 220 + i * 90 : 120 + i * 90));
-  }, delay + gi * per));
+  const rm = RM(), run = ++FXL_RUN;
+  const live = () => run === FXL_RUN && App.screen === 'game';
+  const per = Math.max(rm ? 200 : 420, Math.min(rm ? 360 : 700, 2800 / groups.length));
+  const bms = rm ? 240 : 560;
+  const h = hfx(me.hero);
+  (async () => {
+    await sleep(delay);
+    for (const g of groups) {
+      if (!live()) return;
+      const src = fxlSource(me, g.s, prev);
+      const hero = g.s === 'hero';
+      if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), HERO[me.hero] ? HERO[me.hero].power.name : '');
+      else if (src && src.el) {
+        fxGlow(src.el, 'rgba(255,214,102,.95)', 700);
+        fxRing(src.x, src.y, src.r.width * 1.25, 'rgba(255,214,102,.85)', 600, 3);
+        if (!rm) src.el.animate([{ transform: 'none' }, { transform: 'translateY(-6px) scale(1.06)', offset: 0.4 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
+      }
+      await sleep(hero ? 260 : 160);
+      const hits = [];
+      for (const x of g.list) {
+        if (!live()) return;
+        if (x.k === 'spell') { await Promise.all(hits.splice(0)); if (!live()) return; await fxlGone(x, prev); continue; }
+        if (x.k === 'sac') { fxlGone(x, prev); continue; }
+        const el = fxlTarget(x);
+        if (!el) continue;
+        if (!src || (src.el && src.el === el)) { fxlHit(x, el); await sleep(120); continue; }
+        const k = fxKind(x);
+        const o = hero ? { style: h.beam, color: h.c, ms: bms } : { style: 'icon', icon: k.icon, color: k.c, ms: bms };
+        hits.push(fxBeam(src, ctr(el), o).then(() => { if (live()) fxlHit(x, el.isConnected ? el : fxlTarget(x), { color: o.color }); }));
+        await sleep(hero ? 120 : 150);
+      }
+      await Promise.all(hits);
+      await sleep(per * 0.35);
+    }
+  })().catch((e) => console.error(e));
   return tgt;
 }
 
@@ -660,7 +714,8 @@ function showEot(v) {
   if (game) game.addEventListener('pointerdown', tap);
   const rm = RM();
   const spd = (SET.speed || 1) * (rm ? 1.6 : 1);
-  const per = Math.max(320, Math.min(760, 2600 / groups.length)) / spd;
+  // темп показа: спокойный (решение от 15.12.2026 — медленнее и плавнее); «×2» в настройках боя ускоряет
+  const per = Math.max(480, Math.min(950, 3600 / groups.length)) / spd;
   const wait = (ms) => (fast ? Promise.resolve() : sleep(ms));
   const zb = $('#zBoard');
   const done = () => {
@@ -703,7 +758,7 @@ function showEot(v) {
         if (x.k === 'spell') {
           sfx('spell');
           if (src) fxRing(src.x, src.y, src.r.width * 1.6, '#E39AD0', per, 5);
-          await fxShowCard({ u: -1, id: x.id, sp: 1 }, at.x, at.y - (at.r.height || 0) * 0.9, 'Заклинание: ' + (CARD[x.id] ? CARD[x.id].name : ''), Math.max(900, per * 2));
+          await fxShowCard({ u: -1, id: x.id, sp: 1 }, at.x, at.y - (at.r.height || 0) * 0.9, (x.rep ? 'Ещё раз: ' : 'Заклинание: ') + (CARD[x.id] ? CARD[x.id].name : ''), Math.max(x.rep ? 1000 : 1200, per * (x.rep ? 1.6 : 2.2)));
         } else {
           const tEl = tavCard(x.t);
           const from = zs ? ctr(zs) : at;
@@ -720,7 +775,7 @@ function showEot(v) {
           const el = fxlTarget(x);
           if (!el || fast) return Promise.resolve();
           if (!src) { fxlHit(x, el); return Promise.resolve(); }
-          return fxBeam(src, ctr(el), { color: '#FFE07A', ms: per * 0.45 }).then(() => fxlHit(x, el));
+          { const k = fxKind(x); return fxBeam(src, ctr(el), { style: 'icon', icon: k.icon, color: k.c, ms: per * 0.6 }).then(() => fxlHit(x, el)); }
         }
         const apply = () => {
           const m = board.find((y) => y.u === x.t);
@@ -734,11 +789,12 @@ function showEot(v) {
         const tEl = tavCard(x.t);
         if (fast || !src || !tEl || tEl === sEl) { apply(); return Promise.resolve(); }
         if (x.k === 'eat') { apply(); return Promise.resolve(); }
-        return fxBeam(src, ctr(tEl), { color: x.k === 'buff' ? '#9BF0B0' : '#FFE07A', ms: per * 0.45 }).then(apply);
+        { const k = fxKind(x); return fxBeam(src, ctr(tEl), { style: 'icon', icon: k.icon, color: k.c, ms: per * 0.6 }).then(apply); }
       };
       for (const x of g.list) {
         if ((x.k === 'spell' && CARD[x.id]) || (x.k === 'eat' && x.eid && CARD[x.eid])) await reveal(x);
         hits.push(eotHit(x));
+        if (x.k !== 'spell') await wait(Math.min(170, per * 0.22)); // снаряды — друг за другом, а не пачкой
       }
       await Promise.all(hits);
       await wait(per * 0.4);

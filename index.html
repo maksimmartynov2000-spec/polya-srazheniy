@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-15·fe943db1">
+<meta name="app-build" content="2026-12-15·632dd988">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -244,6 +244,10 @@ input { -webkit-user-select: text; user-select: text; }
   border: 2px solid var(--card-line);
   box-shadow: var(--shadow);
   touch-action: none; cursor: pointer;
+  /* рамка и низ карточки — цветом мифологии (сразу видно, чья карта) */
+  border-color: color-mix(in srgb, var(--tc) 85%, #000);
+  border-width: 2px;
+  background: linear-gradient(180deg, var(--card) 50%, color-mix(in srgb, var(--tc) 26%, var(--card)) 100%);
   transition: transform .22s ease, opacity .22s ease, box-shadow .2s;
 }
 .tr-gr { --tc: var(--gr); --tc2: var(--gr2); }
@@ -279,6 +283,8 @@ input { -webkit-user-select: text; user-select: text; }
 .card .art .gl { width: 76%; height: 76%; color: var(--ivory); }
 /* цветные существа (43-color.js): светлая кайма → цвет тела → контур, заливка и акцент */
 .card .art .gl.cg { width: 84%; height: 84%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35)); }
+/* рисунок — готовая картинка (43-color.js, artURL): тень уже внутри, поля под светлую кайму — 6 из 60 с каждой стороны */
+.card .art img.ci { width: 105%; height: 105%; flex: 0 0 auto; object-fit: contain; filter: none; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 .gl.cg .cg-h * { stroke: #FFF8E8; stroke-width: 7.4; fill: none; }
 .gl.cg .cg-h .fo, .gl.cg .cg-h .f { fill: #FFF8E8; fill-opacity: 1; }
 .gl.cg .cg-u * { stroke: var(--c1); stroke-width: 4.8; fill: none; }
@@ -307,19 +313,28 @@ input { -webkit-user-select: text; user-select: text; }
 .card .hp { right: calc(var(--cw, 90px) * -.04); background: #A8352F; }
 .card .st.up { color: #CFFFD9; }
 .card .st.down { color: #FFD0C8; }
+/* знак мифологии — медальон внизу, между атакой и здоровьем */
+.card .trb {
+  position: absolute; left: 50%; bottom: calc(var(--cw, 90px) * -.06); transform: translateX(-50%);
+  width: max(16px, calc(var(--cw, 90px) * .24)); height: max(16px, calc(var(--cw, 90px) * .24));
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 40% 35%, var(--tc), var(--tc2)); border: 1.5px solid rgba(255, 255, 255, .85); box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+.card .trb .gl { width: 74%; height: 74%; color: #fff; stroke-width: 3.4; }
+.card.token .trb { opacity: .8; }
 .card .tier { position: absolute; top: calc(var(--cw, 90px) * -.07); left: 50%; transform: translateX(-50%); }
 .pips { display: inline-flex; gap: 2px; background: var(--card); border: 1px solid var(--card-line); border-radius: 8px; padding: 2px 4px; }
 .pips i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold2); display: block; }
 .card .kws { position: absolute; right: 9%; top: 13%; display: flex; flex-direction: column; gap: 2px; }
 .card .kws .gl { width: max(14px, calc(var(--cw, 90px) * .17)); height: max(14px, calc(var(--cw, 90px) * .17)); color: #fff; background: rgba(0, 0, 0, .35); border-radius: 50%; padding: 2px; stroke-width: 3; }
-.card.taunt { border: 3px solid #8C8F98; box-shadow: var(--shadow), 0 0 0 2px rgba(140, 143, 152, .45); border-radius: calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .38) calc(var(--cw, 90px) * .38); }
+.card.taunt { border-width: max(3px, calc(var(--cw, 90px) * .035)); box-shadow: var(--shadow), 0 0 0 3px rgba(120, 124, 134, .8); border-radius: calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .38) calc(var(--cw, 90px) * .38); }
 .card.shield { box-shadow: 0 0 0 3px #FFE07A, 0 0 16px 4px rgba(255, 210, 90, .75); }
 .card.gold { background: linear-gradient(160deg, #FFF3C9, #F2CF6B 60%, #DDAA3A); border-color: #C8961F; color: #3A2A08; }
 .card.gold .art { box-shadow: inset 0 0 0 2px #FFE9A6; }
 .card.token { border-style: dashed; }
 .card.sel { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--gold2), var(--shadow); }
 .card.flash { animation: flash .9s ease; }
-@keyframes flash { 0% { filter: brightness(1.6); transform: scale(1.08); } 100% { filter: none; transform: none; } }
+@keyframes flash { 0% { transform: scale(1.1); opacity: .5; } 100% { transform: none; opacity: 1; } }
 .card.drag-src { opacity: .25; }
 .card.ghost { position: fixed; z-index: 70; pointer-events: none; transform: scale(1.08) rotate(-2deg); box-shadow: 0 14px 30px rgba(0, 0, 0, .35); transition: none; }
 
@@ -363,7 +378,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .game:not(.short) .zone { flex: 1 1 auto; }
 .game:not(.short) .zone.board { flex-grow: 1.3; }
 .game:not(.short) .zone.hand { flex-grow: .8; }
-.game.hsmall .zone.hand .nm, .game.hsmall .zone.hand .tier { display: none; }
+.game.hsmall .zone.hand .nm, .game.hsmall .zone.hand .tier, .game.hsmall .zone.hand .trb { display: none; }
 .game.hsmall .zone.hand .card .art { height: 62%; }
 
 .tav { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 6px 10px 8px 6px; gap: var(--gap, 8px); }
@@ -390,6 +405,15 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .goldb { font-size: 19px; color: var(--gold); background: transparent; box-shadow: none; padding: 4px 6px; cursor: default; }
 .goldb .gl { width: 26px; height: 26px; }
 .goldb small { color: var(--muted); }
+.goldb .gcol { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.goldb .gtop { display: flex; align-items: baseline; }
+/* покупок за ход (правила версии 6): под золотом, мелко; кончились — красным */
+.goldb .buyc { display: flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--text); opacity: .85; }
+.goldb .buyc .gl { width: 14px; height: 14px; stroke-width: 3; }
+.goldb .buyc small { font-size: 12px; }
+.goldb .buyc.out { color: var(--danger); opacity: 1; }
+.goldb.wbuy { padding-top: 1px; padding-bottom: 1px; }
+.zone.shop.nobuy .card { opacity: .55; }
 .pow { padding: 3px 10px 3px 3px; }
 .pow .hp-port { width: 38px; height: 38px; }
 .pow.used .hp-port { filter: grayscale(.9); opacity: .6; }
@@ -485,6 +509,11 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 #fxl > * { position: fixed; pointer-events: none; }
 #fxl > .ring { border: 3px solid #FFD66B; border-radius: 50%; box-sizing: border-box; }
 #fxl > .spark { border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+/* подсветка карточки — рамка-свечение поверх неё (fxGlow) */
+#fxl > .glow { box-shadow: 0 0 0 3px var(--c), 0 0 18px 6px var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }
+/* снаряд со значком: у каждого вида эффекта свой цвет и знак (fxKind) */
+#fxl > .beam.icon { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 72%); border: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 0 12px 4px color-mix(in srgb, var(--c) 65%, transparent); }
+#fxl > .beam.icon .gl { width: 68%; height: 68%; color: #fff; stroke-width: 3.4; }
 #fxl > .bolt { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#FFF6D0, #F2B33D 60%, rgba(242, 179, 61, 0)); box-shadow: 0 0 16px 6px rgba(255, 190, 80, .55); }
 #fxl > .fxdrop { width: 20px; height: 26px; background: radial-gradient(circle at 40% 35%, #D9FFD9, #3DBE5C 55%, #167A32); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: 0 0 10px rgba(80, 220, 110, .7); }
 #fxl > .fxbadge { width: 64px; height: 64px; }
@@ -529,8 +558,8 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 @keyframes frost { from { background-position: 120% 0; opacity: 1; } 80% { opacity: 1; } to { background-position: -20% 0; opacity: 0; } }
 .frozen .zone.shop { box-shadow: inset 0 0 0 2px rgba(140, 200, 240, .7), inset 0 0 22px rgba(160, 215, 250, .45); }
 /* «дыхание» карточек: золотые переливаются, у существ со свойствами — тихое свечение */
-.card.gold::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%); background-size: 280% 100%; animation: sheen 5s ease-in-out infinite; }
-@keyframes sheen { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+.card.gold .art::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; right: -60%; pointer-events: none; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .5) 50%, transparent 58%); animation: sheen 5s ease-in-out infinite; will-change: transform; }
+@keyframes sheen { 0%, 55% { transform: translateX(-40%); } 100% { transform: translateX(40%); } }
 .card.shield, .card.rb, .card.ps, .card.wd { --glow: rgba(255, 210, 90, .8); }
 .card.rb { --glow: rgba(255, 238, 190, .75); }
 .card.ps { --glow: rgba(90, 210, 120, .7); }
@@ -597,7 +626,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 #updbar .btn { min-height: 44px; padding: 8px 16px; }
 #updbar .x { border: 0; background: transparent; color: var(--muted); font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }
 
-@media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold::after, .lbi.opp .hp-port { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold .art::after, .lbi.opp .hp-port { animation: none !important; } }
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
 
 /* Нефрит и «витрина навсегда» — в подписи зоны (15.12.2026) */
@@ -758,6 +787,9 @@ const RULES = {
   tribesPerGame: 5,                    // мифологий в партии (из десяти) — плюс нейтральные
   spellChance: 0.35,                   // вероятность заклинания в витрине при её обновлении
   bankMax: 1,                          // Садко: сколько золота переходит в следующий ход
+  // покупок за ход (существа и заклинания вместе; правила версии 6): 4 на первом ходу, дальше ×1,15 за ход, не больше 20
+  // 4 5 5 6 7 8 9 11 12 14 16 19 20 … — у сильных ботов 99 % ходов укладываются в 4–6 покупок; бесконечные петли «купил — продал» обрываются
+  buys: (round) => Math.min(20, Math.round(4 * Math.pow(1.15, Math.max(0, round - 1)))),
 };
 
 const TRIBES = {
@@ -1623,7 +1655,7 @@ function runCombat(sideA, sideB, seed) {
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
 // версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
-const GAME_V = 5; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026)
+const GAME_V = 6; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026); 6 — лимит покупок за ход
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 
 function newGame(opts) {
@@ -1816,7 +1848,12 @@ const SHOP_MAX = 8; // больше в витрину не кладут: Мор�
 function castSpell(G, P, id, src) {
   const sp = SPELL[id];
   const k = 1 + moreFrom(G, P.board, 'ce_archdruid');
-  for (let j = 0; j < k; j++) { if (j && sp.can && sp.can(P)) break; sp.cast(recruitCtx(G, P, src)); }
+  for (let j = 0; j < k; j++) {
+    if (j && sp.can && sp.can(P)) break;
+    // повтор (Верховный друид) — отдельной строкой журнала: экран покажет каждое срабатывание
+    if (j) fxLog(P, { s: src, k: 'spell', id, rep: j });
+    sp.cast(recruitCtx(G, P, src));
+  }
   P.casts = (P.casts || 0) + 1;
   questEv(G, P, 'cast');
   for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'cast', { id });
@@ -1834,6 +1871,10 @@ function afterGone(G, P, m) {
 const stackRep = (G) => !G || G.v >= 4;
 // с версии 5 заклинание покупается в руку и применяется, когда захотите (раньше — сразу при покупке)
 const spellHand = (G) => !G || G.v >= 5;
+// с версии 6 покупок за ход не больше RULES.buys(ход): существа и заклинания вместе
+const buyCap = (G) => !G || G.v >= 6;
+const buyMax = (G) => (buyCap(G) ? RULES.buys(G.round) : Infinity);
+const buysLeft = (G, P) => buyMax(G) - (P.buys || 0);
 function moreFrom(G, list, id, skip) {
   let sum = 0, mx = 0;
   for (const x of list) if (x !== skip && x.id === id) { const v = x.g ? 2 : 1; sum += v; mx = Math.max(mx, v); }
@@ -2018,7 +2059,7 @@ function startRound(G) {
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc++;
     P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
-    P.cheap = 0; P.bought = 0; P.odd = G.round % 2;
+    P.cheap = 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2;
     if (P.bank) { P.gold += P.bank; fxLog(P, { s: null, k: 'gold', n: P.bank }); P.bank = 0; }
     P.freeRef = (P.hero === 'odin' ? 1 : 0) + perkN(P, 'p_roll') + 2 * perkN(P, 'g_roll');
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
@@ -2106,12 +2147,13 @@ function act0(G, pid, a) {
       const i = find(P.shop, a.u);
       if (i < 0) return no('Этого существа уже нет в витрине');
       const cost = buyCost(P, P.shop[i], G);
+      if (buysLeft(G, P) <= 0) return no(`Покупки на этот ход кончились (${buyMax(G)})`);
       if (P.gold < cost) return no('Не хватает золота');
       if (P.shop[i].sp && spellHand(G)) {
         // заклинание — в руку; at/cast — купить и сразу применить (перетащили на стол)
         if (P.hand.length >= RULES.maxHand) return no('Рука полна');
         const m = P.shop.splice(i, 1)[0];
-        P.gold -= cost;
+        P.gold -= cost; P.buys = (P.buys || 0) + 1;
         P.hand.push(m);
         if (a.at != null || a.cast) { const r = act(G, pid, { t: 'play', u: m.u }); if (!r.ok) P.flash = [m.u]; return { ok: true, why: r.ok ? '' : r.why }; }
         P.flash.push(m.u);
@@ -2123,14 +2165,14 @@ function act0(G, pid, a) {
         const why = sp.can ? sp.can(P) : '';
         if (why) return no(why);
         const m = P.shop.splice(i, 1)[0];
-        P.gold -= cost;
+        P.gold -= cost; P.buys = (P.buys || 0) + 1;
         fxLog(P, { s: m.u, k: 'spell', id: m.id });
         castSpell(G, P, m.id, m.u);
         return { ok: true };
       }
       if (P.hand.length >= RULES.maxHand) return no('Рука полна');
       const m = P.shop.splice(i, 1)[0];
-      P.gold -= cost;
+      P.gold -= cost; P.buys = (P.buys || 0) + 1;
       P.cheap = 0; P.bought = (P.bought || 0) + 1;
       P.hand.push(m);
       questEv(G, P, 'buy');
@@ -2369,6 +2411,7 @@ function viewFor(G, pid) {
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
     alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
     buyCost: buyCost(P), jade: jadeOf(P), shopBuff: P.shopBuff || { a: 0, h: 0 }, casts: P.casts || 0, bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
+    buys: P.buys || 0, buyMax: buyCap(G) ? buyMax(G) : null,
     perks: P.perks || [], quest: P.quest || null, choice: P.choice || null,
   } : null;
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
@@ -2720,10 +2763,11 @@ function botTurn(G, P) {
     }
     // заклинание или существо — что выгоднее на золотой
     const sp = spells()[0];
-    const spv = sp && P.gold >= buyCost(P, sp, G) && !(SPELL[sp.id].can && SPELL[sp.id].can(P)) ? spellValue(G, P, SPELL[sp.id]) + noise() : -1;
+    const canBuy = buysLeft(G, P) > 0; // лимит покупок за ход (правила версии 6)
+    const spv = sp && canBuy && P.gold >= buyCost(P, sp, G) && !(SPELL[sp.id].can && SPELL[sp.id].can(P)) ? spellValue(G, P, SPELL[sp.id]) + noise() : -1;
     const mm = mins();
     let bestM = null, bv = -1;
-    if (P.gold >= buyCost(P) && P.hand.length < RULES.maxHand && mm.length) {
+    if (canBuy && P.gold >= buyCost(P) && P.hand.length < RULES.maxHand && mm.length) {
       bestM = mm.slice().sort((a, b) => val(b, true) - val(a, true))[0];
       const worst = P.board.length ? P.board.slice().sort((a, b) => val(a) - val(b))[0] : null;
       const room = P.board.length + P.hand.length < RULES.maxBoard || CARD[bestM.id].merge;
@@ -2755,7 +2799,7 @@ function botTurn(G, P) {
     if (sk >= 0.3 && wantUp(true)) { go({ t: 'up' }); continue; }
     // обновить витрину: охотник за тройками и отстающий — охотнее
     const rc = rollCost(P);
-    if (rolls < maxRolls && P.gold >= rc && (P.gold - rc >= buyCost(P) || rc === 0)) { go({ t: 'roll' }); rolls++; continue; }
+    if (rolls < maxRolls && P.gold >= rc && (P.gold - rc >= buyCost(P) || rc === 0) && (buysLeft(G, P) > 0 || rc === 0)) { go({ t: 'roll' }); rolls++; continue; }
     break;
   }
   // заморозить хорошую витрину (или пару к тройке), которую не на что купить
@@ -3076,6 +3120,7 @@ const GLYPH = {
   k_wind: '<path d="M6 18h22a5 5 0 1 0-5-5M6 26h30a5 5 0 1 1-5 5M6 34h14"/>',
   k_dr: '<path d="M12 22a12 12 0 0 1 24 0c0 5-2 8-4 10v6H16v-6c-2-2-4-5-4-10z" class="fo"/><circle cx="19" cy="23" r="3" class="f"/><circle cx="29" cy="23" r="3" class="f"/>',
   k_fx: '<path d="M27 4L12 27h11l-3 17 16-24H25z" class="fo"/>',
+  i_cart: '<path d="M5 8h6l5 22h22l5-15H13"/><circle cx="19" cy="38" r="3.4" class="f"/><circle cx="34" cy="38" r="3.4" class="f"/><path d="M16 22h24" class="fo"/>',
   i_gold: '<circle cx="24" cy="24" r="17" class="fo"/><circle cx="24" cy="24" r="12"/><path d="M24 15l2.6 6 6.4.5-4.9 4.1 1.6 6.3-5.7-3.4-5.7 3.4 1.6-6.3-4.9-4.1 6.4-.5z" class="f"/>',
   i_up: '<path d="M24 8L10 24h8v16h12V24h8z" class="fo"/>',
   i_roll: '<path d="M38 20a15 15 0 0 0-27-5M10 28a15 15 0 0 0 27 5"/><path d="M11 6v9h9M37 42v-9h-9"/>',
@@ -3127,6 +3172,7 @@ function cardHTML(m, opts) {
     + `<div class="art">${cardArt(c.id)}</div>`
     + (c.token ? '' : `<div class="tier">${tierPips(c.tier)}</div>`)
     + (icons.length ? `<div class="kws">${icons.map((k) => glyph(k)).join('')}</div>` : '')
+    + `<div class="trb" title="${esc((TRIBES[c.tribe] || {}).name || '')}">${glyph('t_' + c.tribe)}</div>`
     + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
     + `<div class="st atk${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
     + `<div class="st hp${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${m.hp}</div>`
@@ -3458,6 +3504,15 @@ Object.assign(SHORT_NAME, {
   pe_whitediv: 'Белый дэв', pe_knight: 'Витязь', pe_simurgh: 'Птица', pe_mountain: 'Гора',
 });
 
+// Короткие имена на карточке — у всех разные (15.12.2026: было «Дракон» и «Дракон», «Жрец» ×3, «Лев» ×4…).
+// Не длиннее, чем помещается на карточку iPhone SE боком (около 9 букв, шрифт 12 px). Полное имя — в окне карты.
+Object.assign(SHORT_NAME, {
+  gr_nymph: 'Наяда', pe_light: 'Дева света', ce_hillgiant: 'Холмовой', eg_priest: 'Жрец Ра', me_priest: 'Звездочёт',
+  cn_guardian: 'Хранитель', me_cedar: 'Дух кедра', eg_sphinx: 'Сфинкс', cn_lion: 'Лев-танец', me_lion: 'Лев богини', pe_lion: 'Лев солнца',
+  tk_orochi: 'Змееглав', jp_tengu: 'Отшельник', me_wind: 'Ветряной', ne_manticore: 'Лев-жало', cn_azure: 'Лазурный',
+  cn_king: 'Сунь Укун', sl_sivka: 'Чудо-конь', ce_kelpie: 'Конь-вода',
+});
+
 /* ===== js/43-color.js ===== */
 // ===================== ЦВЕТНЫЕ РИСУНКИ =====================
 // Карточка: фон — сцена мифологии (храм у моря, северное сияние, пирамиды…), существо — тот же знак из GLYPH,
@@ -3610,7 +3665,47 @@ function colorGlyph(key, pal, cls) {
   return `<svg class="gl cg ${cls || ''}" viewBox="0 0 48 48" aria-hidden="true" style="--c1:${c1};--c2:${c2};--c3:${c3};--ink:${INK}">`
     + `<g class="cg-h">${g}</g><g class="cg-u">${g}</g><g class="cg-o">${g}</g></svg>`;
 }
-function cardArt(id) { return colorGlyph(id, cardPal(id)); }
+// Рисунок карточки — картинка (SVG data:-адрес), а не живой SVG: браузер растрирует её один раз и держит готовой,
+// а на экране вместо сотни узлов с тенью — один <img>. Так перерисовка таверны и полёты карточек заметно легче.
+// Все рисунки заранее прогреваются при запуске (preloadArt в 95-boot).
+const ART_URL = new Map();
+function artURL(id) {
+  let u = ART_URL.get(id);
+  if (u) return u;
+  const g = GLYPH[id];
+  if (!g) return '';
+  const [c1, c2, c3] = cardPal(id);
+  const css = `*{stroke-linecap:round;stroke-linejoin:round}.h *{stroke:#FFF8E8;stroke-width:7.4;fill:none}.h .fo,.h .f{fill:#FFF8E8}`
+    + `.u *{stroke:${c1};stroke-width:4.8;fill:none}.u .fo,.u .f{fill:${c1}}`
+    + `.o *{stroke:${INK};stroke-width:1.8;fill:none}.o .fo{fill:${c2}}.o .f{fill:${c3};stroke:${INK};stroke-width:1}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 60 60"><style>${css}</style>`
+    + `<filter id="d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy=".7" stdDeviation=".55" flood-color="#000" flood-opacity=".35"/></filter>`
+    + `<g filter="url(#d)"><g class="h">${g}</g><g class="u">${g}</g><g class="o">${g}</g></g></svg>`;
+  u = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  ART_URL.set(id, u);
+  return u;
+}
+function cardArt(id) { const u = artURL(id); return u ? `<img class="gl cg ci" src="${u}" alt="" draggable="false" decoding="async">` : ''; }
+// заранее: все рисунки карточек и сцены мифологий — декодировать в фоне, по нескольку за раз, пока пользователь в меню
+const ART_WARM = [];
+function preloadArt() {
+  if (typeof Image !== 'function' || preloadArt.done) return;
+  preloadArt.done = true;
+  const urls = Object.keys(SCENE).map((t) => sceneURL(t).slice(5, -2)).concat(Object.keys(CARD).map(artURL).filter(Boolean));
+  const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
+  let i = 0;
+  const step = (dl) => {
+    for (let k = 0; i < urls.length && (k < 4 || (dl && dl.timeRemaining() > 4)); k++, i++) {
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = urls[i];
+      ART_WARM.push(im);
+      if (im.decode) im.decode().catch(() => {});
+    }
+    if (i < urls.length) idle(step, { timeout: 400 });
+  };
+  idle(step, { timeout: 400 });
+}
 
 // ---------- портреты героев ----------
 // кожа, волосы, одежда; голова — человек или особая (шакал, ибис, сокол); волосы, борода, убор, предмет — знак героя
@@ -3966,6 +4061,8 @@ function showGame(v) {
   // то же для выбора Подвига или Дара (модуль)
   const chMin = !!(me.choice && !(me.disc && me.disc.length) && App.choiceMin === choiceKey(v));
   const pickBtn = discMin || chMin;
+  // покупок за ход (правила версии 6): осталось / всего
+  const buyLeft = me.buyMax ? Math.max(0, me.buyMax - (me.buys || 0)) : Infinity;
 
   const lb = order.map((p) => {
     const off = c.offline && c.offline(p.pid);
@@ -3976,7 +4073,8 @@ function showGame(v) {
       + `<span class="lbs"><span class="lbh">${p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
   }).join('');
 
-  const html = `<div class="game${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}" id="game">
+  const lay = App.lay && App.lay.key === innerWidth + 'x' + innerHeight + (pp ? 'p' : '') ? App.lay : null;
+  const html = `<div class="game${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}${lay ? ' ' + lay.cls : ''}" id="game"${lay ? ` style="${lay.st}"` : ''}>
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
@@ -3988,11 +4086,11 @@ function showGame(v) {
         ${v.mods ? modsBtnHTML(v) : ''}
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
         <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
-        <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
+        <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Нефрита">Нефрит ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
@@ -4048,17 +4146,19 @@ function layoutGame() {
   const gap = Math.max(g0, Math.round(cw * 0.1));
   let hw = cw * hk;
   if (hand > 7) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));
-  game.style.setProperty('--cw', cw.toFixed(1) + 'px');
   const zs = $('#zShop');
   if (zs) {
     const sw = shopN > 7 ? Math.min(cw, (W - 26) / (shopN + (shopN - 1) * 0.1), (W - 26 - (shopN - 1) * g0) / shopN) : cw;
     if (sw < cw) zs.style.setProperty('--cw', sw.toFixed(1) + 'px'); else zs.style.removeProperty('--cw');
   }
-  game.style.setProperty('--hw', Math.max(44, hw).toFixed(1) + 'px');
-  game.style.setProperty('--gap', gap + 'px');
-  game.classList.toggle('short', short);
-  game.classList.toggle('tiny', H < 340 && !portrait);
-  game.classList.toggle('hsmall', hw < 72);
+  layApply(game, { '--cw': cw.toFixed(1) + 'px', '--hw': Math.max(44, hw).toFixed(1) + 'px', '--gap': gap + 'px' }, { short, tiny: H < 340 && !portrait, hsmall: hw < 72 }, false);
+}
+// размеры — в стиль #game; запоминаем, чтобы следующий показ сразу вышел с ними (App.lay) и страницу не раскладывать дважды
+function layApply(game, vars, cls, pp) {
+  const st = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');
+  if (game.getAttribute('style') !== st) game.setAttribute('style', st);
+  for (const [k, on] of Object.entries(cls)) if (game.classList.contains(k) !== on) game.classList.toggle(k, on);
+  App.lay = { key: innerWidth + 'x' + innerHeight + (pp ? 'p' : ''), st, cls: Object.keys(cls).filter((k) => cls[k]).join(' ') };
 }
 
 // телефон стоя: витрина и стол — по 4 в ряд (два ряда: 4 + 3, у Гермеса 4 + 4), рука — лентой с прокруткой
@@ -4076,14 +4176,9 @@ function layoutPhonePortrait(game, tav) {
   const gap = Math.max(g, Math.round(cw * 0.12));
   // поля ряда — так, чтобы в строку помещалось ровно 4 карточки
   const pi = Math.max(6, Math.floor((W - (PP_ROW * cw + (PP_ROW - 1) * gap)) / 2) - 2);
-  game.style.setProperty('--cw', cw.toFixed(1) + 'px');
-  game.style.setProperty('--hw', (cw * hk).toFixed(1) + 'px');
-  game.style.setProperty('--gap', gap + 'px');
-  game.style.setProperty('--pi', pi + 'px');
   const zs = $('#zShop');
   if (zs) zs.style.removeProperty('--cw');
-  game.classList.remove('short', 'tiny');
-  game.classList.toggle('hsmall', cw * hk < 60);
+  layApply(game, { '--cw': cw.toFixed(1) + 'px', '--hw': (cw * hk).toFixed(1) + 'px', '--gap': gap + 'px', '--pi': pi + 'px' }, { short: false, tiny: false, hsmall: cw * hk < 60 }, true);
 }
 
 function zoneOf(el) { const z = el.closest('[data-zone]'); return z ? z.dataset.zone : null; }
@@ -4250,6 +4345,7 @@ function cardTap(from, u) {
   const card = CARD[m.id];
   const cost = m.sp ? buyCost(me, m, { v: v.v || 0 }) : me.buyCost;
   const canMerge = card.merge && me.board.length > 0 && !busy;
+  const outB = from === 'shop' && me.buyMax && (me.buys || 0) >= me.buyMax; // покупки на этот ход кончились
   let acts = '';
   if (from === 'shop' && m.sp && spHand(v)) {
     const why = card.can ? card.can(me) : '';
@@ -4274,6 +4370,7 @@ function cardTap(from, u) {
     acts = `<button class="btn sec" id="aLeft" ${i === 0 || busy ? 'disabled' : ''} aria-label="Левее">← Левее</button><button class="btn sec" id="aRight" ${i === me.board.length - 1 || busy ? 'disabled' : ''} aria-label="Правее">Правее →</button>`
       + `<button class="btn danger" id="aSell" ${busy ? 'disabled' : ''}>Продать · +${RULES.sell}${glyph('i_gold')}</button>`;
   }
+  if (outB) acts = `<p class="hint">Покупки на этот ход кончились (${me.buyMax}). В следующем ходу их будет больше.</p>` + acts.replace(/<button class="btn( sec)?" id="aBuy(Play|Cast|Merge)?" /g, '<button class="btn$1" id="aBuy$2" disabled ');
   const full = me.hand.length >= RULES.maxHand && from === 'shop' && !m.sp ? '<p class="hint">Рука полна — сначала выставьте существо.</p>' : '';
   const s = openSheet(infoHTML(m) + full + `<div class="acts">${acts}<button class="btn sec" data-close>Закрыть</button></div>`);
   const on = (id, a) => { const b = $('#' + id); if (b) b.onclick = () => { s.close(); c.act(a); }; };
@@ -4616,19 +4713,22 @@ function fxRing(x, y, size, color, ms, width) {
     { transform: 'translate(-50%, -50%) scale(1.35)', opacity: 0 },
   ], { duration: ms || 600, easing: 'cubic-bezier(.2,.7,.3,1)' });
 }
-// искры во все стороны
+// искры во все стороны (не больше SPARK_MAX на экране сразу — иначе на телефоне проседают кадры)
+let SPARKS = 0;
+const SPARK_MAX = 70;
 function fxBurst(x, y, color, n, dist, ms) {
   if (RM()) return;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n && SPARKS < SPARK_MAX; i++) {
     const a = (Math.PI * 2 * i) / n + Math.random() * 0.6, r = dist * (0.55 + Math.random() * 0.6);
     const s = 4 + Math.random() * 5;
     const d = fxEl('spark', x, y);
     d.style.width = d.style.height = s + 'px';
     d.style.background = color;
+    SPARKS++;
     fxRun(d, [
       { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
       { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.3)`, opacity: 0 },
-    ], { duration: (ms || 650) * (0.75 + Math.random() * 0.5), easing: 'cubic-bezier(.15,.7,.35,1)' });
+    ], { duration: (ms || 650) * (0.75 + Math.random() * 0.5), easing: 'cubic-bezier(.15,.7,.35,1)' }).finished.then(() => SPARKS--, () => SPARKS--);
   }
 }
 // тряска элемента
@@ -4639,14 +4739,38 @@ function fxShake(el, px, ms) {
     { translate: `${-px * 0.6}px 0` }, { translate: `${px * 0.4}px 0` }, { translate: '0 0' },
   ], { duration: ms || 380, easing: 'ease-out' });
 }
-// вспышка-подсветка элемента
+// вспышка-подсветка элемента: светящаяся рамка в слое эффектов поверх него
+// (раньше — фильтр яркости на самой карточке: на iPhone он перерисовывал её в каждом кадре)
 function fxGlow(el, color, ms) {
-  if (!el) return;
-  el.animate([
-    { filter: 'brightness(1)' },
-    { filter: `brightness(1.45) drop-shadow(0 0 12px ${color})`, offset: 0.3 },
-    { filter: 'brightness(1)' },
+  if (!el || !el.isConnected) return;
+  const r = el.getBoundingClientRect();
+  if (!r.width) return;
+  const d = fxEl('glow', r.left + r.width / 2, r.top + r.height / 2);
+  d.style.width = r.width + 'px'; d.style.height = r.height + 'px';
+  d.style.borderRadius = getComputedStyle(el).borderTopLeftRadius;
+  d.style.setProperty('--c', color);
+  return fxRun(d, [
+    { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 },
+    { transform: 'translate(-50%, -50%) scale(1.06)', opacity: 1, offset: 0.3 },
+    { transform: 'translate(-50%, -50%) scale(1.02)', opacity: 0 },
   ], { duration: ms || 700, easing: 'ease-out' });
+}
+// у каждого вида эффекта — свой цвет и значок снаряда: усиление, свойство, золото, призыв, Нефрит, поглощение, заклинание
+function fxKind(x) {
+  switch (x.k) {
+    case 'buff': return { c: '#4FCB6E', icon: 'i_up' };
+    case 'give': { const f = (typeof KW_FX !== 'undefined' && KW_FX[x.kw]) || ['k_fx', '#FFD66B']; return { c: f[1], icon: f[0] }; }
+    case 'dr': return { c: '#B07CFF', icon: 'k_dr' };
+    case 'gold': case 'free': case 'roll': case 'disc': return { c: '#F2B92E', icon: 'i_gold' };
+    case 'bank': return { c: '#F2B92E', icon: 'i_bank' };
+    case 'cheap': return { c: '#5FD3A0', icon: 'i_cheap' };
+    case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
+    case 'jade': return { c: '#1FBF7A', icon: 't_cn' };
+    case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
+    case 'merge': return { c: '#4FCB6E', icon: 'k_merge' };
+    case 'spell': return { c: '#E07CC4', icon: 't_sp' };
+    default: return { c: '#FFD24A', icon: 'k_fx' };
+  }
 }
 // значок поверх существа (щит Провокации и т. п.)
 function fxBadge(x, y, key, color, ms) {
@@ -4745,7 +4869,7 @@ function animateTable(prev, v) {
   // новый ход (или первый показ): витрина выкладывается по одной
   if (!prev || prev.round !== v.round || prev.other) {
     if (prev && prev.round !== v.round) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); }
-    playFxl(me, null, rm ? 300 : 700); // «В начале хода» и сила героя при новой витрине
+    playFxl(me, null, rm ? 300 : 950); // «В начале хода» и сила героя — после того, как выложится витрина
     return;
   }
   const tgt = playFxl(me, prev, rm ? 150 : 320); // лучи: кто кого усилил
@@ -4875,7 +4999,7 @@ function dealIn(el, i, rm) {
     { opacity: 0, transform: rm ? 'none' : 'translateY(-36px) rotate(-7deg) scale(.6)' },
     { opacity: 1, transform: rm ? 'none' : 'translateY(4px) rotate(1deg) scale(1.04)', offset: 0.7 },
     { opacity: 1, transform: 'none' },
-  ], { duration: rm ? 180 : 460, delay: (rm ? 30 : 90) * i, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+  ], { duration: rm ? 180 : 560, delay: (rm ? 30 : 120) * i, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
 }
 
 // ---------- лучи и эффекты героев ----------
@@ -4912,7 +5036,7 @@ function fxBeam(a, b, o) {
   if (style === 'lightning') return fxLightning(a, b, col, ms);
   if (style === 'ray') return fxRay(a, b, col, ms);
   if (style === 'raven') return fxRaven(a, b, ms);
-  const d = fxEl('beam ' + style, a.x, a.y);
+  const d = fxEl('beam ' + style, a.x, a.y, style === 'icon' && o.icon ? glyph(o.icon) : '');
   d.style.setProperty('--c', col);
   const dx = b.x - a.x, dy = b.y - a.y;
   const arc = style === 'arrow' ? 0 : style === 'rock' ? 120 : style === 'fire' ? 55 : Math.min(60, 20 + Math.hypot(dx, dy) * 0.12);
@@ -4925,16 +5049,20 @@ function fxBeam(a, b, o) {
   }
   const an = d.animate(frames, { duration: ms, easing: style === 'arrow' ? 'cubic-bezier(.5,0,1,1)' : 'cubic-bezier(.35,0,.7,1)', fill: 'forwards' });
   const tc = style === 'fire' ? '#FF8A3D' : style === 'rock' ? 'rgba(170,140,100,.8)' : col;
+  // хвост: место снаряда считаем по той же дуге, что и сам полёт (без замеров страницы)
+  const t0 = performance.now();
   const trail = RM() ? 0 : setInterval(() => {
-    const r = d.getBoundingClientRect();
-    fxBurst(r.left + r.width / 2, r.top + r.height / 2, tc, style === 'fire' ? 3 : 2, style === 'fire' ? 20 : 12, 320);
-    if (style === 'sleep' && Math.random() < 0.3) fxFloat(r.left, r.top, 'z', 'sleep', 600);
-  }, 40);
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    const x = a.x + dx * k, y = a.y + dy * k - arc * 4 * k * (1 - k);
+    fxBurst(x, y, tc, style === 'fire' ? 2 : 1, style === 'fire' ? 20 : 12, 360);
+    if (style === 'sleep' && Math.random() < 0.3) fxFloat(x, y, 'z', 'sleep', 600);
+  }, 70);
   return an.finished.catch(() => {}).then(() => {
     clearInterval(trail);
     d.remove();
     fxBurst(b.x, b.y, col, style === 'fire' || style === 'rock' ? 16 : 10, style === 'rock' ? 50 : 36, 420);
     if (style === 'fire' || style === 'rock') fxRing(b.x, b.y, 80, col, 380, 5);
+    if (style === 'icon') fxRing(b.x, b.y, 64, col, 420, 4);
   });
 }
 // молния зигзагом (Тор)
@@ -5043,8 +5171,9 @@ function fxlHit(x, el, opt) {
   const c = el ? ctr(el) : null;
   if (x.k === 'buff') {
     if (!c) return;
-    fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1100);
-    fxGlow(el, 'rgba(120,230,150,.9)', 700);
+    fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);
+    fxGlow(el, 'rgba(90,210,120,.9)', 750);
+    fxRing(c.x, c.y, c.r.width * 1.3, 'rgba(90,210,120,.9)', 600, 3);
     fxBurst(c.x, c.y, 'rgba(150,240,170,.95)', 8, c.r.width * 0.7, 600);
     for (const w of ['atk', 'hp']) { const st = $('.st.' + w, el); if (st && (w === 'atk' ? x.a : x.h)) st.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 420 }); }
     sfx('buff');
@@ -5141,25 +5270,29 @@ function fxShowCard(m, x, y, label, ms, to) {
     end,
   ], { duration: ms, easing: 'ease-out' }).finished.catch(() => {});
 }
-// эффект в месте, где карточки уже нет (жертва, сыгранное заклинание): берём её прежнее место
+// эффект в месте, где карточки уже нет (жертва, сыгранное заклинание): берём её прежнее место.
+// Заклинание показывается крупно; повтор (Верховный друид) — «ещё раз». Возвращает обещание конца показа.
 function fxlGone(x, prev) {
   const u = x.k === 'sac' ? x.t : x.s;
   const p = prev && prev.cards && prev.cards.get(String(u));
-  if (!p) return;
-  const cx = p.r.left + p.r.width / 2, cy = p.r.top + p.r.height / 2;
+  const cur = !p && tavCard(u); // заклинание из «В начале хода»: источник — существо, оно на месте
+  const r = p ? p.r : cur ? cur.getBoundingClientRect() : null;
+  if (!r) return Promise.resolve();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   if (x.k === 'sac') {
-    if (!RM()) { const c0 = cardClone(p.el, p.r); fxShatter(c0, 650); c0.remove(); }
-    fxBurst(cx, cy, 'rgba(200,40,40,.9)', 14, p.r.width, 700);
-    fxFloat(cx, cy - p.r.height * 0.2, 'Жертва', 'spend', 1100);
+    if (p && !RM()) { const c0 = cardClone(p.el, p.r); fxShatter(c0, 650); c0.remove(); }
+    fxBurst(cx, cy, 'rgba(200,40,40,.9)', 14, r.width, 700);
+    fxFloat(cx, cy - r.height * 0.2, 'Жертва', 'spend', 1100);
     sfx('sac');
-  } else {
-    const col = '#E39AD0';
-    fxRing(cx, cy, p.r.width * 1.8, col, 700, 5);
-    fxBurst(cx, cy, col, 16, p.r.width * 1.3, 800);
-    if (CARD[x.id]) fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - p.r.height * 0.6, CARD[x.id].name, RM() ? 900 : 1300);
-    else fxFloat(cx, cy - p.r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
-    sfx('spell');
+    return Promise.resolve();
   }
+  const col = fxKind(x).c;
+  fxRing(cx, cy, r.width * 1.8, col, 800, 5);
+  fxBurst(cx, cy, col, 14, r.width * 1.3, 800);
+  sfx('spell');
+  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, RM() ? 900 : 1500);
+  fxFloat(cx, cy - r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
+  return sleep(600);
 }
 // куда летит луч
 function fxlTarget(x) {
@@ -5174,7 +5307,10 @@ function fxlTarget(x) {
   if (x.k === 'perk' || x.k === 'quest') return $('#bMods') || $('#bPow');
   return null;
 }
-// проиграть журнал: по источникам, лучи — к каждой цели
+// проиграть журнал: по источникам, по очереди. Источник вспыхивает, к каждой цели летит снаряд своего вида
+// (значок и цвет — fxKind), заклинание показывается крупно и только потом действует.
+// Новое действие обрывает прежний показ (FXL_RUN): стол на экране уже верный, эффекты — только подсказка.
+let FXL_RUN = 0;
 function playFxl(me, prev, delay) {
   const list = me.fxl || [];
   const sig = list.length ? JSON.stringify([App.ctrl && App.ctrl.gid, App.view && App.view.round, me.gold, me.hand.length, me.board.length, me.shop.length, list]) : '';
@@ -5183,26 +5319,41 @@ function playFxl(me, prev, delay) {
   const tgt = new Set(list.filter((x) => x.k === 'buff').map((x) => String(x.t)));
   const groups = [];
   for (const x of list) { const g = groups[groups.length - 1]; if (g && g.s === x.s) g.list.push(x); else groups.push({ s: x.s, list: [x] }); }
-  const rm = RM(), per = Math.max(rm ? 150 : 260, Math.min(rm ? 300 : 520, 1800 / groups.length));
-  groups.forEach((g, gi) => setTimeout(() => {
-    if (App.screen !== 'game') return;
-    const src = fxlSource(me, g.s, prev);
-    const hero = g.s === 'hero';
-    const h = hfx(me.hero);
-    if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), HERO[me.hero] ? HERO[me.hero].power.name : '');
-    else if (src && src.el) { fxGlow(src.el, 'rgba(255,214,102,.95)', 600); fxRing(src.x, src.y, src.r.width * 1.25, 'rgba(255,214,102,.85)', 520, 3); }
-    g.list.forEach((x, i) => setTimeout(() => {
-      if (App.screen !== 'game') return;
-      if (x.k === 'sac' || x.k === 'spell') { fxlGone(x, prev); return; }
-      const el = fxlTarget(x);
-      if (!el) return;
-      const b = ctr(el);
-      if (!src || (src.el && src.el === el)) { fxlHit(x, el); return; }
-      const style = hero ? h.beam : 'orb';
-      const color = hero ? h.c : x.k === 'buff' ? '#9BF0B0' : '#FFE07A';
-      fxBeam(src, b, { style, color, ms: rm ? 220 : 420 }).then(() => fxlHit(x, el.isConnected ? el : fxlTarget(x), { color }));
-    }, hero ? 220 + i * 90 : 120 + i * 90));
-  }, delay + gi * per));
+  const rm = RM(), run = ++FXL_RUN;
+  const live = () => run === FXL_RUN && App.screen === 'game';
+  const per = Math.max(rm ? 200 : 420, Math.min(rm ? 360 : 700, 2800 / groups.length));
+  const bms = rm ? 240 : 560;
+  const h = hfx(me.hero);
+  (async () => {
+    await sleep(delay);
+    for (const g of groups) {
+      if (!live()) return;
+      const src = fxlSource(me, g.s, prev);
+      const hero = g.s === 'hero';
+      if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), HERO[me.hero] ? HERO[me.hero].power.name : '');
+      else if (src && src.el) {
+        fxGlow(src.el, 'rgba(255,214,102,.95)', 700);
+        fxRing(src.x, src.y, src.r.width * 1.25, 'rgba(255,214,102,.85)', 600, 3);
+        if (!rm) src.el.animate([{ transform: 'none' }, { transform: 'translateY(-6px) scale(1.06)', offset: 0.4 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
+      }
+      await sleep(hero ? 260 : 160);
+      const hits = [];
+      for (const x of g.list) {
+        if (!live()) return;
+        if (x.k === 'spell') { await Promise.all(hits.splice(0)); if (!live()) return; await fxlGone(x, prev); continue; }
+        if (x.k === 'sac') { fxlGone(x, prev); continue; }
+        const el = fxlTarget(x);
+        if (!el) continue;
+        if (!src || (src.el && src.el === el)) { fxlHit(x, el); await sleep(120); continue; }
+        const k = fxKind(x);
+        const o = hero ? { style: h.beam, color: h.c, ms: bms } : { style: 'icon', icon: k.icon, color: k.c, ms: bms };
+        hits.push(fxBeam(src, ctr(el), o).then(() => { if (live()) fxlHit(x, el.isConnected ? el : fxlTarget(x), { color: o.color }); }));
+        await sleep(hero ? 120 : 150);
+      }
+      await Promise.all(hits);
+      await sleep(per * 0.35);
+    }
+  })().catch((e) => console.error(e));
   return tgt;
 }
 
@@ -5230,7 +5381,8 @@ function showEot(v) {
   if (game) game.addEventListener('pointerdown', tap);
   const rm = RM();
   const spd = (SET.speed || 1) * (rm ? 1.6 : 1);
-  const per = Math.max(320, Math.min(760, 2600 / groups.length)) / spd;
+  // темп показа: спокойный (решение от 15.12.2026 — медленнее и плавнее); «×2» в настройках боя ускоряет
+  const per = Math.max(480, Math.min(950, 3600 / groups.length)) / spd;
   const wait = (ms) => (fast ? Promise.resolve() : sleep(ms));
   const zb = $('#zBoard');
   const done = () => {
@@ -5273,7 +5425,7 @@ function showEot(v) {
         if (x.k === 'spell') {
           sfx('spell');
           if (src) fxRing(src.x, src.y, src.r.width * 1.6, '#E39AD0', per, 5);
-          await fxShowCard({ u: -1, id: x.id, sp: 1 }, at.x, at.y - (at.r.height || 0) * 0.9, 'Заклинание: ' + (CARD[x.id] ? CARD[x.id].name : ''), Math.max(900, per * 2));
+          await fxShowCard({ u: -1, id: x.id, sp: 1 }, at.x, at.y - (at.r.height || 0) * 0.9, (x.rep ? 'Ещё раз: ' : 'Заклинание: ') + (CARD[x.id] ? CARD[x.id].name : ''), Math.max(x.rep ? 1000 : 1200, per * (x.rep ? 1.6 : 2.2)));
         } else {
           const tEl = tavCard(x.t);
           const from = zs ? ctr(zs) : at;
@@ -5290,7 +5442,7 @@ function showEot(v) {
           const el = fxlTarget(x);
           if (!el || fast) return Promise.resolve();
           if (!src) { fxlHit(x, el); return Promise.resolve(); }
-          return fxBeam(src, ctr(el), { color: '#FFE07A', ms: per * 0.45 }).then(() => fxlHit(x, el));
+          { const k = fxKind(x); return fxBeam(src, ctr(el), { style: 'icon', icon: k.icon, color: k.c, ms: per * 0.6 }).then(() => fxlHit(x, el)); }
         }
         const apply = () => {
           const m = board.find((y) => y.u === x.t);
@@ -5304,11 +5456,12 @@ function showEot(v) {
         const tEl = tavCard(x.t);
         if (fast || !src || !tEl || tEl === sEl) { apply(); return Promise.resolve(); }
         if (x.k === 'eat') { apply(); return Promise.resolve(); }
-        return fxBeam(src, ctr(tEl), { color: x.k === 'buff' ? '#9BF0B0' : '#FFE07A', ms: per * 0.45 }).then(apply);
+        { const k = fxKind(x); return fxBeam(src, ctr(tEl), { style: 'icon', icon: k.icon, color: k.c, ms: per * 0.6 }).then(apply); }
       };
       for (const x of g.list) {
         if ((x.k === 'spell' && CARD[x.id]) || (x.k === 'eat' && x.eid && CARD[x.eid])) await reveal(x);
         hits.push(eotHit(x));
+        if (x.k !== 'spell') await wait(Math.min(170, per * 0.22)); // снаряды — друг за другом, а не пачкой
       }
       await Promise.all(hits);
       await wait(per * 0.4);
@@ -6200,6 +6353,8 @@ function showRules(back) {
       <li>Золото: 3 в первый ход, потом на 1 больше (до 10). Каждый ход — снова полное.</li>
       <li>Существо стоит 3, продажа приносит 1, обновить витрину — 1, заморозить — бесплатно (витрина останется на следующий ход).</li>
       <li>Улучшение таверны открывает существ следующего уровня и увеличивает витрину. Каждый ход, пока не улучшаете, оно дешевеет на 1.</li>
+      <li><b>Покупок за ход</b> — не больше, чем показано под золотом (существа и заклинания вместе): 4 в первый ход, дальше всё больше — 5, 5, 6, 7, 8, 9, 11, 12, 14, 16, 19, с 13-го хода 20. Так ни одна связка не даёт бесконечных покупок за один ход.</li>
+      <li>Цвет рамки и знак внизу карточки — мифология существа.</li>
       <li>На столе до 7 существ, в руке до 10. Купленное попадает в руку — выставьте его на стол.</li>
       <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: атака и здоровье вдвое больше, а его эффекты (Клич, Посмертие, «В конце хода» и другие) срабатывают ещё раз. Когда выставляете золотое, можно выбрать существо уровнем выше.</li>
       <li>Карты «срабатывают <b>ещё раз</b>» складываются: каждая даёт ещё одно срабатывание, золотая («ещё 2 раза») — ещё два, Дар — ещё одно. Два Глашатая — Клич срабатывает 3 раза; золотое существо и два Глашатая — 1 + 1 + 2 = 4 раза.</li>
@@ -7446,6 +7601,8 @@ async function wifiGuestJoin(saved) {
   window.addEventListener('pagehide', () => { if (App.ctrl && App.ctrl.save) App.ctrl.save(); });
 
   applyTheme();
+  // рисунки карточек — заранее, в фоне (пока меню или первые секунды партии)
+  setTimeout(() => { try { preloadArt(); } catch (e) { /* не страшно */ } }, 300);
   // запоминаем, куда вернуться: незаконченная партия с ботами открывается сразу
   const solo = store.get('solo', null);
   if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
