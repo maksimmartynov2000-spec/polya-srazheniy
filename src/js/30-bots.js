@@ -88,6 +88,10 @@ function botValue(G, P, m, inShop) {
   if (c.fx.eot && G.round <= 9) v += 1.5;
   if (m.id === 'no_norns') v += 2 * P.board.filter(hasDr).length;
   if (m.id === 'gr_bard') v += P.board.filter((x) => CARD[x.id].fx.play).length;
+  if (m.id === 'ne_dusk') v += 1.5 * P.board.filter((x) => CARD[x.id].fx.eot).length;
+  if (m.id === 'ne_dawn') v += P.board.filter((x) => CARD[x.id].fx.sot).length;
+  if (m.id === 'gr_coach') v += 0.5 * P.board.filter((x) => CARD[x.id].tribe === 'gr').length;
+  if (m.id === 'no_herald') v += P.board.filter(hasDr).length;
   if (m.id === 'sl_firebird' || m.id === 'sl_vodyanoy' || m.id === 'sl_svyatogor') v += P.board.filter((x) => tribeOf(x) === 'sl').length;
   if (m.id === 'no_jarl') v += P.board.filter(hasDr).length;
   if (m.id === 'gr_pegasus' || m.id === 'gr_athlete') v += P.board.filter((x) => tribeOf(x) === 'gr').length;

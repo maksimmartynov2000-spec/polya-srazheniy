@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-15·b98c9821">
+<meta name="app-build" content="2026-12-15·611001a4">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -301,6 +301,11 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .lbi .lbs { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
 .lbi .lbh { font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
 .lbi .lbt { font-size: 12px; color: var(--muted); }
+/* броня — щиток на углу портрета */
+.lbi .lba { position: absolute; left: 22px; top: 22px; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 6px 6px 9px 9px; background: #7E8A96; color: #fff; font-size: 12px; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg); font-variant-numeric: tabular-nums; }
+.hpb .arm, .farm { display: inline-flex; align-items: center; gap: 1px; margin-left: 5px; color: #7E8A96; font-weight: 800; }
+.hpb .arm .gl, .farm .gl { width: 17px; height: 17px; }
+.farm.none { display: none; }
 .lbi.me { background: rgba(201, 153, 60, .22); }
 .lbi.opp .hp-port { box-shadow: 0 0 0 3px var(--danger); }
 .lbi.dead { opacity: .38; }
@@ -603,7 +608,9 @@ const sum = (arr, f) => arr.reduce((s, x) => s + (f ? f(x) : x), 0);
 // Новые существа, заклинания таверны и герои — в 06-data2.js, указатели (CARD, POOL_IDS, HERO) — в 07-index.js.
 
 const RULES = {
-  hp: 40,              // здоровье героя
+  hp: 30,              // здоровье героя (до 15.12.2026 — 40, без брони); броня — у каждого героя своя (armor)
+  cap: (round) => (round <= 3 ? 5 : round <= 7 ? 10 : 15), // больше этого урона за бой не получить, пока живых больше capTop
+  capTop: 4,
   maxBoard: 7,
   maxHand: 10,
   buy: 3, sell: 1, refresh: 1,
@@ -660,129 +667,133 @@ const EXTRA_DR = {
 
 const CARD_LIST = [
   // ---------- ЭЛЛАДА ----------
-  { id: 'gr_hoplite', name: 'Гоплит', tribe: 'gr', tier: 1, atk: 2, hp: 3, kw: ['taunt'], text: '' },
-  { id: 'gr_satyr', name: 'Сатир', tribe: 'gr', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> другое случайное ваше существо получает +{1}/+{1}.',
+  { id: 'gr_hoplite', name: 'Щитоносец', tribe: 'gr', tier: 1, atk: 2, hp: 3, kw: ['taunt'], text: '' },
+  { id: 'gr_satyr', name: 'Козлоногий плясун', tribe: 'gr', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> другое случайное ваше существо получает +{1}/+{1}.',
     fx: { play(R, m, n) { const t = R.rand(R.others(m)); if (t) R.buff(t, n, n); } } },
-  { id: 'gr_nymph', name: 'Нимфа', tribe: 'gr', tier: 1, atk: 2, hp: 3, text: 'После того как вы разыгрываете другое существо Эллады, получает +{1}/+{1}.',
+  { id: 'gr_nymph', name: 'Речная дева', tribe: 'gr', tier: 1, atk: 2, hp: 3, text: 'После того как вы разыгрываете другое существо Эллады, получает +{1}/+{1}.',
     fx: { afterPlay(R, m, n, p) { if (CARD[p.id].tribe === 'gr') R.buff(m, n, n); } } },
-  { id: 'gr_centaur', name: 'Кентавр', tribe: 'gr', tier: 2, atk: 3, hp: 3, text: '<b>В начале боя:</b> наносит {3} урона случайному существу противника.',
+  { id: 'gr_centaur', name: 'Конь-лучник', tribe: 'gr', tier: 2, atk: 3, hp: 3, text: '<b>В начале боя:</b> наносит {3} урона случайному существу противника.',
     fx: { soc(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 3 * n); } } },
-  { id: 'gr_harpy', name: 'Гарпия', tribe: 'gr', tier: 2, atk: 3, hp: 3, text: '<b>Клич:</b> соседние существа получают +{1}/+{1}.',
+  { id: 'gr_harpy', name: 'Крылатая воровка', tribe: 'gr', tier: 2, atk: 3, hp: 3, text: '<b>Клич:</b> соседние существа получают +{1}/+{1}.',
     fx: { play(R, m, n) { for (const t of R.neighbors(m)) R.buff(t, n, n); } } },
-  { id: 'gr_athlete', name: 'Атлет', tribe: 'gr', tier: 2, atk: 3, hp: 3, text: '<b>Клич:</b> получает +{1}/+{1} за каждое другое ваше существо Эллады.',
+  { id: 'gr_athlete', name: 'Олимпийский бегун', tribe: 'gr', tier: 2, atk: 3, hp: 3, text: '<b>Клич:</b> получает +{1}/+{1} за каждое другое ваше существо Эллады.',
     fx: { play(R, m, n) { const k = R.others(m, (x) => CARD[x.id].tribe === 'gr').length; if (k) R.buff(m, k * n, k * n); } } },
-  { id: 'gr_minotaur', name: 'Минотавр', tribe: 'gr', tier: 3, atk: 4, hp: 6, kw: ['taunt'], text: 'Получив урон и выжив, получает +{2} к атаке.',
+  { id: 'gr_minotaur', name: 'Человек-бык', tribe: 'gr', tier: 3, atk: 4, hp: 6, kw: ['taunt'], text: 'Получив урон и выжив, получает +{2} к атаке.',
     fx: { hurt(C, s, m, n) { C.buff(m, 2 * n, 0); } } },
-  { id: 'gr_medusa', name: 'Медуза', tribe: 'gr', tier: 3, atk: 3, hp: 5, kw: ['poison'], text: '' },
-  { id: 'gr_muse', name: 'Муза', tribe: 'gr', tier: 3, atk: 3, hp: 4, text: '<b>В конце хода:</b> другое случайное ваше существо Эллады получает +{2}/+{2}.',
+  { id: 'gr_medusa', name: 'Змеевласая', tribe: 'gr', tier: 3, atk: 3, hp: 5, kw: ['poison'], text: '' },
+  { id: 'gr_muse', name: 'Дева песен', tribe: 'gr', tier: 3, atk: 3, hp: 4, text: '<b>В конце хода:</b> другое случайное ваше существо Эллады получает +{2}/+{2}.',
     fx: { eot(R, m, n) { const t = R.rand(R.others(m, (x) => CARD[x.id].tribe === 'gr')); if (t) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'gr_pegasus', name: 'Пегас', tribe: 'gr', tier: 4, atk: 5, hp: 5, text: '<b>Клич:</b> другие ваши существа Эллады получают +{2}/+{2}.',
+  { id: 'gr_pegasus', name: 'Крылатый конь', tribe: 'gr', tier: 4, atk: 5, hp: 5, text: '<b>Клич:</b> другие ваши существа Эллады получают +{2}/+{2}.',
     fx: { play(R, m, n) { for (const t of R.others(m, (x) => CARD[x.id].tribe === 'gr')) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'gr_cyclops', name: 'Циклоп', tribe: 'gr', tier: 4, atk: 5, hp: 5, text: '<b>В начале боя:</b> наносит {5} урона случайному существу противника.',
+  { id: 'gr_cyclops', name: 'Одноглазый великан', tribe: 'gr', tier: 4, atk: 5, hp: 5, text: '<b>В начале боя:</b> наносит {5} урона случайному существу противника.',
     fx: { soc(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 5 * n); } } },
-  { id: 'gr_bard', name: 'Аэд', tribe: 'gr', tier: 5, atk: 3, hp: 7, text: 'Ваши Кличи срабатывают дважды.', gtext: 'Ваши Кличи срабатывают трижды.' },
-  { id: 'gr_hydra', name: 'Гидра', tribe: 'gr', tier: 5, atk: 5, hp: 7, text: 'Получив урон и выжив, призывает Голову гидры {3}/{3}.',
-    fx: { hurt(C, s, m, n) { C.summonFor(s, m, 'tk_head', m.g); } } },
-  { id: 'gr_titan', name: 'Титан', tribe: 'gr', tier: 6, atk: 7, hp: 7, text: '<b>Клич:</b> другие ваши существа получают +{2}/+{2}.',
+  { id: 'gr_bard', name: 'Глашатай', tribe: 'ne', tier: 5, atk: 3, hp: 7, text: '<b>Кличи</b> ваших существ срабатывают ещё раз.', gtext: '<b>Кличи</b> ваших существ срабатывают ещё 2 раза.' },
+  { id: 'gr_coach', name: 'Олимпийский наставник', tribe: 'gr', tier: 5, atk: 4, hp: 6, text: 'После того как вы выставили существо с <b>Кличем</b>, ваши существа Эллады получают +{1}/+{1}.',
+    fx: { afterPlay(R, m, n, p) { if (CARD[p.id].fx.play) for (const t of R.P.board) if (CARD[t.id].tribe === 'gr') R.buff(t, n, n); } } },
+  { id: 'gr_hydra', name: 'Многоголовая змея', tribe: 'gr', tier: 5, atk: 5, hp: 7, text: 'Получив урон и выжив, призывает Голову змеи {3}/{3}.',
+    fx: { hurt(C, s, m, n) { C.summonFor(s, m, 'tk_head', n > 1); } } },
+  { id: 'gr_titan', name: 'Древний исполин', tribe: 'gr', tier: 6, atk: 7, hp: 7, text: '<b>Клич:</b> другие ваши существа получают +{2}/+{2}.',
     fx: { play(R, m, n) { for (const t of R.others(m)) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'gr_chimera', name: 'Химера', tribe: 'gr', tier: 6, atk: 6, hp: 6, kw: ['wind', 'poison'], text: '' },
+  { id: 'gr_chimera', name: 'Огнедышащий зверь', tribe: 'gr', tier: 6, atk: 6, hp: 6, kw: ['wind', 'poison'], text: '' },
 
   // ---------- АСГАРД ----------
-  { id: 'no_ratatosk', name: 'Рататоск', tribe: 'no', tier: 1, atk: 2, hp: 2, text: '<b>Посмертие:</b> случайное ваше существо получает +{1}/+{1}.',
+  { id: 'no_ratatosk', name: 'Белка-вестница', tribe: 'no', tier: 1, atk: 2, hp: 2, text: '<b>Посмертие:</b> случайное ваше существо получает +{1}/+{1}.',
     fx: { dr(C, s, m, n) { const t = C.rand(C.alive(s)); if (t) C.buff(t, n, n); } } },
-  { id: 'no_draugr', name: 'Драугр', tribe: 'no', tier: 1, atk: 2, hp: 3, text: '<b>Посмертие:</b> призывает Костяного воина {2}/{2}.',
-    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_skel', m.g); } } },
-  { id: 'no_berserk', name: 'Берсерк', tribe: 'no', tier: 1, atk: 2, hp: 4, text: 'Когда погибает другое ваше существо, получает +{1}/+{1}.',
+  { id: 'no_draugr', name: 'Мертвец-воин', tribe: 'no', tier: 1, atk: 2, hp: 3, text: '<b>Посмертие:</b> призывает Костяного воина {2}/{2}.',
+    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_skel', n > 1); } } },
+  { id: 'no_berserk', name: 'Яростный воин', tribe: 'no', tier: 1, atk: 2, hp: 4, text: 'Когда погибает другое ваше существо, получает +{1}/+{1}.',
     fx: { friendDie(C, s, m, n) { C.buff(m, n, n); } } },
-  { id: 'no_valkyrie', name: 'Валькирия', tribe: 'no', tier: 2, atk: 3, hp: 4, text: '<b>Посмертие:</b> случайное ваше существо без Эгиды получает Эгиду.',
+  { id: 'no_valkyrie', name: 'Дева-воительница', tribe: 'no', tier: 2, atk: 3, hp: 4, text: '<b>Посмертие:</b> случайное ваше существо без Эгиды получает Эгиду.',
     gtext: '<b>Посмертие:</b> два случайных ваших существа без Эгиды получают Эгиду.',
     fx: { dr(C, s, m, n) { for (let i = 0; i < n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.shield)); if (t) C.give(t, 'shield'); } } } },
-  { id: 'no_svartalf', name: 'Чёрный альв', tribe: 'no', tier: 2, atk: 3, hp: 3, text: '<b>Клич:</b> другое случайное ваше существо получает «Посмертие: призывает Костяного воина 2/2».',
+  { id: 'no_svartalf', name: 'Подземный карлик', tribe: 'no', tier: 2, atk: 3, hp: 3, text: '<b>Клич:</b> другое случайное ваше существо получает «Посмертие: призывает Костяного воина 2/2».',
     gtext: '<b>Клич:</b> другое случайное ваше существо дважды получает «Посмертие: призывает Костяного воина 2/2».',
     fx: { play(R, m, n) { const t = R.rand(R.others(m)); if (t) for (let i = 0; i < n; i++) R.addDr(t, 'skel'); } } },
   { id: 'no_troll', name: 'Ледяной тролль', tribe: 'no', tier: 2, atk: 3, hp: 4, kw: ['taunt'], text: '<b>Посмертие:</b> призывает Льдинку {2}/{3} с Провокацией.',
-    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_ice', m.g); } } },
-  { id: 'no_geri', name: 'Волк Гери', tribe: 'no', tier: 3, atk: 4, hp: 4, text: '<b>Посмертие:</b> призывает двух Волчат {2}/{2}.',
-    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_wolf', m.g, 2); } } },
-  { id: 'no_volva', name: 'Вёльва', tribe: 'no', tier: 3, atk: 4, hp: 6, text: 'Когда погибает ваше существо с Посмертием, получает +{2}/+{2}.',
+    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_ice', n > 1); } } },
+  { id: 'no_geri', name: 'Голодный волк', tribe: 'no', tier: 3, atk: 4, hp: 4, text: '<b>Посмертие:</b> призывает двух Волчат {2}/{2}.',
+    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_wolf', n > 1, 2); } } },
+  { id: 'no_volva', name: 'Северная провидица', tribe: 'no', tier: 3, atk: 4, hp: 6, text: 'Когда погибает ваше существо с Посмертием, получает +{2}/+{2}.',
     fx: { friendDie(C, s, m, n, d) { if (hasDr(d)) C.buff(m, 2 * n, 2 * n); } } },
-  { id: 'no_jarl', name: 'Ярл', tribe: 'no', tier: 3, atk: 4, hp: 4, text: '<b>Клич:</b> ваши существа с Посмертием получают +{2}/+{2}.',
+  { id: 'no_jarl', name: 'Северный вождь', tribe: 'no', tier: 3, atk: 4, hp: 4, text: '<b>Клич:</b> ваши существа с Посмертием получают +{2}/+{2}.',
     fx: { play(R, m, n) { for (const t of R.others(m, hasDr)) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'no_sleipnir', name: 'Слейпнир', tribe: 'no', tier: 4, atk: 6, hp: 6, kw: ['wind'], text: '' },
+  { id: 'no_sleipnir', name: 'Восьминогий конь', tribe: 'no', tier: 4, atk: 6, hp: 6, kw: ['wind'], text: '' },
   { id: 'no_firegiant', name: 'Огненный великан', tribe: 'no', tier: 4, atk: 5, hp: 5, text: '<b>Посмертие:</b> наносит {4} урона случайному существу противника.',
     fx: { dr(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 4 * n); } } },
-  { id: 'no_norns', name: 'Норны', tribe: 'no', tier: 5, atk: 5, hp: 7, text: 'Посмертия ваших существ срабатывают дважды.', gtext: 'Посмертия ваших существ срабатывают трижды.' },
-  { id: 'no_fenrir', name: 'Фенрир', tribe: 'no', tier: 5, atk: 5, hp: 7, text: 'Когда погибает другое ваше существо, получает +{2}/+{2}.',
+  { id: 'no_norns', name: 'Пряхи судьбы', tribe: 'ne', tier: 5, atk: 5, hp: 7, text: '<b>Посмертия</b> ваших существ срабатывают ещё раз.', gtext: '<b>Посмертия</b> ваших существ срабатывают ещё 2 раза.' },
+  { id: 'no_herald', name: 'Вестник Вальгаллы', tribe: 'no', tier: 5, atk: 4, hp: 7, text: 'Когда погибает другое ваше существо с <b>Посмертием</b>, ваши существа получают +{1}/+{1}.',
+    fx: { friendDie(C, s, m, n, d) { if (hasDr(d)) for (const t of C.alive(s)) C.buff(t, n, n); } } },
+  { id: 'no_fenrir', name: 'Волк-исполин', tribe: 'no', tier: 5, atk: 5, hp: 7, text: 'Когда погибает другое ваше существо, получает +{2}/+{2}.',
     fx: { friendDie(C, s, m, n) { C.buff(m, 2 * n, 2 * n); } } },
-  { id: 'no_jormungand', name: 'Ёрмунганд', tribe: 'no', tier: 6, atk: 6, hp: 8, kw: ['taunt'], text: '<b>Посмертие:</b> призывает двух Змеёнышей {4}/{4} с Провокацией.',
-    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_snake', m.g, 2); } } },
-  { id: 'no_surt', name: 'Сурт', tribe: 'no', tier: 6, atk: 7, hp: 7, text: '<b>Посмертие:</b> наносит {3} урона всем существам противника.',
+  { id: 'no_jormungand', name: 'Мировой змей', tribe: 'no', tier: 6, atk: 6, hp: 8, kw: ['taunt'], text: '<b>Посмертие:</b> призывает двух Змеёнышей {4}/{4} с Провокацией.',
+    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_snake', n > 1, 2); } } },
+  { id: 'no_surt', name: 'Владыка пламени', tribe: 'no', tier: 6, atk: 7, hp: 7, text: '<b>Посмертие:</b> наносит {3} урона всем существам противника.',
     fx: { dr(C, s, m, n) { C.zapAll(m, 1 - s, 3 * n); } } },
 
   // ---------- ЕГИПЕТ ----------
-  { id: 'eg_scarab', name: 'Скарабей', tribe: 'eg', tier: 1, atk: 3, hp: 1, kw: ['reborn'], text: '' },
-  { id: 'eg_ushabti', name: 'Ушебти', tribe: 'eg', tier: 1, atk: 2, hp: 1, kw: ['shield'], text: '' },
-  { id: 'eg_cat', name: 'Кошка Бастет', tribe: 'eg', tier: 1, atk: 2, hp: 3, text: 'Когда ваше существо теряет Эгиду, получает +{1}/+{1}.',
+  { id: 'eg_scarab', name: 'Священный жук', tribe: 'eg', tier: 1, atk: 3, hp: 1, kw: ['reborn'], text: '' },
+  { id: 'eg_ushabti', name: 'Глиняный слуга', tribe: 'eg', tier: 1, atk: 2, hp: 1, kw: ['shield'], text: '' },
+  { id: 'eg_cat', name: 'Храмовая кошка', tribe: 'eg', tier: 1, atk: 2, hp: 3, text: 'Когда ваше существо теряет Эгиду, получает +{1}/+{1}.',
     fx: { shieldLost(C, s, m, n) { C.buff(m, n, n); } } },
-  { id: 'eg_priest', name: 'Жрец Ра', tribe: 'eg', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> другое случайное ваше существо без Эгиды получает Эгиду.',
+  { id: 'eg_priest', name: 'Жрец солнца', tribe: 'eg', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> другое случайное ваше существо без Эгиды получает Эгиду.',
     gtext: '<b>Клич:</b> два других случайных ваших существа без Эгиды получают Эгиду.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) { const t = R.rand(R.others(m, (x) => !x.kw.shield)); if (t) R.give(t, 'shield'); } } } },
   { id: 'eg_mummy', name: 'Мумия', tribe: 'eg', tier: 2, atk: 3, hp: 3, kw: ['taunt', 'reborn'], text: '' },
-  { id: 'eg_jackal', name: 'Шакал Анубиса', tribe: 'eg', tier: 2, atk: 3, hp: 3, text: '<b>Посмертие:</b> случайное ваше существо без Возрождения получает Возрождение.',
+  { id: 'eg_jackal', name: 'Шакал-проводник', tribe: 'eg', tier: 2, atk: 3, hp: 3, text: '<b>Посмертие:</b> случайное ваше существо без Возрождения получает Возрождение.',
     gtext: '<b>Посмертие:</b> два случайных ваших существа без Возрождения получают Возрождение.',
     fx: { dr(C, s, m, n) { for (let i = 0; i < n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.reborn)); if (t) C.give(t, 'reborn'); } } } },
   { id: 'eg_guard', name: 'Страж гробницы', tribe: 'eg', tier: 3, atk: 2, hp: 6, kw: ['taunt', 'shield'], text: '' },
-  { id: 'eg_uraeus', name: 'Урей', tribe: 'eg', tier: 3, atk: 3, hp: 4, text: 'Когда ваше существо теряет Эгиду, наносит {3} урона случайному существу противника.',
+  { id: 'eg_uraeus', name: 'Царская кобра', tribe: 'eg', tier: 3, atk: 3, hp: 4, text: 'Когда ваше существо теряет Эгиду, наносит {3} урона случайному существу противника.',
     fx: { shieldLost(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 3 * n); } } },
-  { id: 'eg_sphinx', name: 'Сфинкс', tribe: 'eg', tier: 3, atk: 4, hp: 4, text: '<b>Клич:</b> другое случайное ваше существо Египта получает +{2}/+{2} и Провокацию.',
+  { id: 'eg_sphinx', name: 'Лев-загадка', tribe: 'eg', tier: 3, atk: 4, hp: 4, text: '<b>Клич:</b> другое случайное ваше существо Египта получает +{2}/+{2} и Провокацию.',
     fx: { play(R, m, n) { const t = R.rand(R.others(m, (x) => CARD[x.id].tribe === 'eg')); if (t) { R.buff(t, 2 * n, 2 * n); R.give(t, 'taunt'); } } } },
-  { id: 'eg_barque', name: 'Барка Ра', tribe: 'eg', tier: 4, atk: 4, hp: 5, text: '<b>В конце хода:</b> другое случайное ваше существо без Эгиды получает Эгиду.',
+  { id: 'eg_barque', name: 'Солнечная ладья', tribe: 'eg', tier: 4, atk: 4, hp: 5, text: '<b>В конце хода:</b> другое случайное ваше существо без Эгиды получает Эгиду.',
     gtext: '<b>В конце хода:</b> два других случайных ваших существа без Эгиды получают Эгиду.',
     fx: { eot(R, m, n) { for (let i = 0; i < n; i++) { const t = R.rand(R.others(m, (x) => !x.kw.shield)); if (t) R.give(t, 'shield'); } } } },
-  { id: 'eg_isis', name: 'Жрица Исиды', tribe: 'eg', tier: 4, atk: 4, hp: 5, kw: ['reborn'], text: '<b>Клич:</b> другое случайное ваше существо без Возрождения получает Возрождение.',
+  { id: 'eg_isis', name: 'Жрица-целительница', tribe: 'eg', tier: 4, atk: 4, hp: 5, kw: ['reborn'], text: '<b>Клич:</b> другое случайное ваше существо без Возрождения получает Возрождение.',
     gtext: '<b>Клич:</b> два других случайных ваших существа без Возрождения получают Возрождение.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) { const t = R.rand(R.others(m, (x) => !x.kw.reborn)); if (t) R.give(t, 'reborn'); } } } },
-  { id: 'eg_horus', name: 'Сокол Гора', tribe: 'eg', tier: 5, atk: 5, hp: 6, text: 'Когда ваше существо теряет Эгиду, получает +{2}/+{2}.',
+  { id: 'eg_horus', name: 'Небесный сокол', tribe: 'eg', tier: 5, atk: 5, hp: 6, text: 'Когда ваше существо теряет Эгиду, получает +{2}/+{2}.',
     fx: { shieldLost(C, s, m, n) { C.buff(m, 2 * n, 2 * n); } } },
-  { id: 'eg_bennu', name: 'Бенну', tribe: 'eg', tier: 5, atk: 5, hp: 5, kw: ['shield', 'reborn'], text: 'Возрождается с Эгидой.', rebornShield: true },
-  { id: 'eg_apep', name: 'Апоп', tribe: 'eg', tier: 6, atk: 7, hp: 8, text: '<b>В начале боя:</b> снимает Эгиду со всех существ противника.',
+  { id: 'eg_bennu', name: 'Священная цапля', tribe: 'eg', tier: 5, atk: 5, hp: 5, kw: ['shield', 'reborn'], text: 'Возрождается с Эгидой.', rebornShield: true },
+  { id: 'eg_apep', name: 'Змей тьмы', tribe: 'eg', tier: 6, atk: 7, hp: 8, text: '<b>В начале боя:</b> снимает Эгиду со всех существ противника.',
     gtext: '<b>В начале боя:</b> снимает Эгиду и Возрождение со всех существ противника.',
     fx: { soc(C, s, m, n) { C.trig(m); for (const t of C.alive(1 - s)) { if (t.kw.shield) C.take(t, 'shield'); if (n > 1 && t.kw.reborn) C.take(t, 'reborn'); } } } },
-  { id: 'eg_colossus', name: 'Колосс', tribe: 'eg', tier: 6, atk: 7, hp: 9, kw: ['taunt', 'shield', 'reborn'], text: '' },
+  { id: 'eg_colossus', name: 'Каменный колосс', tribe: 'eg', tier: 6, atk: 7, hp: 9, kw: ['taunt', 'shield', 'reborn'], text: '' },
 
   // ---------- РУСЬ ----------
   { id: 'sl_domovoy', name: 'Домовой', tribe: 'sl', tier: 1, atk: 1, hp: 2, text: '<b>В начале хода:</b> вы получаете 1 золотой.', gtext: '<b>В начале хода:</b> вы получаете 2 золотых.',
     fx: { sot(R, m, n) { R.gold(n); } } },
   { id: 'sl_kolobok', name: 'Колобок', tribe: 'sl', tier: 1, atk: 1, hp: 1, text: '<b>В конце хода:</b> получает +{1}/+{1}.',
     fx: { eot(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'sl_polevik', name: 'Полевик', tribe: 'sl', tier: 1, atk: 2, hp: 2, text: 'При продаже приносит ещё 1 золотой.', gtext: 'При продаже приносит ещё 2 золотых.',
+  { id: 'sl_polevik', name: 'Дух поля', tribe: 'sl', tier: 1, atk: 2, hp: 2, text: 'При продаже приносит ещё 1 золотой.', gtext: 'При продаже приносит ещё 2 золотых.',
     fx: { sell(R, m, n) { R.gold(n); } } },
-  { id: 'sl_kikimora', name: 'Кикимора', tribe: 'sl', tier: 2, atk: 2, hp: 3, text: '<b>В конце хода:</b> другое случайное ваше существо Руси получает +{1}/+{1}.',
+  { id: 'sl_kikimora', name: 'Болотная кикимора', tribe: 'sl', tier: 2, atk: 2, hp: 3, text: '<b>В конце хода:</b> другое случайное ваше существо Руси получает +{1}/+{1}.',
     fx: { eot(R, m, n) { const t = R.rand(R.others(m, (x) => CARD[x.id].tribe === 'sl')); if (t) R.buff(t, n, n); } } },
-  { id: 'sl_bannik', name: 'Банник', tribe: 'sl', tier: 2, atk: 3, hp: 2, text: '<b>Клич:</b> бесплатно обновляет витрину.', gtext: '<b>Клич:</b> бесплатно обновляет витрину, вы получаете 1 золотой.',
+  { id: 'sl_bannik', name: 'Банный дух', tribe: 'sl', tier: 2, atk: 3, hp: 2, text: '<b>Клич:</b> бесплатно обновляет витрину.', gtext: '<b>Клич:</b> бесплатно обновляет витрину, вы получаете 1 золотой.',
     fx: { play(R, m, n) { R.refresh(); if (n > 1) R.gold(1); } } },
   { id: 'sl_leshy', name: 'Леший', tribe: 'sl', tier: 2, atk: 2, hp: 4, kw: ['taunt'], text: '<b>В конце хода:</b> получает +{1} к здоровью.',
     fx: { eot(R, m, n) { R.buff(m, 0, n); } } },
   { id: 'sl_rusalka', name: 'Русалка', tribe: 'sl', tier: 3, atk: 3, hp: 3, text: '<b>В конце хода:</b> соседние существа получают +{1}/+{1}.',
     fx: { eot(R, m, n) { for (const t of R.neighbors(m)) R.buff(t, n, n); } } },
-  { id: 'sl_bayun', name: 'Кот Баюн', tribe: 'sl', tier: 3, atk: 3, hp: 4, text: '<b>В начале боя:</b> усыпляет случайное существо противника — оно теряет {3} атаки.',
+  { id: 'sl_bayun', name: 'Кот-сказочник', tribe: 'sl', tier: 3, atk: 3, hp: 4, text: '<b>В начале боя:</b> усыпляет случайное существо противника — оно теряет {3} атаки.',
     fx: { soc(C, s, m, n) { const t = C.rand(C.alive(1 - s).filter((x) => x.atk > 0)); if (t) { C.trig(m); C.setAtk(t, Math.max(0, t.atk - 3 * n)); } } } },
   { id: 'sl_bogatyr', name: 'Богатырь', tribe: 'sl', tier: 3, atk: 3, hp: 5, kw: ['taunt'], text: '<b>В конце хода:</b> получает +{1}/+{1}.',
     fx: { eot(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'sl_sirin', name: 'Сирин', tribe: 'sl', tier: 4, atk: 4, hp: 4, text: '<b>В конце хода:</b> другое случайное ваше существо Руси получает +{2}/+{2}.',
+  { id: 'sl_sirin', name: 'Птица-дева', tribe: 'sl', tier: 4, atk: 4, hp: 4, text: '<b>В конце хода:</b> другое случайное ваше существо Руси получает +{2}/+{2}.',
     fx: { eot(R, m, n) { const t = R.rand(R.others(m, (x) => CARD[x.id].tribe === 'sl')); if (t) R.buff(t, 2 * n, 2 * n); } } },
   { id: 'sl_vodyanoy', name: 'Водяной', tribe: 'sl', tier: 4, atk: 4, hp: 5, text: '<b>Клич:</b> получает +{1}/+{1} за каждое другое ваше существо Руси.',
     fx: { play(R, m, n) { const k = R.others(m, (x) => CARD[x.id].tribe === 'sl').length; if (k) R.buff(m, k * n, k * n); } } },
   { id: 'sl_firebird', name: 'Жар-птица', tribe: 'sl', tier: 5, atk: 4, hp: 5, text: '<b>В конце хода:</b> три других случайных ваших существа Руси получают +{1}/+{1}.',
     fx: { eot(R, m, n) { const pool = R.others(m, (x) => CARD[x.id].tribe === 'sl'); for (let i = 0; i < 3 && pool.length; i++) { const t = R.rand(pool); pool.splice(pool.indexOf(t), 1); R.buff(t, n, n); } } } },
-  { id: 'sl_gorynych', name: 'Змей Горыныч', tribe: 'sl', tier: 5, atk: 5, hp: 6, text: '<b>В начале боя:</b> три раза наносит {2} урона случайному существу противника.',
+  { id: 'sl_gorynych', name: 'Трёхглавый змей', tribe: 'sl', tier: 5, atk: 5, hp: 6, text: '<b>В начале боя:</b> три раза наносит {2} урона случайному существу противника.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < 3; i++) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 2 * n); } } } },
-  { id: 'sl_koschei', name: 'Кощей', tribe: 'sl', tier: 6, atk: 6, hp: 6, kw: ['reborn'], text: 'Возрождается с полным здоровьем.', rebornFull: true },
-  { id: 'sl_svyatogor', name: 'Святогор', tribe: 'sl', tier: 6, atk: 8, hp: 8, kw: ['taunt'], text: '<b>В начале боя:</b> получает +{1}/+{1} за каждое другое ваше существо Руси.',
+  { id: 'sl_koschei', name: 'Бессмертный колдун', tribe: 'sl', tier: 6, atk: 6, hp: 6, kw: ['reborn'], text: 'Возрождается с полным здоровьем.', rebornFull: true },
+  { id: 'sl_svyatogor', name: 'Горный богатырь', tribe: 'sl', tier: 6, atk: 8, hp: 8, kw: ['taunt'], text: '<b>В начале боя:</b> получает +{1}/+{1} за каждое другое ваше существо Руси.',
     fx: { soc(C, s, m, n) { const k = C.alive(s).filter((x) => x !== m && CARD[x.id].tribe === 'sl').length; if (k) C.buff(m, k * n, k * n); } } },
 
   // ---------- ПРИЗВАННЫЕ (в пул не входят) ----------
-  { id: 'tk_head', name: 'Голова гидры', tribe: 'gr', tier: 1, atk: 3, hp: 3, token: true, text: '' },
+  { id: 'tk_head', name: 'Голова змеи', tribe: 'gr', tier: 1, atk: 3, hp: 3, token: true, text: '' },
   { id: 'tk_skel', name: 'Костяной воин', tribe: 'no', tier: 1, atk: 2, hp: 2, token: true, text: '' },
   { id: 'tk_ice', name: 'Льдинка', tribe: 'no', tier: 1, atk: 2, hp: 3, kw: ['taunt'], token: true, text: '' },
   { id: 'tk_wolf', name: 'Волчонок', tribe: 'no', tier: 1, atk: 2, hp: 2, token: true, text: '' },
@@ -792,16 +803,16 @@ const CARD_LIST = [
 // ---------- ГЕРОИ ----------
 // power.cost: число — сила героя, которую нажимают (раз в ход); null — действует сама.
 const HERO_LIST = [
-  { id: 'hercules', name: 'Геракл', tribe: 'gr', power: { name: 'Подвиг', cost: 2, text: 'Два случайных ваших существа получают +1/+1.' } },
-  { id: 'athena', name: 'Афина', tribe: 'gr', power: { name: 'Стратегия', cost: null, text: 'Улучшение таверны стоит на 1 золотой меньше.' } },
-  { id: 'odin', name: 'Один', tribe: 'no', power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
-  { id: 'thor', name: 'Тор', tribe: 'no', power: { name: 'Гром', cost: null, text: 'В начале боя наносит 3 урона случайному существу противника.' } },
-  { id: 'hel', name: 'Хель', tribe: 'no', power: { name: 'Царство мёртвых', cost: 1, text: 'Случайное ваше существо получает «Посмертие: призывает Тень 1/1».' } },
-  { id: 'ra', name: 'Ра', tribe: 'eg', power: { name: 'Солнечный диск', cost: 2, text: 'Случайное ваше существо без Эгиды получает Эгиду.' } },
-  { id: 'anubis', name: 'Анубис', tribe: 'eg', power: { name: 'Взвешивание сердца', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
-  { id: 'isis', name: 'Исида', tribe: 'eg', power: { name: 'Крылья', cost: null, text: 'В начале боя случайное ваше существо без Возрождения получает Возрождение.' } },
-  { id: 'babayaga', name: 'Баба-Яга', tribe: 'sl', power: { name: 'Ступа', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
-  { id: 'veles', name: 'Велес', tribe: 'sl', power: { name: 'Изобилие', cost: null, text: 'Когда витрина заполняется заново, случайное существо в ней получает +1/+1.' } },
+  { id: 'hercules', name: 'Геракл', title: 'герой-силач', tribe: 'gr', armor: 7, power: { name: 'Подвиг', cost: 2, text: 'Два случайных ваших существа получают +1/+1.' } },
+  { id: 'athena', name: 'Афина', title: 'богиня мудрости', tribe: 'gr', armor: 8, power: { name: 'Стратегия', cost: null, text: 'Улучшение таверны стоит на 1 золотой меньше.' } },
+  { id: 'odin', name: 'Один', title: 'отец богов', tribe: 'no', armor: 6, power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
+  { id: 'thor', name: 'Тор', title: 'бог грома', tribe: 'no', armor: 8, power: { name: 'Гром', cost: null, text: 'В начале боя наносит 3 урона случайному существу противника.' } },
+  { id: 'hel', name: 'Хель', title: 'владычица мёртвых', tribe: 'no', armor: 9, power: { name: 'Царство мёртвых', cost: 1, text: 'Случайное ваше существо получает «Посмертие: призывает Тень 1/1».' } },
+  { id: 'ra', name: 'Ра', title: 'бог солнца', tribe: 'eg', armor: 4, power: { name: 'Солнечный диск', cost: 2, text: 'Случайное ваше существо без Эгиды получает Эгиду.' } },
+  { id: 'anubis', name: 'Анубис', title: 'проводник душ', tribe: 'eg', armor: 7, power: { name: 'Взвешивание сердца', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
+  { id: 'isis', name: 'Исида', title: 'богиня-целительница', tribe: 'eg', armor: 9, power: { name: 'Крылья', cost: null, text: 'В начале боя случайное ваше существо без Возрождения получает Возрождение.' } },
+  { id: 'babayaga', name: 'Баба-Яга', title: 'лесная колдунья', tribe: 'sl', armor: 7, power: { name: 'Ступа', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
+  { id: 'veles', name: 'Велес', title: 'бог богатства', tribe: 'sl', armor: 7, power: { name: 'Изобилие', cost: null, text: 'Когда витрина заполняется заново, случайное существо в ней получает +1/+1.' } },
 ];
 
 /* ===== js/06-data2.js ===== */
@@ -817,76 +828,76 @@ function sacLeft(R, m) { const t = R.left(m); return t && R.sacrifice(t) ? t : n
 
 CARD_LIST.push(
   // ---------- ЯПОНИЯ: призыв и рост от призванных ----------
-  { id: 'jp_kodama', name: 'Кодама', tribe: 'jp', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> призывает Огонёк {1}/{1}.',
-    fx: { play(R, m) { R.summon('tk_hito', m.g, m); } } },
-  { id: 'jp_tanuki', name: 'Тануки', tribe: 'jp', tier: 1, atk: 3, hp: 3, text: 'Когда вы призываете другое существо, получает +{1}/+{1}.',
+  { id: 'jp_kodama', name: 'Дух дерева', tribe: 'jp', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> призывает Огонёк {1}/{1}.',
+    fx: { play(R, m, n) { R.summon('tk_hito', n > 1, m); } } },
+  { id: 'jp_tanuki', name: 'Енот-оборотень', tribe: 'jp', tier: 1, atk: 3, hp: 3, text: 'Когда вы призываете другое существо, получает +{1}/+{1}.',
     fx: { sumR(R, m, n) { R.buff(m, n, n); }, sum(C, s, m, n) { C.buff(m, n, n); } } },
-  { id: 'jp_kappa', name: 'Каппа', tribe: 'jp', tier: 1, atk: 2, hp: 3, text: '<b>В начале боя:</b> призывает Огонёк {1}/{1}.',
-    fx: { soc(C, s, m) { C.trig(m); C.summonFor(s, m, 'tk_hito', m.g); } } },
-  { id: 'jp_komainu', name: 'Комаину', tribe: 'jp', tier: 2, atk: 3, hp: 4, kw: ['taunt'], text: '<b>Клич:</b> призывает Каменного пса {1}/{3} с Провокацией.',
-    fx: { play(R, m) { R.summon('tk_inu', m.g, m); } } },
-  { id: 'jp_kitsune', name: 'Кицунэ', tribe: 'jp', tier: 2, atk: 3, hp: 6, text: 'Получив урон и выжив, призывает Огонёк {1}/{1}.',
-    fx: { hurt(C, s, m) { C.summonFor(s, m, 'tk_hito', m.g); } } },
-  { id: 'jp_zashiki', name: 'Дзасики-вараси', tribe: 'jp', tier: 2, atk: 2, hp: 5, text: '<b>В конце хода:</b> призывает Огонёк {1}/{1}.',
-    fx: { eot(R, m) { R.summon('tk_hito', m.g, m); } } },
-  { id: 'jp_tengu', name: 'Тэнгу', tribe: 'jp', tier: 3, atk: 4, hp: 6, text: 'Когда вы призываете другое существо, оно получает +{2}/+{2}.',
+  { id: 'jp_kappa', name: 'Речной чертёнок', tribe: 'jp', tier: 1, atk: 2, hp: 3, text: '<b>В начале боя:</b> призывает Огонёк {1}/{1}.',
+    fx: { soc(C, s, m, n) { C.trig(m); C.summonFor(s, m, 'tk_hito', n > 1); } } },
+  { id: 'jp_komainu', name: 'Пёс-страж', tribe: 'jp', tier: 2, atk: 3, hp: 4, kw: ['taunt'], text: '<b>Клич:</b> призывает Каменного пса {1}/{3} с Провокацией.',
+    fx: { play(R, m, n) { R.summon('tk_inu', n > 1, m); } } },
+  { id: 'jp_kitsune', name: 'Лиса-оборотень', tribe: 'jp', tier: 2, atk: 3, hp: 6, text: 'Получив урон и выжив, призывает Огонёк {1}/{1}.',
+    fx: { hurt(C, s, m, n) { C.summonFor(s, m, 'tk_hito', n > 1); } } },
+  { id: 'jp_zashiki', name: 'Домовёнок', tribe: 'jp', tier: 2, atk: 2, hp: 5, text: '<b>В конце хода:</b> призывает Огонёк {1}/{1}.',
+    fx: { eot(R, m, n) { R.summon('tk_hito', n > 1, m); } } },
+  { id: 'jp_tengu', name: 'Ворон-отшельник', tribe: 'jp', tier: 3, atk: 4, hp: 6, text: 'Когда вы призываете другое существо, оно получает +{2}/+{2}.',
     fx: { sumR(R, m, n, t) { R.buff(t, 2 * n, 2 * n); }, sum(C, s, m, n, t) { if (live(t)) C.buff(t, 2 * n, 2 * n); } } },
-  { id: 'jp_nekomata', name: 'Нэкомата', tribe: 'jp', tier: 3, atk: 5, hp: 5, text: '<b>Посмертие:</b> призывает двух Огоньков {2}/{2}.',
-    fx: { dr(C, s, m, n) { for (const t of C.summonFor(s, m, 'tk_hito', m.g, 2)) C.buff(t, n, n); } } },
-  { id: 'jp_tsukumo', name: 'Цукумогами', tribe: 'jp', tier: 3, atk: 4, hp: 5, merge: true, mdr: 'hito', text: '<b>Слияние.</b> <b>Посмертие:</b> призывает Огонёк {1}/{1}.',
-    fx: { dr(C, s, m) { C.summonFor(s, m, 'tk_hito', m.g); } } },
-  { id: 'jp_raiju', name: 'Райдзю', tribe: 'jp', tier: 4, atk: 5, hp: 7, text: 'Когда в бою вы призываете другое существо, наносит {3} урона случайному существу противника.',
+  { id: 'jp_nekomata', name: 'Кошка-демон', tribe: 'jp', tier: 3, atk: 5, hp: 5, text: '<b>Посмертие:</b> призывает двух Огоньков {2}/{2}.',
+    fx: { dr(C, s, m, n) { for (const t of C.summonFor(s, m, 'tk_hito', n > 1, 2)) C.buff(t, n, n); } } },
+  { id: 'jp_tsukumo', name: 'Оживший зонт', tribe: 'jp', tier: 3, atk: 4, hp: 5, merge: true, mdr: 'hito', text: '<b>Слияние.</b> <b>Посмертие:</b> призывает Огонёк {1}/{1}.',
+    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_hito', n > 1); } } },
+  { id: 'jp_raiju', name: 'Громовой зверь', tribe: 'jp', tier: 4, atk: 5, hp: 7, text: 'Когда в бою вы призываете другое существо, наносит {3} урона случайному существу противника.',
     fx: { sum(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 3 * n); } } },
-  { id: 'jp_nue', name: 'Нуэ', tribe: 'jp', tier: 4, atk: 6, hp: 6, text: '<b>Посмертие:</b> призывает трёх Огоньков {2}/{2}.',
-    fx: { dr(C, s, m, n) { for (const t of C.summonFor(s, m, 'tk_hito', m.g, 3)) C.buff(t, n, n); } } },
-  { id: 'jp_ryujin', name: 'Рюдзин', tribe: 'jp', tier: 5, atk: 7, hp: 8, text: '<b>В конце хода:</b> призывает двух Огоньков {1}/{1}.',
-    fx: { eot(R, m) { R.summon('tk_hito', m.g, m); R.summon('tk_hito', m.g, m); } } },
-  { id: 'jp_umibozu', name: 'Умибодзу', tribe: 'jp', tier: 5, atk: 6, hp: 9, text: 'Когда вы призываете другое существо, ваши существа Японии получают +{1}/+{1}.',
+  { id: 'jp_nue', name: 'Ночная химера', tribe: 'jp', tier: 4, atk: 6, hp: 6, text: '<b>Посмертие:</b> призывает трёх Огоньков {2}/{2}.',
+    fx: { dr(C, s, m, n) { for (const t of C.summonFor(s, m, 'tk_hito', n > 1, 3)) C.buff(t, n, n); } } },
+  { id: 'jp_ryujin', name: 'Морской дракон', tribe: 'jp', tier: 5, atk: 7, hp: 8, text: '<b>В конце хода:</b> призывает двух Огоньков {1}/{1}.',
+    fx: { eot(R, m, n) { R.summon('tk_hito', n > 1, m); R.summon('tk_hito', n > 1, m); } } },
+  { id: 'jp_umibozu', name: 'Морской исполин', tribe: 'jp', tier: 5, atk: 6, hp: 9, text: 'Когда вы призываете другое существо, ваши существа Японии получают +{1}/+{1}.',
     fx: { sumR(R, m, n) { for (const t of R.P.board) if (CARD[t.id].tribe === 'jp') R.buff(t, n, n); }, sum(C, s, m, n) { for (const t of C.alive(s)) if (CARD[t.id].tribe === 'jp') C.buff(t, n, n); } } },
-  { id: 'jp_orochi', name: 'Ороти', tribe: 'jp', tier: 6, atk: 7, hp: 8, text: '<b>Посмертие:</b> призывает три Головы Ороти {3}/{3}.',
-    fx: { dr(C, s, m) { C.summonFor(s, m, 'tk_orochi', m.g, 3); } } },
-  { id: 'jp_kirin', name: 'Кирин', tribe: 'jp', tier: 6, atk: 7, hp: 9, text: 'Когда вы призываете другое существо, ваши существа получают +{1}/+{1}.',
+  { id: 'jp_orochi', name: 'Восьмиглавый змей', tribe: 'jp', tier: 6, atk: 7, hp: 8, text: '<b>Посмертие:</b> призывает три Головы змея {3}/{3}.',
+    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_orochi', n > 1, 3); } } },
+  { id: 'jp_kirin', name: 'Небесный олень', tribe: 'jp', tier: 6, atk: 7, hp: 9, text: 'Когда вы призываете другое существо, ваши существа получают +{1}/+{1}.',
     fx: { sumR(R, m, n) { for (const x of R.P.board) R.buff(x, n, n); }, sum(C, s, m, n) { for (const x of C.alive(s)) C.buff(x, n, n); } } },
 
   // ---------- АЦТЕКИ: жертвы ради силы и золота ----------
   { id: 'az_eagle', name: 'Воин-орёл', tribe: 'az', tier: 1, atk: 2, hp: 2, text: 'После вашей жертвы получает +{1}/+{1}.',
     fx: { sacr(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'az_ahuizotl', name: 'Ауисотль', tribe: 'az', tier: 1, atk: 2, hp: 2, text: '<b>Жертва:</b> случайное ваше существо получает +{2}/+{2}.',
+  { id: 'az_ahuizotl', name: 'Водяной пёс', tribe: 'az', tier: 1, atk: 2, hp: 2, text: '<b>Жертва:</b> случайное ваше существо получает +{2}/+{2}.',
     fx: { gone(R, m, n) { const t = R.rand(R.others(m)); if (t) R.buff(t, 2 * n, 2 * n); } } },
   { id: 'az_novice', name: 'Послушник', tribe: 'az', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> приносит в жертву ваше существо слева от себя и получает его атаку и здоровье.',
     gtext: '<b>Клич:</b> приносит в жертву ваше существо слева от себя и получает вдвое больше его атаки и здоровья.',
     fx: { play(R, m, n) { const l = R.left(m); if (!l) return; const a = l.atk, h = l.hp; if (R.sacrifice(l)) R.buff(m, a * n, h * n); } } },
-  { id: 'az_priest', name: 'Жрец Тлалока', tribe: 'az', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> приносит в жертву ваше существо слева от себя — вы получаете {2} золотых.',
+  { id: 'az_priest', name: 'Жрец дождя', tribe: 'az', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> приносит в жертву ваше существо слева от себя — вы получаете {2} золотых.',
     fx: { play(R, m, n) { if (sacLeft(R, m)) R.gold(2 * n); } } },
   { id: 'az_jaguar', name: 'Воин-ягуар', tribe: 'az', tier: 2, atk: 3, hp: 3, text: '<b>Жертва:</b> ваши существа Ацтеков получают +{1}/+{1}.',
     fx: { gone(R, m, n) { for (const t of R.others(m, isTr('az'))) R.buff(t, n, n); } } },
-  { id: 'az_pochteca', name: 'Почтека', tribe: 'az', tier: 2, atk: 2, hp: 3, text: '<b>Жертва:</b> в следующем ходу вы получаете ещё {2} золотых.',
+  { id: 'az_pochteca', name: 'Странствующий купец', tribe: 'az', tier: 2, atk: 2, hp: 3, text: '<b>Жертва:</b> в следующем ходу вы получаете ещё {2} золотых.',
     fx: { gone(R, m, n) { R.bank(2 * n); } } },
   { id: 'az_highpriest', name: 'Верховный жрец', tribe: 'az', tier: 3, atk: 3, hp: 4, text: 'После вашей жертвы другие ваши существа Ацтеков получают +{1}/+{1}.',
     fx: { sacr(R, m, n) { for (const t of R.others(m, isTr('az'))) R.buff(t, n, n); } } },
-  { id: 'az_xolotl', name: 'Шолотль', tribe: 'az', tier: 3, atk: 4, hp: 4, text: '<b>В начале боя:</b> уничтожает ваше существо слева от себя и получает его атаку и здоровье.',
+  { id: 'az_xolotl', name: 'Пёс-проводник', tribe: 'az', tier: 3, atk: 4, hp: 4, text: '<b>В начале боя:</b> уничтожает ваше существо слева от себя и получает его атаку и здоровье.',
     gtext: '<b>В начале боя:</b> уничтожает ваше существо слева от себя и получает вдвое больше его атаки и здоровья.',
     fx: { soc(C, s, m, n) { const t = C.left(m); if (!t) return; C.trig(m); const a = t.atk, h = t.hp; C.kill(m, t); C.buff(m, a * n, h * n); } } },
-  { id: 'az_tzitzimitl', name: 'Цицимитль', tribe: 'az', tier: 3, atk: 4, hp: 3, text: '<b>Клич:</b> приносит в жертву ваше существо слева от себя — другие ваши существа получают +{1}/+{1}.',
+  { id: 'az_tzitzimitl', name: 'Звёздный демон', tribe: 'az', tier: 3, atk: 4, hp: 3, text: '<b>Клич:</b> приносит в жертву ваше существо слева от себя — другие ваши существа получают +{1}/+{1}.',
     fx: { play(R, m, n) { if (sacLeft(R, m)) for (const t of R.others(m)) R.buff(t, n, n); } } },
   { id: 'az_obsidian', name: 'Обсидиановый змей', tribe: 'az', tier: 4, atk: 3, hp: 4, kw: ['poison'], text: '<b>Жертва:</b> случайное ваше существо без Яда получает Яд.',
     gtext: '<b>Жертва:</b> два случайных ваших существа без Яда получают Яд.',
     fx: { gone(R, m, n) { for (let i = 0; i < n; i++) { const t = R.rand(R.others(m, (x) => !x.kw.poison)); if (t) R.give(t, 'poison'); } } } },
-  { id: 'az_quetzal', name: 'Кетцалькоатль', tribe: 'az', tier: 4, atk: 4, hp: 5, kw: ['shield'], text: 'После вашей жертвы получает +{2}/+{2}.',
+  { id: 'az_quetzal', name: 'Пернатый змей', tribe: 'az', tier: 4, atk: 4, hp: 5, kw: ['shield'], text: 'После вашей жертвы получает +{2}/+{2}.',
     fx: { sacr(R, m, n) { R.buff(m, 2 * n, 2 * n); } } },
-  { id: 'az_huitzil', name: 'Уицилопочтли', tribe: 'az', tier: 5, atk: 5, hp: 6, text: 'После вашей жертвы ваши существа Ацтеков получают +{1}/+{1}.',
+  { id: 'az_huitzil', name: 'Колибри-воитель', tribe: 'az', tier: 5, atk: 5, hp: 6, text: 'После вашей жертвы ваши существа Ацтеков получают +{1}/+{1}.',
     fx: { sacr(R, m, n) { for (const t of R.P.board) if (CARD[t.id].tribe === 'az') R.buff(t, n, n); } } },
-  { id: 'az_mictlan', name: 'Миктлантекутли', tribe: 'az', tier: 5, atk: 4, hp: 7, text: 'Ваши <b>Жертвы</b> срабатывают дважды.', gtext: 'Ваши <b>Жертвы</b> срабатывают трижды.' },
-  { id: 'az_coatlicue', name: 'Коатликуэ', tribe: 'az', tier: 6, atk: 6, hp: 6, text: '<b>Жертва:</b> ваши существа получают +{2}/+{2}.',
+  { id: 'az_mictlan', name: 'Повелитель мёртвых', tribe: 'az', tier: 5, atk: 4, hp: 7, text: 'Ваши <b>Жертвы</b> срабатывают ещё раз.', gtext: 'Ваши <b>Жертвы</b> срабатывают ещё 2 раза.' },
+  { id: 'az_coatlicue', name: 'Мать змей', tribe: 'az', tier: 6, atk: 6, hp: 6, text: '<b>Жертва:</b> ваши существа получают +{2}/+{2}.',
     fx: { gone(R, m, n) { for (const t of R.others(m)) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'az_tezcat', name: 'Тескатлипока', tribe: 'az', tier: 6, atk: 6, hp: 8, text: '<b>В начале боя:</b> уничтожает ваше существо слева от себя — ваши существа получают +{2}/+{2}.',
+  { id: 'az_tezcat', name: 'Дымное зеркало', tribe: 'az', tier: 6, atk: 6, hp: 8, text: '<b>В начале боя:</b> уничтожает ваше существо слева от себя — ваши существа получают +{2}/+{2}.',
     fx: { soc(C, s, m, n) { const t = C.left(m); if (!t) return; C.trig(m); C.kill(m, t); for (const x of C.alive(s)) if (x !== t) C.buff(x, 2 * n, 2 * n); } } },
 
   // ---------- НЕЙТРАЛЬНЫЕ: есть в каждой партии ----------
   { id: 'ne_merchant', name: 'Торговец', tribe: 'ne', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> следующее существо, которое вы купите в этом ходу, стоит на {1} золотой меньше.',
     gtext: '<b>Клич:</b> следующее существо, которое вы купите в этом ходу, стоит на 2 золотых меньше.',
     fx: { play(R, m, n) { R.cheap(n); } } },
-  { id: 'ne_egg', name: 'Яйцо Рух', tribe: 'ne', tier: 1, atk: 0, hp: 3, text: '<b>Пока в руке:</b> в конце хода получает +{1}/+{1}.',
+  { id: 'ne_egg', name: 'Гигантское яйцо', tribe: 'ne', tier: 1, atk: 0, hp: 3, text: '<b>Пока в руке:</b> в конце хода получает +{1}/+{1}.',
     fx: { hand(R, m, n) { R.buff(m, n, n); } } },
   { id: 'ne_golem', name: 'Глиняный голем', tribe: 'ne', tier: 2, atk: 3, hp: 3, merge: true, text: '<b>Слияние.</b>' },
   { id: 'ne_seeker', name: 'Кладоискатель', tribe: 'ne', tier: 2, atk: 2, hp: 3, text: '<b>В начале хода:</b> первое обновление витрины бесплатно.',
@@ -902,51 +913,53 @@ CARD_LIST.push(
       for (const t of nb) for (const k of KW_IDS) if (t.kw[k]) all[k] = 1;
       for (const t of nb) { for (const k of Object.keys(all)) if (!t.kw[k]) R.give(t, k); R.buff(t, n, n); }
     } } },
-  { id: 'ne_djinn', name: 'Джинн', tribe: 'ne', tier: 4, atk: 4, hp: 4, text: '<b>Клич:</b> Раскопки: существо уровнем выше вашей таверны.',
+  { id: 'ne_dawn', name: 'Утренний звонарь', tribe: 'ne', tier: 3, atk: 3, hp: 4, text: 'Эффекты «<b>В начале хода</b>» ваших существ срабатывают ещё раз.', gtext: 'Эффекты «<b>В начале хода</b>» ваших существ срабатывают ещё 2 раза.' },
+  { id: 'ne_dusk', name: 'Вечерний фонарщик', tribe: 'ne', tier: 4, atk: 3, hp: 6, text: 'Эффекты «<b>В конце хода</b>» ваших существ срабатывают ещё раз.', gtext: 'Эффекты «<b>В конце хода</b>» ваших существ срабатывают ещё 2 раза.' },
+  { id: 'ne_djinn', name: 'Дух лампы', tribe: 'ne', tier: 4, atk: 4, hp: 4, text: '<b>Клич:</b> Раскопки: существо уровнем выше вашей таверны.',
     gtext: '<b>Клич:</b> дважды Раскопки: существо уровнем выше вашей таверны.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tier: Math.min(6, R.P.tier + 1) }); } } },
-  { id: 'ne_manticore', name: 'Мантикора', tribe: 'ne', tier: 5, atk: 4, hp: 6, text: '<b>В начале боя:</b> случайное ваше существо без Яда получает Яд.',
+  { id: 'ne_manticore', name: 'Лев-скорпион', tribe: 'ne', tier: 5, atk: 4, hp: 6, text: '<b>В начале боя:</b> случайное ваше существо без Яда получает Яд.',
     gtext: '<b>В начале боя:</b> два случайных ваших существа без Яда получают Яд.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.poison)); if (t) { if (!i) C.trig(m); C.give(t, 'poison'); } } } } },
-  { id: 'ne_dragon', name: 'Дракон', tribe: 'ne', tier: 5, atk: 5, hp: 6, text: '<b>Посмертие:</b> наносит {2} урона всем существам противника.',
+  { id: 'ne_dragon', name: 'Огненный дракон', tribe: 'ne', tier: 5, atk: 5, hp: 6, text: '<b>Посмертие:</b> наносит {2} урона всем существам противника.',
     fx: { dr(C, s, m, n) { C.zapAll(m, 1 - s, 2 * n); } } },
-  { id: 'ne_kraken', name: 'Кракен', tribe: 'ne', tier: 6, atk: 7, hp: 9, text: '<b>В начале боя:</b> два раза наносит {4} урона случайному существу противника.',
+  { id: 'ne_kraken', name: 'Морское чудище', tribe: 'ne', tier: 6, atk: 7, hp: 9, text: '<b>В начале боя:</b> два раза наносит {4} урона случайному существу противника.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < 2; i++) { const t = C.rand(C.alive(1 - s)); if (t) { if (!i) C.trig(m); C.dmg(m, t, 4 * n); } } } } },
 
   // ---------- новые существа старых мифологий ----------
-  { id: 'gr_oracle', name: 'Оракул', tribe: 'gr', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> Раскопки: существо Эллады.',
+  { id: 'gr_oracle', name: 'Прорицательница', tribe: 'gr', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> Раскопки: существо Эллады.',
     gtext: '<b>Клич:</b> дважды Раскопки: существо Эллады.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tribe: 'gr' }); } } },
-  { id: 'gr_midas', name: 'Царь Мидас', tribe: 'gr', tier: 3, atk: 3, hp: 3, text: '<b>В конце хода:</b> в следующем ходу вы получаете ещё {1} золотой.',
+  { id: 'gr_midas', name: 'Золотой царь', tribe: 'gr', tier: 3, atk: 3, hp: 3, text: '<b>В конце хода:</b> в следующем ходу вы получаете ещё {1} золотой.',
     gtext: '<b>В конце хода:</b> в следующем ходу вы получаете ещё 2 золотых.',
     fx: { eot(R, m, n) { R.bank(n); } } },
-  { id: 'gr_talos', name: 'Талос', tribe: 'gr', tier: 4, atk: 3, hp: 4, kw: ['shield'], merge: true, text: '<b>Слияние.</b>' },
-  { id: 'no_einherjar', name: 'Эйнхерий', tribe: 'no', tier: 2, atk: 3, hp: 2, merge: true, mdr: 'skel', text: '<b>Слияние.</b> <b>Посмертие:</b> призывает Костяного воина {2}/{2}.',
-    fx: { dr(C, s, m) { C.summonFor(s, m, 'tk_skel', m.g); } } },
-  { id: 'no_mimir', name: 'Мимир', tribe: 'no', tier: 3, atk: 3, hp: 4, text: '<b>Клич:</b> Раскопки: существо с Посмертием.',
+  { id: 'gr_talos', name: 'Медный великан', tribe: 'gr', tier: 4, atk: 3, hp: 4, kw: ['shield'], merge: true, text: '<b>Слияние.</b>' },
+  { id: 'no_einherjar', name: 'Павший воин', tribe: 'no', tier: 2, atk: 3, hp: 2, merge: true, mdr: 'skel', text: '<b>Слияние.</b> <b>Посмертие:</b> призывает Костяного воина {2}/{2}.',
+    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_skel', n > 1); } } },
+  { id: 'no_mimir', name: 'Голова мудреца', tribe: 'no', tier: 3, atk: 3, hp: 4, text: '<b>Клич:</b> Раскопки: существо с Посмертием.',
     gtext: '<b>Клич:</b> дважды Раскопки: существо с Посмертием.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ dr: true }); } } },
-  { id: 'no_dwarf', name: 'Цверг-кузнец', tribe: 'no', tier: 3, atk: 3, hp: 4, text: '<b>В конце хода:</b> ваши существа с Посмертием и существа в вашей руке получают +{1}/+{1}.',
+  { id: 'no_dwarf', name: 'Гном-кузнец', tribe: 'no', tier: 3, atk: 3, hp: 4, text: '<b>В конце хода:</b> ваши существа с Посмертием и существа в вашей руке получают +{1}/+{1}.',
     fx: { eot(R, m, n) { for (const t of R.others(m, hasDr)) R.buff(t, n, n); for (const t of R.P.hand) R.buff(t, n, n); } } },
-  { id: 'eg_thoth', name: 'Писец Тота', tribe: 'eg', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> Раскопки: существо Египта.',
+  { id: 'eg_thoth', name: 'Храмовый писец', tribe: 'eg', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> Раскопки: существо Египта.',
     gtext: '<b>Клич:</b> дважды Раскопки: существо Египта.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tribe: 'eg' }); } } },
-  { id: 'eg_canopic', name: 'Канопа', tribe: 'eg', tier: 3, atk: 1, hp: 4, kw: ['reborn'], merge: true, text: '<b>Слияние.</b>' },
-  { id: 'eg_khepri', name: 'Хепри', tribe: 'eg', tier: 4, atk: 4, hp: 5, text: '<b>В начале хода:</b> два первых обновления витрины бесплатны.',
+  { id: 'eg_canopic', name: 'Погребальный сосуд', tribe: 'eg', tier: 3, atk: 1, hp: 4, kw: ['reborn'], merge: true, text: '<b>Слияние.</b>' },
+  { id: 'eg_khepri', name: 'Солнечный жук', tribe: 'eg', tier: 4, atk: 4, hp: 5, text: '<b>В начале хода:</b> два первых обновления витрины бесплатны.',
     gtext: '<b>В начале хода:</b> четыре первых обновления витрины бесплатны.',
     fx: { sot(R, m, n) { R.freeRoll(2 * n); } } },
   { id: 'sl_skazitel', name: 'Сказитель', tribe: 'sl', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> Раскопки: существо Руси.',
     gtext: '<b>Клич:</b> дважды Раскопки: существо Руси.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tribe: 'sl' }); } } },
-  { id: 'sl_emelya', name: 'Емеля', tribe: 'sl', tier: 3, atk: 3, hp: 4, text: '<b>В начале хода:</b> первое существо, которое вы купите, стоит на {1} золотой меньше.',
+  { id: 'sl_emelya', name: 'Лентяй на печи', tribe: 'sl', tier: 3, atk: 3, hp: 4, text: '<b>В начале хода:</b> первое существо, которое вы купите, стоит на {1} золотой меньше.',
     gtext: '<b>В начале хода:</b> первое существо, которое вы купите, стоит на 2 золотых меньше.',
     fx: { sot(R, m, n) { R.cheap(n); } } },
-  { id: 'sl_sivka', name: 'Сивка-бурка', tribe: 'sl', tier: 4, atk: 2, hp: 3, kw: ['wind'], merge: true, text: '<b>Слияние.</b>' },
+  { id: 'sl_sivka', name: 'Волшебный конь', tribe: 'sl', tier: 4, atk: 2, hp: 3, kw: ['wind'], merge: true, text: '<b>Слияние.</b>' },
 
   // ---------- призванные (в пул не входят) ----------
   { id: 'tk_hito', name: 'Огонёк', tribe: 'jp', tier: 1, atk: 1, hp: 1, token: true, text: '' },
   { id: 'tk_inu', name: 'Каменный пёс', tribe: 'jp', tier: 1, atk: 1, hp: 3, kw: ['taunt'], token: true, text: '' },
-  { id: 'tk_orochi', name: 'Голова Ороти', tribe: 'jp', tier: 1, atk: 3, hp: 3, token: true, text: '' },
+  { id: 'tk_orochi', name: 'Голова змея', tribe: 'jp', tier: 1, atk: 3, hp: 3, token: true, text: '' },
 );
 
 // ---------- ЗАКЛИНАНИЯ ТАВЕРНЫ ----------
@@ -968,16 +981,16 @@ const SPELL_LIST = [
 
 // ---------- новые герои ----------
 HERO_LIST.push(
-  { id: 'amaterasu', name: 'Аматэрасу', tribe: 'jp', power: { name: 'Восход', cost: 1, text: 'Призывает на ваш стол Огонёк с атакой и здоровьем, равными уровню вашей таверны.' } },
-  { id: 'susanoo', name: 'Сусаноо', tribe: 'jp', power: { name: 'Буря', cost: null, text: 'В начале боя наносит 1 урон трём случайным существам противника.' } },
-  { id: 'izanami', name: 'Идзанами', tribe: 'jp', power: { name: 'Ёми', cost: null, text: 'Когда в бою погибает первое ваше существо, призывает Огонёк с атакой и здоровьем, равными уровню вашей таверны.' } },
-  { id: 'tonatiuh', name: 'Тонатиу', tribe: 'az', power: { name: 'Пятое солнце', cost: 1, text: 'Приносит в жертву ваше крайнее левое существо, крайнее правое получает его атаку и здоровье.' } },
-  { id: 'tlaloc', name: 'Тлалок', tribe: 'az', power: { name: 'Ливень', cost: null, text: 'После вашей жертвы случайное ваше существо получает +2/+1.' } },
-  { id: 'xochiquetzal', name: 'Шочикецаль', tribe: 'az', power: { name: 'Цветочная дань', cost: 0, text: 'Приносит в жертву ваше крайнее левое существо, вы получаете 4 золотых.' } },
-  { id: 'hermes', name: 'Гермес', tribe: 'gr', power: { name: 'Ярмарка', cost: null, text: 'В витрине на одно существо больше и всегда есть заклинание.' } },
-  { id: 'freya', name: 'Фрейя', tribe: 'no', power: { name: 'Золотые слёзы', cost: 2, text: 'В следующем ходу вы получаете 3 золотых.' } },
-  { id: 'thoth', name: 'Тот', tribe: 'eg', power: { name: 'Летопись', cost: null, text: 'Улучшение таверны стоит на 2 золотых больше, зато после него — Раскопки: существо прежнего уровня.' } },
-  { id: 'sadko', name: 'Садко', tribe: 'sl', power: { name: 'Купеческий сундук', cost: null, text: 'Неистраченный золотой переходит в следующий ход.' } },
+  { id: 'amaterasu', name: 'Аматэрасу', title: 'богиня солнца', tribe: 'jp', armor: 7, power: { name: 'Восход', cost: 1, text: 'Призывает на ваш стол Огонёк с атакой и здоровьем, равными уровню вашей таверны.' } },
+  { id: 'susanoo', name: 'Сусаноо', title: 'бог бурь', tribe: 'jp', armor: 7, power: { name: 'Буря', cost: null, text: 'В начале боя наносит 1 урон трём случайным существам противника.' } },
+  { id: 'izanami', name: 'Идзанами', title: 'богиня жизни и смерти', tribe: 'jp', armor: 7, power: { name: 'Ёми', cost: null, text: 'Когда в бою погибает первое ваше существо, призывает Огонёк с атакой и здоровьем, равными уровню вашей таверны.' } },
+  { id: 'tonatiuh', name: 'Тонатиу', title: 'бог солнца', tribe: 'az', armor: 6, power: { name: 'Пятое солнце', cost: 1, text: 'Приносит в жертву ваше крайнее левое существо, крайнее правое получает его атаку и здоровье.' } },
+  { id: 'tlaloc', name: 'Тлалок', title: 'бог дождя', tribe: 'az', armor: 6, power: { name: 'Ливень', cost: null, text: 'После вашей жертвы случайное ваше существо получает +2/+1.' } },
+  { id: 'xochiquetzal', name: 'Шочикецаль', title: 'богиня цветов', tribe: 'az', armor: 10, power: { name: 'Цветочная дань', cost: 0, text: 'Приносит в жертву ваше крайнее левое существо, вы получаете 4 золотых.' } },
+  { id: 'hermes', name: 'Гермес', title: 'вестник богов', tribe: 'gr', armor: 9, power: { name: 'Ярмарка', cost: null, text: 'В витрине на одно существо больше и всегда есть заклинание.' } },
+  { id: 'freya', name: 'Фрейя', title: 'богиня любви и войны', tribe: 'no', armor: 4, power: { name: 'Золотые слёзы', cost: 2, text: 'В следующем ходу вы получаете 3 золотых.' } },
+  { id: 'thoth', name: 'Тот', title: 'бог мудрости и письма', tribe: 'eg', armor: 9, power: { name: 'Летопись', cost: null, text: 'Улучшение таверны стоит на 2 золотых больше, зато после него — Раскопки: существо прежнего уровня.' } },
+  { id: 'sadko', name: 'Садко', title: 'гусляр-купец', tribe: 'sl', armor: 6, power: { name: 'Купеческий сундук', cost: null, text: 'Неистраченный золотой переходит в следующий ход.' } },
 );
 
 /* ===== js/07-index.js ===== */
@@ -995,9 +1008,18 @@ const POOL_IDS = CARD_LIST.filter((c) => !c.token).map((c) => c.id);
 // есть ли у существа Посмертие (своё или полученное)
 function hasDr(m) { return !!(CARD[m.id].fx.dr || (m.dr && m.dr.length)); }
 
-// текст карты с учётом золота (числа {k} удваиваются)
+// Золотое существо (с версии 3 партии): его срабатывающие эффекты срабатывают ещё раз с теми же числами;
+// в партиях до этого — числа {k} удваивались. GOLD_REP переключает пульт под текущую партию.
+let GOLD_REP = true;
+const goldRep = (G) => !G || !(G.v < 3);
+// правила версии 3 (15.12.2026): 30 здоровья + броня, ограничение урона, золотые «ещё раз»
+const rules3 = goldRep;
+const fxCard = (c) => Object.keys(c.fx).length > 0;
+
+// текст карты с учётом золота
 function cardText(id, golden) {
   const c = CARD[id];
+  if (golden && GOLD_REP && fxCard(c)) return (c.text || '').replace(/\{(\d+)\}/g, (_, k) => k) + ' <i>Золотое: срабатывает ещё раз.</i>';
   if (golden && c.gtext) return c.gtext;
   return (c.text || '').replace(/\{(\d+)\}/g, (_, k) => String(golden ? 2 * k : +k));
 }
@@ -1078,7 +1100,9 @@ function runCombat(sideA, sideB, seed) {
   }
   function fx(m, key, extra) {
     const f = CARD[m.id].fx[key];
-    if (f) f(C, m.s, m, m.g ? 2 : 1, extra);
+    if (!f) return;
+    if (m.g && sides[m.s].rep) { for (let j = 0; j < 2; j++) f(C, m.s, m, 1, extra); } // золотое — ещё раз
+    else f(C, m.s, m, m.g ? 2 : 1, extra);
   }
 
   function hit(t, amt, src) {
@@ -1213,7 +1237,7 @@ function runCombat(sideA, sideB, seed) {
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
 // версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
-const GAME_V = 2;
+const GAME_V = 3;
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 
 function newGame(opts) {
@@ -1226,7 +1250,7 @@ function newGame(opts) {
   (opts.players || []).forEach((p, i) => {
     G.players.push({
       pid: p.pid != null ? p.pid : i, name: p.name || ('Игрок ' + (i + 1)), bot: p.bot || 0,
-      hero: null, heroOpts: [], hp: RULES.hp, tier: 1, gold: 0, maxGold: 0, upDisc: 0,
+      hero: null, heroOpts: [], hp: RULES.hp, armor: 0, tier: 1, gold: 0, maxGold: 0, upDisc: 0,
       shop: [], frozen: false, board: [], hand: [], used: false, freeRef: 0, sold: 0, bank: 0, cheap: 0, bought: 0, discQ: [],
       ready: false, alive: true, place: 0, disc: null, flash: [], fight: null, hist: [], wins: 0, losses: 0,
     });
@@ -1366,9 +1390,13 @@ function afterGone(G, P, m) {
   for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'sacr', m);
   if (P.hero === 'tlaloc' && P.board.length) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 2, 1);
 }
+// сколько раз срабатывают эффекты при карте «ещё раз» на столе: 2, у золотой — 3 (несколько не складываются)
+function doubler(P, id) { let k = 1; for (const x of P.board) if (x.id === id) k = Math.max(k, x.g ? 3 : 2); return k; }
 function runFx(G, P, m, key, extra) {
   const f = CARD[m.id].fx[key];
-  if (f) f(recruitCtx(G, P, m.u), m, m.g ? 2 : 1, extra);
+  if (!f) return;
+  if (m.g && goldRep(G)) { for (let j = 0; j < 2; j++) f(recruitCtx(G, P, m.u), m, 1, extra); } // золотое — ещё раз
+  else f(recruitCtx(G, P, m.u), m, m.g ? 2 : 1, extra);
 }
 
 function rollShop(G, P, full) {
@@ -1441,6 +1469,7 @@ function checkTriple(G, P) {
 function startRound(G) {
   G.round++;
   G.phase = 'recruit';
+  if (G.round === 1 && rules3(G)) for (const P of G.players) P.armor = (HERO[P.hero] && HERO[P.hero].armor) || 0;
   for (const P of aliveP(G)) {
     P.maxGold = RULES.goldAt(G.round);
     P.gold = P.maxGold;
@@ -1451,7 +1480,8 @@ function startRound(G) {
     P.freeRef = P.hero === 'odin' ? 1 : 0;
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
     P.frozen = false;
-    for (const m of P.board.slice()) runFx(G, P, m, 'sot');
+    const ks = doubler(P, 'ne_dawn');
+    for (const m of P.board.slice()) for (let j = 0; j < ks && P.board.includes(m); j++) runFx(G, P, m, 'sot');
     checkTriple(G, P);
   }
   G.pairs = makePairs(G);
@@ -1670,7 +1700,8 @@ function resolveRound(G) {
     P.flash = []; P.fxl = [];
     // «В конце хода»: запоминаем стол до и что сделало каждое существо — экран покажет это перед боем
     const before = clone(P.board);
-    for (const m of P.board.slice()) if (P.board.includes(m)) runFx(G, P, m, 'eot');
+    const ke = doubler(P, 'ne_dusk');
+    for (const m of P.board.slice()) for (let j = 0; j < ke && P.board.includes(m); j++) runFx(G, P, m, 'eot');
     for (const m of P.hand.slice()) runFx(G, P, m, 'hand');
     // Раскопки из «В конце хода» не ждут: берётся первое
     for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
@@ -1678,23 +1709,29 @@ function resolveRound(G) {
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
-  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero });
+  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G) });
   G.fights = [];
+  // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
+  const cap = rules3(G) && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
+  const hurt = (P, d) => { const a = Math.min(P.armor || 0, d); P.armor = (P.armor || 0) - a; P.hp -= d - a; };
   for (const [a, b] of G.pairs) {
     const A = playerOf(G, a);
     let Bs, B = null;
     if (b === -1) {
-      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero };
-      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero } : { board: [], tier: 1, hero: null }; }
+      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, rep: goldRep(G) };
+      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero, rep: goldRep(G) } : { board: [], tier: 1, hero: null }; }
     } else B = playerOf(G, b);
     const res = runCombat(side(A), B ? side(B) : Bs, r.int(4294967296));
-    const f = { round: G.round, a, b, w: res.w, dmg: res.dmg, log: res.log, ghost: b === -1 ? (G.ghost ? { name: G.ghost.name, hero: G.ghost.hero } : { name: 'Отражение', hero: null }) : null };
+    const dmg = Math.min(res.dmg, cap);
+    const pre = { [a]: [A.hp, A.armor || 0] };
+    if (B) pre[b] = [B.hp, B.armor || 0];
+    const f = { round: G.round, a, b, w: res.w, dmg, full: res.dmg > dmg ? res.dmg : 0, pre, log: res.log, ghost: b === -1 ? (G.ghost ? { name: G.ghost.name, hero: G.ghost.hero } : { name: 'Отражение', hero: null }) : null };
     G.fights.push(f);
     const fi = { round: G.round, i: G.fights.length - 1 };
     A.fight = fi; A.hist.push(b);
     if (B) { B.fight = fi; B.hist.push(a); }
-    if (res.w === 0) { if (B) { B.hp -= res.dmg; B.losses++; } A.wins++; }
-    else if (res.w === 1) { A.hp -= res.dmg; A.losses++; if (B) B.wins++; }
+    if (res.w === 0) { if (B) { hurt(B, dmg); B.losses++; } A.wins++; }
+    else if (res.w === 1) { hurt(A, dmg); A.losses++; if (B) B.wins++; }
     G.boards[a] = { round: G.round, tier: A.tier, board: A.board.map(snap) };
     if (B) G.boards[b] = { round: G.round, tier: B.tier, board: B.board.map(snap) };
   }
@@ -1734,7 +1771,7 @@ function viewFor(G, pid) {
   const P = playerOf(G, pid);
   const ps = P ? powerState(G, P) : { active: false };
   const me = P ? {
-    pid: P.pid, name: P.name, hero: P.hero, heroOpts: P.heroOpts, hp: P.hp, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
+    pid: P.pid, name: P.name, hero: P.hero, heroOpts: P.heroOpts, hp: P.hp, armor: P.armor || 0, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
     alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
     buyCost: buyCost(P), bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
@@ -1742,12 +1779,12 @@ function viewFor(G, pid) {
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
   return {
-    round: G.round, phase: G.phase, me, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
+    v: G.v, round: G.round, phase: G.phase, me, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
     opp: P ? nextOpp(G, pid) : null,
     ghost: G.ghost ? { name: G.ghost.name, hero: G.ghost.hero } : null,
-    players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, hp: p.hp, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null })),
+    players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, hp: p.hp, armor: p.armor || 0, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null })),
     boards: G.boards,
-    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, log: f.log, ghost: f.ghost, side: f.a === pid ? 0 : 1 } : null,
+    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, full: f.full || 0, pre: f.pre || null, log: f.log, ghost: f.ghost, side: f.a === pid ? 0 : 1 } : null,
   };
 }
 
@@ -1842,6 +1879,10 @@ function botValue(G, P, m, inShop) {
   if (c.fx.eot && G.round <= 9) v += 1.5;
   if (m.id === 'no_norns') v += 2 * P.board.filter(hasDr).length;
   if (m.id === 'gr_bard') v += P.board.filter((x) => CARD[x.id].fx.play).length;
+  if (m.id === 'ne_dusk') v += 1.5 * P.board.filter((x) => CARD[x.id].fx.eot).length;
+  if (m.id === 'ne_dawn') v += P.board.filter((x) => CARD[x.id].fx.sot).length;
+  if (m.id === 'gr_coach') v += 0.5 * P.board.filter((x) => CARD[x.id].tribe === 'gr').length;
+  if (m.id === 'no_herald') v += P.board.filter(hasDr).length;
   if (m.id === 'sl_firebird' || m.id === 'sl_vodyanoy' || m.id === 'sl_svyatogor') v += P.board.filter((x) => tribeOf(x) === 'sl').length;
   if (m.id === 'no_jarl') v += P.board.filter(hasDr).length;
   if (m.id === 'gr_pegasus' || m.id === 'gr_athlete') v += P.board.filter((x) => tribeOf(x) === 'gr').length;
@@ -2135,6 +2176,7 @@ const GLYPH = {
   i_up: '<path d="M24 8L10 24h8v16h12V24h8z" class="fo"/>',
   i_roll: '<path d="M38 20a15 15 0 0 0-27-5M10 28a15 15 0 0 0 27 5"/><path d="M11 6v9h9M37 42v-9h-9"/>',
   i_freeze: '<path d="M24 5v38M8 14l32 20M8 34l32-20M19 8l5 5 5-5M19 40l5-5 5 5M7 20l7 1-2 6M41 28l-7-1 2-6M7 28l7-1-2-6M41 20l-7 1 2 6"/>',
+  i_armor: '<path d="M24 5l16 6v11c0 10-7 17-16 21C15 39 8 32 8 22V11z" class="fo"/><path d="M24 12v24"/>',
   i_heart: '<path d="M24 41C10 32 5 24 5 16a9 9 0 0 1 19-3 9 9 0 0 1 19 3c0 8-5 16-19 25z" class="fo"/>',
   i_sword: '<path d="M36 6l6 0 0 6-20 20-6-6zM16 26l6 6M12 30l6 6M10 38l4-4"/>',
 };
@@ -2153,12 +2195,10 @@ function tierPips(t) { return '<span class="pips">' + '<i></i>'.repeat(t) + '</s
 // карточка существа: m — существо (или данные из журнала боя); opts.cls — дополнительные классы
 // длинные имена на маленькой карточке не помещаются — на ней короткое, полное — в подробностях
 const SHORT_NAME = {
-  no_firegiant: 'Великан', no_troll: 'Тролль', eg_guard: 'Страж', eg_jackal: 'Шакал', tk_skel: 'Скелет', eg_cat: 'Бастет',
-  sl_gorynych: 'Горыныч', tk_head: 'Голова', no_svartalf: 'Альв', eg_isis: 'Жрица', eg_horus: 'Сокол',
-};
+    };
 // свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
 const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand'];
-const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan'];
+const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk'];
 function cardHTML(m, opts) {
   opts = opts || {};
   const c = CARD[m.id];
@@ -2212,6 +2252,11 @@ function cardFullText(m) {
 // Тот же стиль, что в 40-art: медальон 48×48, линии цвета слоновой кости; f — заливка, fo — полупрозрачная.
 
 Object.assign(GLYPH, {
+  // карты «ещё раз» и замены (15.12.2026)
+  gr_coach: '<circle cx="24" cy="13" r="5" class="fo"/><path d="M24 18v12M24 22l-9-5M24 22l9 6M24 30l-6 12M24 30l6 12"/><path d="M8 40h32" />',
+  no_herald: '<path d="M12 40V22l12-12 12 12v18" class="fo"/><path d="M18 40V28h12v12M8 22h32M24 4v6"/><circle cx="24" cy="18" r="2" class="f"/>',
+  ne_dawn: '<path d="M16 34V20a8 8 0 0 1 16 0v14z" class="fo"/><path d="M12 34h24M24 34v4M24 8v4M8 22H4M44 22h-4M11 11l3 3M37 11l-3 3"/><circle cx="24" cy="40" r="2" class="f"/>',
+  ne_dusk: '<path d="M18 14h12l2 18H16z" class="fo"/><path d="M24 6v8M14 32h20M20 32v10h8V32M21 20l3 6 3-6"/><circle cx="24" cy="22" r="2" class="f"/>',
   // Япония
   jp_kodama: '<path d="M24 44V31M17 44h14"/><path d="M14 22a10 10 0 0 1 20 0c0 6-4 9-10 9s-10-3-10-9z" class="fo"/><circle cx="20" cy="21" r="1.8" class="f"/><circle cx="28" cy="21" r="1.8" class="f"/><circle cx="24" cy="26" r="1.4" class="f"/><path d="M10 9l3 3M38 9l-3 3M24 3v5"/>',
   jp_tanuki: '<path d="M11 11l6 8M37 11l-6 8"/><path d="M12 26c0-8 5-12 12-12s12 4 12 12-5 14-12 14-12-6-12-14z" class="fo"/><path d="M14 26c3-3 7-3 8 1M34 26c-3-3-7-3-8 1" stroke-width="3"/><ellipse cx="24" cy="32" rx="3" ry="2" class="f"/>',
@@ -2307,13 +2352,101 @@ Object.assign(GLYPH, {
 
 // короткие имена для маленькой карточки (полные — в подробностях)
 Object.assign(SHORT_NAME, {
-  jp_zashiki: 'Дзасики', jp_tsukumo: 'Цукумо', jp_umibozu: 'Умибодзу',
-  az_eagle: 'Орёл', az_priest: 'Жрец', az_jaguar: 'Ягуар', az_highpriest: 'Верх. жрец', az_tzitzimitl: 'Цицимитль',
-  az_obsidian: 'Обсидиан', az_quetzal: 'Кетцаль', az_huitzil: 'Уицил', az_mictlan: 'Миктлан', az_coatlicue: 'Коатликуэ', az_tezcat: 'Тескатл',
-  ne_golem: 'Голем', ne_seeker: 'Искатель', ne_merchant: 'Торговец',
-  gr_midas: 'Мидас', no_dwarf: 'Цверг', no_einherjar: 'Эйнхерий', eg_thoth: 'Писец', sl_skazitel: 'Сказитель', sl_sivka: 'Сивка',
-  tk_inu: 'Пёс', tk_orochi: 'Голова',
-  sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Реликвия', sp_venom: 'Яд', sp_horn: 'Рог', sp_omen: 'Знамение',
+  gr_coach: 'Наставник', no_herald: 'Вестник', ne_dawn: 'Звонарь', ne_dusk: 'Фонарщик',
+  gr_satyr: 'Плясун',
+  gr_nymph: 'Дева',
+  gr_centaur: 'Лучник',
+  gr_harpy: 'Воровка',
+  gr_athlete: 'Бегун',
+  gr_minotaur: 'Бык-воин',
+  gr_pegasus: 'Крылоконь',
+  gr_cyclops: 'Одноглаз',
+  gr_hydra: 'Многоглав',
+  gr_titan: 'Древний',
+  gr_chimera: 'Огнезверь',
+  gr_oracle: 'Пророчица',
+  gr_midas: 'Царь',
+  gr_talos: 'Медный',
+  no_ratatosk: 'Белка',
+  no_draugr: 'Мертвец',
+  no_berserk: 'Яростный',
+  no_valkyrie: 'Дева-воин',
+  no_svartalf: 'Карлик',
+  no_troll: 'Тролль',
+  no_geri: 'Волк',
+  no_volva: 'Провидица',
+  no_jarl: 'Вождь',
+  no_sleipnir: 'Скакун',
+  no_firegiant: 'Великан',
+  no_norns: 'Пряхи',
+  no_fenrir: 'Волчище',
+  no_jormungand: 'Змей мира',
+  no_surt: 'Пламя',
+  no_einherjar: 'Павший',
+  no_mimir: 'Мудрец',
+  no_dwarf: 'Кузнец',
+  eg_scarab: 'Жук',
+  eg_ushabti: 'Слуга',
+  eg_cat: 'Кошка',
+  eg_priest: 'Жрец',
+  eg_jackal: 'Шакал',
+  eg_guard: 'Страж',
+  eg_uraeus: 'Кобра',
+  eg_sphinx: 'Лев',
+  eg_barque: 'Ладья',
+  eg_isis: 'Жрица',
+  eg_horus: 'Сокол',
+  eg_bennu: 'Цапля',
+  eg_colossus: 'Колосс',
+  eg_thoth: 'Писец',
+  eg_canopic: 'Сосуд',
+  eg_khepri: 'Жук-солнце',
+  sl_kikimora: 'Кикимора',
+  sl_bannik: 'Банник',
+  sl_bayun: 'Кот',
+  sl_sirin: 'Птица-дева',
+  sl_gorynych: 'Трёхглав',
+  sl_koschei: 'Колдун',
+  sl_svyatogor: 'Исполин',
+  sl_emelya: 'Лентяй',
+  sl_sivka: 'Конь',
+  jp_tanuki: 'Енот',
+  jp_kappa: 'Чертёнок',
+  jp_kitsune: 'Лиса',
+  jp_tengu: 'Ворон',
+  jp_tsukumo: 'Зонт',
+  jp_raiju: 'Гром-зверь',
+  jp_nue: 'Химера',
+  jp_ryujin: 'Змей моря',
+  jp_umibozu: 'Пучина',
+  jp_orochi: 'Восьмиглав',
+  jp_kirin: 'Олень',
+  az_eagle: 'Орёл',
+  az_ahuizotl: 'Водопёс',
+  az_priest: 'Жрец',
+  az_jaguar: 'Ягуар',
+  az_pochteca: 'Купец',
+  az_highpriest: 'Верх. жрец',
+  az_xolotl: 'Проводник',
+  az_tzitzimitl: 'Демон',
+  az_obsidian: 'Обсидиан',
+  az_quetzal: 'Пернатый',
+  az_huitzil: 'Колибри',
+  az_mictlan: 'Повелитель',
+  az_tezcat: 'Зеркало',
+  ne_egg: 'Яйцо',
+  ne_golem: 'Голем',
+  ne_seeker: 'Искатель',
+  ne_manticore: 'Скорпион',
+  ne_dragon: 'Дракон',
+  ne_kraken: 'Чудище',
+  tk_head: 'Голова',
+  tk_skel: 'Скелет',
+  tk_orochi: 'Голова',
+  tk_inu: 'Пёс',
+});
+Object.assign(SHORT_NAME, {
+              sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Реликвия', sp_venom: 'Яд', sp_horn: 'Рог', sp_omen: 'Знамение',
 });
 
 /* ===== js/45-ui.js ===== */
@@ -2492,6 +2625,7 @@ App.update = function (res) {
   const v = c.view();
   if (!v || !v.me) { if (c.waitScreen) c.waitScreen(); return; }
   App.view = v;
+  GOLD_REP = !(v.v < 3); // золотые в старых партиях — по прежним правилам
   if (res && !res.ok && res.err) toast(res.err);
   if (App.screen === 'fight' && App.fightBusy) return; // бой ещё идёт — обновим экран после него
   if (v.phase === 'heroes') {
@@ -2539,6 +2673,7 @@ function showGame(v) {
     const off = c.offline && c.offline(p.pid);
     return `<button type="button" class="lbi${p.pid === me.pid ? ' me' : ''}${p.pid === v.opp ? ' opp' : ''}${p.alive ? '' : ' dead'}" data-pl="${p.pid}" aria-label="${esc(p.name)}">`
       + heroPortrait(p.hero)
+      + (p.alive && p.armor ? `<span class="lba" title="Броня">${p.armor}</span>` : '')
       + (c.kind !== 'solo' && !p.bot && p.alive ? `<i class="rdy${off ? ' off' : p.ready ? '' : ' wait'}"></i>` : '')
       + `<span class="lbs"><span class="lbh">${p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
   }).join('');
@@ -2553,7 +2688,7 @@ function showGame(v) {
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
-        <span class="tb hpb" title="Здоровье">${glyph('i_heart')}${me.hp}</span>
+        <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
         <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${discMin ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : discMin ? 'К выбору' : 'В бой'}</button>
       </div>
@@ -2889,7 +3024,7 @@ function heroInfo(id, mine) {
   const v = App.view, me = v && v.me;
   const ps = mine && me ? me.power : null;
   const btn = ps && ps.active ? `<button class="btn" id="hUse" ${ps.can && !(me.ready && App.ctrl.kind !== 'solo') ? '' : 'disabled'}>Использовать · ${ps.cost}${glyph('i_gold')}</button>` : '';
-  const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${tribeName(h.tribe)} · ${h.power.cost == null ? 'действует сама' : 'раз в ход, ' + h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}</div>`
+  const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)}${GOLD_REP ? ' · броня ' + (h.armor || 0) : ''} · ${h.power.cost == null ? 'действует сама' : 'раз в ход, ' + h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}</div>`
     + `<p class="txt"><b>${esc(h.power.name)}.</b> ${esc(h.power.text)}</p>${ps && ps.active && !ps.can ? `<p class="hint">${esc(ps.why)}</p>` : ''}</div></div>`
     + `<div class="acts">${btn}<button class="btn sec" data-close>Закрыть</button></div>`);
   const b = $('#hUse');
@@ -2904,7 +3039,7 @@ function playerInfo(pid) {
   const b = v.boards[pid];
   const isOpp = pid === v.opp;
   openSheet(`<div style="display:flex;gap:14px;align-items:center;margin-bottom:8px">${heroPortrait(p.hero)}<div><h2 style="margin:0">${esc(p.name)}</h2>`
-    + `<div class="muted">${h ? esc(h.name) + ' · ' : ''}${p.alive ? 'здоровье ' + p.hp + ' · таверна ' + p.tier : 'выбыл, ' + p.place + '-е место'}${p.bot ? ' · бот (' + BOT_LEVELS[p.bot].toLowerCase() + ')' : ''}</div></div></div>`
+    + `<div class="muted">${h ? esc(h.name) + ' · ' : ''}${p.alive ? 'здоровье ' + p.hp + (p.armor ? ' + броня ' + p.armor : '') + ' · таверна ' + p.tier : 'выбыл, ' + p.place + '-е место'}${p.bot ? ' · бот (' + BOT_LEVELS[p.bot].toLowerCase() + ')' : ''}</div></div></div>`
     + (h ? `<p><b>${esc(h.power.name)}.</b> ${esc(h.power.text)}</p>` : '')
     + (isOpp ? '<p><b>Ваш следующий соперник.</b></p>' : '')
     + `<p class="muted">Побед ${p.wins || 0}, поражений ${p.losses || 0}.</p>`
@@ -3852,21 +3987,26 @@ function showFight(v) {
   const opp = f.ghost ? { name: 'Тень: ' + f.ghost.name, hero: f.ghost.hero, hp: null } : { name: oppP ? oppP.name : '—', hero: oppP && oppP.hero, hp: oppP ? oppP.hp : null };
   // здоровье до боя: если проиграл — прибавить полученный урон
   const lostMe = f.w === 1 - s, lostOpp = f.w === s;
-  const hpMeBefore = me.hp + (lostMe ? f.dmg : 0);
-  const hpOppBefore = opp.hp == null ? null : opp.hp + (lostOpp ? f.dmg : 0);
+  // до боя: здоровье и броня (в старых партиях брони нет — прибавляем урон)
+  const pre = f.pre || {};
+  const oppId = s === 0 ? f.b : f.a;
+  const hpMeBefore = pre[me.pid] ? pre[me.pid][0] : me.hp + (lostMe ? f.dmg : 0);
+  const hpOppBefore = opp.hp == null ? null : pre[oppId] ? pre[oppId][0] : opp.hp + (lostOpp ? f.dmg : 0);
+  const arMe = pre[me.pid] ? pre[me.pid][1] : 0, arOpp = pre[oppId] ? pre[oppId][1] : 0;
+  const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
   const portrait = window.innerWidth < window.innerHeight;
   show('fight', `<div class="fight${portrait ? ' portrait' : ''}" id="fight">
-    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span></div>`}</div>
+    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
-    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpMeBefore}</span></div></div>
+    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpMeBefore}</span>${arm(arMe, 'arMe')}</div></div>
     <div class="fctl"><button type="button" class="tb${SET.speed > 1 ? ' on' : ''}" id="fSpeed" aria-pressed="${SET.speed > 1}">×2</button><button type="button" class="tb" id="fSkip">Пропустить</button></div>
   </div>`);
   closeSheet();
   $('#toast').hidden = true;
   layoutFight();
   const init = f.log[0];
-  FX = { v, f, s, rows: [init.b[0].map((m) => clone(m)), init.b[1].map((m) => clone(m))], i: 1, skip: false, done: false, after: { me: me.hp, opp: opp.hp } };
+  FX = { v, f, s, rows: [init.b[0].map((m) => clone(m)), init.b[1].map((m) => clone(m))], i: 1, skip: false, done: false, after: { me: me.hp, opp: opp.hp, arMe: me.armor || 0, arOpp: oppP ? oppP.armor || 0 : 0 } };
   // кто есть кто: герои сторон, номера существ → карты (снаряд по карте), где погибли (откуда летит Посмертие)
   FX.heroes = { [s]: me.hero, [1 - s]: opp.hero };
   FX.ids = {}; FX.pos = {}; FX.src = null; FX.lastAtt = null;
@@ -4259,6 +4399,9 @@ async function stepFight(e) {
   }
 }
 
+// урон ограничен (5 / 10 / 15 по ходам, пока живых больше четырёх)
+const capNote = (f) => (f.full ? `<br><span class="muted">Без ограничения было бы ${f.full}.</span>` : '');
+
 // конец боя: уцелевшие бьют по герою проигравшего
 async function heroStrike(F) {
   const f = F.f, s = F.s;
@@ -4281,6 +4424,9 @@ async function heroStrike(F) {
   fxGlow(port, 'rgba(255,80,60,.95)', fms(300));
   fxRing(c.x, c.y, c.r.width * 2.4, 'rgba(255,110,80,.9)', fms(280), 6);
   fxFloat(c.x + c.r.width * 0.9, Math.max(c.y, 70), '−' + f.dmg, 'big', fms(500));
+  // броня принимает урон первой
+  const arEl = $(loserMe ? '#arMe' : '#arOpp');
+  if (arEl) { const n = loserMe ? F.after.arMe : F.after.arOpp; $('b', arEl).textContent = n; arEl.classList.toggle('none', !n); }
   // здоровье уменьшается на глазах
   if (hpEl) {
     const to = loserMe ? F.after.me : F.after.opp;
@@ -4317,9 +4463,10 @@ function finishFight(F) {
   const hm = $('#hpMe'), ho = $('#hpOpp');
   if (hm) hm.textContent = F.after.me;
   if (ho && F.after.opp != null) ho.textContent = F.after.opp;
+  for (const [id, n] of [['#arMe', F.after.arMe], ['#arOpp', F.after.arOpp]]) { const e = $(id); if (e) { $('b', e).textContent = n; e.classList.toggle('none', !n); } }
   const opp = $('#fhOpp .fn') ? $('#fhOpp .fn').textContent : 'Соперник';
   const title = win ? 'Победа!' : lose ? 'Поражение' : 'Ничья';
-  const text = win ? (f.ghost ? 'Тень не получает урона.' : `${esc(opp)} получает ${f.dmg} урона.`) : lose ? `Вы получаете ${f.dmg} урона.` : 'Никто не получает урона.';
+  const text = win ? (f.ghost ? 'Тень не получает урона.' : `${esc(opp)} получает ${f.dmg} урона.`) + capNote(f) : lose ? `Вы получаете ${f.dmg} урона.` + capNote(f) : 'Никто не получает урона.';
   const dead = F.v.me.hp <= 0 || !F.v.me.alive;
   const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${dead ? '<br><b>Ваш герой выбыл.</b>' : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : 'В таверну'}</button></div></div>`);
   $('#fight').appendChild(box);
@@ -4403,7 +4550,7 @@ function showHeroPick(v) {
     <div class="topbar">${BACK}<h1 class="serif">Выберите героя</h1></div>
     <div class="heroes">${v.me.heroOpts.map((id) => {
       const h = HERO[id];
-      return `<button type="button" class="hcard" data-h="${id}">${heroPortrait(id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${tribeName(h.tribe)}</div>`
+      return `<button type="button" class="hcard" data-h="${id}">${heroPortrait(id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`
         + `<div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых') + ', раз в ход'}<br>${esc(h.power.text)}</div></button>`;
     }).join('')}</div>
     <p class="muted" style="margin-top:14px">Мифология героя — только для красоты: брать можно любых существ.</p>
@@ -4441,13 +4588,13 @@ function showEnd(v) {
 function showRules(back) {
   const el = show('rules', `<div class="page"><div class="wrap rules">
     <div class="topbar">${BACK}<h1 class="serif">Как играть</h1></div>
-    <div class="panel"><h2>Цель</h2><p>Восемь героев, у каждого 40 здоровья. Каждый ход вы нанимаете существ в таверне, потом ваш стол сам бьётся со столом другого героя. Проигравший теряет здоровье. Побеждает последний оставшийся герой.</p></div>
+    <div class="panel"><h2>Цель</h2><p>Восемь героев, у каждого 30 здоровья и своя броня (броня принимает урон первой). Каждый ход вы нанимаете существ в таверне, потом ваш стол сам бьётся со столом другого героя. Проигравший теряет здоровье. Побеждает последний оставшийся герой.</p></div>
     <div class="panel"><h2>Таверна</h2><ul>
       <li>Золото: 3 в первый ход, потом на 1 больше (до 10). Каждый ход — снова полное.</li>
       <li>Существо стоит 3, продажа приносит 1, обновить витрину — 1, заморозить — бесплатно (витрина останется на следующий ход).</li>
       <li>Улучшение таверны открывает существ следующего уровня и увеличивает витрину. Каждый ход, пока не улучшаете, оно дешевеет на 1.</li>
       <li>На столе до 7 существ, в руке до 10. Купленное попадает в руку — выставьте его на стол.</li>
-      <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: оно вдвое сильнее, а когда выставляете его, можно выбрать существо уровнем выше.</li>
+      <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: атака и здоровье вдвое больше, а его эффекты (Клич, Посмертие, «В конце хода» и другие) срабатывают ещё раз. Когда выставляете золотое, можно выбрать существо уровнем выше.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
       <li>В каждой партии — пять мифологий из шести (какие — написано в меню партии) и нейтральные существа.</li>
       <li>Иногда в витрине бывает <b>заклинание</b>: оно стоит своё число золотых и действует сразу.</li>
@@ -4464,6 +4611,7 @@ function showRules(back) {
       <li>Цель атаки — случайное существо противника; если есть существа с Провокацией — только они.</li>
       <li>Урон взаимный: атакующий тоже получает урон от защитника.</li>
       <li>Проигравший теряет здоровье: уровень таверны победителя плюс уровни его выживших существ.</li>
+      <li>Пока в партии больше четырёх героев, за один бой можно потерять не больше 5 (ходы 1–3), 10 (ходы 4–7) или 15 (с 8-го хода).</li>
       <li>Расстановка важна: кто атакует первым, кто стоит рядом с кем.</li>
     </ul></div>
     <div class="panel"><h2>Свойства</h2><div class="kwlist">
@@ -4477,7 +4625,7 @@ function showRules(back) {
       <li>Перетащите существо из витрины на стол — купить и выставить; в руку — только купить. Заклинание — на стол или в руку: оно сразу сработает.</li>
       <li>Со стола обратно в витрину — продать. По столу — переставить.</li>
       <li>Нажмите на любое существо — откроется описание и кнопки.</li>
-      <li>Слева — все участники: здоровье и уровень таверны. Красное кольцо — ваш следующий соперник. Нажмите на героя, чтобы увидеть его последний стол.</li>
+      <li>Слева — все участники: здоровье, броня (серый щиток) и уровень таверны. Красное кольцо — ваш следующий соперник. Нажмите на героя, чтобы увидеть его последний стол.</li>
     </ul></div>
   </div></div>`);
   onBack(el, back);
@@ -4494,7 +4642,7 @@ function showCatalog(back, tab) {
       if (list.length) body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${list.map((c, i) => cardHTML({ u: 950000 + i + t * 100, id: c.id, sp: 1 })).join('')}</div>`;
     }
   } else if (tab === 'heroes') {
-    body = `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${tribeName(h.tribe)}</div><div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}<br>${esc(h.power.text)}</div></div>`).join('')}</div>`;
+    body = `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div><div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}<br>${esc(h.power.text)}</div></div>`).join('')}</div>`;
   } else {
     body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять мифологий из шести.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
     for (let t = 1; t <= 6; t++) {

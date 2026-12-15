@@ -27,6 +27,7 @@ function showGame(v) {
     const off = c.offline && c.offline(p.pid);
     return `<button type="button" class="lbi${p.pid === me.pid ? ' me' : ''}${p.pid === v.opp ? ' opp' : ''}${p.alive ? '' : ' dead'}" data-pl="${p.pid}" aria-label="${esc(p.name)}">`
       + heroPortrait(p.hero)
+      + (p.alive && p.armor ? `<span class="lba" title="Броня">${p.armor}</span>` : '')
       + (c.kind !== 'solo' && !p.bot && p.alive ? `<i class="rdy${off ? ' off' : p.ready ? '' : ' wait'}"></i>` : '')
       + `<span class="lbs"><span class="lbh">${p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
   }).join('');
@@ -41,7 +42,7 @@ function showGame(v) {
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
-        <span class="tb hpb" title="Здоровье">${glyph('i_heart')}${me.hp}</span>
+        <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
         <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${discMin ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : discMin ? 'К выбору' : 'В бой'}</button>
       </div>
@@ -377,7 +378,7 @@ function heroInfo(id, mine) {
   const v = App.view, me = v && v.me;
   const ps = mine && me ? me.power : null;
   const btn = ps && ps.active ? `<button class="btn" id="hUse" ${ps.can && !(me.ready && App.ctrl.kind !== 'solo') ? '' : 'disabled'}>Использовать · ${ps.cost}${glyph('i_gold')}</button>` : '';
-  const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${tribeName(h.tribe)} · ${h.power.cost == null ? 'действует сама' : 'раз в ход, ' + h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}</div>`
+  const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)}${GOLD_REP ? ' · броня ' + (h.armor || 0) : ''} · ${h.power.cost == null ? 'действует сама' : 'раз в ход, ' + h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}</div>`
     + `<p class="txt"><b>${esc(h.power.name)}.</b> ${esc(h.power.text)}</p>${ps && ps.active && !ps.can ? `<p class="hint">${esc(ps.why)}</p>` : ''}</div></div>`
     + `<div class="acts">${btn}<button class="btn sec" data-close>Закрыть</button></div>`);
   const b = $('#hUse');
@@ -392,7 +393,7 @@ function playerInfo(pid) {
   const b = v.boards[pid];
   const isOpp = pid === v.opp;
   openSheet(`<div style="display:flex;gap:14px;align-items:center;margin-bottom:8px">${heroPortrait(p.hero)}<div><h2 style="margin:0">${esc(p.name)}</h2>`
-    + `<div class="muted">${h ? esc(h.name) + ' · ' : ''}${p.alive ? 'здоровье ' + p.hp + ' · таверна ' + p.tier : 'выбыл, ' + p.place + '-е место'}${p.bot ? ' · бот (' + BOT_LEVELS[p.bot].toLowerCase() + ')' : ''}</div></div></div>`
+    + `<div class="muted">${h ? esc(h.name) + ' · ' : ''}${p.alive ? 'здоровье ' + p.hp + (p.armor ? ' + броня ' + p.armor : '') + ' · таверна ' + p.tier : 'выбыл, ' + p.place + '-е место'}${p.bot ? ' · бот (' + BOT_LEVELS[p.bot].toLowerCase() + ')' : ''}</div></div></div>`
     + (h ? `<p><b>${esc(h.power.name)}.</b> ${esc(h.power.text)}</p>` : '')
     + (isOpp ? '<p><b>Ваш следующий соперник.</b></p>' : '')
     + `<p class="muted">Побед ${p.wins || 0}, поражений ${p.losses || 0}.</p>`

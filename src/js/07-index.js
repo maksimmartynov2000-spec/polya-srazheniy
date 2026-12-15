@@ -12,9 +12,18 @@ const POOL_IDS = CARD_LIST.filter((c) => !c.token).map((c) => c.id);
 // есть ли у существа Посмертие (своё или полученное)
 function hasDr(m) { return !!(CARD[m.id].fx.dr || (m.dr && m.dr.length)); }
 
-// текст карты с учётом золота (числа {k} удваиваются)
+// Золотое существо (с версии 3 партии): его срабатывающие эффекты срабатывают ещё раз с теми же числами;
+// в партиях до этого — числа {k} удваивались. GOLD_REP переключает пульт под текущую партию.
+let GOLD_REP = true;
+const goldRep = (G) => !G || !(G.v < 3);
+// правила версии 3 (15.12.2026): 30 здоровья + броня, ограничение урона, золотые «ещё раз»
+const rules3 = goldRep;
+const fxCard = (c) => Object.keys(c.fx).length > 0;
+
+// текст карты с учётом золота
 function cardText(id, golden) {
   const c = CARD[id];
+  if (golden && GOLD_REP && fxCard(c)) return (c.text || '').replace(/\{(\d+)\}/g, (_, k) => k) + ' <i>Золотое: срабатывает ещё раз.</i>';
   if (golden && c.gtext) return c.gtext;
   return (c.text || '').replace(/\{(\d+)\}/g, (_, k) => String(golden ? 2 * k : +k));
 }

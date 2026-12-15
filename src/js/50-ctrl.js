@@ -64,6 +64,7 @@ App.update = function (res) {
   const v = c.view();
   if (!v || !v.me) { if (c.waitScreen) c.waitScreen(); return; }
   App.view = v;
+  GOLD_REP = !(v.v < 3); // золотые в старых партиях — по прежним правилам
   if (res && !res.ok && res.err) toast(res.err);
   if (App.screen === 'fight' && App.fightBusy) return; // бой ещё идёт — обновим экран после него
   if (v.phase === 'heroes') {

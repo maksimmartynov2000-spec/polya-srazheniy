@@ -412,7 +412,7 @@ async function network() {
   ok(await until(H, () => App.screen === 'wait'), 'хозяин выбрал — ждёт гостя');
   await G.click('.hcard');
   ok(await until(H, () => App.screen === 'game') && await until(G, () => App.screen === 'game'), 'оба героя выбраны — найм');
-  const gb = await G.evaluate(() => { const me = App.view.me; App.ctrl.act({ t: 'buy', u: me.shop[0].u, at: 0 }); return me.shop[0].id; });
+  const gb = await G.evaluate(() => { const me = App.view.me; const x = me.shop.find((y) => !y.sp); App.ctrl.act({ t: 'buy', u: x.u, at: 0 }); return x.id; });
   ok(await until(G, () => App.view.me.board.length === 1), 'гость купил существо — пришёл ответ хозяина');
   ok(await H.evaluate((id) => App.ctrl.G.players[1].board.some((m) => m.id === id), gb), 'у хозяина на столе гостя то же существо');
   await H.evaluate(() => { const G = App.ctrl.G, P = G.players[1]; P.board.push(mkMinion(G, 'gr_muse', 0), mkMinion(G, 'gr_hoplite', 0)); });
