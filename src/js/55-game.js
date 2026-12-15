@@ -442,7 +442,7 @@ function playerInfo(pid) {
   const b = v.boards[pid];
   const isOpp = pid === v.opp;
   openSheet(`<div style="display:flex;gap:14px;align-items:center;margin-bottom:8px">${heroPortrait(p.hero)}<div><h2 style="margin:0">${esc(p.name)}</h2>`
-    + `<div class="muted">${h ? esc(h.name) + ' · ' : ''}${p.alive ? 'здоровье ' + p.hp + (p.armor ? ' + броня ' + p.armor : '') + ' · таверна ' + p.tier : 'выбыл, ' + p.place + '-е место'}${p.bot ? ' · бот (' + BOT_LEVELS[p.bot].toLowerCase() + ')' : ''}</div></div></div>`
+    + `<div class="muted">${h ? esc(h.name) + ' · ' : ''}${p.alive ? 'здоровье ' + p.hp + (p.armor ? ' + броня ' + p.armor : '') + ' · таверна ' + p.tier : 'выбыл, ' + p.place + '-е место'}${p.bot ? (p.rating != null ? ' · бот, рейтинг ' + p.rating + (p.style ? ', ' + BOT_STYLES[p.style].toLowerCase() : '') : ' · бот (' + BOT_LEVELS[p.bot].toLowerCase() + ')') : ''}</div></div></div>`
     + (h ? `<p><b>${esc(h.power.name)}.</b> ${esc(h.power.text)}</p>` : '')
     + (isOpp ? '<p><b>Ваш следующий соперник.</b></p>' : '')
     + `<p class="muted">Побед ${p.wins || 0}, поражений ${p.losses || 0}.</p>`

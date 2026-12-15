@@ -6,7 +6,7 @@
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
 // версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
-const GAME_V = 3;
+const GAME_V = 4; // 4 — карты «ещё раз» складываются (15.12.2026)
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 
 function newGame(opts) {
@@ -15,6 +15,7 @@ function newGame(opts) {
   const G = { v: GAME_V, rs: seed, seed, round: 0, phase: 'heroes', players: [], pool: {}, uid: 1, ghost: null, pairs: [], fights: [], boards: {}, deadOrder: [] };
   const r = gameRng(G);
   // модуль «Подвиги, Дары, Знамения»: переключатели и знамение партии
+  if (opts.rated) G.rated = 1;
   if (opts.mods && (opts.mods.q || opts.mods.b || opts.mods.o)) {
     G.mods = { q: !!opts.mods.q, b: !!opts.mods.b, o: !!opts.mods.o };
     if (G.mods.o) G.omen = opts.omen || r.pick(OMEN_LIST).id;
@@ -24,6 +25,8 @@ function newGame(opts) {
   (opts.players || []).forEach((p, i) => {
     G.players.push({
       pid: p.pid != null ? p.pid : i, name: p.name || ('Игрок ' + (i + 1)), bot: p.bot || 0,
+      // рейтинговая партия: сила и стиль бота, номер в пуле, рейтинг на начало партии
+      ...(p.botSk != null ? { botSk: p.botSk, botStyle: p.botStyle || 'bal', botFav: p.botFav || null } : {}), ...(p.rating != null ? { rating: p.rating, rid: p.rid != null ? p.rid : null } : {}),
       hero: null, heroOpts: [], hp: RULES.hp, armor: 0, tier: 1, gold: 0, maxGold: 0, upDisc: 0, jade: { a: 1, h: 1 }, shopBuff: { a: 0, h: 0 }, casts: 0,
       shop: [], frozen: false, board: [], hand: [], used: false, freeRef: 0, sold: 0, bank: 0, cheap: 0, bought: 0, discQ: [], perks: [], quest: null, choice: null,
       ready: false, alive: true, place: 0, disc: null, flash: [], fight: null, hist: [], wins: 0, losses: 0,
@@ -194,7 +197,7 @@ function recruitCtx(G, P, src) {
 const SHOP_MAX = 8; // больше в витрину не кладут: Морриган, Шахерезада и карты Кельтов
 function castSpell(G, P, id, src) {
   const sp = SPELL[id];
-  const k = doubler(P, 'ce_archdruid');
+  const k = 1 + moreFrom(G, P.board, 'ce_archdruid');
   for (let j = 0; j < k; j++) { if (j && sp.can && sp.can(P)) break; sp.cast(recruitCtx(G, P, src)); }
   P.casts = (P.casts || 0) + 1;
   questEv(G, P, 'cast');
@@ -203,14 +206,30 @@ function castSpell(G, P, id, src) {
 }
 // существо ушло со стола в жертву (продали или принесли в жертву): его «Жертва» и «После вашей жертвы»
 function afterGone(G, P, m) {
-  let k = 1;
-  for (const x of P.board) if (x.id === 'az_mictlan') k = Math.max(k, x.g ? 3 : 2);
-  if (CARD[m.id].fx.gone) for (let j = 0; j < k; j++) runFx(G, P, m, 'gone');
+  runFxN(G, P, m, 'gone', moreFrom(G, P.board, 'az_mictlan'));
   for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'sacr', m);
   if (P.hero === 'tlaloc' && P.board.length) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 2, 1);
 }
-// сколько раз срабатывают эффекты при карте «ещё раз» на столе: 2, у золотой — 3 (несколько не складываются)
-function doubler(P, id) { let k = 1; for (const x of P.board) if (x.id === id) k = Math.max(k, x.g ? 3 : 2); return k; }
+// Карты «ещё раз» (Глашатай, Пряхи, Звонарь, Фонарщик, Повелитель мёртвых, Верховный друид).
+// С правил версии 4 складываются: каждая даёт +1 срабатывание, золотая — +2, Дар — +1, само золотое существо — ещё +1.
+// Четыре Глашатая — клич 5 раз; золотой клич и два Глашатая — 1 + 1 + 2 = 4 раза. Раньше бралась самая сильная карта.
+const stackRep = (G) => !G || G.v >= 4;
+function moreFrom(G, list, id, skip) {
+  let sum = 0, mx = 0;
+  for (const x of list) if (x !== skip && x.id === id) { const v = x.g ? 2 : 1; sum += v; mx = Math.max(mx, v); }
+  return stackRep(G) ? sum : mx;
+}
+// эффект существа с учётом «ещё раз»; alive — пока существо на столе (иначе дальше не срабатывает)
+function runFxN(G, P, m, key, more, extra, alive) {
+  const f = CARD[m.id].fx[key];
+  if (!f) return;
+  if (stackRep(G)) {
+    const times = 1 + (m.g ? 1 : 0) + more;
+    for (let j = 0; j < times && (!alive || alive()); j++) f(recruitCtx(G, P, m.u), m, 1, extra);
+    return;
+  }
+  for (let j = 0; j < 1 + more && (!alive || alive()); j++) runFx(G, P, m, key, extra);
+}
 function runFx(G, P, m, key, extra) {
   const f = CARD[m.id].fx[key];
   if (!f) return;
@@ -227,7 +246,7 @@ function rollShop(G, P, full) {
     P.shop.push(m);
   }
   // заклинание таверны — иногда, одно, справа
-  if (full && G.v >= 2 && (P.hero === 'hermes' || G.omen === 'o_miracle' || gameRng(G).chance(RULES.spellChance))) {
+  if (full && G.v >= 2 && ((P.hero === 'hermes' && G.v < 4) || G.omen === 'o_miracle' || gameRng(G).chance(RULES.spellChance))) {
     const sp = gameRng(G).pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
     if (sp) P.shop.push({ u: G.uid++, id: sp.id, sp: 1 });
   }
@@ -236,8 +255,9 @@ function rollShop(G, P, full) {
   if (full && P.hero === 'veles' && mins.length) { const t = gameRng(G).pick(mins); t.atk++; t.hp++; P.flash.push(t.u); fxLog(P, { s: 'hero', t: t.u, k: 'buff', a: 1, h: 1 }); }
 }
 // цена существа в витрине (заклинание — своя цена)
-function buyCost(P, m) {
-  if (m && m.sp) { let d = 0; for (const x of P.board) if (x.id === 'ce_bard') d = Math.max(d, x.g ? 2 : 1); return Math.max(0, SPELL[m.id].cost - d); }
+function buyCost(P, m, G) {
+  // барды: не дешевле 1 золотого (бесплатный «Клад» был бы золотом из ничего)
+  if (m && m.sp) { const d = moreFrom(G, P.board, 'ce_bard'); return d ? Math.max(Math.min(1, SPELL[m.id].cost), SPELL[m.id].cost - d) : SPELL[m.id].cost; }
   return Math.max(0, RULES.buy - (P.cheap || 0));
 }
 
@@ -359,7 +379,7 @@ function autoChoice(G, P) { if (P.choice) takeChoice(G, P, P.choice.k === 'quest
 function perkSide(G, P) {
   const sh = perkN(P, 'p_shield') + 2 * perkN(P, 'g_shield');
   const a = perkN(P, 'p_war') + 2 * perkN(P, 'g_war'), h = perkN(P, 'g_war');
-  const dr = perkN(P, 'g_dr') > 0;
+  const dr = perkN(P, 'g_dr');
   return sh || a || h || dr ? { sh, a, h, dr } : null;
 }
 
@@ -383,8 +403,8 @@ function startRound(G) {
     P.freeRef = (P.hero === 'odin' ? 1 : 0) + perkN(P, 'p_roll') + 2 * perkN(P, 'g_roll');
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
     P.frozen = false;
-    const ks = doubler(P, 'ne_dawn');
-    for (const m of P.board.slice()) for (let j = 0; j < ks && P.board.includes(m); j++) runFx(G, P, m, 'sot');
+    const ms = moreFrom(G, P.board, 'ne_dawn');
+    for (const m of P.board.slice()) runFxN(G, P, m, 'sot', ms, undefined, () => P.board.includes(m));
     for (let j = perkN(P, 'p_bless'); j > 0 && P.board.length; j--) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 1, 1);
     checkTriple(G, P);
     if (G.mods && G.mods.q && G.round === 3) offerQuests(G, P);
@@ -465,7 +485,7 @@ function act0(G, pid, a) {
     case 'buy': {
       const i = find(P.shop, a.u);
       if (i < 0) return no('Этого существа уже нет в витрине');
-      const cost = buyCost(P, P.shop[i]);
+      const cost = buyCost(P, P.shop[i], G);
       if (P.gold < cost) return no('Не хватает золота');
       if (P.shop[i].sp) {
         // заклинание действует сразу
@@ -535,9 +555,8 @@ function act0(G, pid, a) {
       P.flash.push(m.u);
       questEv(G, P, 'play');
       if (CARD[m.id].fx.play) {
-        let k = perkN(P, 'g_cry') ? 2 : 1;
-        for (const x of P.board) if (x !== m && x.id === 'gr_bard') k = Math.max(k, x.g ? 3 : 2);
-        for (let j = 0; j < k && P.board.includes(m); j++) runFx(G, P, m, 'play');
+        const mb = moreFrom(G, P.board, 'gr_bard', m), pc = perkN(P, 'g_cry');
+        runFxN(G, P, m, 'play', stackRep(G) ? mb + pc : Math.max(mb, pc ? 1 : 0), undefined, () => P.board.includes(m));
       }
       for (const x of P.board.slice()) if (x !== m && P.board.includes(x)) runFx(G, P, x, 'afterPlay', m);
       if (m.g) discover(G, P, { tier: Math.min(6, P.tier + 1), why: 'gold' });
@@ -631,8 +650,8 @@ function resolveRound(G) {
     P.flash = []; P.fxl = [];
     // «В конце хода»: запоминаем стол до и что сделало каждое существо — экран покажет это перед боем
     const before = clone(P.board);
-    const ke = doubler(P, 'ne_dusk');
-    for (const m of P.board.slice()) for (let j = 0; j < ke && P.board.includes(m); j++) runFx(G, P, m, 'eot');
+    const me = moreFrom(G, P.board, 'ne_dusk');
+    for (const m of P.board.slice()) runFxN(G, P, m, 'eot', me, undefined, () => P.board.includes(m));
     for (const m of P.hand.slice()) runFx(G, P, m, 'hand');
     if (perkN(P, 'g_eot')) for (const m of P.board) recruitCtx(G, P, 'hero').buff(m, perkN(P, 'g_eot'), perkN(P, 'g_eot'));
     if (P.quest && QUEST[P.quest.id].ev === 'tribe') { const cnt = {}; for (const m of P.board) { const t = CARD[m.id].tribe; if (t !== 'ne') cnt[t] = (cnt[t] || 0) + 1; } questEv(G, P, 'tribe', Math.max(0, ...Object.values(cnt))); }
@@ -642,7 +661,7 @@ function resolveRound(G) {
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
-  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G), jade: jadeOf(P), perk: perkSide(G, P) });
+  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G), stack: stackRep(G), jade: jadeOf(P), perk: perkSide(G, P) });
   G.fights = [];
   // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
   const cap = rules3(G) && G.omen !== 'o_blood' && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
@@ -651,8 +670,8 @@ function resolveRound(G) {
     const A = playerOf(G, a);
     let Bs, B = null;
     if (b === -1) {
-      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, rep: goldRep(G) };
-      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero, rep: goldRep(G) } : { board: [], tier: 1, hero: null }; }
+      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, rep: goldRep(G), stack: stackRep(G), jade: G.ghost.jade, perk: G.ghost.perk };
+      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero, rep: goldRep(G), stack: stackRep(G), jade: stackRep(G) ? jadeOf(o) : undefined, perk: stackRep(G) ? perkSide(G, o) : undefined } : { board: [], tier: 1, hero: null }; }
     } else B = playerOf(G, b);
     const res = runCombat(side(A), B ? side(B) : Bs, r.int(4294967296));
     const dmg = Math.min(res.dmg, cap);
@@ -678,6 +697,8 @@ function resolveRound(G) {
     if (p.fight && G.fights[p.fight.i]) p.lastFight = G.fights[p.fight.i];
     for (const m of p.board.concat(p.hand, p.shop, p.disc || [])) poolReturn(G, m);
     G.ghost = { name: p.name, hero: p.hero, tier: p.tier, board: p.board.map(snap) };
+    // v4: у призрака остаются его Нефрит и Дары (Знамения через Дары тоже)
+    if (stackRep(G)) { G.ghost.jade = jadeOf(p); G.ghost.perk = perkSide(G, p); }
     p.shop = []; p.hand = []; p.board = []; p.disc = null; p.discQ = [];
     G.deadOrder.push(p.pid);
   });
@@ -713,10 +734,10 @@ function viewFor(G, pid) {
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
   return {
-    v: G.v, round: G.round, phase: G.phase, me, mods: G.mods || null, omen: G.omen || null, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
+    v: G.v, round: G.round, phase: G.phase, me, mods: G.mods || null, rated: !!G.rated, omen: G.omen || null, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
     opp: P ? nextOpp(G, pid) : null,
     ghost: G.ghost ? { name: G.ghost.name, hero: G.ghost.hero } : null,
-    players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, hp: p.hp, armor: p.armor || 0, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null })),
+    players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, hp: p.hp, armor: p.armor || 0, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, rating: p.rating, style: p.botStyle, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null })),
     boards: G.boards,
     fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, full: f.full || 0, pre: f.pre || null, log: f.log, ghost: f.ghost, side: f.a === pid ? 0 : 1 } : null,
   };

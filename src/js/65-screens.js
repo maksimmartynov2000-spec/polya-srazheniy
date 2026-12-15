@@ -8,11 +8,11 @@ function showMenu() {
   const hasSolo = !!(gameOk(solo) && solo.phase !== 'over');
   const net = store.get('net', null);
   const el = show('menu', `<div class="page menu"><div class="wrap">
-    <div class="logo">${glyph('logo', 'mark')}<h1 class="serif">Пантеон</h1><p>Таверна мифов: собери стол, и пусть бьются</p></div>
+    <div class="logo">${glyph('logo', 'mark')}<h1 class="serif">Пантеон</h1><p>Таверна мифов: собери стол, и пусть бьются</p>${ratingPlaque()}</div>
     <div class="mbtns">
-      ${hasSolo ? `<button class="btn" id="mCont">Продолжить партию · ход ${solo.round}</button>` : ''}
+      ${hasSolo ? `<button class="btn" id="mCont">Продолжить ${solo.rated ? 'рейтинговую ' : ''}партию · ход ${solo.round}</button>` : ''}
       ${net ? `<button class="btn" id="mNetCont">Вернуться в сетевую игру · ${esc(net.code || '')}</button>` : ''}
-      <button class="btn${hasSolo || net ? ' sec' : ''}" id="mNew">Новая партия с ботами</button>
+      <div class="row2"><button class="btn${hasSolo || net ? ' sec' : ''}" id="mRated">Рейтинговая партия</button><button class="btn sec" id="mNew">Партия с ботами</button></div>
       <div class="row2"><button class="btn sec" id="mNet">Игра по сети</button><button class="btn sec" id="mWifi">По Wi‑Fi</button></div>
       <div class="row2"><button class="btn sec" id="mRules">Как играть</button><button class="btn sec" id="mCat">Существа</button></div>
       <button class="btn ghost" id="mSet">Настройки</button>
@@ -22,6 +22,8 @@ function showMenu() {
   if ($('#mCont')) $('#mCont').onclick = () => { if (!resumeSolo()) showMenu(); };
   if ($('#mNetCont')) $('#mNetCont').onclick = () => netResume();
   $('#mNew').onclick = newGameSheet;
+  $('#mRated').onclick = ratedSheet;
+  $('#mRate').onclick = () => showRating(showMenu);
   $('#mNet').onclick = () => netMenu('mqtt');
   $('#mWifi').onclick = () => netMenu('wifi');
   $('#mRules').onclick = () => showRules(showMenu);
@@ -74,7 +76,7 @@ function newGameSheet() {
     $('#nmIn').blur();
     const go = () => { s.close(); startSolo(); };
     const old = store.get('solo', null);
-    if (old && old.phase !== 'over') { s.close(); confirmSheet('Начать заново?', `Сохранённая партия (ход ${old.round}) пропадёт.`, 'Начать', startSolo, true); } else go();
+    if (old && old.phase !== 'over') { s.close(); confirmSheet('Начать заново?', `Сохранённая партия (ход ${old.round}) пропадёт.${old.rated ? ' Она рейтинговая: засчитается худшее из возможных мест.' : ''}`, 'Начать', startSolo, true); } else go();
   };
 }
 
@@ -104,12 +106,14 @@ function showEnd(v) {
   const list = v.players.slice().sort((a, b) => (a.place || 99) - (b.place || 99) || b.hp - a.hp);
   const over = v.phase === 'over';
   const c = App.ctrl;
+  const rr = c.kind === 'solo' && c.G.rated ? rateFinish(c.G) : null;
+  const rateLine = rr ? `<div class="rres"><b class="serif">${rr.r}</b> <span class="${rr.d >= 0 ? 'rup' : 'rdn'}">${rr.d >= 0 ? '+' : ''}${rr.d}</span> ${leagueTag(rr.r)}${rr.up ? `<div>${rr.up > 0 ? 'Новая лига' : 'Лига ниже'}: ${leagueOf(rr.r).name}</div>` : ''}${rr.calib ? `<div class="muted">Калибровка: ${Math.min(ratingState().n, RATING_CALIB)} из ${RATING_CALIB}</div>` : ''}</div>` : '';
   const el = show('end', `<div class="page"><div class="wrap">
-    <div class="place"><div class="big serif">${me.place || '—'}</div><div>${me.place === 1 ? 'Победа! Вы — последний герой на поле.' : `место из ${v.players.length}`}</div>${over ? '' : '<p class="muted">Партия ещё идёт у других игроков.</p>'}</div>
-    <div class="panel"><div class="standings">${list.map((p) => `<div class="stand${p.pid === me.pid ? ' me' : ''}"><span class="pl">${p.place || '·'}</span>${heroPortrait(p.hero)}<span class="nmx"><b>${esc(p.name)}</b><span>${HERO[p.hero] ? esc(HERO[p.hero].name) : ''}${p.alive ? ' · здоровье ' + p.hp : ''}${p.bot ? ' · бот' : ''}</span></span></div>`).join('')}</div></div>
-    <div class="mbtns">${c.kind === 'solo' ? '<button class="btn" id="eNew">Новая партия</button>' : ''}<button class="btn sec" id="eMenu">В меню</button></div>
+    <div class="place"><div class="big serif">${me.place || '—'}</div><div>${me.place === 1 ? 'Победа! Вы — последний герой на поле.' : `место из ${v.players.length}`}</div>${over ? '' : '<p class="muted">Партия ещё идёт у других игроков.</p>'}${rateLine}</div>
+    <div class="panel"><div class="standings">${list.map((p) => `<div class="stand${p.pid === me.pid ? ' me' : ''}"><span class="pl">${p.place || '·'}</span>${heroPortrait(p.hero)}<span class="nmx"><b>${esc(p.name)}</b><span>${HERO[p.hero] ? esc(HERO[p.hero].name) : ''}${p.alive ? ' · здоровье ' + p.hp : ''}${p.bot ? (p.rating != null ? ' · ' + p.rating : ' · бот') : ''}</span></span></div>`).join('')}</div></div>
+    <div class="mbtns">${c.kind === 'solo' ? `<button class="btn" id="eNew">${c.G.rated ? 'Ещё рейтинговая' : 'Новая партия'}</button>` : ''}<button class="btn sec" id="eMenu">В меню</button></div>
   </div></div>`);
-  if ($('#eNew')) $('#eNew').onclick = () => { App.ctrl = null; startSolo(); };
+  if ($('#eNew')) $('#eNew').onclick = () => { const rated = c.G && c.G.rated; App.ctrl = null; if (rated) startRated(); else startSolo(); };
   $('#eMenu').onclick = () => {
     if (c.kind === 'host' && !over) { confirmSheet('Партия ещё идёт', 'Вы ведёте эту партию: если выйти, остальные будут ждать вас. Вернуться можно из меню.', 'Выйти', () => { c.leave(); showMenu(); }); return; }
     if (c.finish) c.finish(); else c.leave();
@@ -128,6 +132,7 @@ function showRules(back) {
       <li>Улучшение таверны открывает существ следующего уровня и увеличивает витрину. Каждый ход, пока не улучшаете, оно дешевеет на 1.</li>
       <li>На столе до 7 существ, в руке до 10. Купленное попадает в руку — выставьте его на стол.</li>
       <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: атака и здоровье вдвое больше, а его эффекты (Клич, Посмертие, «В конце хода» и другие) срабатывают ещё раз. Когда выставляете золотое, можно выбрать существо уровнем выше.</li>
+      <li>Карты «срабатывают <b>ещё раз</b>» складываются: каждая даёт ещё одно срабатывание, золотая («ещё 2 раза») — ещё два, Дар — ещё одно. Два Глашатая — Клич срабатывает 3 раза; золотое существо и два Глашатая — 1 + 1 + 2 = 4 раза.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
       <li>В каждой партии — пять мифологий из десяти (какие — написано в меню партии) и нейтральные существа.</li>
       <li>Иногда в витрине бывает <b>заклинание</b>: оно стоит своё число золотых и действует сразу.</li>
@@ -163,6 +168,13 @@ function showRules(back) {
       <div>${glyph('k_fx')}<span><b>Особое свойство</b> — срабатывает в бою или в таверне, читайте текст существа.</span></div>
       ${TERMS.filter(([t]) => t !== 'Посмертие').map(([t, d]) => `<div>${glyph('k_fx')}<span><b>${t}</b> — ${d}</span></div>`).join('')}
     </div></div>
+    <div class="panel"><h2>Рейтинг</h2><ul>
+      <li>«Рейтинговая партия» — с 7 ботами из постоянного пула. Старт — 1000, первые 5 партий — калибровка (изменения вдвое больше).</li>
+      <li>Места 1–4 поднимают рейтинг, 5–8 — опускают. Чем сильнее соперники, тем больше плюс и меньше минус.</li>
+      <li>Лиги: Бронза, Серебро (от 900), Золото (1100), Платина (1300), Алмаз (1500), Олимп (1700).</li>
+      <li>Соперники: пятеро близко к вашему рейтингу, один заметно сильнее, один слабее. У каждого бота свой стиль и свой рейтинг.</li>
+      <li>Бросили партию — засчитывается худшее из возможных мест. Сетевые и обычные партии рейтинг не меняют.</li>
+    </ul></div>
     <div class="panel"><h2>Мифологии</h2>${TRIBE_IDS.concat(['ne']).map((t) => `<p><b>${TRIBES[t].name}</b> — ${TRIBES[t].hint.toLowerCase()}.</p>`).join('')}<p class="muted">Существа одной мифологии усиливают друг друга, но смешивать можно свободно.</p></div>
     <div class="panel"><h2>Управление</h2><ul>
       <li>Перетащите существо из витрины на стол — купить и выставить; в руку — только купить. Заклинание — на стол или в руку: оно сразу сработает.</li>
@@ -219,7 +231,7 @@ function showSettings(back) {
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, 'Обычная'], [2, 'Быстрая']], SET.speed)}</div>
       <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
-    <div class="panel"><h2>О приложении</h2><p>«Пантеон» — карточный автобаттлер на мотивах мифов Греции, Скандинавии, Египта, Руси, Японии и ацтеков. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${esc(window.__BUILD || '')}</p></div>
+    <div class="panel"><h2>О приложении</h2><p>«Пантеон» — карточный автобаттлер на мотивах мифов Греции, Скандинавии, Египта, Руси, Японии, ацтеков, кельтов, Китая, Месопотамии и Персии. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${esc(window.__BUILD || '')}</p></div>
   </div></div>`);
   onBack(el, back);
   $('#sName').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });

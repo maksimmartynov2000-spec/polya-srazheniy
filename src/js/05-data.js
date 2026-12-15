@@ -1,11 +1,12 @@
 // ===================== ДАННЫЕ: мифологии, свойства, существа, герои =====================
 // Все существа и герои — свои: мотивы из мифов (общественное достояние), имена, тексты и рисунки — наши.
-// Текст карты: {k} — число, которое у золотого существа удваивается; gtext — свой текст для золотого.
+// Текст карты: {k} — число (у золотого в партиях версии 1–2 удваивалось; с версии 3 золотое срабатывает ещё раз);
+// gtext — текст золотого для версий 1–2, gtext3 — для версии 3 и новее (если «ещё раз» не всё объясняет).
 // Эффекты: play (Клич), afterPlay (после того как вы разыгрываете другое существо), sot/eot (начало/конец хода),
 // sell (при продаже), gone (Жертва: это существо продали или принесли в жертву), sacr (после вашей жертвы),
 // sumR (вы призвали другое существо), hand (пока в руке, в конце хода) — во время найма; soc (начало боя), dr (Посмертие),
 // friendDie (погибло другое ваше существо), hurt (получил урон и выжил), shieldLost (ваше существо потеряло Эгиду),
-// sum (вы призвали другое существо) — в бою. n — множитель: 1, у золотого 2.
+// sum (вы призвали другое существо) — в бою. n — множитель: 1 (в версиях 1–2 у золотого 2).
 // Флаги: merge — Слияние (можно выставить на другое ваше существо), mdr — Посмертие, которое при слиянии переходит к нему.
 // Новые существа, заклинания таверны и герои — в 06-data2.js, указатели (CARD, POOL_IDS, HERO) — в 07-index.js.
 
@@ -42,7 +43,7 @@ const KW = {
   taunt: { name: 'Провокация', text: 'Противник обязан атаковать существ с Провокацией в первую очередь.' },
   shield: { name: 'Эгида', text: 'Первый урон по существу полностью поглощается, и Эгида исчезает.' },
   poison: { name: 'Яд', text: 'Любой урон от этого существа уничтожает другое существо.' },
-  reborn: { name: 'Возрождение', text: 'Погибнув в первый раз за бой, возвращается с 1 здоровьем.' },
+  reborn: { name: 'Возрождение', text: 'Погибнув в первый раз за бой, возвращается в исходном виде карты с 1 здоровьем (усиления пропадают).' },
   wind: { name: 'Ярость', text: 'Атакует дважды за свой ход.' },
 };
 const KW_IDS = ['taunt', 'shield', 'poison', 'reborn', 'wind'];
@@ -118,7 +119,7 @@ const CARD_LIST = [
   { id: 'no_volva', name: 'Северная провидица', tribe: 'no', tier: 3, atk: 4, hp: 6, text: 'Когда погибает ваше существо с Посмертием, получает +{2}/+{2}.',
     fx: { friendDie(C, s, m, n, d) { if (hasDr(d)) C.buff(m, 2 * n, 2 * n); } } },
   { id: 'no_jarl', name: 'Северный вождь', tribe: 'no', tier: 3, atk: 4, hp: 4, text: '<b>Клич:</b> ваши существа с Посмертием получают +{2}/+{2}.',
-    fx: { play(R, m, n) { for (const t of R.others(m, hasDr)) R.buff(t, 2 * n, 2 * n); } } },
+    fx: { play(R, m, n) { for (const t of R.P.board.filter(hasDr)) R.buff(t, 2 * n, 2 * n); } } },
   { id: 'no_sleipnir', name: 'Восьминогий конь', tribe: 'no', tier: 4, atk: 6, hp: 6, kw: ['wind'], text: '' },
   { id: 'no_firegiant', name: 'Огненный великан', tribe: 'no', tier: 4, atk: 5, hp: 5, text: '<b>Посмертие:</b> наносит {4} урона случайному существу противника.',
     fx: { dr(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 4 * n); } } },
@@ -160,7 +161,8 @@ const CARD_LIST = [
   { id: 'eg_bennu', name: 'Священная цапля', tribe: 'eg', tier: 5, atk: 5, hp: 5, kw: ['shield', 'reborn'], text: 'Возрождается с Эгидой.', rebornShield: true },
   { id: 'eg_apep', name: 'Змей тьмы', tribe: 'eg', tier: 6, atk: 7, hp: 8, text: '<b>В начале боя:</b> снимает Эгиду со всех существ противника.',
     gtext: '<b>В начале боя:</b> снимает Эгиду и Возрождение со всех существ противника.',
-    fx: { soc(C, s, m, n) { C.trig(m); for (const t of C.alive(1 - s)) { if (t.kw.shield) C.take(t, 'shield'); if (n > 1 && t.kw.reborn) C.take(t, 'reborn'); } } } },
+    gtext3: '<b>В начале боя:</b> снимает Эгиду и Возрождение со всех существ противника.',
+    fx: { soc(C, s, m, n) { C.trig(m); for (const t of C.alive(1 - s)) { if (t.kw.shield) C.take(t, 'shield'); if ((n > 1 || m.g) && t.kw.reborn) C.take(t, 'reborn'); } } } },
   { id: 'eg_colossus', name: 'Каменный колосс', tribe: 'eg', tier: 6, atk: 7, hp: 9, kw: ['taunt', 'shield', 'reborn'], text: '' },
 
   // ---------- РУСЬ ----------
@@ -173,7 +175,8 @@ const CARD_LIST = [
   { id: 'sl_kikimora', name: 'Болотная кикимора', tribe: 'sl', tier: 2, atk: 2, hp: 3, text: '<b>В конце хода:</b> другое случайное ваше существо Руси получает +{1}/+{1}.',
     fx: { eot(R, m, n) { const t = R.rand(R.others(m, (x) => CARD[x.id].tribe === 'sl')); if (t) R.buff(t, n, n); } } },
   { id: 'sl_bannik', name: 'Банный дух', tribe: 'sl', tier: 2, atk: 3, hp: 2, text: '<b>Клич:</b> бесплатно обновляет витрину.', gtext: '<b>Клич:</b> бесплатно обновляет витрину, вы получаете 1 золотой.',
-    fx: { play(R, m, n) { R.refresh(); if (n > 1) R.gold(1); } } },
+    gtext3: '<b>Клич:</b> бесплатно обновляет витрину, вы получаете 1 золотой. <i>Золотое: срабатывает ещё раз.</i>',
+    fx: { play(R, m, n) { R.refresh(); if (n > 1 || m.g) R.gold(1); } } },
   { id: 'sl_leshy', name: 'Леший', tribe: 'sl', tier: 2, atk: 2, hp: 4, kw: ['taunt'], text: '<b>В конце хода:</b> получает +{1} к здоровью.',
     fx: { eot(R, m, n) { R.buff(m, 0, n); } } },
   { id: 'sl_rusalka', name: 'Русалка', tribe: 'sl', tier: 3, atk: 3, hp: 3, text: '<b>В конце хода:</b> соседние существа получают +{1}/+{1}.',
@@ -186,11 +189,11 @@ const CARD_LIST = [
     fx: { eot(R, m, n) { const t = R.rand(R.others(m, (x) => CARD[x.id].tribe === 'sl')); if (t) R.buff(t, 2 * n, 2 * n); } } },
   { id: 'sl_vodyanoy', name: 'Водяной', tribe: 'sl', tier: 4, atk: 4, hp: 5, text: '<b>Клич:</b> получает +{1}/+{1} за каждое другое ваше существо Руси.',
     fx: { play(R, m, n) { const k = R.others(m, (x) => CARD[x.id].tribe === 'sl').length; if (k) R.buff(m, k * n, k * n); } } },
-  { id: 'sl_firebird', name: 'Жар-птица', tribe: 'sl', tier: 5, atk: 4, hp: 5, text: '<b>В конце хода:</b> три других случайных ваших существа Руси получают +{1}/+{1}.',
+  { id: 'sl_firebird', name: 'Жар-птица', tribe: 'sl', tier: 5, atk: 5, hp: 6, text: '<b>В конце хода:</b> три других случайных ваших существа Руси получают +{1}/+{1}.',
     fx: { eot(R, m, n) { const pool = R.others(m, (x) => CARD[x.id].tribe === 'sl'); for (let i = 0; i < 3 && pool.length; i++) { const t = R.rand(pool); pool.splice(pool.indexOf(t), 1); R.buff(t, n, n); } } } },
-  { id: 'sl_gorynych', name: 'Трёхглавый змей', tribe: 'sl', tier: 5, atk: 5, hp: 6, text: '<b>В начале боя:</b> три раза наносит {2} урона случайному существу противника.',
+  { id: 'sl_gorynych', name: 'Трёхглавый змей', tribe: 'sl', tier: 5, atk: 6, hp: 7, text: '<b>В начале боя:</b> три раза наносит {2} урона случайному существу противника.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < 3; i++) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 2 * n); } } } },
-  { id: 'sl_koschei', name: 'Бессмертный колдун', tribe: 'sl', tier: 6, atk: 6, hp: 6, kw: ['reborn'], text: 'Возрождается с полным здоровьем.', rebornFull: true },
+  { id: 'sl_koschei', name: 'Бессмертный колдун', tribe: 'sl', tier: 6, atk: 6, hp: 6, kw: ['reborn'], text: 'Возрождается с исходными атакой и здоровьем карты.', rebornFull: true },
   { id: 'sl_svyatogor', name: 'Горный богатырь', tribe: 'sl', tier: 6, atk: 8, hp: 8, kw: ['taunt'], text: '<b>В начале боя:</b> получает +{1}/+{1} за каждое другое ваше существо Руси.',
     fx: { soc(C, s, m, n) { const k = C.alive(s).filter((x) => x !== m && CARD[x.id].tribe === 'sl').length; if (k) C.buff(m, k * n, k * n); } } },
 
@@ -205,14 +208,14 @@ const CARD_LIST = [
 // ---------- ГЕРОИ ----------
 // power.cost: число — сила героя, которую нажимают (раз в ход); null — действует сама.
 const HERO_LIST = [
-  { id: 'hercules', name: 'Геракл', title: 'герой-силач', tribe: 'gr', armor: 7, power: { name: 'Подвиг', cost: 2, text: 'Два случайных ваших существа получают +1/+1.' } },
+  { id: 'hercules', name: 'Геракл', title: 'герой-силач', tribe: 'gr', armor: 11, power: { name: 'Подвиг', cost: 2, text: 'Два случайных ваших существа получают +1/+1.' } },
   { id: 'athena', name: 'Афина', title: 'богиня мудрости', tribe: 'gr', armor: 8, power: { name: 'Стратегия', cost: null, text: 'Улучшение таверны стоит на 1 золотой меньше.' } },
   { id: 'odin', name: 'Один', title: 'отец богов', tribe: 'no', armor: 6, power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
   { id: 'thor', name: 'Тор', title: 'бог грома', tribe: 'no', armor: 8, power: { name: 'Гром', cost: null, text: 'В начале боя наносит 3 урона случайному существу противника.' } },
   { id: 'hel', name: 'Хель', title: 'владычица мёртвых', tribe: 'no', armor: 11, power: { name: 'Царство мёртвых', cost: 1, text: 'Случайное ваше существо получает «Посмертие: призывает Тень 1/1».' } },
-  { id: 'ra', name: 'Ра', title: 'бог солнца', tribe: 'eg', armor: 4, power: { name: 'Солнечный диск', cost: 2, text: 'Случайное ваше существо без Эгиды получает Эгиду.' } },
+  { id: 'ra', name: 'Ра', title: 'бог солнца', tribe: 'eg', armor: 6, power: { name: 'Солнечный диск', cost: 2, text: 'Случайное ваше существо без Эгиды получает Эгиду.' } },
   { id: 'anubis', name: 'Анубис', title: 'проводник душ', tribe: 'eg', armor: 7, power: { name: 'Взвешивание сердца', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
   { id: 'isis', name: 'Исида', title: 'богиня-целительница', tribe: 'eg', armor: 9, power: { name: 'Крылья', cost: null, text: 'В начале боя случайное ваше существо без Возрождения получает Возрождение.' } },
-  { id: 'babayaga', name: 'Баба-Яга', title: 'лесная колдунья', tribe: 'sl', armor: 7, power: { name: 'Ступа', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
+  { id: 'babayaga', name: 'Баба-Яга', title: 'лесная колдунья', tribe: 'sl', armor: 10, power: { name: 'Ступа', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
   { id: 'veles', name: 'Велес', title: 'бог богатства', tribe: 'sl', armor: 7, power: { name: 'Изобилие', cost: null, text: 'Когда витрина заполняется заново, случайное существо в ней получает +1/+1.' } },
 ];

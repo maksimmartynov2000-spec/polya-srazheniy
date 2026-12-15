@@ -245,7 +245,7 @@ const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes
   P.hero = 'athena';
   eq(E.upCost(P), 6, 'Афина: на 1 дешевле');
   act(G, 0, { t: 'ready' }); resolveRound(G);
-  eq(P.shop.length, 4, 'Витрина 2-го уровня — 4 существа');
+  eq(P.shop.filter((x) => !x.sp).length, 4, 'Витрина 2-го уровня — 4 существа');
 }
 {
   const { G, P } = solo(13);
@@ -493,7 +493,7 @@ function soloT(seed, hero) {
 }
 {
   const G = newGame({ seed: 31, players: NAMES8() });
-  ok(G.v === 3 && E.TRIBE_IDS.length === 10 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять мифологий из десяти');
+  ok(G.v === E.GAME_V && E.TRIBE_IDS.length === 10 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять мифологий из десяти');
   ok(POOL_IDS.every((id) => (CARD[id].tribe !== 'ne' && !G.tribes.includes(CARD[id].tribe) ? !(id in G.pool) : G.pool[id] > 0)), 'Пул: только пять мифологий партии и нейтральные');
   const seen = new Set();
   for (let s = 0; s < 60; s++) seen.add(newGame({ seed: 100 + s, players: NAMES8() }).tribes.join());
@@ -671,7 +671,10 @@ function soloT(seed, hero) {
   const { G, P } = soloT(39, 'hermes');
   P.board = []; P.hand = [];
   act(G, 0, { t: 'roll' });
-  eq([P.shop.filter((x) => !x.sp).length, P.shop.filter((x) => x.sp).length], [RULES.shopSize[P.tier] + 1, 1], 'Гермес: в витрине на одно существо больше и всегда заклинание');
+  eq(P.shop.filter((x) => !x.sp).length, RULES.shopSize[P.tier] + 1, 'Гермес: в витрине на одно существо больше');
+  G.v = 3; act(G, 0, { t: 'roll' });
+  eq(P.shop.filter((x) => x.sp).length, 1, 'Партия версии 3: у Гермеса всегда есть заклинание');
+  G.v = E.GAME_V;
   P.shop = P.shop.filter((x) => !x.sp);
   const me = put(G, P, 'ne_merchant', 0, P.hand);
   act(G, 0, { t: 'play', u: me.u });
@@ -813,6 +816,191 @@ function soloT(seed, hero) {
 }
 
 
+// ---------- карты «ещё раз» складываются (правила версии 4) ----------
+console.log('Рейтинг:');
+{
+  eq([0, 899, 900, 1100, 1299, 1300, 1500, 1700, 2400].map((r) => E.leagueOf(r).name), ['Бронза', 'Бронза', 'Серебро', 'Золото', 'Золото', 'Платина', 'Алмаз', 'Олимп', 'Олимп'], 'Лиги по рейтингу');
+  const pool = E.makeBotPool();
+  eq(pool.length, 48, 'Пул: 48 ботов');
+  eq(new Set(pool.map((b) => b.name)).size, 48, 'Пул: имена не повторяются');
+  eq(JSON.stringify(E.makeBotPool()) === JSON.stringify(pool), true, 'Пул одинаковый на всех устройствах');
+  ok(pool.every((b) => E.BOT_STYLES[b.st] && b.sk > 0 && b.sk <= 1), 'Пул: у каждого стиль и сила');
+  ok(pool[0].r < 700 && pool[47].r > 1700, 'Пул: от Бронзы до Олимпа');
+  const flat = [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000];
+  const pl = [1, 2, 3, 4, 5, 6, 7, 8];
+  eq(pl.map((_, i) => E.eloDelta(flat, pl, i, 80)), [40, 29, 17, 6, -6, -17, -29, -40], 'Равные рейтинги: 1-е +40 … 8-е −40');
+  const strong = [1000, 1600, 1600, 1600, 1600, 1600, 1600, 1600];
+  ok(E.eloDelta(strong, [5, 1, 2, 3, 4, 6, 7, 8], 0, 80) <= -1, '5-е место — всегда минус, даже против сильных');
+  ok(E.eloDelta([1600, 1000, 1000, 1000, 1000, 1000, 1000, 1000], [4, 1, 2, 3, 5, 6, 7, 8], 0, 80) >= 1, '4-е место — всегда плюс, даже против слабых');
+  ok(E.eloDelta(strong, [1, 2, 3, 4, 5, 6, 7, 8], 0, 80) > 40, 'Победа над сильными даёт больше');
+  for (const R of [500, 1000, 1400, 1900]) {
+    const opps = E.pickOpponents(pool, R, E.rngFrom({ s: R }, 's'));
+    eq(opps.length, 7, `Подбор при ${R}: 7 соперников`);
+    eq(new Set(opps).size, 7, `Подбор при ${R}: без повторов`);
+    if (R === 1000) {
+      ok(opps.filter((b) => Math.abs(b.r - R) <= 150).length >= 5, 'Подбор при 1000: не меньше 5 в пределах ±150');
+      ok(opps.some((b) => b.r > R + 150) && opps.some((b) => b.r < R - 150), 'Подбор при 1000: один сильнее, один слабее');
+    }
+  }
+  // рейтинговая партия целиком
+  const r = E.rngFrom({ s: 3 }, 's');
+  const opps = E.pickOpponents(pool, 1000, r);
+  const players = [{ name: 'Вы', bot: 0, rating: 1000 }].concat(opps.map((b) => ({ name: b.name, bot: E.skLevel(b.sk), botSk: E.formSk(b, r), botStyle: b.st, botFav: b.fav, rid: b.id, rating: b.r })));
+  const G = newGame({ seed: 77, players, rated: true });
+  eq(!!G.rated && G.players[1].rid === opps[0].id && G.players[1].botStyle === opps[0].st, true, 'Рейтинговая партия: боты из пула со стилем');
+  eq(viewFor(G, 0).players[1].rating, opps[0].r, 'Вид: рейтинг бота виден');
+  act(G, 0, { t: 'hero', id: G.players[0].heroOpts[0] });
+  G.players[0].bot = 2; E.finishGame(G);
+  eq(G.phase, 'over', 'Рейтинговая партия доиграна');
+  const st = { r: 1000, n: 0, hist: [] };
+  const pool2 = JSON.parse(JSON.stringify(pool));
+  G.players[0].bot = 0;
+  const h = E.rateGame(G, st, pool2, 1);
+  eq(st.n, 1, 'Счётчик партий');
+  eq(h.d, E.eloDelta(G.players.map((p) => p.rating), G.players.map((p) => p.place), 0, 160), 'Калибровка: изменение вдвое');
+  ok(h.place <= 4 ? h.d > 0 : h.d < 0, 'Знак изменения по месту');
+  eq(pool2.filter((b, i) => b.r !== pool[i].r).length, 7, 'Рейтинги семи ботов изменились');
+  eq(st.hist.length, 1, 'История пополнилась');
+  // брошенная партия: худшее из возможных мест
+  const G2 = newGame({ seed: 78, players, rated: true });
+  act(G2, 0, { t: 'hero', id: G2.players[0].heroOpts[0] });
+  E.abandonPlace(G2);
+  eq(G2.players[0].place, 8, 'Бросил на первом ходу — 8-е место');
+}
+console.log('Текст карты = поведение (аудит):');
+{
+  // Хранитель рун: заклинание кладётся в начале хода — витрина его уже не сбросит
+  const { G, P } = soloT(71);
+  P.board = []; put(G, P, 'ce_runes', 0); put(G, P, 'ce_runes', 0);
+  act(G, 0, { t: 'ready' }); E.resolveRound(G);
+  ok(P.shop.filter((x) => x.sp).length >= 2, 'Два Хранителя рун: в начале хода в витрине не меньше 2 заклинаний');
+  eq(cardText('ce_runes').indexOf('В начале хода') >= 0, true, 'Хранитель рун: «В начале хода»');
+}
+{
+  // золотой Змей тьмы снимает и Возрождение (версия 3 и новее)
+  const st = (board) => ({ board, tier: 1, hero: null, rep: true, stack: true });
+  const res = runCombat(st([m('eg_apep', { g: 1, atk: 14, hp: 16 })]), st([m('eg_scarab')]), 1);
+  eq(ev(res, 'sum').filter((x) => x.reborn).length, 0, 'Золотой Змей тьмы: Священный жук не возрождается');
+  ok(cardText('eg_apep', true).indexOf('Возрождение') >= 0, 'Золотой Змей тьмы: в тексте — и Возрождение');
+}
+{
+  // золотой Банный дух: 2 обновления и 2 золотых
+  const { G, P } = soloT(72);
+  P.board = []; P.hand = [];
+  const b = put(G, P, 'sl_bannik', 1, P.hand);
+  const g0 = P.gold;
+  act(G, 0, { t: 'play', u: b.u });
+  eq(P.gold - g0, 2, 'Золотой Банный дух: +1 золотой за каждое срабатывание (2)');
+}
+{
+  // Золотая реликвия: ровно уровнем ниже таверны
+  const { G, P } = soloT(73);
+  P.tier = 4; P.hand = []; P.board = [];
+  P.shop.push({ u: G.uid++, id: 'sp_relic', sp: 1 });
+  act(G, 0, { t: 'buy', u: P.shop[P.shop.length - 1].u });
+  ok(P.disc && P.disc.length && P.disc.every((x) => CARD[x.id || x].tier === 3), 'Золотая реликвия при таверне 4: все варианты 3-го уровня');
+}
+{
+  // Гном-кузнец усиливает и себя, если у него есть Посмертие
+  const { G, P } = soloT(74);
+  P.board = []; P.hand = [];
+  const d = put(G, P, 'no_dwarf', 0); d.dr = ['skel'];
+  const a0 = d.atk;
+  act(G, 0, { t: 'ready' }); E.resolveRound(G);
+  eq(d.atk - a0, 1, 'Гном-кузнец с Посмертием: +1/+1 и себе');
+}
+{
+  // Странствующие барды складываются
+  const { G, P } = soloT(75);
+  P.board = []; put(G, P, 'ce_bard', 0); put(G, P, 'ce_bard', 0);
+  eq(E.buyCost(P, { id: 'sp_relic', sp: 1 }, G), CARD.sp_relic.cost - 2, 'Два барда: заклинания на 2 дешевле');
+  G.v = 3;
+  eq(E.buyCost(P, { id: 'sp_relic', sp: 1 }, G), CARD.sp_relic.cost - 1, 'Партия версии 3: барды не складываются');
+}
+console.log('«Ещё раз» складываются:');
+{
+  // клич: сколько раз сработал Клич Козлоногого плясуна (+1/+1 другому) — по сумме атаки остальных
+  const cry = (setup, opts) => {
+    const { G, P } = soloT(61);
+    if (opts && opts.v) G.v = opts.v;
+    P.board = []; P.hand = []; P.perks = (opts && opts.perks) || [];
+    const others = setup.map(([id, g]) => put(G, P, id, g));
+    const a0 = others.reduce((t, x) => t + x.atk, 0);
+    const sat = put(G, P, 'gr_satyr', (opts && opts.g) || 0, P.hand);
+    act(G, 0, { t: 'play', u: sat.u });
+    return others.reduce((t, x) => t + x.atk, 0) - a0;
+  };
+  eq(cry([['gr_bard', 0]]), 2, 'Глашатай: Клич срабатывает ещё раз (2)');
+  eq(cry([['gr_bard', 0], ['gr_bard', 0]]), 3, 'Два Глашатая: Клич 1 + 2 = 3 раза');
+  eq(cry([['gr_bard', 1], ['gr_bard', 1], ['gr_bard', 0], ['gr_bard', 0]]), 7, 'Два золотых и два обычных Глашатая: 1 + 2 + 2 + 1 + 1 = 7 раз');
+  eq(cry([['gr_bard', 1]]), 3, 'Золотой Глашатай: «ещё 2 раза» — 3 раза');
+  eq(cry([['gr_bard', 1], ['gr_bard', 0]]), 4, 'Золотой и обычный Глашатай: 1 + 2 + 1 = 4 раза');
+  eq(cry([['gr_bard', 0], ['gr_bard', 0]], { g: 1 }), 4, 'Золотой Плясун и два Глашатая: 1 + 1 (золотое) + 2 = 4 раза');
+  eq(cry([['gr_hoplite', 0]], { g: 1 }), 2, 'Золотой Плясун без Глашатаев: 2 раза');
+  eq(cry([['gr_bard', 0]], { perks: ['g_cry'] }), 3, 'Дар «Лира героев» и Глашатай: 1 + 1 + 1 = 3 раза');
+  eq(cry([['gr_bard', 0], ['gr_bard', 0]], { v: 3 }), 2, 'Партия версии 3: два Глашатая не складываются (2 раза)');
+}
+{
+  // «В конце хода»: Колобок +1/+1 за каждое срабатывание
+  const eot = (dusks, v) => {
+    const { G, P } = soloT(62);
+    if (v) G.v = v;
+    P.board = []; P.hand = [];
+    const kol = put(G, P, 'sl_kolobok', 0);
+    for (const g of dusks) put(G, P, 'ne_dusk', g);
+    const a0 = kol.atk;
+    act(G, 0, { t: 'ready' }); E.resolveRound(G);
+    return kol.atk - a0;
+  };
+  eq(eot([0, 0]), 3, 'Два Вечерних фонарщика: «В конце хода» 1 + 2 = 3 раза');
+  eq(eot([1, 0]), 4, 'Золотой и обычный Фонарщик: 1 + 2 + 1 = 4 раза');
+  eq(eot([0, 0], 3), 2, 'Партия версии 3: два Фонарщика не складываются');
+}
+{
+  // «В начале хода»: Домовой даёт +1 золотой за срабатывание
+  const sot = (dawns) => {
+    const { G, P } = soloT(63);
+    P.board = []; P.hand = []; P.perks = [];
+    put(G, P, 'sl_domovoy', 0);
+    for (const g of dawns) put(G, P, 'ne_dawn', g);
+    act(G, 0, { t: 'ready' }); E.resolveRound(G);
+    return P.gold - P.maxGold;
+  };
+  eq(sot([]), 1, 'Домовой: +1 золотой в начале хода');
+  eq(sot([0, 0]), 3, 'Два Утренних звонаря: 1 + 2 = 3 золотых');
+  eq(sot([1, 0]), 4, 'Золотой и обычный Звонарь: 1 + 2 + 1 = 4');
+}
+{
+  // Жертвы: Водяной пёс (+2/+2 остальным при продаже) и Повелители мёртвых
+  const { G, P } = soloT(64);
+  P.board = []; P.hero = 'hermes';
+  const ah = put(G, P, 'az_ahuizotl', 0);
+  put(G, P, 'gr_hoplite', 0); put(G, P, 'az_mictlan', 0); put(G, P, 'az_mictlan', 1);
+  const sum = () => P.board.reduce((t, x) => t + x.atk, 0);
+  const a0 = sum();
+  act(G, 0, { t: 'sell', u: ah.u });
+  eq((sum() - a0 + CARD.az_ahuizotl.atk) / 2, 4, 'Повелитель мёртвых и золотой Повелитель: Жертва 1 + 1 + 2 = 4 раза');
+}
+{
+  // заклинания: Верховные друиды
+  const { G, P } = soloT(65);
+  P.board = []; P.bank = 0;
+  put(G, P, 'ce_archdruid', 0); put(G, P, 'ce_archdruid', 0);
+  P.shop.push({ u: G.uid++, id: 'sp_coin', sp: 1 });
+  act(G, 0, { t: 'buy', u: P.shop[P.shop.length - 1].u });
+  eq(P.bank, 6, 'Два Верховных друида: «Клад» 1 + 2 = 3 раза (+6 золотых)');
+}
+{
+  // бой: Пряхи судьбы и Дар «Нить судьбы» складываются
+  const st = (board, perk, stack) => ({ board, tier: 1, hero: null, rep: true, stack, perk });
+  const skels = (a, perk, stack) => ev(runCombat(st(a, perk, stack), st([m('gr_hoplite', { atk: 9, hp: 999, kw: { taunt: 1 } })], null, stack), 1), 'sum').filter((x) => x.m.id === 'tk_skel').length;
+  const nn = () => m('no_norns', { atk: 0, hp: 999 });
+  eq(skels([m('no_draugr'), nn(), nn(), nn()], null, true), 4, 'Трое Прях: Посмертие Мертвеца-воина 1 + 3 = 4 раза');
+  eq(skels([m('no_draugr'), nn(), nn(), nn()], null, false), 2, 'Партия версии 3: Пряхи не складываются');
+  eq(skels([m('no_draugr', { g: 1 }), nn()], null, true), 3, 'Золотой Мертвец-воин и Пряхи: 1 + 1 + 1 = 3 раза');
+  eq(skels([m('no_draugr'), m('no_norns', { atk: 0, hp: 999, g: 1 })], { sh: 0, a: 0, h: 0, dr: 1 }, true), 4, 'Золотые Пряхи и «Нить судьбы»: 1 + 2 + 1 = 4 раза');
+}
+
 // ---------- Кельты, Китай, Месопотамия, Персия ----------
 console.log('Кельты, Китай, Месопотамия, Персия:');
 {
@@ -895,7 +1083,7 @@ console.log('Кельты, Китай, Месопотамия, Персия:');
   P.shop.push({ u: G.uid++, id: 'sp_coin', sp: 1 });
   const sp = P.shop[P.shop.length - 1];
   const cost = E.buyCost(P, sp);
-  eq(cost, Math.max(0, E.SPELL.sp_coin.cost - 1), 'Странствующий бард: заклинание на 1 дешевле');
+  eq(cost, 1, 'Странствующий бард: «Клад» не дешевле 1');
   const f0 = fairy.atk, c0 = P.casts || 0;
   act(G, 0, { t: 'buy', u: sp.u });
   ok(fairy.atk === f0 + 1 && P.casts === c0 + 1, 'Лесная фея: после заклинания +1/+1, счётчик заклинаний');

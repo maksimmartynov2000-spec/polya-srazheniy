@@ -19,14 +19,17 @@ function soloCtrl(G) {
       App.update(r);
       return r;
     },
-    save() { if (G.phase === 'over') store.del('solo'); else store.set('solo', G); },
+    // рейтинговая партия: итог считается один раз, когда партия закончилась (G.rateRes)
+    save() { if (G.phase === 'over') { if (G.rated) rateFinish(G); store.del('solo'); } else store.set('solo', G); },
     leave() { c.save(); App.ctrl = null; },
-    resign() { store.del('solo'); App.ctrl = null; },
+    resign() { rateAbandon(G); store.del('solo'); App.ctrl = null; },
   };
   return c;
 }
 
 function startSolo() {
+  const old = store.get('solo', null);
+  if (old && gameOk(old)) rateAbandon(old);
   const lvl = SET.bots;
   const names = BOT_NAMES.slice();
   const r = rngFrom({ s: newSeed() }, 's');

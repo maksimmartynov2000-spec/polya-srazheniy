@@ -149,6 +149,32 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .ver { text-align: center; color: var(--muted); font-size: 13px; margin-top: 16px; }
 .ver button { font-size: 13px; min-height: 44px; }
+/* рейтинг: плашка в меню, лиги, экран «Рейтинг», итог партии */
+.rplq { display: inline-flex; align-items: center; gap: 8px; margin: 10px auto 0; min-height: 44px; padding: 4px 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.rplq .rnum { font-size: 22px; font-weight: 700; }
+.rplq .rsub { font-size: 13px; color: var(--muted); }
+.lg { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #fff; background: #8A5A2B; white-space: nowrap; }
+.lg-silver { background: #7D8794; } .lg-gold { background: #B8861E; } .lg-plat { background: #3E8C8A; } .lg-diamond { background: #3C6FC4; } .lg-olymp { background: linear-gradient(90deg, #7A3FB0, #C0392B); }
+.rtop { text-align: center; }
+.rbig { font-size: 56px; font-weight: 700; line-height: 1.1; }
+.rchart { width: 100%; height: auto; display: block; margin: 6px 0 10px; }
+.rchart .rcl { stroke: var(--line); stroke-dasharray: 4 4; }
+.rchart .rct { fill: var(--muted); font-size: 24px; }
+.rchart .rcp { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linejoin: round; }
+.rchart .rcu { fill: var(--good); } .rchart .rcd { fill: var(--danger); }
+.rhist, .rtab { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
+.rh, .rt { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: var(--surface2); }
+.rh .pl, .rt .pl { width: 28px; text-align: center; font-weight: 800; color: var(--gold); }
+.rh .nmx, .rt .nmx { flex: 1; min-width: 0; }
+.rh .nmx b, .rt .nmx b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rh .nmx span, .rt .nmx span { font-size: 13px; color: var(--muted); }
+.rt.me { outline: 2px solid var(--gold); }
+.rt .rv { font-weight: 700; min-width: 44px; text-align: right; }
+.lgs { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.lgs span { white-space: nowrap; }
+.rres { margin-top: 10px; font-size: 18px; }
+.rres b { font-size: 30px; }
+.rup { color: var(--good); font-weight: 700; } .rdn { color: var(--danger); font-weight: 700; }
 
 /* переключатель вариантов */
 .seg { display: flex; flex-wrap: wrap; gap: 6px; background: var(--surface2); border-radius: 14px; padding: 4px; }
