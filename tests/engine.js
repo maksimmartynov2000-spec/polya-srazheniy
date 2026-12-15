@@ -642,25 +642,37 @@ function soloT(seed, hero) {
   P.board = [put(G, P, 'gr_hoplite', 0)]; P.tier = 5;
   const add = (id) => { const x = { u: G.uid++, id, sp: 1 }; P.shop.push(x); return x; };
   const g0 = P.gold;
-  ok(act(G, 0, { t: 'buy', u: add('sp_coin').u }).ok && P.gold === g0 - 1 && P.bank === 2, 'Клад: −1 сейчас, +2 в следующем ходу');
-  act(G, 0, { t: 'buy', u: add('sp_wind').u });
+  const coin = add('sp_coin');
+  ok(act(G, 0, { t: 'buy', u: coin.u }).ok && P.gold === g0 - 1 && P.bank === 0 && P.hand.some((x) => x.u === coin.u), 'Версия 5: купленное заклинание — в руке, ещё не применено');
+  ok(act(G, 0, { t: 'play', u: coin.u }).ok && P.bank === 2 && !P.hand.some((x) => x.u === coin.u), 'Клад из руки: +2 в следующем ходу');
+  act(G, 0, { t: 'buy', u: add('sp_wind').u, cast: true });
   const g1 = P.gold;
   act(G, 0, { t: 'roll' }); act(G, 0, { t: 'roll' });
   ok(P.gold === g1, 'Попутный ветер: два обновления бесплатно');
   const up0 = E.upCost(P);
-  act(G, 0, { t: 'buy', u: add('sp_plan').u });
+  act(G, 0, { t: 'buy', u: add('sp_plan').u, cast: true });
   eq(E.upCost(P), Math.max(0, up0 - 2), 'Чертёж: улучшение дешевле на 2');
-  act(G, 0, { t: 'buy', u: add('sp_relic').u });
+  act(G, 0, { t: 'buy', u: add('sp_relic').u, cast: true });
   ok(P.disc && P.disc.every((x) => x.g && CARD[x.id].tier <= 4), 'Золотая реликвия: золотые существа уровнем ниже');
   eq(poolTotal(G), pool0(G), 'Золотые Раскопки берут из пула по три копии');
   act(G, 0, { t: 'pick', u: P.disc[0].u });
   ok(P.hand.some((x) => x.g), 'Золотое существо — в руке');
   eq(poolTotal(G), pool0(G), 'Пул сходится после золотых Раскопок');
   const v0 = P.board[0].kw.poison;
-  act(G, 0, { t: 'buy', u: add('sp_venom').u });
+  act(G, 0, { t: 'buy', u: add('sp_venom').u, cast: true });
   ok(!v0 && P.board[0].kw.poison, 'Змеиный яд: Яд существу');
-  ok(!act(G, 0, { t: 'buy', u: add('sp_venom').u }).ok, 'Заклинание без цели не покупается');
-  P.board = []; ok(!act(G, 0, { t: 'buy', u: add('sp_feast').u }).ok, 'Пир без существ на столе — нельзя');
+  const ven = add('sp_venom'); act(G, 0, { t: 'buy', u: ven.u });
+  ok(!act(G, 0, { t: 'play', u: ven.u }).ok && P.hand.some((x) => x.u === ven.u), 'Заклинание без цели не применяется и остаётся в руке');
+  const fe = add('sp_feast'); act(G, 0, { t: 'buy', u: fe.u });
+  P.board = []; ok(!act(G, 0, { t: 'play', u: fe.u }).ok, 'Пир без существ на столе — нельзя');
+  P.hand = P.hand.filter((x) => !x.sp);
+  ok(act(G, 0, { t: 'buy', u: add('sp_feast').u, cast: true }).ok && P.hand.some((x) => x.id === 'sp_feast'), 'Купить и применить без цели — заклинание остаётся в руке');
+  P.hand = P.hand.filter((x) => !x.sp);
+  // три одинаковых заклинания в руке — не тройка
+  for (let j = 0; j < 3; j++) act(G, 0, { t: 'buy', u: add('sp_coin').u });
+  eq(P.hand.filter((x) => x.id === 'sp_coin').length, 3, 'Три одинаковых заклинания в руке не сливаются');
+  P.hand = P.hand.filter((x) => !x.sp);
+  { const Gv = soloT(39).G, Pv = Gv.players[0]; Gv.v = 4; Pv.board = [put(Gv, Pv, 'gr_hoplite', 0)]; const x = { u: Gv.uid++, id: 'sp_coin', sp: 1 }; Pv.shop.push(x); act(Gv, 0, { t: 'buy', u: x.u }); ok(Pv.bank === 2 && !Pv.hand.some((y) => y.sp), 'Партия версии 4: заклинание действует сразу при покупке'); }
   const G2 = newGame({ seed: 38, players: NAMES8() });
   let spells = 0, rolls = 0;
   const P2 = G2.players[0]; act(G2, 0, { t: 'hero', id: P2.heroOpts[0] });
@@ -909,7 +921,7 @@ console.log('Текст карты = поведение (аудит):');
   const { G, P } = soloT(73);
   P.tier = 4; P.hand = []; P.board = [];
   P.shop.push({ u: G.uid++, id: 'sp_relic', sp: 1 });
-  act(G, 0, { t: 'buy', u: P.shop[P.shop.length - 1].u });
+  act(G, 0, { t: 'buy', u: P.shop[P.shop.length - 1].u, cast: true });
   ok(P.disc && P.disc.length && P.disc.every((x) => CARD[x.id || x].tier === 3), 'Золотая реликвия при таверне 4: все варианты 3-го уровня');
 }
 {
@@ -999,7 +1011,7 @@ console.log('«Ещё раз» складываются:');
   P.board = []; P.bank = 0;
   put(G, P, 'ce_archdruid', 0); put(G, P, 'ce_archdruid', 0);
   P.shop.push({ u: G.uid++, id: 'sp_coin', sp: 1 });
-  act(G, 0, { t: 'buy', u: P.shop[P.shop.length - 1].u });
+  act(G, 0, { t: 'buy', u: P.shop[P.shop.length - 1].u, cast: true });
   eq(P.bank, 6, 'Два Верховных друида: «Клад» 1 + 2 = 3 раза (+6 золотых)');
 }
 {
@@ -1097,12 +1109,12 @@ console.log('Кельты, Китай, Месопотамия, Персия:');
   const cost = E.buyCost(P, sp);
   eq(cost, 1, 'Странствующий бард: «Клад» не дешевле 1');
   const f0 = fairy.atk, c0 = P.casts || 0;
-  act(G, 0, { t: 'buy', u: sp.u });
+  act(G, 0, { t: 'buy', u: sp.u, cast: true });
   ok(fairy.atk === f0 + 1 && P.casts === c0 + 1, 'Лесная фея: после заклинания +1/+1, счётчик заклинаний');
   put(G, P, 'ce_archdruid', 0);
   P.shop.push({ u: G.uid++, id: 'sp_coin', sp: 1 });
   const g0 = P.gold, f1 = fairy.atk;
-  act(G, 0, { t: 'buy', u: P.shop[P.shop.length - 1].u });
+  act(G, 0, { t: 'buy', u: P.shop[P.shop.length - 1].u, cast: true });
   ok(fairy.atk === f1 + 1, 'Верховный друид: заклинание дважды, но «после заклинания» — один раз');
   const hg = put(G, P, 'ce_hillgiant', 0, P.hand);
   act(G, 0, { t: 'play', u: hg.u });

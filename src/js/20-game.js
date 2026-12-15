@@ -6,7 +6,7 @@
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
 // версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
-const GAME_V = 4; // 4 — карты «ещё раз» складываются (15.12.2026)
+const GAME_V = 5; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026)
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 
 function newGame(opts) {
@@ -164,7 +164,7 @@ function recruitCtx(G, P, src) {
       m.atk += ea; m.hp += eh;
       if (P.board.some((x) => x.id === 'pe_whitediv')) for (const k of Object.keys(t.kw)) m.kw[k] = 1;
       if (!P.flash.includes(m.u)) P.flash.push(m.u);
-      L({ t: m.u, k: 'eat', e: t.u, a: ea, h: eh });
+      L({ t: m.u, k: 'eat', e: t.u, eid: t.id, ta: t.atk, th: t.hp, a: ea, h: eh });
       poolReturn(G, t);
       for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'ate', m);
       return t;
@@ -215,6 +215,8 @@ function afterGone(G, P, m) {
 // С правил версии 4 складываются: каждая даёт +1 срабатывание, золотая — +2, Дар — +1, само золотое существо — ещё +1.
 // Четыре Глашатая — клич 5 раз; золотой клич и два Глашатая — 1 + 1 + 2 = 4 раза. Раньше бралась самая сильная карта.
 const stackRep = (G) => !G || G.v >= 4;
+// с версии 5 заклинание покупается в руку и применяется, когда захотите (раньше — сразу при покупке)
+const spellHand = (G) => !G || G.v >= 5;
 function moreFrom(G, list, id, skip) {
   let sum = 0, mx = 0;
   for (const x of list) if (x !== skip && x.id === id) { const v = x.g ? 2 : 1; sum += v; mx = Math.max(mx, v); }
@@ -292,7 +294,7 @@ function checkTriple(G, P) {
   for (;;) {
     const cnt = {};
     const tok = G.v < 2; // в старой партии (версия 1) жетоны в тройку не собирались
-    for (const m of P.board.concat(P.hand)) if (!m.g && !(tok && CARD[m.id].token)) cnt[m.id] = (cnt[m.id] || 0) + 1;
+    for (const m of P.board.concat(P.hand)) if (!m.g && !m.sp && !(tok && CARD[m.id].token)) cnt[m.id] = (cnt[m.id] || 0) + 1;
     const id = Object.keys(cnt).find((x) => cnt[x] >= 3);
     if (!id) return;
     const c = CARD[id];
@@ -319,7 +321,7 @@ function checkTriple(G, P) {
 // главная мифология стола и руки (для Тотема)
 function mainTribe(P) {
   const cnt = {};
-  for (const m of P.board.concat(P.hand)) { const t = CARD[m.id].tribe; if (t !== 'ne' && !CARD[m.id].token) cnt[t] = (cnt[t] || 0) + 1; }
+  for (const m of P.board.concat(P.hand)) { if (m.sp) continue; const t = CARD[m.id].tribe; if (t !== 'ne' && !CARD[m.id].token) cnt[t] = (cnt[t] || 0) + 1; }
   let best = null, n = 0;
   for (const t of Object.keys(cnt)) if (cnt[t] > n) { best = t; n = cnt[t]; }
   return best;
@@ -488,8 +490,18 @@ function act0(G, pid, a) {
       if (i < 0) return no('Этого существа уже нет в витрине');
       const cost = buyCost(P, P.shop[i], G);
       if (P.gold < cost) return no('Не хватает золота');
+      if (P.shop[i].sp && spellHand(G)) {
+        // заклинание — в руку; at/cast — купить и сразу применить (перетащили на стол)
+        if (P.hand.length >= RULES.maxHand) return no('Рука полна');
+        const m = P.shop.splice(i, 1)[0];
+        P.gold -= cost;
+        P.hand.push(m);
+        if (a.at != null || a.cast) { const r = act(G, pid, { t: 'play', u: m.u }); if (!r.ok) P.flash = [m.u]; return { ok: true, why: r.ok ? '' : r.why }; }
+        P.flash.push(m.u);
+        return { ok: true };
+      }
       if (P.shop[i].sp) {
-        // заклинание действует сразу
+        // версия 4 и раньше: заклинание действует сразу
         const sp = SPELL[P.shop[i].id];
         const why = sp.can ? sp.can(P) : '';
         if (why) return no(why);
@@ -530,6 +542,16 @@ function act0(G, pid, a) {
       const i = find(P.hand, a.u);
       if (i < 0) return no('Нет такого существа в руке');
       const m0 = P.hand[i];
+      // заклинание из руки: условие проверяем без него самого в руке (Раскопкам нужно место)
+      if (m0.sp) {
+        const sp = SPELL[m0.id];
+        P.hand.splice(i, 1);
+        const why = sp.can ? sp.can(P) : '';
+        if (why) { P.hand.splice(i, 0, m0); return no(why); }
+        fxLog(P, { s: m0.u, k: 'spell', id: m0.id });
+        castSpell(G, P, m0.id, m0.u);
+        return { ok: true };
+      }
       // Слияние: существо уходит в другое существо на столе — место не нужно
       if (a.onto != null) {
         if (!CARD[m0.id].merge) return no('Это существо не умеет сливаться');
@@ -653,7 +675,7 @@ function resolveRound(G) {
     const before = clone(P.board);
     const me = moreFrom(G, P.board, 'ne_dusk');
     for (const m of P.board.slice()) runFxN(G, P, m, 'eot', me, undefined, () => P.board.includes(m));
-    for (const m of P.hand.slice()) runFx(G, P, m, 'hand');
+    for (const m of P.hand.slice()) if (!m.sp) runFx(G, P, m, 'hand');
     if (perkN(P, 'g_eot')) for (const m of P.board) recruitCtx(G, P, 'hero').buff(m, perkN(P, 'g_eot'), perkN(P, 'g_eot'));
     if (P.quest && QUEST[P.quest.id].ev === 'tribe') { const cnt = {}; for (const m of P.board) { const t = CARD[m.id].tribe; if (t !== 'ne') cnt[t] = (cnt[t] || 0) + 1; } questEv(G, P, 'tribe', Math.max(0, ...Object.values(cnt))); }
     // Раскопки из «В конце хода» не ждут: берётся первое

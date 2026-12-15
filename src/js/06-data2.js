@@ -122,7 +122,7 @@ CARD_LIST.push(
     gtext: '<b>Клич:</b> дважды Раскопки: существо с Посмертием.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ dr: true }); } } },
   { id: 'no_dwarf', name: 'Гном-кузнец', tribe: 'no', tier: 3, atk: 3, hp: 4, text: '<b>В конце хода:</b> ваши существа с Посмертием и существа в вашей руке получают +{1}/+{1}.',
-    fx: { eot(R, m, n) { for (const t of R.P.board.filter(hasDr)) R.buff(t, n, n); for (const t of R.P.hand) R.buff(t, n, n); } } },
+    fx: { eot(R, m, n) { for (const t of R.P.board.filter(hasDr)) R.buff(t, n, n); for (const t of R.P.hand) if (!t.sp) R.buff(t, n, n); } } },
   { id: 'eg_thoth', name: 'Храмовый писец', tribe: 'eg', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> Раскопки: существо Египта.',
     gtext: '<b>Клич:</b> дважды Раскопки: существо Египта.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tribe: 'eg' }); } } },

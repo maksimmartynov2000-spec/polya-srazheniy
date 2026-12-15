@@ -257,6 +257,7 @@ function dragOver(x, y) {
   const to = z.dataset.zone, from = drag.from;
   const sid = cardIdOf(drag);
   if (from === 'shop' && sid && CARD[sid].spell) { if (to !== 'shop') z.classList.add('drop'); return; }
+  if (from === 'hand' && sid && CARD[sid].spell) { if (to === 'board') z.classList.add('drop'); return; }
   if (from === 'board' && to === 'shop') { z.classList.add('sell-drop'); return; }
   if (to === 'board' && (from === 'shop' || from === 'hand' || from === 'board')) {
     z.classList.add('drop');
@@ -289,7 +290,9 @@ function dropAt(d, x, y) {
   if (!z) return;
   const to = z.dataset.zone;
   const sid = cardIdOf(d);
-  if (d.from === 'shop' && sid && CARD[sid].spell) { if (to !== 'shop') c.act({ t: 'buy', u: d.u }); return; }
+  // заклинание: с версии 5 — в руку (на стол — купить и сразу применить); из руки на стол — применить
+  if (d.from === 'shop' && sid && CARD[sid].spell) { if (to !== 'shop') c.act(spHand(App.view) && to === 'board' ? { t: 'buy', u: d.u, cast: true } : { t: 'buy', u: d.u }); return; }
+  if (d.from === 'hand' && sid && CARD[sid].spell) { if (to === 'board') c.act({ t: 'play', u: d.u }); return; }
   const at = boardIndexAt(x, d.u, y);
   if (d.from === 'shop' && to === 'board') c.act({ t: 'buy', u: d.u, at });
   else if (d.from === 'shop' && to === 'hand') c.act({ t: 'buy', u: d.u });
@@ -298,6 +301,8 @@ function dropAt(d, x, y) {
   else if (d.from === 'board' && to === 'shop') c.act({ t: 'sell', u: d.u });
 }
 
+// с правил версии 5 заклинание покупается в руку
+const spHand = (v) => !!v && (v.v || 0) >= 5;
 // нажали на существо — окно с описанием и действиями
 function cardTap(from, u) {
   const v = App.view, me = v.me, c = App.ctrl;
@@ -306,17 +311,26 @@ function cardTap(from, u) {
   if (!m) return;
   const busy = me.ready && c.kind !== 'solo';
   const card = CARD[m.id];
-  const cost = m.sp ? card.cost : me.buyCost;
+  const cost = m.sp ? buyCost(me, m, { v: v.v || 0 }) : me.buyCost;
   const canMerge = card.merge && me.board.length > 0 && !busy;
   let acts = '';
-  if (from === 'shop' && m.sp) {
+  if (from === 'shop' && m.sp && spHand(v)) {
+    const why = card.can ? card.can(me) : '';
+    acts = `<button class="btn" id="aBuy" ${me.gold < cost || me.hand.length >= RULES.maxHand || busy ? 'disabled' : ''}>Купить в руку · ${cost}${glyph('i_gold')}</button>`
+      + `<button class="btn sec" id="aBuyCast" ${me.gold < cost || me.hand.length >= RULES.maxHand || why || busy ? 'disabled' : ''}>Купить и применить</button>`;
+    if (me.hand.length >= RULES.maxHand) acts = '<p class="hint">Рука полна — сначала выставьте существо или примените заклинание.</p>' + acts;
+  } else if (from === 'hand' && m.sp) {
+    const why = card.can ? card.can(Object.assign({}, me, { hand: me.hand.filter((x) => x !== m) })) : '';
+    acts = `<button class="btn" id="aCast" ${why || busy ? 'disabled' : ''}>Применить</button>`;
+    if (why) acts = `<p class="hint">${esc(why)}</p>` + acts;
+  } else if (from === 'shop' && m.sp) {
     const why = card.can ? card.can(me) : '';
     acts = `<button class="btn" id="aBuy" ${me.gold < cost || why || busy ? 'disabled' : ''}>Применить · ${cost}${glyph('i_gold')}</button>`;
     if (why) acts = `<p class="hint">${esc(why)}</p>` + acts;
   } else if (from === 'shop') acts = `<button class="btn" id="aBuy" ${me.gold < cost || me.hand.length >= RULES.maxHand || busy ? 'disabled' : ''}>Купить · ${cost}${glyph('i_gold')}</button>`
     + `<button class="btn sec" id="aBuyPlay" ${me.gold < cost || me.board.length >= RULES.maxBoard || me.hand.length >= RULES.maxHand || busy ? 'disabled' : ''}>Купить и выставить</button>`
     + (card.merge ? `<button class="btn sec" id="aBuyMerge" ${me.gold < cost || me.hand.length >= RULES.maxHand || !canMerge ? 'disabled' : ''}>Купить и слить…</button>` : '');
-  if (from === 'hand') acts = `<button class="btn" id="aPlay" ${me.board.length >= RULES.maxBoard || busy ? 'disabled' : ''}>Выставить на стол</button>`
+  if (from === 'hand' && !m.sp) acts = `<button class="btn" id="aPlay" ${me.board.length >= RULES.maxBoard || busy ? 'disabled' : ''}>Выставить на стол</button>`
     + (card.merge ? `<button class="btn sec" id="aMerge" ${canMerge ? '' : 'disabled'}>Слить с существом…</button>` : '');
   if (from === 'board') {
     const i = me.board.indexOf(m);
@@ -329,6 +343,8 @@ function cardTap(from, u) {
   on('aBuy', { t: 'buy', u });
   on('aBuyPlay', { t: 'buy', u, at: me.board.length });
   on('aPlay', { t: 'play', u, at: me.board.length });
+  on('aCast', { t: 'play', u });
+  on('aBuyCast', { t: 'buy', u, cast: true });
   on('aSell', { t: 'sell', u });
   const mb = $('#aMerge') || $('#aBuyMerge');
   if (mb) mb.onclick = () => { s.close(); mergePick(m, from); };

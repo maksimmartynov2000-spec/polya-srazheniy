@@ -538,6 +538,39 @@ function fxlHit(x, el, opt) {
     sfx('discover');
   }
 }
+// показать карту крупно: какое заклинание сработало, кого поглотили. Появляется у (x, y), висит и гаснет
+// (или улетает к to — например, поглощённое влетает в того, кто поглотил). Возвращает обещание конца.
+function fxShowCard(m, x, y, label, ms, to) {
+  ms = ms || 1300;
+  const ref = $('#game .zone .card');
+  const rw = ref ? ref.getBoundingClientRect().width : 90;
+  const w = Math.round(Math.min(150, Math.max(84, rw * 1.3)));
+  const el = htmlEl(cardHTML(m));
+  el.removeAttribute('id');
+  el.classList.add('fxcard', 'fxshow');
+  el.style.setProperty('--cw', w + 'px');
+  if (ref) el.style.setProperty('--cr', getComputedStyle(ref).getPropertyValue('--cr') || '1.28');
+  el.style.width = w + 'px';
+  fxLayer().appendChild(el);
+  const h = el.getBoundingClientRect().height || w * 1.3;
+  const L = Math.max(6, Math.min(window.innerWidth - w - 6, x - w / 2)), T = Math.max(30, Math.min(window.innerHeight - h - 6, y - h / 2));
+  el.style.left = L + 'px'; el.style.top = T + 'px';
+  if (label) {
+    const t = fxEl('cardlbl', L + w / 2, T - 4);
+    t.textContent = label;
+    fxRun(t, [{ opacity: 0, transform: 'translate(-50%, -100%) scale(.8)' }, { opacity: 1, transform: 'translate(-50%, -100%) scale(1)', offset: 0.12 }, { opacity: 1, transform: 'translate(-50%, -100%) scale(1)', offset: 0.82 }, { opacity: 0, transform: 'translate(-50%, -100%) scale(1)' }], { duration: ms });
+  }
+  const end = to
+    ? { transform: `translate(${(to.x - (L + w / 2)).toFixed(0)}px, ${(to.y - (T + h / 2)).toFixed(0)}px) scale(.25)`, opacity: 0.2 }
+    : { transform: 'scale(.92)', opacity: 0 };
+  return fxRun(el, [
+    { transform: 'scale(.35)', opacity: 0 },
+    { transform: 'scale(1.08)', opacity: 1, offset: 0.12 },
+    { transform: 'scale(1)', opacity: 1, offset: 0.22 },
+    { transform: 'scale(1)', opacity: 1, offset: 0.8 },
+    end,
+  ], { duration: ms, easing: 'ease-out' }).finished.catch(() => {});
+}
 // эффект в месте, где карточки уже нет (жертва, сыгранное заклинание): берём её прежнее место
 function fxlGone(x, prev) {
   const u = x.k === 'sac' ? x.t : x.s;
@@ -553,7 +586,8 @@ function fxlGone(x, prev) {
     const col = '#E39AD0';
     fxRing(cx, cy, p.r.width * 1.8, col, 700, 5);
     fxBurst(cx, cy, col, 16, p.r.width * 1.3, 800);
-    fxFloat(cx, cy - p.r.height * 0.3, CARD[x.id] ? CARD[x.id].name : 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
+    if (CARD[x.id]) fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - p.r.height * 0.6, CARD[x.id].name, RM() ? 900 : 1300);
+    else fxFloat(cx, cy - p.r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
     sfx('spell');
   }
 }
@@ -659,7 +693,27 @@ function showEot(v) {
         sfx('eot');
       }
       await wait(per * 0.3);
-      const hits = g.list.map((x) => {
+      // заклинание и поглощение показываем крупно и по очереди: сначала что сработало, потом его действие
+      const hits = [];
+      const reveal = async (x) => {
+        await Promise.all(hits.splice(0));
+        if (fast) return;
+        const zb2 = $('#zBoard'), zs = $('#zShop');
+        const at = src || (zb2 ? ctr(zb2) : { x: innerWidth / 2, y: innerHeight / 2, r: { height: 0 } });
+        if (x.k === 'spell') {
+          sfx('spell');
+          if (src) fxRing(src.x, src.y, src.r.width * 1.6, '#E39AD0', per, 5);
+          await fxShowCard({ u: -1, id: x.id, sp: 1 }, at.x, at.y - (at.r.height || 0) * 0.9, 'Заклинание: ' + (CARD[x.id] ? CARD[x.id].name : ''), Math.max(900, per * 2));
+        } else {
+          const tEl = tavCard(x.t);
+          const from = zs ? ctr(zs) : at;
+          const to = tEl ? ctr(tEl) : at;
+          const eaten = { u: -1, id: x.eid, atk: x.ta != null ? x.ta : CARD[x.eid].atk, hp: x.th != null ? x.th : CARD[x.eid].hp, kw: {}, g: 0 };
+          await fxShowCard(eaten, from.x, from.y, 'Поглощает: ' + CARD[x.eid].name, Math.max(1000, per * 2.2), to);
+        }
+      };
+      const eotHit = (x) => {
+        if (x.k === 'spell') return Promise.resolve();
         if (x.k === 'sum') { eotSummon(v, x, board, sEl, fast); return Promise.resolve(); }
         if (x.t == null) {
           // золото, запас, скидка — луч к кнопке или полю
@@ -672,15 +726,20 @@ function showEot(v) {
           const m = board.find((y) => y.u === x.t);
           if (!m) { const hEl = tavCard(x.t); if (hEl && !fast) fxlHit(x, hEl); } // существо в руке
           if (m) {
-            if (x.k === 'buff') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
+            if (x.k === 'buff' || x.k === 'eat') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
             const el = tavCard(x.t);
             if (el) { const n = htmlEl(cardHTML(m)); el.className = n.className; el.innerHTML = n.innerHTML; if (!fast) fxlHit(x, el); }
           }
         };
         const tEl = tavCard(x.t);
         if (fast || !src || !tEl || tEl === sEl) { apply(); return Promise.resolve(); }
+        if (x.k === 'eat') { apply(); return Promise.resolve(); }
         return fxBeam(src, ctr(tEl), { color: x.k === 'buff' ? '#9BF0B0' : '#FFE07A', ms: per * 0.45 }).then(apply);
-      });
+      };
+      for (const x of g.list) {
+        if ((x.k === 'spell' && CARD[x.id]) || (x.k === 'eat' && x.eid && CARD[x.eid])) await reveal(x);
+        hits.push(eotHit(x));
+      }
       await Promise.all(hits);
       await wait(per * 0.4);
     }
