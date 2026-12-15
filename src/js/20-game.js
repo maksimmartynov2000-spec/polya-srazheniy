@@ -32,8 +32,9 @@ function newGame(opts) {
       ready: false, alive: true, place: 0, disc: null, flash: [], fight: null, hist: [], wins: 0, losses: 0,
     });
   });
-  // герои: живым игрокам — выбор, ботам — случайный из оставшихся
-  const ids = r.shuffle(HERO_LIST.map((h) => h.id));
+  // герои: живым игрокам — выбор, ботам — случайный из оставшихся.
+  // Герой, чья сила держится на мифологии (needs: Нефрит — Китай), выпадает, только если она есть в партии.
+  const ids = r.shuffle(HERO_LIST.filter((h) => !h.needs || G.tribes.includes(h.needs)).map((h) => h.id));
   const humans = G.players.filter((p) => !p.bot);
   const per = humans.length <= 3 ? 3 : 2;
   let k = 0;

@@ -88,7 +88,7 @@ function showHeroPick(v) {
       return `<button type="button" class="hcard" data-h="${id}">${heroPortrait(id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`
         + `<div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых') + ', раз в ход'}<br>${esc(h.power.text)}</div></button>`;
     }).join('')}</div>
-    <p class="muted" style="margin-top:14px">Мифология героя — только для красоты: брать можно любых существ.</p>
+    <p class="muted" style="margin-top:14px">Брать можно любых существ. Мифология героя — для красоты, кроме героев Нефрита (Китай): они выпадают, только когда Китай есть в партии.</p>
   </div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
   $$('.hcard', el).forEach((b) => b.addEventListener('click', () => App.ctrl.act({ t: 'hero', id: b.dataset.h })));
@@ -197,7 +197,7 @@ function showCatalog(back, tab) {
       if (list.length) body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${list.map((c, i) => cardHTML({ u: 950000 + i + t * 100, id: c.id, sp: 1 })).join('')}</div>`;
     }
   } else if (tab === 'heroes') {
-    body = `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div><div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}<br>${esc(h.power.text)}</div></div>`).join('')}</div>`;
+    body = `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div><div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}<br>${esc(h.power.text)}${h.needs ? `<br><i>Выпадает, только когда в партии есть ${esc(TRIBES[h.needs].name)}.</i>` : ''}</div></div>`).join('')}</div>`;
   } else {
     body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять мифологий из десяти.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
     for (let t = 1; t <= 6; t++) {
