@@ -6,6 +6,9 @@
 
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
+// Нефрит показываем, когда он есть в игре у этого игрока: карты Китая, герой Китая или уже усиленный Нефрит
+const showJade = (me) => !!me.jade && ((me.jade.a + me.jade.h > 2) || me.hero === 'nuwa' || me.hero === 'jadeemperor' || me.board.concat(me.hand).some((m) => CARD[m.id] && CARD[m.id].tribe === 'cn'));
+
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
 function showGame(v) {
@@ -46,8 +49,8 @@ function showGame(v) {
         <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${discMin ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : discMin ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
-      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
+      <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Нефрита">Нефрит ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
     </div>

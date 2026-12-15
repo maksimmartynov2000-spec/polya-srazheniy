@@ -66,6 +66,29 @@ function goneValue(P, m) {
   return v * k;
 }
 
+// новые мифологии (15.12.2026): сколько даёт одно заклинание существам «после заклинания»
+function castPay(P) {
+  let v = P.hero === 'dagda' ? 2 : 0;
+  const ce = P.board.filter((x) => tribeOf(x) === 'ce').length;
+  for (const x of P.board) {
+    const n = x.g ? 2 : 1;
+    if (x.id === 'ce_sprite' || x.id === 'ce_selkie') v += 2 * n;
+    else if (x.id === 'ce_hound') v += 2 * n;
+    else if (x.id === 'ce_kelpie') v += 3 * n;
+    else if (x.id === 'ce_hero') v += 4 * n;
+    else if (x.id === 'ce_crow') v += 2 * n * ce;
+    else if (x.id === 'ce_horned') v += 2 * n * P.board.length;
+  }
+  return v;
+}
+const CAST_FANS = ['ce_sprite', 'ce_hound', 'ce_selkie', 'ce_kelpie', 'ce_crow', 'ce_hero', 'ce_horned', 'ce_hillgiant', 'ce_archdruid', 'ce_bard'];
+const SPELL_MAKERS = ['ce_novice', 'ce_shoemaker', 'ce_runes', 'ce_cauldron'];
+const JADE_UP = { cn_carver: 1, cn_scholar: 2, cn_king: 3 };
+const SHOP_PERM = { me_master: 2, me_priest: 3, me_lion: 4, me_gate: 3, me_tiamat: 6 };
+const BUY_FANS = ['me_bull', 'me_wild', 'me_wind', 'me_cedar', 'me_builder', 'me_victor'];
+const EATERS = { pe_imp: 1, pe_glutton: 1.4, pe_knight: 1.4, pe_mountain: 3, pe_ghoul: 2, pe_serpent: 2, pe_simurgh: 2 };
+const EAT_FANS = ['pe_light', 'pe_chick', 'pe_keeper', 'pe_whitediv'];
+
 // сколько стоит существо для этого игрока (чем больше, тем лучше)
 function botValue(G, P, m, inShop) {
   const c = CARD[m.id];
@@ -113,6 +136,16 @@ function botValue(G, P, m, inShop) {
   if (fxOf(m).gone) v += 0.5 * goneValue(P, m) + 0.4 * sacPayoff(P);
   if (SAC_LEFT.includes(m.id)) v += 0.3 * sacPayoff(P) + (P.board.some((x) => CARD[x.id].token || fxOf(x).gone) ? 2 : 0);
   if (m.id === 'az_mictlan') v += 3 * P.board.filter((x) => fxOf(x).gone).length;
+  // Кельты: заклинания; Китай: Нефрит; Месопотамия: витрина и покупки; Персия: поглощение
+  if (CAST_FANS.includes(m.id)) v += 1 + 0.8 * P.board.filter((x) => SPELL_MAKERS.includes(x.id)).length + (P.hero === 'morrigan' ? 1.5 : 0);
+  if (SPELL_MAKERS.includes(m.id)) v += 1 + 0.5 * castPay(P);
+  if (m.id === 'ce_hillgiant' && !inShop) v += 0; else if (m.id === 'ce_hillgiant') v += 2 * (P.casts || 0);
+  if (tribeOf(m) === 'cn') { const j = jadeOf(P); v += 0.3 * (j.a + j.h - 2) * (P.board.filter((x) => tribeOf(x) === 'cn').length + 1); }
+  if (JADE_UP[m.id]) v += JADE_UP[m.id] * (0.5 + 0.6 * P.board.filter((x) => tribeOf(x) === 'cn').length);
+  if (SHOP_PERM[m.id] && G.round <= 12) v += SHOP_PERM[m.id];
+  if (BUY_FANS.includes(m.id) && G.round <= 12) v += 2;
+  if (EATERS[m.id]) { const sh = P.shop.filter((x) => !x.sp && x !== m); const avg = sh.length ? sh.reduce((a, x) => a + x.atk + x.hp, 0) / sh.length : 0; v += EATERS[m.id] * Math.min(avg, 4 + 2 * P.tier) * 0.3; }
+  if (EAT_FANS.includes(m.id)) v += 1.2 * P.board.filter((x) => EATERS[x.id]).length;
   // Слияние: не занимает места на столе
   if (c.merge && P.board.length >= 5) v += 2;
   if (inShop && !m.g) {
@@ -124,6 +157,10 @@ function botValue(G, P, m, inShop) {
 
 // сколько стоит заклинание таверны сейчас (в тех же единицах)
 function spellValue(G, P, sp) {
+  const k = P.board.some((x) => x.id === 'ce_archdruid') ? 2 : 1;
+  return k * spellValue0(G, P, sp) + castPay(P);
+}
+function spellValue0(G, P, sp) {
   const n = P.board.length;
   switch (sp.id) {
     case 'sp_coin': return G.round <= 12 ? 5 : 2;

@@ -122,8 +122,8 @@ function tierPips(t) { return '<span class="pips">' + '<i></i>'.repeat(t) + '</s
 const SHORT_NAME = {
     };
 // свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
-const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand'];
-const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk'];
+const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand', 'cast', 'bought', 'roll', 'ate'];
+const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk', 'ce_bard', 'ce_archdruid', 'pe_whitediv'];
 function cardHTML(m, opts) {
   opts = opts || {};
   const c = CARD[m.id];

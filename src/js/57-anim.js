@@ -243,6 +243,7 @@ function animateTable(prev, v) {
   const sacd = new Set((me.fxl || []).filter((x) => x.k === 'sac').map((x) => String(x.t)));
   const spells = new Set((me.fxl || []).filter((x) => x.k === 'spell').map((x) => String(x.s)));
   const merged = new Map((me.fxl || []).filter((x) => x.k === 'merge').map((x) => [String(x.s), x.t]));
+  for (const x of me.fxl || []) if (x.k === 'eat') merged.set(String(x.e), x.t); // поглощённое влетает в того, кто поглотил
   for (const [u, p] of prev.cards) {
     if (seen.has(u)) continue;
     if (sacd.has(u) || spells.has(u)) p.used = true; // их показывает журнал эффектов
@@ -499,6 +500,16 @@ function fxlHit(x, el, opt) {
     fxBurst(c.x, c.y, '#E6D4FF', 12, c.r.width, 650);
     fxFloat(c.x, c.y - c.r.height * 0.25, 'Призыв', 'buf', 1000);
     sfx('summon');
+  } else if (x.k === 'jade' && c) {
+    fxFloat(c.x, c.y + 14, `Нефрит +${x.a}/+${x.h}`, 'buf', 1300);
+    fxBurst(c.x, c.y, 'rgba(120,220,160,.95)', 10, 40, 600);
+    sfx('buff');
+  } else if (x.k === 'eat' && c) {
+    fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);
+    fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(110,160,255,.95)', 700, 5);
+    fxGlow(el, 'rgba(110,160,255,.95)', 800);
+    fxFloat(c.x, c.y - c.r.height * 0.35, 'Поглощает', 'hero', 1200);
+    sfx('merge');
   } else if (x.k === 'merge' && c) {
     fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);
     fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(120,230,150,.95)', 700, 5);
@@ -546,6 +557,7 @@ function fxlTarget(x) {
   if (x.k === 'bank') return $('#game .goldb');
   if (x.k === 'cheap') return $('#zShop');
   if (x.k === 'find') return $('#zHand');
+  if (x.k === 'jade') return $('#zBoard .lbx.jd');
   return null;
 }
 // проиграть журнал: по источникам, лучи — к каждой цели

@@ -25,6 +25,8 @@ function runCombat(sideA, sideB, seed) {
     alive: (s) => B[s].filter(live),
     trig(m) { log.push({ e: 'trig', u: m.u }); },
     buff(m, a, h) { if (!m) return; m.atk = Math.max(0, m.atk + a); m.hp += h; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
+    // Нефрит в бою — по силе Нефрита этой стороны
+    jade(s, t, k) { if (!t) return; const j = sides[s].jade || { a: 1, h: 1 }; C.buff(t, j.a * (k || 1), j.h * (k || 1)); },
     setAtk(m, v) { m.atk = v; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
     give(m, k) { if (m.kw[k]) return; m.kw[k] = 1; log.push({ e: 'kw', u: m.u, k, v: 1 }); },
     take(m, k) { if (!m.kw[k]) return; delete m.kw[k]; log.push({ e: 'kw', u: m.u, k, v: 0 }); },

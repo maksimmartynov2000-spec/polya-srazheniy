@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-15·611001a4">
+<meta name="app-build" content="2026-12-15·f041f119">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -52,6 +52,10 @@
   --sl: #B0433C; --sl2: #7C2722;
   --jp: #7A4E9C; --jp2: #4E2F6B;
   --az: #3D8A4C; --az2: #245C2F;
+  --ce: #2E7D6B; --ce2: #1B5245;
+  --cn: #C0392B; --cn2: #86241A;
+  --me: #8C6A3E; --me2: #5E4424;
+  --pe: #2B5DA8; --pe2: #1A3C70;
   --ne: #6E6A62; --ne2: #45423C;
   --sp: #9A3F78; --sp2: #66244F;
   --ivory: #F7EFDC;
@@ -227,6 +231,10 @@ input { -webkit-user-select: text; user-select: text; }
 .tr-sl { --tc: var(--sl); --tc2: var(--sl2); }
 .tr-jp { --tc: var(--jp); --tc2: var(--jp2); }
 .tr-az { --tc: var(--az); --tc2: var(--az2); }
+.tr-ce { --tc: var(--ce); --tc2: var(--ce2); }
+.tr-cn { --tc: var(--cn); --tc2: var(--cn2); }
+.tr-me { --tc: var(--me); --tc2: var(--me2); }
+.tr-pe { --tc: var(--pe); --tc2: var(--pe2); }
 .tr-ne { --tc: var(--ne); --tc2: var(--ne2); }
 .tr-sp { --tc: var(--sp); --tc2: var(--sp2); }
 /* заклинание: медальон вместо портрета, цена вместо атаки и здоровья */
@@ -554,6 +562,10 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 
 @media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold::after, .lbi.opp .hp-port { animation: none !important; } }
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
+
+/* Нефрит и «витрина навсегда» — в подписи зоны (15.12.2026) */
+.lbl .lbx { font-weight: 800; color: var(--me); margin-left: 4px; }
+.lbl .lbx.jd { color: var(--cn); }
 </style>
 </head>
 <body>
@@ -619,7 +631,7 @@ const RULES = {
   upBase: [0, 0, 5, 7, 8, 9, 10],     // цена улучшения до уровня 2…6
   shopSize: [0, 3, 4, 4, 5, 5, 6],     // размер витрины на уровне 1…6
   copies: [0, 16, 15, 13, 11, 9, 7],   // копий каждого существа в общем пуле по уровням
-  tribesPerGame: 5,                    // мифологий в партии (из шести) — плюс нейтральные
+  tribesPerGame: 5,                    // мифологий в партии (из десяти) — плюс нейтральные
   spellChance: 0.35,                   // вероятность заклинания в витрине при её обновлении
   bankMax: 1,                          // Садко: сколько золота переходит в следующий ход
 };
@@ -807,7 +819,7 @@ const HERO_LIST = [
   { id: 'athena', name: 'Афина', title: 'богиня мудрости', tribe: 'gr', armor: 8, power: { name: 'Стратегия', cost: null, text: 'Улучшение таверны стоит на 1 золотой меньше.' } },
   { id: 'odin', name: 'Один', title: 'отец богов', tribe: 'no', armor: 6, power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
   { id: 'thor', name: 'Тор', title: 'бог грома', tribe: 'no', armor: 8, power: { name: 'Гром', cost: null, text: 'В начале боя наносит 3 урона случайному существу противника.' } },
-  { id: 'hel', name: 'Хель', title: 'владычица мёртвых', tribe: 'no', armor: 9, power: { name: 'Царство мёртвых', cost: 1, text: 'Случайное ваше существо получает «Посмертие: призывает Тень 1/1».' } },
+  { id: 'hel', name: 'Хель', title: 'владычица мёртвых', tribe: 'no', armor: 11, power: { name: 'Царство мёртвых', cost: 1, text: 'Случайное ваше существо получает «Посмертие: призывает Тень 1/1».' } },
   { id: 'ra', name: 'Ра', title: 'бог солнца', tribe: 'eg', armor: 4, power: { name: 'Солнечный диск', cost: 2, text: 'Случайное ваше существо без Эгиды получает Эгиду.' } },
   { id: 'anubis', name: 'Анубис', title: 'проводник душ', tribe: 'eg', armor: 7, power: { name: 'Взвешивание сердца', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
   { id: 'isis', name: 'Исида', title: 'богиня-целительница', tribe: 'eg', armor: 9, power: { name: 'Крылья', cost: null, text: 'В начале боя случайное ваше существо без Возрождения получает Возрождение.' } },
@@ -883,8 +895,8 @@ CARD_LIST.push(
   { id: 'az_obsidian', name: 'Обсидиановый змей', tribe: 'az', tier: 4, atk: 3, hp: 4, kw: ['poison'], text: '<b>Жертва:</b> случайное ваше существо без Яда получает Яд.',
     gtext: '<b>Жертва:</b> два случайных ваших существа без Яда получают Яд.',
     fx: { gone(R, m, n) { for (let i = 0; i < n; i++) { const t = R.rand(R.others(m, (x) => !x.kw.poison)); if (t) R.give(t, 'poison'); } } } },
-  { id: 'az_quetzal', name: 'Пернатый змей', tribe: 'az', tier: 4, atk: 4, hp: 5, kw: ['shield'], text: 'После вашей жертвы получает +{2}/+{2}.',
-    fx: { sacr(R, m, n) { R.buff(m, 2 * n, 2 * n); } } },
+  { id: 'az_quetzal', name: 'Пернатый змей', tribe: 'az', tier: 4, atk: 4, hp: 5, kw: ['shield'], text: 'После вашей жертвы получает +{2}/+{1}.',
+    fx: { sacr(R, m, n) { R.buff(m, 2 * n, n); } } },
   { id: 'az_huitzil', name: 'Колибри-воитель', tribe: 'az', tier: 5, atk: 5, hp: 6, text: 'После вашей жертвы ваши существа Ацтеков получают +{1}/+{1}.',
     fx: { sacr(R, m, n) { for (const t of R.P.board) if (CARD[t.id].tribe === 'az') R.buff(t, n, n); } } },
   { id: 'az_mictlan', name: 'Повелитель мёртвых', tribe: 'az', tier: 5, atk: 4, hp: 7, text: 'Ваши <b>Жертвы</b> срабатывают ещё раз.', gtext: 'Ваши <b>Жертвы</b> срабатывают ещё 2 раза.' },
@@ -984,13 +996,173 @@ HERO_LIST.push(
   { id: 'amaterasu', name: 'Аматэрасу', title: 'богиня солнца', tribe: 'jp', armor: 7, power: { name: 'Восход', cost: 1, text: 'Призывает на ваш стол Огонёк с атакой и здоровьем, равными уровню вашей таверны.' } },
   { id: 'susanoo', name: 'Сусаноо', title: 'бог бурь', tribe: 'jp', armor: 7, power: { name: 'Буря', cost: null, text: 'В начале боя наносит 1 урон трём случайным существам противника.' } },
   { id: 'izanami', name: 'Идзанами', title: 'богиня жизни и смерти', tribe: 'jp', armor: 7, power: { name: 'Ёми', cost: null, text: 'Когда в бою погибает первое ваше существо, призывает Огонёк с атакой и здоровьем, равными уровню вашей таверны.' } },
-  { id: 'tonatiuh', name: 'Тонатиу', title: 'бог солнца', tribe: 'az', armor: 6, power: { name: 'Пятое солнце', cost: 1, text: 'Приносит в жертву ваше крайнее левое существо, крайнее правое получает его атаку и здоровье.' } },
+  { id: 'tonatiuh', name: 'Тонатиу', title: 'бог солнца', tribe: 'az', armor: 8, power: { name: 'Пятое солнце', cost: 1, text: 'Приносит в жертву ваше крайнее левое существо, крайнее правое получает его атаку и здоровье.' } },
   { id: 'tlaloc', name: 'Тлалок', title: 'бог дождя', tribe: 'az', armor: 6, power: { name: 'Ливень', cost: null, text: 'После вашей жертвы случайное ваше существо получает +2/+1.' } },
   { id: 'xochiquetzal', name: 'Шочикецаль', title: 'богиня цветов', tribe: 'az', armor: 10, power: { name: 'Цветочная дань', cost: 0, text: 'Приносит в жертву ваше крайнее левое существо, вы получаете 4 золотых.' } },
-  { id: 'hermes', name: 'Гермес', title: 'вестник богов', tribe: 'gr', armor: 9, power: { name: 'Ярмарка', cost: null, text: 'В витрине на одно существо больше и всегда есть заклинание.' } },
+  { id: 'hermes', name: 'Гермес', title: 'вестник богов', tribe: 'gr', armor: 7, power: { name: 'Ярмарка', cost: null, text: 'В витрине на одно существо больше и всегда есть заклинание.' } },
   { id: 'freya', name: 'Фрейя', title: 'богиня любви и войны', tribe: 'no', armor: 4, power: { name: 'Золотые слёзы', cost: 2, text: 'В следующем ходу вы получаете 3 золотых.' } },
   { id: 'thoth', name: 'Тот', title: 'бог мудрости и письма', tribe: 'eg', armor: 9, power: { name: 'Летопись', cost: null, text: 'Улучшение таверны стоит на 2 золотых больше, зато после него — Раскопки: существо прежнего уровня.' } },
   { id: 'sadko', name: 'Садко', title: 'гусляр-купец', tribe: 'sl', armor: 6, power: { name: 'Купеческий сундук', cost: null, text: 'Неистраченный золотой переходит в следующий ход.' } },
+);
+
+/* ===== js/06b-data3.js ===== */
+// ===================== ДАННЫЕ (15.12.2026): Кельты, Китай, Месопотамия, Персия =====================
+// Мотивы — из мифов и сказок (общественное достояние); имена, тексты и рисунки — наши.
+// Новые срабатывания найма: cast (вы применили заклинание; extra — { id }), bought (вы купили существо; extra — оно),
+// roll (вы обновили витрину), ate (ваше существо что-то поглотило; extra — кто поглотил).
+// Нефрит: «дать Нефрит» — существо получает +a/+h, где a/h — сила вашего Нефрита (сначала 1/1, растёт навсегда).
+// Витрина: «существа в витрине навсегда +a/+h» — и те, что уже лежат, и все, что появятся потом.
+// Поглощение: существо забирает из витрины чужое существо и получает его атаку и здоровье.
+
+Object.assign(TRIBES, {
+  ce: { name: 'Кельты', of: 'Кельтов', hint: 'Заклинания таверны и рост от них' },
+  cn: { name: 'Китай', of: 'Китая', hint: 'Нефрит: камни силы, которые копятся и крепнут' },
+  me: { name: 'Месопотамия', of: 'Месопотамии', hint: 'Усиление существ прямо в витрине и бонусы за покупку' },
+  pe: { name: 'Персия', of: 'Персии', hint: 'Поглощение существ из витрины' },
+});
+TRIBE_IDS.push('ce', 'cn', 'me', 'pe');
+
+TERMS.push(
+  ['Нефрит', 'Существо получает +1/+1. Некоторые карты навсегда делают ваш Нефрит сильнее — тогда он даёт больше.', 'нефрит'],
+  ['Поглощает', 'Существо забирает из витрины чужое существо и получает половину его атаки и здоровья (с округлением вверх). Поглощённое уходит обратно в таверну.', 'поглощ'],
+  ['Витрина', 'Существа в таверне, которых можно купить. «Навсегда» — и те, что уже лежат, и все, что появятся потом.', 'витрин'],
+);
+
+const jadeOf = (P) => P.jade || { a: 1, h: 1 };
+
+CARD_LIST.push(
+  // ---------- Кельты: заклинания ----------
+  { id: 'ce_sprite', name: 'Лесная фея', tribe: 'ce', tier: 1, atk: 2, hp: 2, text: 'После того как вы применили заклинание, получает +{1}/+{2}.',
+    fx: { cast(R, m, n) { R.buff(m, n, 2 * n); } } },
+  { id: 'ce_novice', name: 'Ученик друида', tribe: 'ce', tier: 1, atk: 1, hp: 3, text: '<b>Клич:</b> добавляет в витрину случайное заклинание.',
+    fx: { play(R) { R.addSpell(); } } },
+  { id: 'ce_hound', name: 'Пёс-волкодав', tribe: 'ce', tier: 1, atk: 2, hp: 3, kw: ['taunt'], text: 'После того как вы применили заклинание, получает +{1}/+{2}.',
+    fx: { cast(R, m, n) { R.buff(m, n, 2 * n); } } },
+  { id: 'ce_bard', name: 'Странствующий бард', tribe: 'ce', tier: 2, atk: 2, hp: 4, text: 'Заклинания в витрине стоят на {1} меньше.' },
+  { id: 'ce_selkie', name: 'Тюлень-оборотень', tribe: 'ce', tier: 2, atk: 3, hp: 3, text: 'После того как вы применили заклинание, другое случайное ваше существо Кельтов получает +{2}/+{2}.',
+    fx: { cast(R, m, n) { R.buff(R.rand(R.others(m, (x) => CARD[x.id].tribe === 'ce')), 2 * n, 2 * n); } } },
+  { id: 'ce_shoemaker', name: 'Хитрый башмачник', tribe: 'ce', tier: 2, atk: 3, hp: 2, text: 'Когда вы продаёте это существо, добавляет в витрину два заклинания.',
+    fx: { sell(R, m, n) { for (let j = 0; j < 2 * n; j++) R.addSpell(); } } },
+  { id: 'ce_mourner', name: 'Плакальщица', tribe: 'ce', tier: 3, atk: 3, hp: 4, text: '<b>Посмертие:</b> ваши существа Кельтов получают +{1}/+{1}.',
+    fx: { dr(C, s, m, n) { for (const t of C.alive(s)) if (CARD[t.id].tribe === 'ce') C.buff(t, n, n); } } },
+  { id: 'ce_kelpie', name: 'Водяной конь', tribe: 'ce', tier: 3, atk: 4, hp: 3, text: 'После того как вы применили заклинание, получает +{2}/+{1}.',
+    fx: { cast(R, m, n) { R.buff(m, 2 * n, n); } } },
+  { id: 'ce_runes', name: 'Хранитель рун', tribe: 'ce', tier: 3, atk: 2, hp: 5, text: '<b>В конце хода:</b> добавляет в витрину заклинание.',
+    fx: { eot(R, m, n) { for (let j = 0; j < n; j++) R.addSpell(); } } },
+  { id: 'ce_hillgiant', name: 'Холмовой великан', tribe: 'ce', tier: 4, atk: 4, hp: 5, text: '<b>Клич:</b> получает +{1}/+{1} за каждое заклинание, которое вы применили за эту партию.',
+    fx: { play(R, m, n) { const k = R.P.casts || 0; if (k) R.buff(m, n * k, n * k); } } },
+  { id: 'ce_crow', name: 'Ворон битвы', tribe: 'ce', tier: 4, atk: 4, hp: 4, text: 'После того как вы применили заклинание, ваши существа Кельтов получают +{1}/+{1}.',
+    fx: { cast(R, m, n) { for (const t of R.P.board) if (CARD[t.id].tribe === 'ce') R.buff(t, n, n); } } },
+  { id: 'ce_archdruid', name: 'Верховный друид', tribe: 'ce', tier: 5, atk: 5, hp: 7, text: 'Ваши заклинания срабатывают ещё раз.', gtext: 'Ваши заклинания срабатывают ещё 2 раза.' },
+  { id: 'ce_hero', name: 'Неистовый воин', tribe: 'ce', tier: 5, atk: 6, hp: 5, kw: ['wind'], text: 'После того как вы применили заклинание, получает +{3}/+{2}.',
+    fx: { cast(R, m, n) { R.buff(m, 3 * n, 2 * n); } } },
+  { id: 'ce_cauldron', name: 'Котёл изобилия', tribe: 'ce', tier: 6, atk: 4, hp: 10, text: '<b>В конце хода:</b> применяет случайное заклинание вашего уровня таверны (бесплатно).',
+    fx: { eot(R, m, n) { for (let j = 0; j < n; j++) R.castRandom(); } } },
+  { id: 'ce_horned', name: 'Рогатый лесной бог', tribe: 'ce', tier: 6, atk: 7, hp: 7, text: 'После того как вы применили заклинание, ваши существа получают +{1}/+{1}.',
+    fx: { cast(R, m, n) { for (const t of R.P.board) R.buff(t, n, n); } } },
+
+  // ---------- Китай: Нефрит ----------
+  { id: 'cn_carp', name: 'Золотой карп', tribe: 'cn', tier: 1, atk: 1, hp: 2, text: '<b>Клич:</b> даёт Нефрит другому случайному вашему существу.',
+    fx: { play(R, m, n) { for (let j = 0; j < n; j++) R.jade(R.rand(R.others(m)), 1); } } },
+  { id: 'cn_monk', name: 'Монах-ученик', tribe: 'cn', tier: 1, atk: 1, hp: 2, text: '<b>В конце хода:</b> даёт себе Нефрит.',
+    fx: { eot(R, m, n) { R.jade(m, n); } } },
+  { id: 'cn_lion', name: 'Танцующий лев', tribe: 'cn', tier: 1, atk: 2, hp: 3, kw: ['taunt'], text: '<b>Клич:</b> даёт себе Нефрит.',
+    fx: { play(R, m, n) { R.jade(m, n); } } },
+  { id: 'cn_carver', name: 'Резчик по нефриту', tribe: 'cn', tier: 2, atk: 2, hp: 4, text: '<b>Клич:</b> ваш Нефрит навсегда даёт на +{1} атаки больше.',
+    fx: { play(R, m, n) { R.jadeUp(n, 0); } } },
+  { id: 'cn_qilin', name: 'Единорог-цилинь', tribe: 'cn', tier: 2, atk: 3, hp: 3, text: 'После того как вы выставили другое существо Китая, даёт ему Нефрит.',
+    fx: { afterPlay(R, m, n, p) { if (CARD[p.id].tribe === 'cn' && R.P.board.includes(p)) R.jade(p, n); } } },
+  { id: 'cn_monkey', name: 'Белая обезьяна', tribe: 'cn', tier: 2, atk: 3, hp: 2, text: '<b>Посмертие:</b> даёт Нефрит случайному вашему существу.',
+    fx: { dr(C, s, m, n) { C.jade(s, C.rand(C.alive(s)), n); } } },
+  { id: 'cn_terracotta', name: 'Терракотовый воин', tribe: 'cn', tier: 3, atk: 3, hp: 5, kw: ['taunt'], text: '<b>Клич:</b> даёт Нефрит другим вашим существам Китая.',
+    fx: { play(R, m, n) { for (const t of R.others(m, (x) => CARD[x.id].tribe === 'cn')) R.jade(t, n); } } },
+  { id: 'cn_fenghuang', name: 'Птица фэнхуан', tribe: 'cn', tier: 3, atk: 4, hp: 3, kw: ['reborn'], text: '<b>Клич:</b> даёт себе Нефрит.',
+    fx: { play(R, m, n) { R.jade(m, n); } } },
+  { id: 'cn_scholar', name: 'Придворный учёный', tribe: 'cn', tier: 3, atk: 2, hp: 4, text: '<b>Клич:</b> ваш Нефрит навсегда даёт на +{1} здоровья больше.',
+    fx: { play(R, m, n) { R.jadeUp(0, n); } } },
+  { id: 'cn_turtle', name: 'Чёрная черепаха', tribe: 'cn', tier: 4, atk: 3, hp: 7, kw: ['taunt'], text: '<b>В начале боя:</b> даёт Нефрит вашим существам с Провокацией.',
+    fx: { soc(C, s, m, n) { C.trig(m); for (const t of C.alive(s)) if (t.kw.taunt) C.jade(s, t, n); } } },
+  { id: 'cn_tiger', name: 'Белый тигр', tribe: 'cn', tier: 4, atk: 5, hp: 4, text: '<b>Клич:</b> даёт два Нефрита другому случайному вашему существу Китая.',
+    fx: { play(R, m, n) { R.jade(R.rand(R.others(m, (x) => CARD[x.id].tribe === 'cn')), 2 * n); } } },
+  { id: 'cn_azure', name: 'Лазурный дракон', tribe: 'cn', tier: 5, atk: 6, hp: 6, text: '<b>В конце хода:</b> даёт Нефрит другим вашим существам.',
+    fx: { eot(R, m, n) { for (const t of R.others(m)) R.jade(t, n); } } },
+  { id: 'cn_king', name: 'Царь обезьян', tribe: 'cn', tier: 5, atk: 5, hp: 5, text: '<b>Клич:</b> ваш Нефрит навсегда даёт на +{1}/+{1} больше.',
+    fx: { play(R, m, n) { R.jadeUp(n, n); } } },
+  { id: 'cn_guardian', name: 'Нефритовый страж', tribe: 'cn', tier: 6, atk: 6, hp: 8, text: '<b>В конце хода:</b> даёт Нефрит вашим существам Китая.',
+    fx: { eot(R, m, n) { for (const t of R.P.board.filter((x) => CARD[x.id].tribe === 'cn')) R.jade(t, n); } } },
+  { id: 'cn_nian', name: 'Новогодний зверь', tribe: 'cn', tier: 6, atk: 8, hp: 8, text: '<b>Посмертие:</b> даёт три Нефрита каждому вашему существу.',
+    fx: { dr(C, s, m, n) { for (const t of C.alive(s)) C.jade(s, t, 3 * n); } } },
+
+  // ---------- Месопотамия: витрина и покупки ----------
+  { id: 'me_potter', name: 'Ученик гончара', tribe: 'me', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> существа в витрине получают +{1}/+{1}.',
+    fx: { play(R, m, n) { R.shopNow(n, n); } } },
+  { id: 'me_bull', name: 'Крылатый бык-страж', tribe: 'me', tier: 1, atk: 2, hp: 3, kw: ['taunt'], text: 'После того как вы купили существо, оно получает +0/+{1}.',
+    fx: { bought(R, m, n, b) { R.buff(b, 0, n); } } },
+  { id: 'me_caravan', name: 'Караванщик', tribe: 'me', tier: 1, atk: 1, hp: 3, text: 'Когда вы продаёте это существо, существа в витрине получают +{2}/+{2}.',
+    fx: { sell(R, m, n) { R.shopNow(2 * n, 2 * n); } } },
+  { id: 'me_master', name: 'Мастер-гончар', tribe: 'me', tier: 2, atk: 3, hp: 3, text: '<b>В конце хода:</b> существа в витрине навсегда получают +{1}/+0.',
+    fx: { eot(R, m, n) { R.shopBuff(n, 0); } } },
+  { id: 'me_storm', name: 'Птица-буря', tribe: 'me', tier: 2, atk: 3, hp: 2, text: 'После того как вы обновили витрину, получает +{1}/+{1}.',
+    fx: { roll(R, m, n) { R.buff(m, n, n); } } },
+  { id: 'me_wild', name: 'Степной дикарь', tribe: 'me', tier: 2, atk: 3, hp: 4, text: 'После того как вы купили существо, получает +{1}/+{1}.',
+    fx: { bought(R, m, n) { R.buff(m, n, n); } } },
+  { id: 'me_priest', name: 'Жрец зиккурата', tribe: 'me', tier: 3, atk: 3, hp: 4, text: '<b>В начале хода:</b> существа в витрине навсегда получают +{1}/+{1}.',
+    fx: { sot(R, m, n) { R.shopBuff(n, n); } } },
+  { id: 'me_scorpion', name: 'Человек-скорпион', tribe: 'me', tier: 3, atk: 2, hp: 4, kw: ['poison'], text: '' },
+  { id: 'me_wind', name: 'Демон ветра', tribe: 'me', tier: 3, atk: 4, hp: 3, text: 'После того как вы купили существо, другое случайное ваше существо получает +{1}/+{1}.',
+    fx: { bought(R, m, n) { R.buff(R.rand(R.others(m)), n, n); } } },
+  { id: 'me_cedar', name: 'Страж кедрового леса', tribe: 'me', tier: 4, atk: 4, hp: 7, kw: ['taunt'], text: 'После того как вы купили существо, получает +{1}/+{2}.',
+    fx: { bought(R, m, n) { R.buff(m, n, 2 * n); } } },
+  { id: 'me_gate', name: 'Змей ворот', tribe: 'me', tier: 4, atk: 5, hp: 5, text: '<b>Клич:</b> существа в витрине навсегда получают +{2}/+{2}.',
+    fx: { play(R, m, n) { R.shopBuff(2 * n, 2 * n); } } },
+  { id: 'me_builder', name: 'Царь-строитель', tribe: 'me', tier: 5, atk: 6, hp: 6, text: 'После того как вы купили существо, оно получает +{2}/+{2}.',
+    fx: { bought(R, m, n, b) { R.buff(b, 2 * n, 2 * n); } } },
+  { id: 'me_lion', name: 'Лев богини', tribe: 'me', tier: 5, atk: 7, hp: 5, text: '<b>В начале хода:</b> существа в витрине навсегда получают +{2}/+{1}.',
+    fx: { sot(R, m, n) { R.shopBuff(2 * n, n); } } },
+  { id: 'me_tiamat', name: 'Мать драконов', tribe: 'me', tier: 6, atk: 8, hp: 8, text: '<b>Клич:</b> существа в витрине навсегда получают +{4}/+{4}.',
+    fx: { play(R, m, n) { R.shopBuff(4 * n, 4 * n); } } },
+  { id: 'me_victor', name: 'Победитель хаоса', tribe: 'me', tier: 6, atk: 6, hp: 9, text: 'После того как вы купили существо, ваши существа получают +{1}/+{1}.',
+    fx: { bought(R, m, n) { for (const t of R.P.board) R.buff(t, n, n); } } },
+
+  // ---------- Персия: поглощение ----------
+  { id: 'pe_imp', name: 'Мелкий дэв', tribe: 'pe', tier: 1, atk: 1, hp: 2, text: '<b>Клич:</b> поглощает случайное существо из витрины.',
+    fx: { play(R, m) { R.consume(m); } } },
+  { id: 'pe_light', name: 'Дева света', tribe: 'pe', tier: 1, atk: 1, hp: 3, text: 'После того как другое ваше существо что-то поглотило, получает +{1}/+{1}.',
+    fx: { ate(R, m, n, e) { if (e !== m) R.buff(m, n, n); } } },
+  { id: 'pe_lion', name: 'Солнечный лев', tribe: 'pe', tier: 1, atk: 3, hp: 3, kw: ['taunt'], text: '' },
+  { id: 'pe_horse', name: 'Богатырский конь', tribe: 'pe', tier: 2, atk: 2, hp: 4, kw: ['wind'], text: '' },
+  { id: 'pe_carpet', name: 'Летучий ковёр', tribe: 'pe', tier: 2, atk: 2, hp: 4, text: '<b>Клич:</b> {1} бесплатное обновление витрины.', gtext: '<b>Клич:</b> 2 бесплатных обновления витрины.',
+    fx: { play(R, m, n) { R.freeRoll(n); } } },
+  { id: 'pe_glutton', name: 'Дэв-обжора', tribe: 'pe', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> поглощает самое сильное существо витрины.',
+    fx: { play(R, m) { R.consume(m, 'best'); } } },
+  { id: 'pe_ghoul', name: 'Пожиратель-гуль', tribe: 'pe', tier: 3, atk: 2, hp: 2, text: '<b>В конце хода:</b> поглощает случайное существо из витрины.',
+    fx: { eot(R, m) { R.consume(m); } } },
+  { id: 'pe_chick', name: 'Птенец Симурга', tribe: 'pe', tier: 3, atk: 2, hp: 5, text: 'После того как другое ваше существо что-то поглотило, оно получает +{1}/+{1}.',
+    fx: { ate(R, m, n, e) { if (e !== m) R.buff(e, n, n); } } },
+  { id: 'pe_cupbearer', name: 'Виночерпий', tribe: 'pe', tier: 3, atk: 4, hp: 4, text: '<b>Клич:</b> другое случайное ваше существо Персии поглощает существо из витрины.',
+    fx: { play(R, m) { const t = R.rand(R.others(m, (x) => CARD[x.id].tribe === 'pe')); if (t) R.consume(t); } } },
+  { id: 'pe_serpent', name: 'Змееплечий царь', tribe: 'pe', tier: 4, atk: 3, hp: 3, text: '<b>В начале хода:</b> поглощает случайное существо из витрины.',
+    fx: { sot(R, m) { R.consume(m); } } },
+  { id: 'pe_keeper', name: 'Хранительница огня', tribe: 'pe', tier: 4, atk: 2, hp: 6, kw: ['taunt'], text: 'После того как ваше существо что-то поглотило, ваши существа Персии получают +{1}/+0.',
+    fx: { ate(R, m, n) { for (const t of R.P.board) if (CARD[t.id].tribe === 'pe') R.buff(t, n, 0); } } },
+  { id: 'pe_whitediv', name: 'Белый дэв', tribe: 'pe', tier: 5, atk: 4, hp: 5, text: 'Ваши существа, поглощая, получают и свойства поглощённого (Провокацию, Эгиду, Яд…).' },
+  { id: 'pe_knight', name: 'Непобедимый витязь', tribe: 'pe', tier: 5, atk: 5, hp: 4, text: '<b>Клич:</b> поглощает самое сильное существо витрины.',
+    fx: { play(R, m) { R.consume(m, 'best'); } } },
+  { id: 'pe_simurgh', name: 'Вещая птица', tribe: 'pe', tier: 6, atk: 5, hp: 7, text: '<b>В конце хода:</b> другое случайное ваше существо Персии поглощает существо из витрины.',
+    fx: { eot(R, m) { const t = R.rand(R.others(m, (x) => CARD[x.id].tribe === 'pe')); if (t) R.consume(t); } } },
+  { id: 'pe_mountain', name: 'Пожиратель гор', tribe: 'pe', tier: 6, atk: 4, hp: 6, text: '<b>Клич:</b> поглощает два случайных существа из витрины.',
+    fx: { play(R, m) { for (let j = 0; j < 2; j++) R.consume(m); } } },
+);
+
+HERO_LIST.push(
+  { id: 'morrigan', name: 'Морриган', title: 'богиня войны и судьбы', tribe: 'ce', armor: 9, power: { name: 'Карканье ворона', cost: 1, text: 'Добавляет в витрину случайное заклинание.' } },
+  { id: 'dagda', name: 'Дагда', title: 'отец-друид', tribe: 'ce', armor: 10, power: { name: 'Котёл', cost: null, text: 'После того как вы применили заклинание, случайное ваше существо получает +1/+1.' } },
+  { id: 'nuwa', name: 'Нюйва', title: 'богиня-создательница', tribe: 'cn', armor: 9, power: { name: 'Нефритовая глина', cost: 1, text: 'Даёт Нефрит случайному вашему существу.' } },
+  { id: 'jadeemperor', name: 'Нефритовый император', title: 'владыка неба', tribe: 'cn', armor: 12, power: { name: 'Небесный указ', cost: 1, text: 'Ваш Нефрит навсегда даёт на +1/+1 больше.' } },
+  { id: 'gilgamesh', name: 'Гильгамеш', title: 'царь-герой', tribe: 'me', armor: 7, power: { name: 'Стены Урука', cost: 0, text: 'Существа в витрине получают +2/+2.' } },
+  { id: 'enki', name: 'Энки', title: 'бог мудрости и вод', tribe: 'me', armor: 4, power: { name: 'Дар мудрости', cost: null, text: 'Первое существо, которое вы покупаете за ход, получает +0/+2.' } },
+  { id: 'rostam', name: 'Рустам', title: 'богатырь', tribe: 'pe', armor: 7, power: { name: 'Богатырский аппетит', cost: 1, text: 'Случайное ваше существо поглощает существо из витрины.' } },
+  { id: 'scheherazade', name: 'Шахерезада', title: 'рассказчица', tribe: 'pe', armor: 10, power: { name: 'Ещё одна сказка', cost: 0, text: 'Добавляет в витрину существо уровня вашей таверны.' } },
 );
 
 /* ===== js/07-index.js ===== */
@@ -1055,6 +1227,8 @@ function runCombat(sideA, sideB, seed) {
     alive: (s) => B[s].filter(live),
     trig(m) { log.push({ e: 'trig', u: m.u }); },
     buff(m, a, h) { if (!m) return; m.atk = Math.max(0, m.atk + a); m.hp += h; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
+    // Нефрит в бою — по силе Нефрита этой стороны
+    jade(s, t, k) { if (!t) return; const j = sides[s].jade || { a: 1, h: 1 }; C.buff(t, j.a * (k || 1), j.h * (k || 1)); },
     setAtk(m, v) { m.atk = v; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
     give(m, k) { if (m.kw[k]) return; m.kw[k] = 1; log.push({ e: 'kw', u: m.u, k, v: 1 }); },
     take(m, k) { if (!m.kw[k]) return; delete m.kw[k]; log.push({ e: 'kw', u: m.u, k, v: 0 }); },
@@ -1250,7 +1424,7 @@ function newGame(opts) {
   (opts.players || []).forEach((p, i) => {
     G.players.push({
       pid: p.pid != null ? p.pid : i, name: p.name || ('Игрок ' + (i + 1)), bot: p.bot || 0,
-      hero: null, heroOpts: [], hp: RULES.hp, armor: 0, tier: 1, gold: 0, maxGold: 0, upDisc: 0,
+      hero: null, heroOpts: [], hp: RULES.hp, armor: 0, tier: 1, gold: 0, maxGold: 0, upDisc: 0, jade: { a: 1, h: 1 }, shopBuff: { a: 0, h: 0 }, casts: 0,
       shop: [], frozen: false, board: [], hand: [], used: false, freeRef: 0, sold: 0, bank: 0, cheap: 0, bought: 0, discQ: [],
       ready: false, alive: true, place: 0, disc: null, flash: [], fight: null, hist: [], wins: 0, losses: 0,
     });
@@ -1347,8 +1521,8 @@ function recruitCtx(G, P, src) {
     rand: (arr) => r.pick(arr),
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
-    buff(t, a, h) { t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'buff', a, h }); },
-    give(t, k) { t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
+    buff(t, a, h) { if (!t) return; t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'buff', a, h }); },
+    give(t, k) { if (!t) return; t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
     addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'dr' }); },
     gold(n) { P.gold += n; L({ k: 'gold', n }); },
     refresh() { L({ k: 'roll' }); rollShop(G, P, true); },
@@ -1369,6 +1543,40 @@ function recruitCtx(G, P, src) {
       for (const x of P.board.slice()) if (x !== t && P.board.includes(x)) runFx(G, P, x, 'sumR', t);
       return t;
     },
+    // Нефрит: k раз по силе вашего Нефрита
+    jade(t, k) { if (!t) return; const j = jadeOf(P); R.buff(t, j.a * (k || 1), j.h * (k || 1)); },
+    jadeUp(a, h) { const j = jadeOf(P); P.jade = { a: j.a + a, h: j.h + h }; L({ k: 'jade', a, h }); },
+    // витрина: сейчас (shopNow) или навсегда (shopBuff — и будущие существа витрины)
+    shopNow(a, h) { for (const t of P.shop) if (!t.sp) { t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'buff', a, h }); } },
+    shopBuff(a, h) { const b = P.shopBuff || { a: 0, h: 0 }; P.shopBuff = { a: b.a + a, h: b.h + h }; R.shopNow(a, h); },
+    // поглотить существо из витрины: случайное или самое сильное ('best')
+    consume(m, mode) {
+      if (!m || !P.board.includes(m)) return null;
+      const list = P.shop.filter((x) => !x.sp);
+      if (!list.length) return null;
+      const t = mode === 'best' ? list.reduce((b, x) => (x.atk + x.hp > b.atk + b.hp ? x : b)) : r.pick(list);
+      P.shop.splice(P.shop.indexOf(t), 1);
+      const ea = Math.ceil(t.atk / 2), eh = Math.ceil(t.hp / 2);
+      m.atk += ea; m.hp += eh;
+      if (P.board.some((x) => x.id === 'pe_whitediv')) for (const k of Object.keys(t.kw)) m.kw[k] = 1;
+      if (!P.flash.includes(m.u)) P.flash.push(m.u);
+      L({ t: m.u, k: 'eat', e: t.u, a: ea, h: eh });
+      poolReturn(G, t);
+      for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'ate', m);
+      return t;
+    },
+    // заклинание в витрину (уровня таверны и ниже) и бесплатное случайное заклинание
+    addSpell() {
+      if (P.shop.length >= SHOP_MAX) return;
+      const sp = r.pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
+      if (!sp) return;
+      const it = { u: G.uid++, id: sp.id, sp: 1 };
+      P.shop.push(it); P.flash.push(it.u); L({ t: it.u, k: 'card' });
+    },
+    castRandom() {
+      const sp = r.pick(SPELL_LIST.filter((x) => x.tier <= P.tier && !(x.can && x.can(P))));
+      if (sp) { L({ k: 'spell', id: sp.id }); castSpell(G, P, sp.id, src); }
+    },
     // принести в жертву своё существо со стола
     sacrifice(t) {
       const i = P.board.indexOf(t);
@@ -1381,6 +1589,16 @@ function recruitCtx(G, P, src) {
     },
   };
   return R;
+}
+// применить заклинание: Верховный друид — ещё раз; потом «после того как вы применили заклинание» и Дагда
+const SHOP_MAX = 8; // больше в витрину не кладут: Морриган, Шахерезада и карты Кельтов
+function castSpell(G, P, id, src) {
+  const sp = SPELL[id];
+  const k = doubler(P, 'ce_archdruid');
+  for (let j = 0; j < k; j++) { if (j && sp.can && sp.can(P)) break; sp.cast(recruitCtx(G, P, src)); }
+  P.casts = (P.casts || 0) + 1;
+  for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'cast', { id });
+  if (P.hero === 'dagda' && P.board.length) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 1, 1);
 }
 // существо ушло со стола в жертву (продали или принесли в жертву): его «Жертва» и «После вашей жертвы»
 function afterGone(G, P, m) {
@@ -1402,7 +1620,11 @@ function runFx(G, P, m, key, extra) {
 function rollShop(G, P, full) {
   if (full) { for (const m of P.shop) poolReturn(G, m); P.shop = []; }
   const need = RULES.shopSize[P.tier] + (P.hero === 'hermes' ? 1 : 0) - P.shop.filter((m) => !m.sp).length;
-  if (need > 0) for (const id of poolDraw(G, P.tier, need)) P.shop.push(mkMinion(G, id, 0));
+  if (need > 0) for (const id of poolDraw(G, P.tier, need)) {
+    const m = mkMinion(G, id, 0);
+    if (P.shopBuff) { m.atk += P.shopBuff.a; m.hp += P.shopBuff.h; }
+    P.shop.push(m);
+  }
   // заклинание таверны — иногда, одно, справа
   if (full && G.v >= 2 && (P.hero === 'hermes' || gameRng(G).chance(RULES.spellChance))) {
     const sp = gameRng(G).pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
@@ -1414,7 +1636,7 @@ function rollShop(G, P, full) {
 }
 // цена существа в витрине (заклинание — своя цена)
 function buyCost(P, m) {
-  if (m && m.sp) return SPELL[m.id].cost;
+  if (m && m.sp) { let d = 0; for (const x of P.board) if (x.id === 'ce_bard') d = Math.max(d, x.g ? 2 : 1); return Math.max(0, SPELL[m.id].cost - d); }
   return Math.max(0, RULES.buy - (P.cheap || 0));
 }
 
@@ -1436,6 +1658,10 @@ function powerState(G, P) {
   else if (P.hero === 'amaterasu' && P.board.length >= RULES.maxBoard) why = 'На столе нет места';
   else if (P.hero === 'tonatiuh' && P.board.length < 2) why = 'Нужно два существа на столе';
   else if (P.hero === 'xochiquetzal' && !P.board.length) why = 'Нужно существо на столе';
+  else if ((P.hero === 'scheherazade' || P.hero === 'morrigan') && P.shop.length >= SHOP_MAX) why = 'Витрина полна';
+  else if (P.hero === 'nuwa' && !P.board.length) why = 'Нужно существо на столе';
+  else if (P.hero === 'rostam' && !P.board.length) why = 'Нужно существо на столе';
+  else if (P.hero === 'rostam' && !P.shop.some((m) => !m.sp)) why = 'В витрине нет существ';
   return { active: true, cost: h.power.cost, can: !why, why };
 }
 
@@ -1563,7 +1789,7 @@ function act0(G, pid, a) {
         const m = P.shop.splice(i, 1)[0];
         P.gold -= cost;
         fxLog(P, { s: m.u, k: 'spell', id: m.id });
-        sp.cast(recruitCtx(G, P, m.u));
+        castSpell(G, P, m.id, m.u);
         return { ok: true };
       }
       if (P.hand.length >= RULES.maxHand) return no('Рука полна');
@@ -1571,6 +1797,8 @@ function act0(G, pid, a) {
       P.gold -= cost;
       P.cheap = 0; P.bought = (P.bought || 0) + 1;
       P.hand.push(m);
+      if (P.hero === 'enki' && P.bought === 1) recruitCtx(G, P, 'hero').buff(m, 0, 2);
+      for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'bought', m);
       checkTriple(G, P);
       // купить и сразу выставить или слить (перетащили из витрины на стол)
       if (a.onto != null && P.hand.includes(m) && CARD[m.id].merge) return act(G, pid, { t: 'play', u: m.u, onto: a.onto });
@@ -1647,6 +1875,7 @@ function act0(G, pid, a) {
       if (P.freeRef > 0) { P.freeRef--; fxLog(P, { s: 'hero', k: 'free' }); }
       rollShop(G, P, true);
       P.frozen = false;
+      for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'roll');
       return { ok: true };
     }
     case 'freeze': { P.frozen = !P.frozen; return { ok: true }; }
@@ -1682,6 +1911,15 @@ function act0(G, pid, a) {
       }
       else if (P.hero === 'xochiquetzal') { if (R.sacrifice(P.board[0])) R.gold(4); }
       else if (P.hero === 'freya') R.bank(3);
+      else if (P.hero === 'morrigan') R.addSpell();
+      else if (P.hero === 'nuwa') R.jade(R.rand(P.board), 1);
+      else if (P.hero === 'jadeemperor') R.jadeUp(1, 1);
+      else if (P.hero === 'gilgamesh') R.shopNow(2, 2);
+      else if (P.hero === 'rostam') R.consume(R.rand(P.board));
+      else if (P.hero === 'scheherazade') {
+        const id = P.shop.length >= SHOP_MAX ? null : poolDraw(G, P.tier, 1, P.tier)[0] || poolDraw(G, P.tier, 1)[0];
+        if (id) { const m = mkMinion(G, id, 0); if (P.shopBuff) { m.atk += P.shopBuff.a; m.hp += P.shopBuff.h; } P.shop.splice(P.shop.filter((x) => !x.sp).length, 0, m); P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'card' }); }
+      }
       return { ok: true };
     }
     case 'ready': { P.ready = true; return { ok: true }; }
@@ -1709,7 +1947,7 @@ function resolveRound(G) {
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
-  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G) });
+  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G), jade: jadeOf(P) });
   G.fights = [];
   // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
   const cap = rules3(G) && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
@@ -1774,7 +2012,7 @@ function viewFor(G, pid) {
     pid: P.pid, name: P.name, hero: P.hero, heroOpts: P.heroOpts, hp: P.hp, armor: P.armor || 0, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
     alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
-    buyCost: buyCost(P), bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
+    buyCost: buyCost(P), jade: jadeOf(P), shopBuff: P.shopBuff || { a: 0, h: 0 }, casts: P.casts || 0, bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
   } : null;
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
@@ -1857,6 +2095,29 @@ function goneValue(P, m) {
   return v * k;
 }
 
+// новые мифологии (15.12.2026): сколько даёт одно заклинание существам «после заклинания»
+function castPay(P) {
+  let v = P.hero === 'dagda' ? 2 : 0;
+  const ce = P.board.filter((x) => tribeOf(x) === 'ce').length;
+  for (const x of P.board) {
+    const n = x.g ? 2 : 1;
+    if (x.id === 'ce_sprite' || x.id === 'ce_selkie') v += 2 * n;
+    else if (x.id === 'ce_hound') v += 2 * n;
+    else if (x.id === 'ce_kelpie') v += 3 * n;
+    else if (x.id === 'ce_hero') v += 4 * n;
+    else if (x.id === 'ce_crow') v += 2 * n * ce;
+    else if (x.id === 'ce_horned') v += 2 * n * P.board.length;
+  }
+  return v;
+}
+const CAST_FANS = ['ce_sprite', 'ce_hound', 'ce_selkie', 'ce_kelpie', 'ce_crow', 'ce_hero', 'ce_horned', 'ce_hillgiant', 'ce_archdruid', 'ce_bard'];
+const SPELL_MAKERS = ['ce_novice', 'ce_shoemaker', 'ce_runes', 'ce_cauldron'];
+const JADE_UP = { cn_carver: 1, cn_scholar: 2, cn_king: 3 };
+const SHOP_PERM = { me_master: 2, me_priest: 3, me_lion: 4, me_gate: 3, me_tiamat: 6 };
+const BUY_FANS = ['me_bull', 'me_wild', 'me_wind', 'me_cedar', 'me_builder', 'me_victor'];
+const EATERS = { pe_imp: 1, pe_glutton: 1.4, pe_knight: 1.4, pe_mountain: 3, pe_ghoul: 2, pe_serpent: 2, pe_simurgh: 2 };
+const EAT_FANS = ['pe_light', 'pe_chick', 'pe_keeper', 'pe_whitediv'];
+
 // сколько стоит существо для этого игрока (чем больше, тем лучше)
 function botValue(G, P, m, inShop) {
   const c = CARD[m.id];
@@ -1904,6 +2165,16 @@ function botValue(G, P, m, inShop) {
   if (fxOf(m).gone) v += 0.5 * goneValue(P, m) + 0.4 * sacPayoff(P);
   if (SAC_LEFT.includes(m.id)) v += 0.3 * sacPayoff(P) + (P.board.some((x) => CARD[x.id].token || fxOf(x).gone) ? 2 : 0);
   if (m.id === 'az_mictlan') v += 3 * P.board.filter((x) => fxOf(x).gone).length;
+  // Кельты: заклинания; Китай: Нефрит; Месопотамия: витрина и покупки; Персия: поглощение
+  if (CAST_FANS.includes(m.id)) v += 1 + 0.8 * P.board.filter((x) => SPELL_MAKERS.includes(x.id)).length + (P.hero === 'morrigan' ? 1.5 : 0);
+  if (SPELL_MAKERS.includes(m.id)) v += 1 + 0.5 * castPay(P);
+  if (m.id === 'ce_hillgiant' && !inShop) v += 0; else if (m.id === 'ce_hillgiant') v += 2 * (P.casts || 0);
+  if (tribeOf(m) === 'cn') { const j = jadeOf(P); v += 0.3 * (j.a + j.h - 2) * (P.board.filter((x) => tribeOf(x) === 'cn').length + 1); }
+  if (JADE_UP[m.id]) v += JADE_UP[m.id] * (0.5 + 0.6 * P.board.filter((x) => tribeOf(x) === 'cn').length);
+  if (SHOP_PERM[m.id] && G.round <= 12) v += SHOP_PERM[m.id];
+  if (BUY_FANS.includes(m.id) && G.round <= 12) v += 2;
+  if (EATERS[m.id]) { const sh = P.shop.filter((x) => !x.sp && x !== m); const avg = sh.length ? sh.reduce((a, x) => a + x.atk + x.hp, 0) / sh.length : 0; v += EATERS[m.id] * Math.min(avg, 4 + 2 * P.tier) * 0.3; }
+  if (EAT_FANS.includes(m.id)) v += 1.2 * P.board.filter((x) => EATERS[x.id]).length;
   // Слияние: не занимает места на столе
   if (c.merge && P.board.length >= 5) v += 2;
   if (inShop && !m.g) {
@@ -1915,6 +2186,10 @@ function botValue(G, P, m, inShop) {
 
 // сколько стоит заклинание таверны сейчас (в тех же единицах)
 function spellValue(G, P, sp) {
+  const k = P.board.some((x) => x.id === 'ce_archdruid') ? 2 : 1;
+  return k * spellValue0(G, P, sp) + castPay(P);
+}
+function spellValue0(G, P, sp) {
   const n = P.board.length;
   switch (sp.id) {
     case 'sp_coin': return G.round <= 12 ? 5 : 2;
@@ -2197,8 +2472,8 @@ function tierPips(t) { return '<span class="pips">' + '<i></i>'.repeat(t) + '</s
 const SHORT_NAME = {
     };
 // свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
-const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand'];
-const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk'];
+const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand', 'cast', 'bought', 'roll', 'ate'];
+const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk', 'ce_bard', 'ce_archdruid', 'pe_whitediv'];
 function cardHTML(m, opts) {
   opts = opts || {};
   const c = CARD[m.id];
@@ -2449,6 +2724,111 @@ Object.assign(SHORT_NAME, {
               sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Реликвия', sp_venom: 'Яд', sp_horn: 'Рог', sp_omen: 'Знамение',
 });
 
+/* ===== js/42-art3.js ===== */
+// ===================== РИСУНКИ: Кельты, Китай, Месопотамия, Персия (15.12.2026) =====================
+// Тот же стиль, что в 40-art и 41-art2: медальон 48×48, линии цвета слоновой кости; f — заливка, fo — полупрозрачная.
+
+Object.assign(GLYPH, {
+  // Кельты
+  ce_sprite: '<ellipse cx="14" cy="18" rx="9" ry="5" transform="rotate(-30 14 18)" class="fo"/><ellipse cx="34" cy="18" rx="9" ry="5" transform="rotate(30 34 18)" class="fo"/><circle cx="24" cy="15" r="4" class="f"/><path d="M24 19v14M24 24l-6 4M24 24l6 4M24 33l-4 9M24 33l4 9"/>',
+  ce_novice: '<path d="M14 42l4-22h12l4 22z" class="fo"/><circle cx="24" cy="14" r="6"/><path d="M36 8v34M33 8c0-3 6-3 6 0M30 26l6-2"/><path d="M36 4l1.5 3 3 .5-2 2 .5 3-3-1.5-3 1.5.5-3-2-2 3-.5z" class="f"/>',
+  ce_hound: '<path d="M8 22l6-10 6 6h12l6-4 2 12-6 6v10H16V32l-8-4z" class="fo"/><circle cx="20" cy="24" r="1.6" class="f"/><path d="M8 28h6M30 22l4 2"/>',
+  ce_bard: '<path d="M14 6c12 0 22 10 22 22v14H18c4-6 4-12 0-18-2-3-4-10-4-18z" class="fo"/><path d="M19 12l2 28M23 14l2 26M27 17l2 23M31 21l2 19"/>',
+  ce_selkie: '<path d="M6 34c4-12 14-18 26-16 6 1 10 5 10 10-4 0-6 2-8 4-6 4-18 6-28 2z" class="fo"/><circle cx="34" cy="24" r="1.6" class="f"/><path d="M4 42c4-2 8 2 12 0s8 2 12 0 8 2 12 0M10 30l-4-6"/>',
+  ce_shoemaker: '<path d="M8 30h18l4-10h6v14c0 4-2 6-6 6H8z" class="fo"/><path d="M14 18c0-6 4-10 10-10l6 6-6 2M20 30v-6M8 36h28"/><circle cx="36" cy="10" r="3" class="f"/>',
+  ce_mourner: '<path d="M14 42c0-16 2-30 10-30s10 14 10 30z" class="fo"/><circle cx="24" cy="12" r="5"/><path d="M18 8c-6 4-8 14-6 22M30 8c6 4 8 14 6 22M22 16l-1 3M26 16l1 3"/>',
+  ce_kelpie: '<path d="M10 40c2-12 6-20 14-24l4-10 4 8c4 2 6 6 6 10l-6 2-4-4-4 8 2 10z" class="fo"/><circle cx="30" cy="14" r="1.6" class="f"/><path d="M4 44c4-2 8 2 12 0s8 2 12 0 8 2 12 0M22 18c-4 0-8 4-8 8"/>',
+  ce_runes: '<path d="M12 42V12c0-4 4-6 12-6s12 2 12 6v30z" class="fo"/><path d="M20 14v12l6-6M28 26v-12l-4 4M18 32l6 6 6-6M8 42h32"/>',
+  ce_hillgiant: '<path d="M2 42c6-14 14-20 22-20s16 6 22 20z" class="fo"/><circle cx="24" cy="16" r="7"/><path d="M16 26l-6 8M32 26l6 8M21 15h1M26 15h1M21 19h6"/>',
+  ce_crow: '<path d="M6 26c6-8 14-12 22-10l8-6 6 2-4 4c2 6 0 12-6 16l-10 6-4 6-2-8z" class="fo"/><circle cx="36" cy="13" r="1.6" class="f"/><path d="M14 24c4 0 10 2 12 6"/>',
+  ce_archdruid: '<path d="M10 42l6-26h16l6 26z" class="fo"/><circle cx="24" cy="12" r="6"/><path d="M18 18c2 8 4 12 6 16 2-4 4-8 6-16M6 10c4 4 4 8 2 12M42 10c-4 4-4 8-2 12"/><circle cx="24" cy="4" r="2" class="f"/>',
+  ce_hero: '<path d="M24 4l4 10 10 2-8 6 2 10-8-6-8 6 2-10-8-6 10-2z" class="fo"/><path d="M14 44l10-12 10 12M24 32V22"/>',
+  ce_cauldron: '<path d="M8 20h32c0 12-6 20-16 20S8 32 8 20z" class="fo"/><path d="M6 20h36M12 40l-2 4M36 40l2 4M16 14c0-4 4-4 4-8M24 14c0-4 4-4 4-8M32 14c0-4 4-4 4-8"/>',
+  ce_horned: '<circle cx="24" cy="24" r="9" class="fo"/><path d="M18 17c-4-4-6-10-4-14M30 17c4-4 6-10 4-14M14 8l-6-2M34 8l6-2M12 12H6M36 12h6M21 23h1M26 23h1M21 28h6M24 33v11M18 44h12"/>',
+
+  // Китай
+  cn_carp: '<path d="M6 24c8-10 20-10 28 0-8 10-20 10-28 0z" class="fo"/><path d="M34 24l10-8v16z" class="f"/><circle cx="13" cy="22" r="1.6" class="f"/><path d="M18 18v12M24 18v12M10 10c2 2 2 4 0 6"/>',
+  cn_monk: '<circle cx="24" cy="12" r="6" class="fo"/><path d="M12 42c0-12 5-20 12-20s12 8 12 20z" class="fo"/><path d="M18 30l6 4 6-4M24 34v8"/><circle cx="24" cy="28" r="2" class="f"/>',
+  cn_lion: '<circle cx="24" cy="22" r="14" class="fo"/><path d="M16 18h4M28 18h4M18 28c4 4 8 4 12 0M10 12l4 4M38 12l-4 4M24 6v4"/><circle cx="24" cy="23" r="2" class="f"/><path d="M14 38l-2 6M34 38l2 6"/>',
+  cn_carver: '<path d="M10 30l14-14 8 8-14 14z" class="fo"/><path d="M30 18l10-10M38 6l4 4M8 42h32"/><circle cx="18" cy="30" r="3" class="f"/>',
+  cn_qilin: '<path d="M10 40l4-14 6-4 2-10 6-4 6 6-4 4 6 4-4 6-8 2-2 10z" class="fo"/><path d="M28 8l-2-6M14 40v4M22 40v4"/><circle cx="30" cy="12" r="1.4" class="f"/>',
+  cn_monkey: '<circle cx="24" cy="20" r="10" class="fo"/><circle cx="12" cy="20" r="4"/><circle cx="36" cy="20" r="4"/><path d="M20 18h1M27 18h1M20 25c2 2 6 2 8 0M24 30v8c0 4 6 6 10 2"/>',
+  cn_terracotta: '<path d="M14 42V22c0-6 4-10 10-10s10 4 10 10v20z" class="fo"/><path d="M18 12h12l-2-6h-8zM20 22h1M27 22h1M20 28h8M14 34h20M24 34v8"/>',
+  cn_fenghuang: '<path d="M24 22c-6-8-16-8-20-4 6 2 10 6 12 10M24 22c6-8 16-8 20-4-6 2-10 6-12 10" class="fo"/><circle cx="24" cy="16" r="4" class="f"/><path d="M24 26c0 6-4 10-8 16M24 26c0 6 4 10 8 16M24 26v18"/>',
+  cn_scholar: '<path d="M6 36c6-4 12-4 18 0 6-4 12-4 18 0V14c-6-4-12-4-18 0-6-4-12-4-18 0z" class="fo"/><path d="M24 14v22M10 20h8M10 26h8M30 20h8M30 26h8"/>',
+  cn_turtle: '<ellipse cx="24" cy="26" rx="15" ry="10" class="fo"/><path d="M24 16v20M14 22l20 8M34 22l-20 8M39 24h5M10 34l-3 4M38 34l3 4M4 22l6 2"/>',
+  cn_tiger: '<path d="M10 12l6 6h16l6-6 2 14c0 10-8 16-16 16S8 36 8 26z" class="fo"/><path d="M16 26l4-2M32 26l-4-2M20 34l4 2 4-2M24 18v6M18 18v4M30 18v4"/>',
+  cn_azure: '<path d="M4 34c8-10 14 2 20-6s10-14 18-12c2 4 0 8-4 8" class="fo"/><path d="M4 34c8-10 14 2 20-6s10-14 18-12"/><circle cx="38" cy="18" r="1.6" class="f"/><path d="M42 16l4-4M40 22l4 2M10 40c4-2 8 2 12 0"/>',
+  cn_king: '<circle cx="24" cy="22" r="10" class="fo"/><path d="M12 12c6-4 18-4 24 0M14 14l-4-6M34 14l4-6M20 20h1M27 20h1M20 27c2 2 6 2 8 0M6 44L42 8"/>',
+  cn_guardian: '<path d="M24 4l14 6v12c0 10-6 18-14 22-8-4-14-12-14-22V10z" class="fo"/><circle cx="24" cy="22" r="6" class="f"/><path d="M24 10v6M24 28v8"/>',
+  cn_nian: '<path d="M8 14l8 6h16l8-6v16c0 8-8 12-16 12S8 38 8 30z" class="fo"/><path d="M16 26l4 2M32 26l-4 2M18 34l2-3 2 3 2-3 2 3 2-3 2 3M8 14l-2-8M40 14l2-8"/>',
+
+  // Месопотамия
+  me_potter: '<path d="M16 10h16l-2 6c6 4 8 10 6 18-2 6-6 8-12 8s-10-2-12-8c-2-8 0-14 6-18z" class="fo"/><path d="M14 26h20M16 32h16"/>',
+  me_bull: '<path d="M12 40V22c0-6 4-10 12-10s12 4 12 10v18z" class="fo"/><path d="M12 22c-4-2-6-8-4-12M36 22c4-2 6-8 4-12M18 22h1M29 22h1M18 32h12M14 40l-2 4M34 40l2 4M4 18l8 4M44 18l-8 4"/>',
+  me_caravan: '<path d="M8 28c2-8 8-10 12-6l4-6c4-2 8 2 8 6l6 2 2 6-6 2v10h-4v-8H14v8h-4V30z" class="fo"/><path d="M4 44h40"/>',
+  me_master: '<path d="M18 8h12v4c6 2 10 8 10 16s-6 14-16 14S8 36 8 28s4-14 10-16z" class="fo"/><path d="M10 28h28M24 12v-4M14 20l20 16M34 20L14 36"/>',
+  me_storm: '<path d="M6 22l14-6 8-10 8 4-2 8 10 4-10 4-6 10-8-2z" class="fo"/><path d="M22 30l-4 10 8-6-2 10"/><circle cx="30" cy="12" r="1.4" class="f"/>',
+  me_wild: '<circle cx="24" cy="12" r="6" class="fo"/><path d="M18 6c-2-2-2-4 0-4M30 6c2-2 2-4 0-4M14 42l6-20h8l6 20M20 28l-8-4M28 28l10-8M38 20l4-6"/>',
+  me_priest: '<path d="M6 42h36M10 42v-8h28v8M14 34v-8h20v8M18 26v-8h12v8" class="fo"/><path d="M24 18V8M20 10h8"/><circle cx="24" cy="6" r="2" class="f"/>',
+  me_scorpion: '<path d="M16 42l2-14h12l2 14z" class="fo"/><circle cx="24" cy="20" r="6"/><path d="M30 26c6 0 10-4 10-10s-4-8-8-6M32 10l2-4 2 4M16 30l-6 4M10 34l-4-2"/>',
+  me_wind: '<path d="M10 20c0-8 6-14 14-14s14 6 14 14v8c0 8-6 14-14 14S10 36 10 28z" class="fo"/><path d="M16 20l4 2M32 20l-4 2M18 30h12M20 30v4M28 30v4M10 16l-6-4M38 16l6-4"/>',
+  me_cedar: '<path d="M24 4l14 16h-8l10 12H8l10-12h-8z" class="fo"/><path d="M24 32v12M18 44h12"/>',
+  me_gate: '<path d="M8 44V14l8-8h16l8 8v30h-8V24c0-4-4-8-8-8s-8 4-8 8v20z" class="fo"/><path d="M12 18h4M32 18h4M12 26h4M32 26h4M12 34h4M32 34h4"/>',
+  me_builder: '<path d="M14 18h20l-2-10H16z" class="fo"/><circle cx="24" cy="24" r="6"/><path d="M12 44l4-14h16l4 14M8 34l8-4M40 34l-8-4"/>',
+  me_lion: '<circle cx="24" cy="20" r="13" class="fo"/><path d="M18 18h2M28 18h2M20 26c2 2 6 2 8 0M24 22v2M16 36l-4 8M32 36l4 8"/><path d="M24 2l2 4 4 0-3 3 1 4-4-2-4 2 1-4-3-3 4 0z" class="f"/>',
+  me_tiamat: '<path d="M6 36c4-12 10-18 18-18s14 6 18 18c-6-4-12-4-18 0-6-4-12-4-18 0z" class="fo"/><path d="M14 22c-4-6-4-12 0-16M24 18V6M34 22c4-6 4-12 0-16"/><circle cx="14" cy="6" r="2" class="f"/><circle cx="24" cy="5" r="2" class="f"/><circle cx="34" cy="6" r="2" class="f"/>',
+  me_victor: '<circle cx="24" cy="10" r="5" class="fo"/><path d="M24 15v14M24 20l-10-8M24 20l10-8M24 29l-6 14M24 29l6 14M8 8l4-4M40 8l-4-4"/><path d="M4 44c8-4 32-4 40 0" class="fo"/>',
+
+  // Персия
+  pe_imp: '<path d="M14 20c0-6 4-10 10-10s10 4 10 10v8c0 6-4 10-10 10s-10-4-10-10z" class="fo"/><path d="M16 12l-4-8M32 12l4-8M19 22h2M27 22h2M20 30c2-2 6-2 8 0"/>',
+  pe_light: '<circle cx="24" cy="14" r="6" class="fo"/><path d="M14 42l4-20h12l4 20z" class="fo"/><path d="M24 2v4M12 6l3 3M36 6l-3 3M6 14h4M38 14h4"/>',
+  pe_lion: '<circle cx="24" cy="24" r="16" class="fo"/><circle cx="24" cy="24" r="8"/><path d="M21 22h1M26 22h1M22 27h4M24 4v4M24 40v4M4 24h4M40 24h4"/>',
+  pe_horse: '<path d="M8 40l4-14 8-4 4-12 6-6 6 8-4 4 2 8-6 4-2 12" class="fo"/><path d="M12 40v4M20 40v4M30 8l2-4"/><circle cx="32" cy="12" r="1.4" class="f"/>',
+  pe_carpet: '<path d="M4 22c6-4 12 4 20 0s14-4 20 0v10c-6-4-12 4-20 0s-14-4-20 0z" class="fo"/><path d="M14 26h20M24 23v6M4 32l-2 4M44 32l2 4"/>',
+  pe_glutton: '<ellipse cx="24" cy="28" rx="16" ry="14" class="fo"/><path d="M16 22h2M30 22h2M14 32c6 4 14 4 20 0M18 14l-4-8M30 14l4-8"/>',
+  pe_ghoul: '<path d="M14 42V18c0-6 4-12 10-12s10 6 10 12v24l-5-4-5 4-5-4z" class="fo"/><circle cx="19" cy="18" r="2.4" class="f"/><circle cx="29" cy="18" r="2.4" class="f"/><path d="M20 26l2 2 2-2 2 2 2-2"/>',
+  pe_chick: '<circle cx="24" cy="26" r="12" class="fo"/><circle cx="24" cy="14" r="6"/><path d="M28 14l6 2-6 2M22 13h1M16 30l-6-4M32 30l6-4M20 38l-2 6M28 38l2 6"/>',
+  pe_cupbearer: '<path d="M14 10h20l-4 14c-2 4-4 6-6 6s-4-2-6-6z" class="fo"/><path d="M24 30v10M16 42h16M18 4c0 2 2 2 2 4M28 4c0 2-2 2-2 4"/>',
+  pe_serpent: '<circle cx="24" cy="20" r="7" class="fo"/><path d="M12 42l4-14h16l4 14M16 28c-6-2-10-8-8-14 3 0 5 2 6 4M32 28c6-2 10-8 8-14-3 0-5 2-6 4"/><path d="M18 14l6-8 6 8" class="f"/>',
+  pe_keeper: '<path d="M24 4c6 8 10 12 10 20a10 10 0 0 1-20 0c0-8 4-12 10-20z" class="fo"/><path d="M24 16c3 4 4 6 4 9a4 4 0 0 1-8 0c0-3 1-5 4-9zM10 40h28M14 40l2-6h16l2 6"/>',
+  pe_whitediv: '<path d="M12 42V20c0-8 6-14 12-14s12 6 12 14v22z" class="fo"/><path d="M14 10l-6-6M34 10l6-6M18 20l4 2M30 20l-4 2M18 30c4 3 8 3 12 0M8 28l4 2M40 28l-4 2"/>',
+  pe_knight: '<path d="M14 18c0-8 4-12 10-12s10 4 10 12v6H14z" class="fo"/><path d="M24 2v4M14 24l-2 18h24l-2-18M20 16h8M6 40L42 8"/>',
+  pe_simurgh: '<path d="M24 16c-8-10-18-10-22-6 6 0 12 6 14 14M24 16c8-10 18-10 22-6-6 0-12 6-14 14" class="fo"/><circle cx="24" cy="14" r="4" class="f"/><path d="M24 18v10M24 28c-6 4-8 10-8 16M24 28c6 4 8 10 8 16M24 28v16M20 12l4-6 4 6"/>',
+  pe_mountain: '<path d="M2 42l12-20 6 8 8-16 18 28z" class="fo"/><circle cx="26" cy="26" r="6" class="f"/><path d="M22 30l2 2 2-2 2 2 2-2"/>',
+
+  // герои
+  h_morrigan: '<path d="M8 22c6-8 14-12 22-10l8-6 6 2-4 4c2 6 0 12-6 16l-10 6-4 6-2-8z" class="fo"/><circle cx="36" cy="10" r="1.6" class="f"/><path d="M6 44h36"/>',
+  h_dagda: '<path d="M10 20h28c0 12-6 20-14 20s-14-8-14-20z" class="fo"/><path d="M8 20h32M18 14c0-4 4-4 4-8M28 14c0-4 4-4 4-8M38 4l-8 16"/>',
+  h_nuwa: '<circle cx="24" cy="14" r="7" class="fo"/><path d="M24 21c0 8-8 8-8 14s8 8 8 8 8-2 8-8-8-6-8-14M12 10l-4-4M36 10l4-4"/>',
+  h_jadeemperor: '<path d="M10 14h28l-4-8H14z" class="fo"/><path d="M12 14v4M18 14v6M24 14v6M30 14v6M36 14v4"/><circle cx="24" cy="30" r="9" class="fo"/><circle cx="24" cy="30" r="3" class="f"/>',
+  h_gilgamesh: '<path d="M6 44V20l6-6 6 6v4l6-6 6 6v-4l6-6 6 6v24z" class="fo"/><path d="M20 44V34h8v10M12 26h4M32 26h4"/>',
+  h_enki: '<path d="M14 26c0-8 4-14 10-14s10 6 10 14" class="fo"/><path d="M10 34c4-2 8 2 12 0s8 2 12 0 8 2 8 0M10 40c4-2 8 2 12 0s8 2 12 0 8 2 8 0M20 24h1M27 24h1"/><path d="M14 12l10-8 10 8" />',
+  h_rostam: '<path d="M14 16c0-6 4-10 10-10s10 4 10 10v6H14z" class="fo"/><path d="M12 42l2-20h20l2 20M20 30h8M24 22v8M38 8l4 30"/><circle cx="38" cy="8" r="3" class="f"/>',
+  h_scheherazade: '<path d="M8 36c6-4 10-4 16 0 6-4 10-4 16 0V14c-6-4-10-4-16 0-6-4-10-4-16 0z" class="fo"/><path d="M24 14v22M36 6a6 6 0 1 0 4 10 8 8 0 0 1-4-10z"/>',
+
+  // значки мифологий
+  t_ce: '<path d="M24 24c0-6 6-8 8-4s-2 10-8 10-12-6-10-14 12-12 18-8M24 24c-4 2-4 8 0 10M8 40c4 2 8 2 10 0"/>',
+  t_cn: '<circle cx="24" cy="24" r="16" class="fo"/><path d="M24 8a8 8 0 0 1 0 16 8 8 0 0 0 0 16"/><circle cx="24" cy="16" r="2" class="f"/><circle cx="24" cy="32" r="2"/>',
+  t_me: '<path d="M6 42h36M10 42V30h28v12M16 30V20h16v10M22 20v-8h4v8"/><path d="M8 8l4 4M40 8l-4 4" />',
+  t_pe: '<path d="M24 4c6 8 10 14 10 22a10 10 0 0 1-20 0c0-8 4-14 10-22z" class="fo"/><path d="M10 44h28M24 20v14"/>',
+});
+
+Object.assign(SHORT_NAME, {
+  ce_bard: 'Бард', ce_selkie: 'Тюлень', ce_shoemaker: 'Башмачник', ce_mourner: 'Плакальщ.', ce_hillgiant: 'Великан',
+  ce_archdruid: 'Друид', ce_hero: 'Воин', ce_cauldron: 'Котёл', ce_horned: 'Рогатый', ce_novice: 'Ученик',
+  ce_kelpie: 'Конь', ce_runes: 'Руны', ce_crow: 'Ворон', ce_sprite: 'Фея', ce_hound: 'Волкодав',
+  cn_carp: 'Карп', cn_monk: 'Монах', cn_lion: 'Лев', cn_carver: 'Резчик', cn_qilin: 'Цилинь', cn_monkey: 'Обезьяна',
+  cn_terracotta: 'Терракота', cn_fenghuang: 'Фэнхуан', cn_scholar: 'Учёный', cn_turtle: 'Черепаха', cn_tiger: 'Тигр',
+  cn_azure: 'Дракон', cn_king: 'Царь', cn_guardian: 'Страж', cn_nian: 'Нянь',
+  me_potter: 'Гончар', me_bull: 'Бык', me_caravan: 'Караван', me_master: 'Мастер', me_storm: 'Буря', me_wild: 'Дикарь',
+  me_priest: 'Жрец', me_scorpion: 'Скорпион', me_wind: 'Демон', me_cedar: 'Страж', me_gate: 'Змей', me_builder: 'Строитель',
+  me_lion: 'Лев', me_tiamat: 'Мать', me_victor: 'Победитель',
+  pe_imp: 'Дэв', pe_light: 'Дева', pe_lion: 'Лев', pe_horse: 'Конь', pe_carpet: 'Ковёр', pe_glutton: 'Обжора',
+  pe_ghoul: 'Гуль', pe_chick: 'Птенец', pe_cupbearer: 'Виночерп.', pe_serpent: 'Змеецарь', pe_keeper: 'Огонь',
+  pe_whitediv: 'Белый дэв', pe_knight: 'Витязь', pe_simurgh: 'Птица', pe_mountain: 'Гора',
+});
+
 /* ===== js/45-ui.js ===== */
 // ===================== ИНТЕРФЕЙС: общее =====================
 // Хранилище (ключи pan:…), тема, настройки, окна, подсказки, переходы между экранами.
@@ -2652,6 +3032,9 @@ App.update = function (res) {
 
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
+// Нефрит показываем, когда он есть в игре у этого игрока: карты Китая, герой Китая или уже усиленный Нефрит
+const showJade = (me) => !!me.jade && ((me.jade.a + me.jade.h > 2) || me.hero === 'nuwa' || me.hero === 'jadeemperor' || me.board.concat(me.hand).some((m) => CARD[m.id] && CARD[m.id].tribe === 'cn'));
+
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
 function showGame(v) {
@@ -2692,8 +3075,8 @@ function showGame(v) {
         <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${discMin ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : discMin ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
-      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
+      <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Нефрита">Нефрит ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
     </div>
@@ -3334,6 +3717,7 @@ function animateTable(prev, v) {
   const sacd = new Set((me.fxl || []).filter((x) => x.k === 'sac').map((x) => String(x.t)));
   const spells = new Set((me.fxl || []).filter((x) => x.k === 'spell').map((x) => String(x.s)));
   const merged = new Map((me.fxl || []).filter((x) => x.k === 'merge').map((x) => [String(x.s), x.t]));
+  for (const x of me.fxl || []) if (x.k === 'eat') merged.set(String(x.e), x.t); // поглощённое влетает в того, кто поглотил
   for (const [u, p] of prev.cards) {
     if (seen.has(u)) continue;
     if (sacd.has(u) || spells.has(u)) p.used = true; // их показывает журнал эффектов
@@ -3590,6 +3974,16 @@ function fxlHit(x, el, opt) {
     fxBurst(c.x, c.y, '#E6D4FF', 12, c.r.width, 650);
     fxFloat(c.x, c.y - c.r.height * 0.25, 'Призыв', 'buf', 1000);
     sfx('summon');
+  } else if (x.k === 'jade' && c) {
+    fxFloat(c.x, c.y + 14, `Нефрит +${x.a}/+${x.h}`, 'buf', 1300);
+    fxBurst(c.x, c.y, 'rgba(120,220,160,.95)', 10, 40, 600);
+    sfx('buff');
+  } else if (x.k === 'eat' && c) {
+    fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);
+    fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(110,160,255,.95)', 700, 5);
+    fxGlow(el, 'rgba(110,160,255,.95)', 800);
+    fxFloat(c.x, c.y - c.r.height * 0.35, 'Поглощает', 'hero', 1200);
+    sfx('merge');
   } else if (x.k === 'merge' && c) {
     fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);
     fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(120,230,150,.95)', 700, 5);
@@ -3637,6 +4031,7 @@ function fxlTarget(x) {
   if (x.k === 'bank') return $('#game .goldb');
   if (x.k === 'cheap') return $('#zShop');
   if (x.k === 'find') return $('#zHand');
+  if (x.k === 'jade') return $('#zBoard .lbx.jd');
   return null;
 }
 // проиграть журнал: по источникам, лучи — к каждой цели
@@ -4596,7 +4991,7 @@ function showRules(back) {
       <li>На столе до 7 существ, в руке до 10. Купленное попадает в руку — выставьте его на стол.</li>
       <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: атака и здоровье вдвое больше, а его эффекты (Клич, Посмертие, «В конце хода» и другие) срабатывают ещё раз. Когда выставляете золотое, можно выбрать существо уровнем выше.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
-      <li>В каждой партии — пять мифологий из шести (какие — написано в меню партии) и нейтральные существа.</li>
+      <li>В каждой партии — пять мифологий из десяти (какие — написано в меню партии) и нейтральные существа.</li>
       <li>Иногда в витрине бывает <b>заклинание</b>: оно стоит своё число золотых и действует сразу.</li>
     </ul></div>
     <div class="panel"><h2>Экономика и находки</h2><ul>
@@ -4605,6 +5000,10 @@ function showRules(back) {
       <li><b>Скидка</b> — на карточках витрины появляется новая цена.</li>
       <li><b>Слияние</b> — существо можно не выставлять, а слить с другим вашим существом: перетащите его на середину карточки или нажмите «Слить». Место на столе не нужно.</li>
       <li><b>Жертва</b> — продажа или жертвоприношение своего существа. Ацтеки получают за это силу и золото.</li>
+      <li><b>Нефрит</b> (Китай) — существо получает +1/+1. Некоторые карты навсегда делают ваш Нефрит сильнее; его сила видна над столом.</li>
+      <li><b>Витрина навсегда</b> (Месопотамия) — существа витрины крепнут сразу и в каждой новой витрине.</li>
+      <li><b>Поглощает</b> (Персия) — забирает существо из витрины и получает половину его атаки и здоровья.</li>
+      <li><b>Заклинания</b> (Кельты) — у Кельтов есть существа, которые растут от ваших заклинаний и добавляют их в витрину.</li>
     </ul></div>
     <div class="panel"><h2>Бой</h2><ul>
       <li>Первым атакует тот, у кого больше существ (при равенстве — случайно). Дальше стороны атакуют по очереди, существа — слева направо.</li>
@@ -4644,7 +5043,7 @@ function showCatalog(back, tab) {
   } else if (tab === 'heroes') {
     body = `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div><div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}<br>${esc(h.power.text)}</div></div>`).join('')}</div>`;
   } else {
-    body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять мифологий из шести.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
+    body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять мифологий из десяти.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
     for (let t = 1; t <= 6; t++) {
       const cards = CARD_LIST.filter((c) => c.tribe === tab && c.tier === t && !c.token);
       body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${cards.map((c, i) => cardHTML({ u: 900000 + i + t * 100, id: c.id, atk: c.atk, hp: c.hp, g: 0, kw: Object.fromEntries(c.kw.map((k) => [k, 1])), dr: [] })).join('')}</div>`;
