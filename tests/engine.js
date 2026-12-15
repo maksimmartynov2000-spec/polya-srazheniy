@@ -817,6 +817,18 @@ function soloT(seed, hero) {
 
 
 // ---------- карты «ещё раз» складываются (правила версии 4) ----------
+console.log('Герои Нефрита — только с Китаем:');
+{
+  let without = 0, bad = 0, withCn = 0, seen = 0;
+  for (let sd = 1; sd <= 300; sd++) {
+    const G = newGame({ seed: sd, players: NAMES8() });
+    const got = G.players.flatMap((p) => (p.hero ? [p.hero] : []).concat(p.heroOpts || []));
+    const jade = got.filter((id) => HERO[id].needs === 'cn').length;
+    if (G.tribes.includes('cn')) { withCn++; seen += jade; } else { without++; bad += jade; }
+  }
+  ok(without > 50 && bad === 0, `Партии без Китая (${without}): Нюйва и Нефритовый император не выпадают`);
+  ok(withCn > 50 && seen > 0, `Партии с Китаем (${withCn}): герои Нефрита выпадают (${seen})`);
+}
 console.log('Рейтинг:');
 {
   eq([0, 899, 900, 1100, 1299, 1300, 1500, 1700, 2400].map((r) => E.leagueOf(r).name), ['Бронза', 'Бронза', 'Серебро', 'Золото', 'Золото', 'Платина', 'Алмаз', 'Олимп', 'Олимп'], 'Лиги по рейтингу');
