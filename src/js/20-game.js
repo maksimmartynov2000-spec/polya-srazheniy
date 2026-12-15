@@ -6,7 +6,7 @@
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
 // версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
-const GAME_V = 5; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026)
+const GAME_V = 6; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026); 6 — лимит покупок за ход
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 
 function newGame(opts) {
@@ -199,7 +199,12 @@ const SHOP_MAX = 8; // больше в витрину не кладут: Мор�
 function castSpell(G, P, id, src) {
   const sp = SPELL[id];
   const k = 1 + moreFrom(G, P.board, 'ce_archdruid');
-  for (let j = 0; j < k; j++) { if (j && sp.can && sp.can(P)) break; sp.cast(recruitCtx(G, P, src)); }
+  for (let j = 0; j < k; j++) {
+    if (j && sp.can && sp.can(P)) break;
+    // повтор (Верховный друид) — отдельной строкой журнала: экран покажет каждое срабатывание
+    if (j) fxLog(P, { s: src, k: 'spell', id, rep: j });
+    sp.cast(recruitCtx(G, P, src));
+  }
   P.casts = (P.casts || 0) + 1;
   questEv(G, P, 'cast');
   for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'cast', { id });
@@ -217,6 +222,10 @@ function afterGone(G, P, m) {
 const stackRep = (G) => !G || G.v >= 4;
 // с версии 5 заклинание покупается в руку и применяется, когда захотите (раньше — сразу при покупке)
 const spellHand = (G) => !G || G.v >= 5;
+// с версии 6 покупок за ход не больше RULES.buys(ход): существа и заклинания вместе
+const buyCap = (G) => !G || G.v >= 6;
+const buyMax = (G) => (buyCap(G) ? RULES.buys(G.round) : Infinity);
+const buysLeft = (G, P) => buyMax(G) - (P.buys || 0);
 function moreFrom(G, list, id, skip) {
   let sum = 0, mx = 0;
   for (const x of list) if (x !== skip && x.id === id) { const v = x.g ? 2 : 1; sum += v; mx = Math.max(mx, v); }
@@ -401,7 +410,7 @@ function startRound(G) {
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc++;
     P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
-    P.cheap = 0; P.bought = 0; P.odd = G.round % 2;
+    P.cheap = 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2;
     if (P.bank) { P.gold += P.bank; fxLog(P, { s: null, k: 'gold', n: P.bank }); P.bank = 0; }
     P.freeRef = (P.hero === 'odin' ? 1 : 0) + perkN(P, 'p_roll') + 2 * perkN(P, 'g_roll');
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
@@ -489,12 +498,13 @@ function act0(G, pid, a) {
       const i = find(P.shop, a.u);
       if (i < 0) return no('Этого существа уже нет в витрине');
       const cost = buyCost(P, P.shop[i], G);
+      if (buysLeft(G, P) <= 0) return no(`Покупки на этот ход кончились (${buyMax(G)})`);
       if (P.gold < cost) return no('Не хватает золота');
       if (P.shop[i].sp && spellHand(G)) {
         // заклинание — в руку; at/cast — купить и сразу применить (перетащили на стол)
         if (P.hand.length >= RULES.maxHand) return no('Рука полна');
         const m = P.shop.splice(i, 1)[0];
-        P.gold -= cost;
+        P.gold -= cost; P.buys = (P.buys || 0) + 1;
         P.hand.push(m);
         if (a.at != null || a.cast) { const r = act(G, pid, { t: 'play', u: m.u }); if (!r.ok) P.flash = [m.u]; return { ok: true, why: r.ok ? '' : r.why }; }
         P.flash.push(m.u);
@@ -506,14 +516,14 @@ function act0(G, pid, a) {
         const why = sp.can ? sp.can(P) : '';
         if (why) return no(why);
         const m = P.shop.splice(i, 1)[0];
-        P.gold -= cost;
+        P.gold -= cost; P.buys = (P.buys || 0) + 1;
         fxLog(P, { s: m.u, k: 'spell', id: m.id });
         castSpell(G, P, m.id, m.u);
         return { ok: true };
       }
       if (P.hand.length >= RULES.maxHand) return no('Рука полна');
       const m = P.shop.splice(i, 1)[0];
-      P.gold -= cost;
+      P.gold -= cost; P.buys = (P.buys || 0) + 1;
       P.cheap = 0; P.bought = (P.bought || 0) + 1;
       P.hand.push(m);
       questEv(G, P, 'buy');
@@ -752,6 +762,7 @@ function viewFor(G, pid) {
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
     alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
     buyCost: buyCost(P), jade: jadeOf(P), shopBuff: P.shopBuff || { a: 0, h: 0 }, casts: P.casts || 0, bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
+    buys: P.buys || 0, buyMax: buyCap(G) ? buyMax(G) : null,
     perks: P.perks || [], quest: P.quest || null, choice: P.choice || null,
   } : null;
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;

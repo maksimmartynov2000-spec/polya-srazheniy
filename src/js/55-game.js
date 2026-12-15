@@ -29,6 +29,8 @@ function showGame(v) {
   // то же для выбора Подвига или Дара (модуль)
   const chMin = !!(me.choice && !(me.disc && me.disc.length) && App.choiceMin === choiceKey(v));
   const pickBtn = discMin || chMin;
+  // покупок за ход (правила версии 6): осталось / всего
+  const buyLeft = me.buyMax ? Math.max(0, me.buyMax - (me.buys || 0)) : Infinity;
 
   const lb = order.map((p) => {
     const off = c.offline && c.offline(p.pid);
@@ -39,7 +41,8 @@ function showGame(v) {
       + `<span class="lbs"><span class="lbh">${p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
   }).join('');
 
-  const html = `<div class="game${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}" id="game">
+  const lay = App.lay && App.lay.key === innerWidth + 'x' + innerHeight + (pp ? 'p' : '') ? App.lay : null;
+  const html = `<div class="game${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}${lay ? ' ' + lay.cls : ''}" id="game"${lay ? ` style="${lay.st}"` : ''}>
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
@@ -51,11 +54,11 @@ function showGame(v) {
         ${v.mods ? modsBtnHTML(v) : ''}
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
         <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
-        <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
+        <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Нефрита">Нефрит ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
@@ -111,17 +114,19 @@ function layoutGame() {
   const gap = Math.max(g0, Math.round(cw * 0.1));
   let hw = cw * hk;
   if (hand > 7) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));
-  game.style.setProperty('--cw', cw.toFixed(1) + 'px');
   const zs = $('#zShop');
   if (zs) {
     const sw = shopN > 7 ? Math.min(cw, (W - 26) / (shopN + (shopN - 1) * 0.1), (W - 26 - (shopN - 1) * g0) / shopN) : cw;
     if (sw < cw) zs.style.setProperty('--cw', sw.toFixed(1) + 'px'); else zs.style.removeProperty('--cw');
   }
-  game.style.setProperty('--hw', Math.max(44, hw).toFixed(1) + 'px');
-  game.style.setProperty('--gap', gap + 'px');
-  game.classList.toggle('short', short);
-  game.classList.toggle('tiny', H < 340 && !portrait);
-  game.classList.toggle('hsmall', hw < 72);
+  layApply(game, { '--cw': cw.toFixed(1) + 'px', '--hw': Math.max(44, hw).toFixed(1) + 'px', '--gap': gap + 'px' }, { short, tiny: H < 340 && !portrait, hsmall: hw < 72 }, false);
+}
+// размеры — в стиль #game; запоминаем, чтобы следующий показ сразу вышел с ними (App.lay) и страницу не раскладывать дважды
+function layApply(game, vars, cls, pp) {
+  const st = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');
+  if (game.getAttribute('style') !== st) game.setAttribute('style', st);
+  for (const [k, on] of Object.entries(cls)) if (game.classList.contains(k) !== on) game.classList.toggle(k, on);
+  App.lay = { key: innerWidth + 'x' + innerHeight + (pp ? 'p' : ''), st, cls: Object.keys(cls).filter((k) => cls[k]).join(' ') };
 }
 
 // телефон стоя: витрина и стол — по 4 в ряд (два ряда: 4 + 3, у Гермеса 4 + 4), рука — лентой с прокруткой
@@ -139,14 +144,9 @@ function layoutPhonePortrait(game, tav) {
   const gap = Math.max(g, Math.round(cw * 0.12));
   // поля ряда — так, чтобы в строку помещалось ровно 4 карточки
   const pi = Math.max(6, Math.floor((W - (PP_ROW * cw + (PP_ROW - 1) * gap)) / 2) - 2);
-  game.style.setProperty('--cw', cw.toFixed(1) + 'px');
-  game.style.setProperty('--hw', (cw * hk).toFixed(1) + 'px');
-  game.style.setProperty('--gap', gap + 'px');
-  game.style.setProperty('--pi', pi + 'px');
   const zs = $('#zShop');
   if (zs) zs.style.removeProperty('--cw');
-  game.classList.remove('short', 'tiny');
-  game.classList.toggle('hsmall', cw * hk < 60);
+  layApply(game, { '--cw': cw.toFixed(1) + 'px', '--hw': (cw * hk).toFixed(1) + 'px', '--gap': gap + 'px', '--pi': pi + 'px' }, { short: false, tiny: false, hsmall: cw * hk < 60 }, true);
 }
 
 function zoneOf(el) { const z = el.closest('[data-zone]'); return z ? z.dataset.zone : null; }
@@ -313,6 +313,7 @@ function cardTap(from, u) {
   const card = CARD[m.id];
   const cost = m.sp ? buyCost(me, m, { v: v.v || 0 }) : me.buyCost;
   const canMerge = card.merge && me.board.length > 0 && !busy;
+  const outB = from === 'shop' && me.buyMax && (me.buys || 0) >= me.buyMax; // покупки на этот ход кончились
   let acts = '';
   if (from === 'shop' && m.sp && spHand(v)) {
     const why = card.can ? card.can(me) : '';
@@ -337,6 +338,7 @@ function cardTap(from, u) {
     acts = `<button class="btn sec" id="aLeft" ${i === 0 || busy ? 'disabled' : ''} aria-label="Левее">← Левее</button><button class="btn sec" id="aRight" ${i === me.board.length - 1 || busy ? 'disabled' : ''} aria-label="Правее">Правее →</button>`
       + `<button class="btn danger" id="aSell" ${busy ? 'disabled' : ''}>Продать · +${RULES.sell}${glyph('i_gold')}</button>`;
   }
+  if (outB) acts = `<p class="hint">Покупки на этот ход кончились (${me.buyMax}). В следующем ходу их будет больше.</p>` + acts.replace(/<button class="btn( sec)?" id="aBuy(Play|Cast|Merge)?" /g, '<button class="btn$1" id="aBuy$2" disabled ');
   const full = me.hand.length >= RULES.maxHand && from === 'shop' && !m.sp ? '<p class="hint">Рука полна — сначала выставьте существо.</p>' : '';
   const s = openSheet(infoHTML(m) + full + `<div class="acts">${acts}<button class="btn sec" data-close>Закрыть</button></div>`);
   const on = (id, a) => { const b = $('#' + id); if (b) b.onclick = () => { s.close(); c.act(a); }; };

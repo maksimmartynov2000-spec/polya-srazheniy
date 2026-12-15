@@ -101,3 +101,12 @@ Object.assign(SHORT_NAME, {
   pe_ghoul: 'Гуль', pe_chick: 'Птенец', pe_cupbearer: 'Виночерп.', pe_serpent: 'Змеецарь', pe_keeper: 'Огонь',
   pe_whitediv: 'Белый дэв', pe_knight: 'Витязь', pe_simurgh: 'Птица', pe_mountain: 'Гора',
 });
+
+// Короткие имена на карточке — у всех разные (15.12.2026: было «Дракон» и «Дракон», «Жрец» ×3, «Лев» ×4…).
+// Не длиннее, чем помещается на карточку iPhone SE боком (около 9 букв, шрифт 12 px). Полное имя — в окне карты.
+Object.assign(SHORT_NAME, {
+  gr_nymph: 'Наяда', pe_light: 'Дева света', ce_hillgiant: 'Холмовой', eg_priest: 'Жрец Ра', me_priest: 'Звездочёт',
+  cn_guardian: 'Хранитель', me_cedar: 'Дух кедра', eg_sphinx: 'Сфинкс', cn_lion: 'Лев-танец', me_lion: 'Лев богини', pe_lion: 'Лев солнца',
+  tk_orochi: 'Змееглав', jp_tengu: 'Отшельник', me_wind: 'Ветряной', ne_manticore: 'Лев-жало', cn_azure: 'Лазурный',
+  cn_king: 'Сунь Укун', sl_sivka: 'Чудо-конь', ce_kelpie: 'Конь-вода',
+});

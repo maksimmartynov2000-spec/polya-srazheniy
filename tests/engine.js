@@ -640,7 +640,7 @@ function soloT(seed, hero) {
 {
   const { G, P } = soloT(37);
   P.board = [put(G, P, 'gr_hoplite', 0)]; P.tier = 5;
-  const add = (id) => { const x = { u: G.uid++, id, sp: 1 }; P.shop.push(x); return x; };
+  const add = (id) => { const x = { u: G.uid++, id, sp: 1 }; P.shop.push(x); P.buys = 0; return x; }; // лимит покупок здесь не проверяем
   const g0 = P.gold;
   const coin = add('sp_coin');
   ok(act(G, 0, { t: 'buy', u: coin.u }).ok && P.gold === g0 - 1 && P.bank === 0 && P.hand.some((x) => x.u === coin.u), 'Версия 5: купленное заклинание — в руке, ещё не применено');
@@ -678,6 +678,42 @@ function soloT(seed, hero) {
   const P2 = G2.players[0]; act(G2, 0, { t: 'hero', id: P2.heroOpts[0] });
   for (let i = 0; i < 300; i++) { P2.gold = 5; act(G2, 0, { t: 'roll' }); rolls++; spells += P2.shop.filter((x) => x.sp).length; }
   ok(spells > rolls * 0.2 && spells < rolls * 0.5, `Заклинание в витрине примерно в трети обновлений (${spells} из ${rolls})`);
+}
+{
+  // правила версии 6: покупок за ход не больше RULES.buys(ход) — существа и заклинания вместе
+  const lim = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 20].map((r) => RULES.buys(r));
+  eq(lim.join(' '), '4 5 5 6 7 8 9 11 12 14 16 19 20 20', 'Лимит покупок растёт: 4 5 5 6 7 8 9 11 12 14 16 19 20');
+  const { G, P } = soloT(41);
+  P.board = []; P.hand = []; P.gold = 99;
+  const lm = E.buyMax(G);
+  let n = 0;
+  for (let j = 0; j < 30; j++) {
+    if (!P.shop.some((x) => !x.sp)) { P.gold++; act(G, 0, { t: 'roll' }); }
+    const m = P.shop.find((x) => !x.sp);
+    if (act(G, 0, { t: 'buy', u: m.u }).ok) n++;
+    P.hand = []; // рука не мешает
+  }
+  eq(n, lm, `Первый ход: куплено ровно ${lm} — дальше «покупки кончились»`);
+  const sp = { u: G.uid++, id: 'sp_coin', sp: 1 }; P.shop.push(sp);
+  ok(!act(G, 0, { t: 'buy', u: sp.u }).ok, 'Заклинание тоже считается покупкой');
+  eq(E.viewFor(G, 0).me.buys + '/' + E.viewFor(G, 0).me.buyMax, lm + '/' + lm, 'Счётчик покупок виден игроку');
+  for (const Q of G.players) if (!Q.ready) act(G, Q.pid, { t: 'ready' });
+  E.resolveRound(G);
+  eq(P.buys, 0, 'Новый ход — счётчик покупок с нуля');
+  { const Gv = soloT(42).G, Pv = Gv.players[0]; Gv.v = 5; Pv.gold = 99; let k = 0; for (let j = 0; j < 12; j++) { if (!Pv.shop.some((x) => !x.sp)) act(Gv, 0, { t: 'roll' }); const m = Pv.shop.find((x) => !x.sp); if (act(Gv, 0, { t: 'buy', u: m.u }).ok) k++; Pv.hand = []; } eq(k, 12, 'Партия версии 5: покупки не ограничены'); }
+}
+{
+  // Котёл + Фонарщик + Верховный друид: «В конце хода» дважды, каждое заклинание ещё раз — 4 срабатывания, и экран видит все 4
+  const { G, P } = soloT(43, 'athena');
+  P.tier = 6; P.board = []; P.hand = [];
+  for (const id of ['ce_cauldron', 'ne_dusk', 'ce_archdruid', 'gr_hoplite']) put(G, P, id, 0);
+  let n = 0; const orig = {};
+  for (const s of E.SPELL_LIST) { orig[s.id] = s.cast; s.cast = function (R) { if (R.P === P) n++; return orig[s.id].call(this, R); }; }
+  act(G, 0, { t: 'ready' }); E.resolveRound(G);
+  for (const s of E.SPELL_LIST) s.cast = orig[s.id];
+  const shown = P.eot ? P.eot.log.filter((x) => x.k === 'spell').length : 0;
+  ok(n >= 4, `Котёл + Фонарщик + Верховный друид: заклинание срабатывает 4 раза (${n})`);
+  eq(shown, n, 'Каждое срабатывание заклинания — в журнале «В конце хода» (показывается на экране)');
 }
 {
   const { G, P } = soloT(39, 'hermes');

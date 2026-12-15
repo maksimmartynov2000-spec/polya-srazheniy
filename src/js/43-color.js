@@ -149,7 +149,47 @@ function colorGlyph(key, pal, cls) {
   return `<svg class="gl cg ${cls || ''}" viewBox="0 0 48 48" aria-hidden="true" style="--c1:${c1};--c2:${c2};--c3:${c3};--ink:${INK}">`
     + `<g class="cg-h">${g}</g><g class="cg-u">${g}</g><g class="cg-o">${g}</g></svg>`;
 }
-function cardArt(id) { return colorGlyph(id, cardPal(id)); }
+// Рисунок карточки — картинка (SVG data:-адрес), а не живой SVG: браузер растрирует её один раз и держит готовой,
+// а на экране вместо сотни узлов с тенью — один <img>. Так перерисовка таверны и полёты карточек заметно легче.
+// Все рисунки заранее прогреваются при запуске (preloadArt в 95-boot).
+const ART_URL = new Map();
+function artURL(id) {
+  let u = ART_URL.get(id);
+  if (u) return u;
+  const g = GLYPH[id];
+  if (!g) return '';
+  const [c1, c2, c3] = cardPal(id);
+  const css = `*{stroke-linecap:round;stroke-linejoin:round}.h *{stroke:#FFF8E8;stroke-width:7.4;fill:none}.h .fo,.h .f{fill:#FFF8E8}`
+    + `.u *{stroke:${c1};stroke-width:4.8;fill:none}.u .fo,.u .f{fill:${c1}}`
+    + `.o *{stroke:${INK};stroke-width:1.8;fill:none}.o .fo{fill:${c2}}.o .f{fill:${c3};stroke:${INK};stroke-width:1}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 60 60"><style>${css}</style>`
+    + `<filter id="d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy=".7" stdDeviation=".55" flood-color="#000" flood-opacity=".35"/></filter>`
+    + `<g filter="url(#d)"><g class="h">${g}</g><g class="u">${g}</g><g class="o">${g}</g></g></svg>`;
+  u = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  ART_URL.set(id, u);
+  return u;
+}
+function cardArt(id) { const u = artURL(id); return u ? `<img class="gl cg ci" src="${u}" alt="" draggable="false" decoding="async">` : ''; }
+// заранее: все рисунки карточек и сцены мифологий — декодировать в фоне, по нескольку за раз, пока пользователь в меню
+const ART_WARM = [];
+function preloadArt() {
+  if (typeof Image !== 'function' || preloadArt.done) return;
+  preloadArt.done = true;
+  const urls = Object.keys(SCENE).map((t) => sceneURL(t).slice(5, -2)).concat(Object.keys(CARD).map(artURL).filter(Boolean));
+  const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
+  let i = 0;
+  const step = (dl) => {
+    for (let k = 0; i < urls.length && (k < 4 || (dl && dl.timeRemaining() > 4)); k++, i++) {
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = urls[i];
+      ART_WARM.push(im);
+      if (im.decode) im.decode().catch(() => {});
+    }
+    if (i < urls.length) idle(step, { timeout: 400 });
+  };
+  idle(step, { timeout: 400 });
+}
 
 // ---------- портреты героев ----------
 // кожа, волосы, одежда; голова — человек или особая (шакал, ибис, сокол); волосы, борода, убор, предмет — знак героя

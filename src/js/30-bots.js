@@ -334,10 +334,11 @@ function botTurn(G, P) {
     }
     // заклинание или существо — что выгоднее на золотой
     const sp = spells()[0];
-    const spv = sp && P.gold >= buyCost(P, sp, G) && !(SPELL[sp.id].can && SPELL[sp.id].can(P)) ? spellValue(G, P, SPELL[sp.id]) + noise() : -1;
+    const canBuy = buysLeft(G, P) > 0; // лимит покупок за ход (правила версии 6)
+    const spv = sp && canBuy && P.gold >= buyCost(P, sp, G) && !(SPELL[sp.id].can && SPELL[sp.id].can(P)) ? spellValue(G, P, SPELL[sp.id]) + noise() : -1;
     const mm = mins();
     let bestM = null, bv = -1;
-    if (P.gold >= buyCost(P) && P.hand.length < RULES.maxHand && mm.length) {
+    if (canBuy && P.gold >= buyCost(P) && P.hand.length < RULES.maxHand && mm.length) {
       bestM = mm.slice().sort((a, b) => val(b, true) - val(a, true))[0];
       const worst = P.board.length ? P.board.slice().sort((a, b) => val(a) - val(b))[0] : null;
       const room = P.board.length + P.hand.length < RULES.maxBoard || CARD[bestM.id].merge;
@@ -369,7 +370,7 @@ function botTurn(G, P) {
     if (sk >= 0.3 && wantUp(true)) { go({ t: 'up' }); continue; }
     // обновить витрину: охотник за тройками и отстающий — охотнее
     const rc = rollCost(P);
-    if (rolls < maxRolls && P.gold >= rc && (P.gold - rc >= buyCost(P) || rc === 0)) { go({ t: 'roll' }); rolls++; continue; }
+    if (rolls < maxRolls && P.gold >= rc && (P.gold - rc >= buyCost(P) || rc === 0) && (buysLeft(G, P) > 0 || rc === 0)) { go({ t: 'roll' }); rolls++; continue; }
     break;
   }
   // заморозить хорошую витрину (или пару к тройке), которую не на что купить

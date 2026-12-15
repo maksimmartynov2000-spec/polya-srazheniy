@@ -97,6 +97,7 @@ const GLYPH = {
   k_wind: '<path d="M6 18h22a5 5 0 1 0-5-5M6 26h30a5 5 0 1 1-5 5M6 34h14"/>',
   k_dr: '<path d="M12 22a12 12 0 0 1 24 0c0 5-2 8-4 10v6H16v-6c-2-2-4-5-4-10z" class="fo"/><circle cx="19" cy="23" r="3" class="f"/><circle cx="29" cy="23" r="3" class="f"/>',
   k_fx: '<path d="M27 4L12 27h11l-3 17 16-24H25z" class="fo"/>',
+  i_cart: '<path d="M5 8h6l5 22h22l5-15H13"/><circle cx="19" cy="38" r="3.4" class="f"/><circle cx="34" cy="38" r="3.4" class="f"/><path d="M16 22h24" class="fo"/>',
   i_gold: '<circle cx="24" cy="24" r="17" class="fo"/><circle cx="24" cy="24" r="12"/><path d="M24 15l2.6 6 6.4.5-4.9 4.1 1.6 6.3-5.7-3.4-5.7 3.4 1.6-6.3-4.9-4.1 6.4-.5z" class="f"/>',
   i_up: '<path d="M24 8L10 24h8v16h12V24h8z" class="fo"/>',
   i_roll: '<path d="M38 20a15 15 0 0 0-27-5M10 28a15 15 0 0 0 27 5"/><path d="M11 6v9h9M37 42v-9h-9"/>',
@@ -148,6 +149,7 @@ function cardHTML(m, opts) {
     + `<div class="art">${cardArt(c.id)}</div>`
     + (c.token ? '' : `<div class="tier">${tierPips(c.tier)}</div>`)
     + (icons.length ? `<div class="kws">${icons.map((k) => glyph(k)).join('')}</div>` : '')
+    + `<div class="trb" title="${esc((TRIBES[c.tribe] || {}).name || '')}">${glyph('t_' + c.tribe)}</div>`
     + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
     + `<div class="st atk${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
     + `<div class="st hp${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${m.hp}</div>`

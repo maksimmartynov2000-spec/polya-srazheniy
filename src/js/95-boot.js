@@ -106,6 +106,8 @@
   window.addEventListener('pagehide', () => { if (App.ctrl && App.ctrl.save) App.ctrl.save(); });
 
   applyTheme();
+  // рисунки карточек — заранее, в фоне (пока меню или первые секунды партии)
+  setTimeout(() => { try { preloadArt(); } catch (e) { /* не страшно */ } }, 300);
   // запоминаем, куда вернуться: незаконченная партия с ботами открывается сразу
   const solo = store.get('solo', null);
   if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
