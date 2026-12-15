@@ -117,6 +117,8 @@ async function stuff(page) {
     P.hero = 'hermes'; P.tier = 6; P.gold = 10; P.cheap = 1; P.bank = 2; P.freeRef = 2;
     for (const m of P.shop) poolReturn(G, m);
     P.shop = []; rollShop(G, P, true);
+    // с правил версии 4 у Гермеса заклинание не всегда — кладём его сами
+    if (!P.shop.some((x) => x.sp)) P.shop.push({ u: G.uid++, id: 'sp_horn', sp: 1 });
     P.board = ids.map((id, i) => mkMinion(G, id, i === 2 ? 1 : 0));
     P.board[0].kw.shield = 1; P.board[1].kw.taunt = 1; P.board[4].atk += 9;
     P.hand = ['eg_cat', 'no_svartalf', 'jp_tsukumo', 'az_huitzil', 'ne_seeker', 'ne_manticore', 'az_obsidian', 'eg_horus', 'az_mictlan', 'az_quetzal'].map((id) => mkMinion(G, id, 0));
@@ -494,6 +496,48 @@ const installFake = (page) => page.evaluate(() => {
   window.__deliver = (s) => { const { code, role, obj } = JSON.parse(s); for (const x of window.__rooms) if (!x.r.closed && x.code === code && x.role !== role) x.onMsg(JSON.parse(JSON.stringify(obj))); };
 });
 
+async function rating() {
+  console.log('Рейтинг (iPhone 15 стоя и боком, iPad Pro 11, светлая и тёмная):');
+  for (const [w, h, nm, sch] of [[393, 852, 'iphone15-p', 'light'], [852, 393, 'iphone15', 'dark'], [1194, 834, 'ipad11', 'light']]) {
+    const { ctx, page, errs } = await open(w, h, sch);
+    ok(await page.evaluate(() => !!document.querySelector('#mRate') && /1000/.test(document.querySelector('#mRate').textContent)), `${nm}: в меню плашка «1000 · Серебро»`);
+    await layout(page, `${nm}: меню с рейтингом`);
+    await shot(page, `${nm}-rate-menu`);
+    await page.click('#mRated');
+    await sleep(300); await shot(page, `${nm}-rate-sheet`);
+    await page.click('#rgGo');
+    await until(page, () => App.screen === 'heroes');
+    await page.click('.hcard');
+    await until(page, () => App.screen === 'game');
+    ok(await page.evaluate(() => App.ctrl.G.rated && App.view.players.filter((p) => p.rating != null).length === 8), `${nm}: рейтинговая партия, у всех рейтинг`);
+    ok(await page.evaluate(() => { const r = App.view.players.slice(1).map((p) => p.rating); return r.filter((x) => Math.abs(x - 1000) <= 150).length >= 5; }), `${nm}: соперники рядом с 1000`);
+    // доиграть за вас ботом и показать итог
+    await page.evaluate(() => { const G = App.ctrl.G; G.players[0].bot = 3; finishGame(G); G.players[0].bot = 0; store.set('seen', { [App.ctrl.gid]: 999 }); App.ctrl.save(); App.update(); });
+    ok(await until(page, () => App.screen === 'end' && !!document.querySelector('.rres'), null, 6000), `${nm}: итог — новый рейтинг и изменение`);
+    ok(await page.evaluate(() => { const s = store.get('rating', {}); return s.n === 1 && s.hist.length === 1; }), `${nm}: рейтинг сохранён (1 партия)`);
+    await layout(page, `${nm}: итог рейтинговой партии`);
+    await shot(page, `${nm}-rate-end`);
+    await page.click('#eMenu');
+    await until(page, () => App.screen === 'menu');
+    // брошенная рейтинговая партия: новая обычная поверх неё — засчитано худшее место
+    await page.click('#mRated'); await page.click('#rgGo');
+    await until(page, () => App.screen === 'heroes');
+    await page.click('.hcard');
+    await until(page, () => App.screen === 'game');
+    await page.evaluate(() => { App.ctrl.leave(); showMenu(); });
+    ok(await page.evaluate(() => /рейтинговую/.test(document.querySelector('#mCont').textContent)), `${nm}: «Продолжить рейтинговую партию»`);
+    await page.evaluate(() => { startSolo(); });
+    ok(await page.evaluate(() => { const s = store.get('rating', {}); return s.n === 2 && s.hist[1].place === 8 && s.hist[1].d < 0; }), `${nm}: брошенная партия — 8-е место, рейтинг ниже`);
+    await page.evaluate(() => { App.ctrl.leave(); showRating(showMenu); });
+    await until(page, () => App.screen === 'rating');
+    ok(await page.evaluate(() => document.querySelectorAll('.rtab .rt').length === 49 && !!document.querySelector('.rchart') && document.querySelectorAll('.rhist .rh').length === 2), `${nm}: экран «Рейтинг» — график, история, таблица из 49`);
+    await layout(page, `${nm}: экран «Рейтинг»`);
+    await shot(page, `${nm}-rate-screen`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
+    await ctx.close();
+  }
+}
+
 async function network() {
   console.log('Игра по сети (хозяин — iPad, гость — iPhone боком):');
   const pages = [];
@@ -659,6 +703,7 @@ async function selfUpdate() {
   await views();
   await wholeGame();
   await modules();
+  await rating();
   await portraitDrag();
   await network();
   if (!QUICK) await wifi();

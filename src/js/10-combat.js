@@ -93,11 +93,12 @@ function runCombat(sideA, sideB, seed) {
   }
 
   const iz = [0, 0];
-  const multDr = (s) => {
-    let k = 1;
-    for (const m of C.alive(s)) if (m.id === 'no_norns') k = Math.max(k, m.g ? 3 : 2);
-    if (sides[s].perk && sides[s].perk.dr) k = Math.max(k, 2); // Дар «Нить судьбы»
-    return k;
+  // Пряхи судьбы и Дар «Нить судьбы»: с правил версии 4 складываются (+1 за карту, +2 за золотую, +1 за Дар), раньше — самая сильная
+  const moreDr = (s) => {
+    let sum = 0, mx = 0;
+    for (const m of C.alive(s)) if (m.id === 'no_norns') { const v = m.g ? 2 : 1; sum += v; mx = Math.max(mx, v); }
+    const pk = (sides[s].perk && +sides[s].perk.dr) || 0;
+    return sides[s].stack ? sum + pk : Math.max(mx, pk ? 1 : 0);
   };
 
   // разобрать последствия: срабатывания, гибель, Посмертия, Возрождение — пока что-то происходит
@@ -109,9 +110,14 @@ function runCombat(sideA, sideB, seed) {
       if (!dead.length) { if (q.length) continue; return; }
       for (const d of dead) { d.dead = true; log.push({ e: 'die', u: d.u }); }
       for (const d of dead) {
-        const s = d.s, k = multDr(s);
+        const s = d.s, more = moreDr(s);
         if (hasDr(d)) log.push({ e: 'dr', u: d.u, s });
-        for (let i = 0; i < k; i++) {
+        if (sides[s].stack) {
+          // своё Посмертие: 1 + (золотое) + «ещё раз»; переданные Слиянием — 1 + «ещё раз»
+          const f = CARD[d.id].fx.dr;
+          if (f) for (let i = 0, t = 1 + (d.g ? 1 : 0) + more; i < t; i++) f(C, s, d, 1);
+          for (let i = 0; i < 1 + more; i++) for (const x of d.dr) if (EXTRA_DR[x]) EXTRA_DR[x].run(C, s, d);
+        } else for (let i = 0; i < 1 + more; i++) {
           fx(d, 'dr');
           for (const x of d.dr) if (EXTRA_DR[x]) EXTRA_DR[x].run(C, s, d);
         }

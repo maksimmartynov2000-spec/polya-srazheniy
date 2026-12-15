@@ -6,6 +6,21 @@
 // Все умеют новые механики (14.12.2026): заклинания таверны, Слияние, жертвы (кого и когда), Раскопки,
 // экономику (скидки, золото на следующий ход), призыв; средние и сильные считают их точнее.
 // Боты ходят через ту же act(), что и люди, — сжульничать не могут.
+// С 15.12.2026 у бота два параметра (botProf): умение sk от 0 до 1 и стиль. Уровни 1–3 — это умение 0,12 / 0,45 / 0,75,
+// у рейтинговых ботов умение задано пулом (66-rating.js). Умение плавно меняет число ошибок, график улучшения таверны,
+// сколько раз обновлять витрину, слежение за силой стола соперников; от 0,55 стол расставляется пробными боями
+// против следующего соперника (чем умнее, тем больше вариантов). Стиль — характер: напористый, экономист,
+// верный одной мифологии, охотник за тройками, уравновешенный.
+
+const BOT_STYLES = { bal: 'Уравновешенный', tempo: 'Напористый', eco: 'Экономист', tribe: 'Верный мифологии', triple: 'Охотник за тройками' };
+const LVL_SK = { 1: 0.12, 2: 0.45, 3: 0.75 };
+function botProf(P) { return { sk: P.botSk != null ? P.botSk : (LVL_SK[P.bot] || 0.45), st: P.botStyle || 'bal' }; }
+// сила стола «на глаз»: атака и здоровье с поправкой на свойства
+function boardPow(board) {
+  let v = 0;
+  for (const m of board) v += m.atk + m.hp + (m.kw.shield ? m.atk : 0) + (m.kw.poison ? 6 : 0) + (m.kw.reborn ? 3 : 0) + (m.kw.wind ? m.atk * 0.7 : 0) + (hasDr(m) ? 3 : 0) + (m.g ? 3 : 0);
+  return v;
+}
 
 const BOT_LEVELS = { 1: 'Лёгкий', 2: 'Средний', 3: 'Сильный' };
 const BOT_NAMES = ['Ариадна', 'Сигурд', 'Нефертари', 'Добрыня', 'Ипполита', 'Гудрун', 'Имхотеп', 'Василиса', 'Ясон', 'Хельга', 'Хатшепсут', 'Святослав', 'Кассандра', 'Бьорн', 'Сенеб', 'Забава',
@@ -105,9 +120,16 @@ function botValue(G, P, m, inShop) {
   if (c.token) v -= 1;
   // своя мифология на столе — плюс; сильный ещё и предпочитает главную мифологию стола
   // (без штрафа за чужие: жёсткая «верность одной мифологии» проигрывала среднему боту — 14.12.2026)
+  const pf = botProf(P);
   const friends = P.board.filter((x) => x !== m && tribeOf(x) === c.tribe && c.tribe !== 'ne').length;
-  v += friends * (P.bot >= 3 ? 1.0 : 0.8);
-  if (P.bot >= 3 && G.round >= 4 && c.tribe !== 'ne' && c.tribe === botFocus(P)) v += 2;
+  v += friends * (pf.st === 'tribe' ? 1.5 : pf.sk >= 0.6 ? 1.0 : 0.8);
+  if (pf.sk >= 0.6 && G.round >= 4 && c.tribe !== 'ne' && c.tribe === botFocus(P)) v += 2;
+  if (pf.st === 'tribe' && G.round >= 3 && c.tribe !== 'ne' && c.tribe === botFocus(P)) v += 2.5;
+  // любимая мифология (рейтинговые боты): берёт её с первого хода, если она есть в партии
+  if (pf.st === 'tribe' && P.botFav && c.tribe === P.botFav && G.round < 3) v += 2.5;
+  if (pf.st === 'tempo') v += (m.atk + m.hp) * 0.12;
+  // карты «ещё раз» складываются (правила версии 4): вторая такая же ценна не меньше первой
+  if (['gr_bard', 'no_norns', 'ne_dusk', 'ne_dawn', 'az_mictlan', 'ce_archdruid'].includes(m.id) && stackRep(G) && P.board.some((x) => x !== m && x.id === m.id)) v += 2;
   if (c.fx.eot && G.round <= 9) v += 1.5;
   if (m.id === 'no_norns') v += 2 * P.board.filter(hasDr).length;
   if (m.id === 'gr_bard') v += P.board.filter((x) => CARD[x.id].fx.play).length;
@@ -120,7 +142,7 @@ function botValue(G, P, m, inShop) {
   if (m.id === 'gr_pegasus' || m.id === 'gr_athlete') v += P.board.filter((x) => tribeOf(x) === 'gr').length;
   if (m.id === 'sl_domovoy' && G.round <= 6) v += 4;
   // экономика
-  if ((m.id === 'gr_midas' || m.id === 'sl_emelya' || m.id === 'ne_seeker' || m.id === 'eg_khepri') && G.round <= 9) v += 3;
+  if ((m.id === 'gr_midas' || m.id === 'sl_emelya' || m.id === 'ne_seeker' || m.id === 'eg_khepri') && G.round <= 9) v += 3 + (pf.st === 'eco' ? 2 : 0);
   if (m.id === 'ne_merchant' && G.round <= 5) v += 1;
   // Раскопки — лишняя карта
   if (DISCOVER.includes(m.id)) v += 3 + P.tier * 0.5;
@@ -150,7 +172,7 @@ function botValue(G, P, m, inShop) {
   if (c.merge && P.board.length >= 5) v += 2;
   if (inShop && !m.g) {
     const own = P.board.concat(P.hand).filter((x) => x.id === m.id && !x.g).length;
-    v += own >= 2 ? 10 : own === 1 ? 2 : 0;
+    v += own >= 2 ? (pf.st === 'triple' ? 13 : 10) : own === 1 ? (pf.st === 'triple' ? 3.5 : 2) : 0;
   }
   return v;
 }
@@ -187,7 +209,7 @@ function perkValue(G, P, id) {
 function questEase(G, P, q) {
   switch (q.id) {
     case 'q_buy': case 'q_play': return 0.9;
-    case 'q_roll': return P.bot >= 3 ? 0.7 : 0.5;
+    case 'q_roll': return botProf(P).sk >= 0.6 ? 0.7 : 0.5;
     case 'q_sell': return 0.5;
     case 'q_win': return 0.6;
     case 'q_up': return P.tier <= 3 ? 0.8 : 0.4;
@@ -198,7 +220,7 @@ function questEase(G, P, q) {
   return 0.5;
 }
 function botChoose(G, P) {
-  const c = P.choice, lvl = P.bot || 2, r = gameRng(G);
+  const c = P.choice, lvl = botProf(P).sk < 0.3 ? 1 : 2, r = gameRng(G);
   if (c.k === 'quest') {
     let best = 0, bv = -1;
     c.opts.forEach((o, i) => { const v = questEase(G, P, QUEST[o.id]) * perkValue(G, P, o.r) + (lvl === 1 ? r.next() * 10 : 0); if (v > bv) { bv = v; best = i; } });
@@ -246,24 +268,34 @@ function sacSpot(G, P, m) {
 }
 
 function botTurn(G, P) {
-  const lvl = P.bot || 2;
+  const { sk, st } = botProf(P);
   const r = gameRng(G);
-  const noise = () => (lvl === 1 ? r.next() * 8 - 4 : lvl === 2 ? r.next() * 2 - 1 : 0);
+  const amp = 9 * (1 - sk) * (1 - sk); // ошибки в оценке: у слабых большие, у самых сильных нет
+  const noise = () => (amp ? (r.next() * 2 - 1) * amp : 0);
   const val = (m, shop) => botValue(G, P, m, shop) + noise();
   const go = (a) => act(G, P.pid, a).ok;
-  const curve = lvl === 3 ? [0, 2, 5, 7, 9, 11] : lvl === 2 ? [0, 3, 6, 8, 10, 12] : [0, 4, 8, 11, 13, 15];
+  // график улучшения таверны: у сильных раньше; напористый тянет, экономист спешит
+  const lag = (P.botLag != null ? P.botLag : Math.round((1 - sk) * 3)) + (st === 'tempo' ? 1 : 0) - (st === 'eco' ? 1 : 0);
+  const curve = [0, 2, 5, 7, 9, 11].map((x, i) => (i ? Math.max(1, x + lag) : 0));
   const mins = () => P.shop.filter((m) => !m.sp);
   const spells = () => P.shop.filter((m) => m.sp);
   const pickDisc = () => go({ t: 'pick', u: P.disc.slice().sort((a, b) => val(b) - val(a))[0].u });
+  // насколько мой стол слабее столов соперников (смотрят только умные)
+  const others = aliveP(G).filter((q) => q.pid !== P.pid);
+  const avgPow = others.length ? others.reduce((t, q) => t + boardPow(q.board), 0) / others.length : 0;
+  const behind = () => sk >= 0.5 && G.round >= 5 && boardPow(P.board) < 0.8 * avgPow;
+  const low = () => P.hp + (P.armor || 0) <= 12;
 
-  const wantUp = () => {
+  const wantUp = (late) => {
     if (P.tier >= 6) return false;
     const c = upCost(P);
     if (c > P.gold) return false;
     if (c === 0) return true;
-    if (lvl === 1 && r.chance(0.5)) return false;
-    if (G.round >= curve[P.tier]) return P.hp > 12 || P.board.length >= 5 || lvl === 3;
-    return lvl >= 2 && P.gold - c >= 6;
+    if (sk < 0.3 && r.chance(0.5 * (0.3 - sk) / 0.3 + 0.2)) return false;
+    // отстаю по столу и мало здоровья — сначала стол (до конца хода)
+    if (behind() && low() && !late) return false;
+    if (G.round >= curve[P.tier]) return P.hp > 12 || P.board.length >= 5 || sk >= 0.7;
+    return sk >= 0.35 && P.gold - c >= 6;
   };
   // Яйцо Рух держим в руке, пока не подрастёт
   const holdInHand = (m) => m.id === 'ne_egg' && m.atk < 3 * (m.g ? 2 : 1) && P.board.length >= 2 && P.hand.length < RULES.maxHand - 1;
@@ -274,20 +306,20 @@ function botTurn(G, P) {
   if (wantUp()) go({ t: 'up' });
 
   let rolls = 0;
-  const maxRolls = lvl === 3 ? 4 : lvl === 2 ? 2 : 1;
-  for (let guard = 0; guard < 80; guard++) {
+  const maxRolls = Math.round(1 + sk * 4) + (st === 'tempo' || st === 'triple' ? 1 : 0) + (behind() ? 2 : 0);
+  for (let guard = 0; guard < 90; guard++) {
     if (P.disc) { pickDisc(); continue; }
     // выставить руку (Слияние — на лучшее существо, жертва — правее слабого)
     const playable = P.hand.filter((m) => !holdInHand(m));
     if (playable.length) {
       const m = playable.slice().sort((a, b) => (b.g - a.g) || (val(b) - val(a)))[0];
       const c = CARD[m.id];
-      if (c.merge && P.board.length && (P.board.length >= 4 || lvl === 1)) {
+      if (c.merge && P.board.length && (P.board.length >= 4 || sk < 0.3)) {
         const host = P.board.slice().sort((a, b) => (b.atk + b.hp + (b.kw.wind ? b.atk : 0)) - (a.atk + a.hp + (a.kw.wind ? a.atk : 0)))[0];
         if (go({ t: 'play', u: m.u, onto: host.u })) continue;
       }
       if (P.board.length < RULES.maxBoard) {
-        const at = SAC_LEFT.includes(m.id) && lvl >= 2 ? sacSpot(G, P, m) : P.board.length;
+        const at = SAC_LEFT.includes(m.id) && sk >= 0.3 ? sacSpot(G, P, m) : P.board.length;
         if (go({ t: 'play', u: m.u, at })) continue;
       }
     }
@@ -299,25 +331,27 @@ function botTurn(G, P) {
     }
     // заклинание или существо — что выгоднее на золотой
     const sp = spells()[0];
-    const spv = sp && P.gold >= buyCost(P, sp) && !(SPELL[sp.id].can && SPELL[sp.id].can(P)) ? spellValue(G, P, SPELL[sp.id]) + noise() : -1;
+    const spv = sp && P.gold >= buyCost(P, sp, G) && !(SPELL[sp.id].can && SPELL[sp.id].can(P)) ? spellValue(G, P, SPELL[sp.id]) + noise() : -1;
     const mm = mins();
     let bestM = null, bv = -1;
     if (P.gold >= buyCost(P) && P.hand.length < RULES.maxHand && mm.length) {
       bestM = mm.slice().sort((a, b) => val(b, true) - val(a, true))[0];
       const worst = P.board.length ? P.board.slice().sort((a, b) => val(a) - val(b))[0] : null;
       const room = P.board.length + P.hand.length < RULES.maxBoard || CARD[bestM.id].merge;
-      if (room || !worst || val(bestM, true) > val(worst) + 3) bv = val(bestM, true);
+      // умный не берёт «на замену» почти то же самое: оставляет золото на улучшение или обновление
+      const need = sk >= 0.6 ? 3 + 2 * sk : 3;
+      if (room || !worst || val(bestM, true) > val(worst) + need) bv = val(bestM, true);
       else bestM = null;
     }
     if (sp && spv > 0 && (spv / Math.max(1, SPELL[sp.id].cost) >= (bestM ? bv / Math.max(1, buyCost(P)) : 0) || (!bestM && spv >= 3))) {
-      if (lvl === 1 && r.chance(0.3)) { /* лёгкий бот заклинания часто не замечает */ } else if (go({ t: 'buy', u: sp.u })) continue;
+      if (r.chance(0.35 * (1 - sk) * (1 - sk))) { /* слабый бот заклинания часто не замечает */ } else if (go({ t: 'buy', u: sp.u })) continue;
     }
     if (bestM) {
-      if (lvl === 1 && r.chance(0.12)) break;
+      if (r.chance(0.14 * (1 - sk) * (1 - sk))) break;
       if (go({ t: 'buy', u: bestM.u })) continue;
     }
     // продать существо, чья «Жертва» или жертвы на столе дают больше, чем оно само
-    if (lvl >= 2 && P.board.length >= 2) {
+    if (sk >= 0.3 && P.board.length >= 2) {
       const pay = sacPayoff(P);
       const cand = P.board.map((m) => ({ m, gain: goneValue(P, m) + sacPayoff(P, m) + 1.5 - (botValue(G, P, m) - (fxOf(m).gone ? 0.5 * goneValue(P, m) : 0)) * (P.board.length >= 6 ? 0.6 : 1) }))
         .filter((x) => (fxOf(x.m).gone || pay >= 4 || (CARD[x.m.id].token && (pay >= 2 || P.board.length >= 6))) && x.gain > 0).sort((a, b) => b.gain - a.gain)[0];
@@ -325,23 +359,63 @@ function botTurn(G, P) {
     }
     // сила героя
     const ps = powerState(G, P);
-    if (ps.active && ps.can && (P.gold - ps.cost < buyCost(P) || lvl === 3 || ps.cost === 0) && (lvl > 1 || r.chance(0.5))) {
+    if (ps.active && ps.can && (P.gold - ps.cost < buyCost(P) || sk >= 0.7 || ps.cost === 0) && (sk >= 0.3 || r.chance(0.5))) {
       if (botPowerOk(G, P) && go({ t: 'power' })) continue;
     }
     // улучшить таверну на остаток
-    if (lvl >= 2 && wantUp()) { go({ t: 'up' }); continue; }
-    // обновить витрину
+    if (sk >= 0.3 && wantUp(true)) { go({ t: 'up' }); continue; }
+    // обновить витрину: охотник за тройками и отстающий — охотнее
     const rc = rollCost(P);
     if (rolls < maxRolls && P.gold >= rc && (P.gold - rc >= buyCost(P) || rc === 0)) { go({ t: 'roll' }); rolls++; continue; }
     break;
   }
-  // заморозить хорошую витрину, которую не на что купить
-  if (lvl === 3 && mins().length) {
+  // заморозить хорошую витрину (или пару к тройке), которую не на что купить
+  if (sk >= 0.5 && mins().length) {
     const top = Math.max(...mins().map((m) => botValue(G, P, m, true)));
     const own = P.board.length ? Math.min(...P.board.map((m) => botValue(G, P, m))) : 0;
-    if (top > own + 6 && !P.frozen) go({ t: 'freeze' });
+    const pair = st === 'triple' && mins().some((m) => P.board.concat(P.hand).filter((x) => x.id === m.id && !x.g).length >= 1);
+    if ((top > own + 6 || pair) && !P.frozen) go({ t: 'freeze' });
   }
-  if (lvl >= 2) botArrange(G, P);
+  if (sk >= 0.3) botArrange(G, P);
+  if (sk >= 0.55 && P.board.length >= 2) botArrangeSim(G, P, sk);
+}
+
+// расстановка пробными боями: варианты (эвристика и её перестановки) против стола следующего соперника
+function oppSideFor(G, P) {
+  const o = nextOpp(G, P.pid);
+  if (o == null) return null;
+  if (o === -1) return G.ghost ? { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero } : null;
+  const Q = playerOf(G, o);
+  return Q && Q.board.length ? { board: Q.board, tier: Q.tier, hero: Q.hero, jade: jadeOf(Q), perk: perkSide(G, Q) } : null;
+}
+function botArrangeSim(G, P, sk) {
+  const opp = oppSideFor(G, P);
+  if (!opp) return;
+  const r = gameRng(G);
+  const mk = (board) => ({ board, tier: P.tier, hero: P.hero, rep: goldRep(G), stack: stackRep(G), jade: jadeOf(P), perk: perkSide(G, P) });
+  const os = Object.assign({ rep: goldRep(G), stack: stackRep(G) }, opp);
+  const seeds = [];
+  for (let i = 0; i < (sk >= 0.85 ? 4 : 3); i++) seeds.push(r.int(1e9));
+  const score = (board) => {
+    let t = 0;
+    for (const sd of seeds) {
+      const res = runCombat(mk(board), os, sd);
+      t += res.w === 0 ? 10 + res.dmg : res.w === 1 ? -10 - res.dmg : 0;
+    }
+    return t;
+  };
+  const base = P.board.slice();
+  let best = base, bs = score(base);
+  const tries = Math.round(4 + 12 * sk);
+  for (let k = 0; k < tries; k++) {
+    const b = best.slice();
+    const i = r.int(b.length), j = r.int(b.length);
+    if (i === j) continue;
+    if (r.chance(0.5)) { const t = b[i]; b[i] = b[j]; b[j] = t; } else b.splice(j, 0, b.splice(i, 1)[0]);
+    const sc = score(b);
+    if (sc > bs) { best = b; bs = sc; }
+  }
+  if (best !== base) best.forEach((m, i) => { if (P.board[i] !== m) act(G, P.pid, { t: 'move', u: m.u, at: i }); });
 }
 
 // новые силы героев — когда пользоваться (для жертвы ставим слабейшего крайним левым)
