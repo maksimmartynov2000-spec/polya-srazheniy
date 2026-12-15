@@ -79,7 +79,8 @@ async function tableFits(page, label) {
   const r = await page.evaluate(() => {
     const H = innerHeight, W = innerWidth, bad = [];
     for (const z of document.querySelectorAll('#game .zone, #game .bar')) { const b = z.getBoundingClientRect(); if (b.bottom > H + 1 || b.right > W + 1 || b.left < -1) bad.push(z.id || z.className); }
-    for (const c of document.querySelectorAll('#game .card')) { const b = c.getBoundingClientRect(); if (b.bottom > H + 1 || b.right > W + 1 || b.left < -1) bad.push('карта ' + c.dataset.id); }
+    const strip = document.querySelector('#game.pp #zHand');
+    for (const c of document.querySelectorAll('#game .card')) { if (strip && strip.contains(c)) continue; const b = c.getBoundingClientRect(); if (b.bottom > H + 1 || b.right > W + 1 || b.left < -1) bad.push('карта ' + c.dataset.id); }
     const nm = [...document.querySelectorAll('#game .card .nm')].filter((n) => getComputedStyle(n).display !== 'none' && n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent);
     const cw = parseFloat(getComputedStyle(document.querySelector('#game')).getPropertyValue('--cw'));
     return { bad, nm, cw };
@@ -144,19 +145,21 @@ async function views() {
       await page.click('.hcard');
       await until(page, () => App.screen === 'game');
       const portrait = w < h && w < 600;
-      if (portrait) {
-        ok(await page.isVisible('#rotate'), `${L}: телефон стоя — просьба повернуть`);
-        await shot(page, `${name}-${scheme}-4rotate`);
-        await ctx.close();
-        continue;
-      }
+      if (portrait) ok(await page.evaluate(() => document.querySelector('#game').classList.contains('pp')), `${L}: телефон стоя — своя раскладка`);
       await shot(page, `${name}-${scheme}-4game`);
       await layout(page, L + ' таверна');
       await tableFits(page, L + ' таверна');
       await stuff(page);
       await shot(page, `${name}-${scheme}-5full`);
       const cw = await tableFits(page, L + ' полный стол');
-      ok(cw >= (h < 420 ? 70 : w < 800 ? 85 : 90), `${L}: карточки не мелкие (${Math.round(cw)} px)`);
+      ok(cw >= (portrait ? 72 : h < 420 ? 70 : w < 800 ? 85 : 90), `${L}: карточки не мелкие (${Math.round(cw)} px)`);
+      if (portrait) {
+        await page.evaluate(() => document.getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* бесконечные */ } }));
+        await sleep(300);
+        const rows = await page.evaluate(() => ['#zShop', '#zBoard'].map((z) => new Set([...document.querySelectorAll(z + ' .card')].map((c) => Math.round(c.getBoundingClientRect().top))).size + ':' + document.querySelectorAll(z + ' .card').length));
+        ok(rows[0] === '2:8' && rows[1] === '2:7', `${L}: витрина и стол — в два ряда по 4 (${rows.join(', ')})`);
+        ok(await page.evaluate(() => { const h = document.querySelector('#zHand'); return h.scrollWidth > h.clientWidth + 20 && getComputedStyle(h).overflowX === 'auto'; }), `${L}: 10 карт в руке — лента листается`);
+      }
       ok(await page.evaluate(() => document.querySelectorAll('#zShop .card').length === 8 && !!document.querySelector('#zShop .card.spell') && !!document.querySelector('#zShop .scost.cheap') && !!document.querySelector('.goldb .bank')),
         `${L}: в витрине Гермеса 8 карточек, заклинание, цена со скидкой, запас золота`);
       await layout(page, L + ' полный стол');
@@ -376,6 +379,52 @@ async function wholeGame() {
 }
 
 // ---------- сеть: вместо публичных брокеров — передача сообщений между страницами через проверку ----------
+// iPhone стоя: перетаскивание в два ряда стола — место по пальцу
+async function portraitDrag() {
+  console.log('iPhone 15 стоя: перетаскивание:');
+  const { ctx, page, errs } = await open(393, 852);
+  await page.click('#mNew'); await page.click('#ngGo');
+  await until(page, () => App.screen === 'heroes');
+  await page.click('.hcard');
+  await until(page, () => App.screen === 'game');
+  await page.evaluate(() => {
+    const G = App.ctrl.G, P = G.players[0];
+    P.gold = 10; P.hero = 'heracles';
+    P.board = ['gr_satyr', 'gr_nymph', 'gr_centaur', 'gr_harpy', 'gr_athlete', 'gr_minotaur'].map((id) => mkMinion(G, id, 0));
+    P.hand = ['eg_cat'].map((id) => mkMinion(G, id, 0));
+    App.update();
+  });
+  await sleep(600);
+  const center = async (sel) => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const drag = async (from, x1, y1) => {
+    const [x0, y0] = await center(from);
+    await page.mouse.move(x0, y0); await page.mouse.down();
+    await page.mouse.move(x0, y0 - 14, { steps: 3 });
+    await page.mouse.move(x1, y1, { steps: 10 });
+    await sleep(80);
+    const mark = await page.evaluate(() => { const m = document.querySelector('.slot-mark'); return m ? m.getBoundingClientRect().top : null; });
+    await page.mouse.up(); await sleep(200);
+    return mark;
+  };
+  // из руки — между 5-м и 6-м (второй ряд)
+  const r5 = await page.evaluate(() => { const c = document.querySelectorAll('#zBoard .card'); const a = c[4].getBoundingClientRect(), b = c[5].getBoundingClientRect(); return [(a.right + b.left) / 2, a.top + a.height / 2, a.top]; });
+  const mk = await drag('#zHand .card', r5[0], r5[1]);
+  ok(mk != null && Math.abs(mk - r5[2]) < 6, 'отметка места — во втором ряду');
+  ok(await page.evaluate(() => App.view.me.board[5].id === 'eg_cat' && App.view.me.board.length === 7), 'из руки во второй ряд — встало шестым');
+  // со стола: последнее существо — в начало первого ряда
+  const r0 = await page.evaluate(() => { const a = document.querySelector('#zBoard .card').getBoundingClientRect(); return [a.left + 4, a.top + a.height / 2]; });
+  await drag('#zBoard .card:last-of-type', r0[0], r0[1]);
+  ok(await page.evaluate(() => App.view.me.board[0].id === 'gr_minotaur'), 'последнее существо — в начало первого ряда');
+  await shot(page, 'pp-drag');
+  // продать: со стола в таверну
+  const g0 = await page.evaluate(() => App.view.me.gold);
+  const sh = await center('#zShop');
+  await drag('#zBoard .card', sh[0], sh[1]);
+  ok(await page.evaluate((g) => App.view.me.board.length === 6 && App.view.me.gold > g, g0), 'со стола в таверну — продано');
+  ok(!errs.length, `без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
+  await ctx.close();
+}
+
 // модуль «Подвиги, Дары, Знамения»: переключатели, знамение, выбор Подвига и Дара, свёртывание, сводка
 async function modules() {
   console.log('Подвиги, Дары, Знамения (iPhone 15 боком и iPhone SE боком):');
@@ -610,6 +659,7 @@ async function selfUpdate() {
   await views();
   await wholeGame();
   await modules();
+  await portraitDrag();
   await network();
   if (!QUICK) await wifi();
   await selfUpdate();

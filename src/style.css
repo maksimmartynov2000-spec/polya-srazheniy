@@ -180,11 +180,6 @@ input { -webkit-user-select: text; user-select: text; }
   background: var(--text); color: var(--bg); font-size: 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); pointer-events: none;
 }
 
-/* ---------- поверните телефон ---------- */
-.rotate { display: none; position: fixed; inset: 0; z-index: 90; background: var(--bg); color: var(--text); flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; }
-.rotate svg { width: 84px; height: 84px; fill: none; stroke: var(--gold); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.rotate p { font-size: 20px; margin: 0; }
-@media (orientation: portrait) and (max-width: 600px) { body.ingame .rotate { display: flex; } }
 
 /* ---------- карточка существа ---------- */
 .card {
@@ -308,6 +303,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .tav { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 6px 10px 8px 6px; gap: var(--gap, 8px); }
 .bar { display: flex; align-items: center; gap: 8px; min-height: 46px; flex: 0 0 auto; }
 .bar .sp { flex: 1; }
+.bar .brk { display: none; }
 .tb {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 4px 12px;
   border-radius: 13px; border: 0; background: var(--surface); color: var(--text); box-shadow: var(--shadow);
@@ -589,3 +585,40 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
   .bar .pow.passive small { display: none; }
   .bar .goldb { padding: 4px 2px; }
 }
+
+/* ---------- iPhone стоя ---------- */
+/* сверху — соперники полосой, ниже — две строки кнопок, витрина и стол по 4 в ряд, рука лентой */
+.game.pp .lb { flex-direction: row; flex-wrap: nowrap; justify-content: space-between; gap: 2px; padding: 4px 6px 0; overflow-x: auto; scrollbar-width: none; }
+.game.pp .lb::-webkit-scrollbar { display: none; }
+.game.pp .lbi { flex-direction: column; gap: 1px; padding: 2px 3px; border-radius: 12px; min-height: 0; flex: 0 0 auto; }
+.game.pp .lbi .hp-port { width: 32px; height: 32px; }
+.game.pp .lbi .lbs { flex-direction: row; align-items: baseline; gap: 3px; }
+.game.pp .lbi .lbh { font-size: 13px; }
+.game.pp .lbi .lba { left: 22px; top: 0; min-width: 16px; height: 16px; line-height: 16px; border-radius: 5px 5px 8px 8px; }
+.game.pp .lbi .rdy { left: 0; top: 0; }
+.game.pp .tav { padding: 4px 6px 6px; }
+.game.pp .bar { flex-wrap: wrap; gap: 6px; }
+.game.pp .bar .brk { display: block; flex-basis: 100%; height: 0; order: 7; }
+.game.pp .tb { padding: 4px 9px; }
+.game.pp #bMenu { order: 1; } .game.pp #bUp { order: 2; } .game.pp #bRoll { order: 3; } .game.pp #bFreeze { order: 4; }
+.game.pp .bar .sp { order: 5; } .game.pp #bGo { order: 6; }
+.game.pp .goldb { order: 8; } .game.pp .hpb { order: 9; margin-right: auto; } .game.pp #bMods { order: 10; } .game.pp #bPow { order: 11; }
+.game.pp .zone { flex-wrap: wrap; align-content: center; row-gap: calc(var(--cw, 80px) * .12); padding: 16px var(--pi, 6px) calc(var(--cw, 80px) * .1) var(--pi, 6px); }
+.game.pp .zone.shop, .game.pp .zone.board { min-height: calc(var(--cw, 80px) * (var(--cr, 1.28) + .1) * 2 + var(--cw, 80px) * .12 + 22px); }
+.game.pp .zone .lbl { left: 10px; top: 2px; transform: none; writing-mode: horizontal-tb; }
+.game.pp .zone .lbl .lbx { margin-left: 4px; }
+.game.pp .zone.hand { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; padding-left: 8px; padding-right: 8px; scrollbar-width: none; }
+.game.pp .zone.hand::-webkit-scrollbar { display: none; }
+.game.pp .zone.hand > .card:first-of-type { margin-left: auto; }
+.game.pp .zone.hand > .card:last-of-type { margin-right: auto; }
+.game.pp .zone.hand > .empty { margin: 0 auto; }
+/* рука листается пальцем вбок; вверх — перетаскивание на стол */
+.game.pp .zone.hand .card { touch-action: pan-x; }
+.game.pp .wait-note { font-size: 13px; }
+
+.fight.pp .frow { flex-wrap: wrap; align-content: center; row-gap: calc(var(--cw) * .14); padding-left: var(--pi, 4px); padding-right: var(--pi, 4px); min-height: calc(var(--cw) * 2.7); }
+.fight.pp .frow.opp { flex-wrap: wrap-reverse; padding-bottom: max(16px, 2.6vh); }
+.fight.pp .frow.mine { padding-top: max(16px, 2.6vh); }
+.fight.pp .fh { padding: 4px 10px; gap: 8px; }
+.fight.pp .fh .hp-port { width: 44px; height: 44px; }
+.fight.pp .fctl { padding: 6px 10px; }

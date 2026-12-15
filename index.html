@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-15·3d76a346">
+<meta name="app-build" content="2026-12-15·3994fa16">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -207,11 +207,6 @@ input { -webkit-user-select: text; user-select: text; }
   background: var(--text); color: var(--bg); font-size: 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); pointer-events: none;
 }
 
-/* ---------- поверните телефон ---------- */
-.rotate { display: none; position: fixed; inset: 0; z-index: 90; background: var(--bg); color: var(--text); flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; }
-.rotate svg { width: 84px; height: 84px; fill: none; stroke: var(--gold); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.rotate p { font-size: 20px; margin: 0; }
-@media (orientation: portrait) and (max-width: 600px) { body.ingame .rotate { display: flex; } }
 
 /* ---------- карточка существа ---------- */
 .card {
@@ -335,6 +330,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .tav { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 6px 10px 8px 6px; gap: var(--gap, 8px); }
 .bar { display: flex; align-items: center; gap: 8px; min-height: 46px; flex: 0 0 auto; }
 .bar .sp { flex: 1; }
+.bar .brk { display: none; }
 .tb {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 4px 12px;
   border-radius: 13px; border: 0; background: var(--surface); color: var(--text); box-shadow: var(--shadow);
@@ -616,11 +612,47 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
   .bar .pow.passive small { display: none; }
   .bar .goldb { padding: 4px 2px; }
 }
+
+/* ---------- iPhone стоя ---------- */
+/* сверху — соперники полосой, ниже — две строки кнопок, витрина и стол по 4 в ряд, рука лентой */
+.game.pp .lb { flex-direction: row; flex-wrap: nowrap; justify-content: space-between; gap: 2px; padding: 4px 6px 0; overflow-x: auto; scrollbar-width: none; }
+.game.pp .lb::-webkit-scrollbar { display: none; }
+.game.pp .lbi { flex-direction: column; gap: 1px; padding: 2px 3px; border-radius: 12px; min-height: 0; flex: 0 0 auto; }
+.game.pp .lbi .hp-port { width: 32px; height: 32px; }
+.game.pp .lbi .lbs { flex-direction: row; align-items: baseline; gap: 3px; }
+.game.pp .lbi .lbh { font-size: 13px; }
+.game.pp .lbi .lba { left: 22px; top: 0; min-width: 16px; height: 16px; line-height: 16px; border-radius: 5px 5px 8px 8px; }
+.game.pp .lbi .rdy { left: 0; top: 0; }
+.game.pp .tav { padding: 4px 6px 6px; }
+.game.pp .bar { flex-wrap: wrap; gap: 6px; }
+.game.pp .bar .brk { display: block; flex-basis: 100%; height: 0; order: 7; }
+.game.pp .tb { padding: 4px 9px; }
+.game.pp #bMenu { order: 1; } .game.pp #bUp { order: 2; } .game.pp #bRoll { order: 3; } .game.pp #bFreeze { order: 4; }
+.game.pp .bar .sp { order: 5; } .game.pp #bGo { order: 6; }
+.game.pp .goldb { order: 8; } .game.pp .hpb { order: 9; margin-right: auto; } .game.pp #bMods { order: 10; } .game.pp #bPow { order: 11; }
+.game.pp .zone { flex-wrap: wrap; align-content: center; row-gap: calc(var(--cw, 80px) * .12); padding: 16px var(--pi, 6px) calc(var(--cw, 80px) * .1) var(--pi, 6px); }
+.game.pp .zone.shop, .game.pp .zone.board { min-height: calc(var(--cw, 80px) * (var(--cr, 1.28) + .1) * 2 + var(--cw, 80px) * .12 + 22px); }
+.game.pp .zone .lbl { left: 10px; top: 2px; transform: none; writing-mode: horizontal-tb; }
+.game.pp .zone .lbl .lbx { margin-left: 4px; }
+.game.pp .zone.hand { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; padding-left: 8px; padding-right: 8px; scrollbar-width: none; }
+.game.pp .zone.hand::-webkit-scrollbar { display: none; }
+.game.pp .zone.hand > .card:first-of-type { margin-left: auto; }
+.game.pp .zone.hand > .card:last-of-type { margin-right: auto; }
+.game.pp .zone.hand > .empty { margin: 0 auto; }
+/* рука листается пальцем вбок; вверх — перетаскивание на стол */
+.game.pp .zone.hand .card { touch-action: pan-x; }
+.game.pp .wait-note { font-size: 13px; }
+
+.fight.pp .frow { flex-wrap: wrap; align-content: center; row-gap: calc(var(--cw) * .14); padding-left: var(--pi, 4px); padding-right: var(--pi, 4px); min-height: calc(var(--cw) * 2.7); }
+.fight.pp .frow.opp { flex-wrap: wrap-reverse; padding-bottom: max(16px, 2.6vh); }
+.fight.pp .frow.mine { padding-top: max(16px, 2.6vh); }
+.fight.pp .fh { padding: 4px 10px; gap: 8px; }
+.fight.pp .fh .hp-port { width: 44px; height: 44px; }
+.fight.pp .fctl { padding: 6px 10px; }
 </style>
 </head>
 <body>
 <div id="app"></div>
-<div class="rotate" id="rotate"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="6" width="18" height="32" rx="3"/><path d="M8 40c6 4 26 4 32-2M36 34l4 4-5 2"/></svg><p>Поверните телефон горизонтально</p></div>
 <div class="veil" id="veil" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></section>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -2998,7 +3030,7 @@ Object.assign(SHORT_NAME, {
   az_obsidian: 'Обсидиан',
   az_quetzal: 'Пернатый',
   az_huitzil: 'Колибри',
-  az_mictlan: 'Повелитель',
+  az_mictlan: 'Владыка',
   az_tezcat: 'Зеркало',
   ne_egg: 'Яйцо',
   ne_golem: 'Голем',
@@ -3335,6 +3367,7 @@ function showGame(v) {
   const me = v.me;
   const c = App.ctrl;
   const portrait = window.innerWidth < window.innerHeight;
+  const pp = portrait && window.innerWidth <= 600; // телефон стоя: ряды по 4, рука лентой, соперники полосой сверху
   const hero = HERO[me.hero];
   const ps = me.power || {};
   const order = v.players.slice().sort((a, b) => (b.alive - a.alive) || (a.alive ? b.hp - a.hp : a.place - b.place));
@@ -3355,7 +3388,7 @@ function showGame(v) {
       + `<span class="lbs"><span class="lbh">${p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
   }).join('');
 
-  const html = `<div class="game${portrait ? ' portrait' : ''}${me.frozen ? ' frozen' : ''}" id="game">
+  const html = `<div class="game${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}" id="game">
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
@@ -3368,6 +3401,7 @@ function showGame(v) {
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
         <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
         <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
+        <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
       <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
@@ -3408,6 +3442,7 @@ function showGame(v) {
 function layoutGame() {
   const game = $('#game'), tav = $('#tav');
   if (!game || !tav) return;
+  if (game.classList.contains('pp')) { layoutPhonePortrait(game, tav); return; }
   const W = tav.clientWidth - 16 - 36 + 26, H = tav.clientHeight; // 36 — поля ряда (слева подпись «Таверна», «Стол», «Рука»)
   const portrait = game.classList.contains('portrait');
   // телефон боком: высоты мало — карточки чуть ниже, рука мельче
@@ -3436,6 +3471,31 @@ function layoutGame() {
   game.classList.toggle('short', short);
   game.classList.toggle('tiny', H < 340 && !portrait);
   game.classList.toggle('hsmall', hw < 72);
+}
+
+// телефон стоя: витрина и стол — по 4 в ряд (два ряда: 4 + 3, у Гермеса 4 + 4), рука — лентой с прокруткой
+const PP_ROW = 4;
+function layoutPhonePortrait(game, tav) {
+  const bar = $('.bar', tav);
+  const W = tav.clientWidth - 12; // поля .tav
+  const H = tav.clientHeight - 10 - (bar ? bar.offsetHeight : 96);
+  const g = 8, lblH = 16, cr = 1.28, rg = 0.12; // rg — промежуток между рядами (доля ширины)
+  const hk = 0.78; // рука чуть мельче, зато листается
+  // по высоте: 2 ряда витрины + 2 ряда стола + рука, у каждого ряда подпись сверху и кружки снизу
+  const byH = (H - 3 * g - 3 * lblH - 3 * 8) / ((cr + 0.1) * (4 + hk) + 2 * rg);
+  const byW = (W - 12) / (PP_ROW + (PP_ROW - 1) * 0.12);
+  const cw = Math.max(54, Math.min(130, byH, byW));
+  const gap = Math.max(g, Math.round(cw * 0.12));
+  // поля ряда — так, чтобы в строку помещалось ровно 4 карточки
+  const pi = Math.max(6, Math.floor((W - (PP_ROW * cw + (PP_ROW - 1) * gap)) / 2) - 2);
+  game.style.setProperty('--cw', cw.toFixed(1) + 'px');
+  game.style.setProperty('--hw', (cw * hk).toFixed(1) + 'px');
+  game.style.setProperty('--gap', gap + 'px');
+  game.style.setProperty('--pi', pi + 'px');
+  const zs = $('#zShop');
+  if (zs) zs.style.removeProperty('--cw');
+  game.classList.remove('short', 'tiny');
+  game.classList.toggle('hsmall', cw * hk < 60);
 }
 
 function zoneOf(el) { const z = el.closest('[data-zone]'); return z ? z.dataset.zone : null; }
@@ -3501,12 +3561,19 @@ function zoneAt(x, y) {
   }
   return null;
 }
-function boardIndexAt(x, skipU) {
-  const cards = $$('#zBoard .card').filter((c) => +c.dataset.u !== skipU);
+// место на столе под пальцем. Стол бывает в два ряда (телефон стоя): сначала ищем ряд, ближайший к пальцу,
+// все карточки рядов выше идут до него, в самом ряду — те, чья середина левее пальца
+function boardSpot(x, y, skipU) {
+  const rs = $$('#zBoard .card').filter((c) => +c.dataset.u !== skipU).map((c) => c.getBoundingClientRect());
+  if (!rs.length) return { i: 0, rs, row: null };
+  let row = rs[0];
+  if (y != null) for (const r of rs) if (Math.abs(y - (r.top + r.bottom) / 2) < Math.abs(y - (row.top + row.bottom) / 2)) row = r;
+  const same = (r) => Math.abs(r.top - row.top) < 3;
   let i = 0;
-  for (const c of cards) { const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) i++; }
-  return i;
+  for (const r of rs) if ((!same(r) && r.top < row.top) || (same(r) && x > r.left + r.width / 2)) i++;
+  return { i, rs, row };
 }
+function boardIndexAt(x, skipU, y) { return boardSpot(x, y, skipU).i; }
 function clearDropMarks() {
   $$('.zone.drop, .zone.sell-drop').forEach((z) => z.classList.remove('drop', 'sell-drop'));
   $$('.slot-mark').forEach((s) => s.remove());
@@ -3543,17 +3610,20 @@ function dragOver(x, y) {
   if (to === 'board' && (from === 'shop' || from === 'hand' || from === 'board')) {
     z.classList.add('drop');
     // отметка места — поверх ряда, не сдвигает карточки (иначе ряд дёргается и место «убегает» из-под пальца)
-    const i = boardIndexAt(x, drag.u);
-    const cards = $$('#zBoard .card').filter((c) => +c.dataset.u !== drag.u);
+    const { i, rs, row } = boardSpot(x, y, drag.u);
     const zr = z.getBoundingClientRect();
+    const same = (r) => r && row && Math.abs(r.top - row.top) < 3;
+    const prev = rs[i - 1], next = rs[i];
     let mx;
-    if (!cards.length) mx = zr.left + zr.width / 2;
-    else if (i === 0) mx = cards[0].getBoundingClientRect().left - 6;
-    else if (i >= cards.length) mx = cards[cards.length - 1].getBoundingClientRect().right + 6;
-    else mx = (cards[i - 1].getBoundingClientRect().right + cards[i].getBoundingClientRect().left) / 2;
+    if (!rs.length) mx = zr.left + zr.width / 2;
+    else if (same(prev) && same(next)) mx = (prev.right + next.left) / 2;
+    else if (same(prev)) mx = prev.right + 6;
+    else mx = next.left - 6;
     const mark = document.createElement('i');
     mark.className = 'slot-mark';
     mark.style.left = Math.round(mx - zr.left - 3) + 'px';
+    // в два ряда — отметка высотой в свой ряд
+    if (row && rs.some((r) => !same(r))) { mark.style.top = Math.round(row.top - zr.top) + 'px'; mark.style.bottom = 'auto'; mark.style.height = Math.round(row.height) + 'px'; }
     z.appendChild(mark);
     return;
   }
@@ -3569,7 +3639,7 @@ function dropAt(d, x, y) {
   const to = z.dataset.zone;
   const sid = cardIdOf(d);
   if (d.from === 'shop' && sid && CARD[sid].spell) { if (to !== 'shop') c.act({ t: 'buy', u: d.u }); return; }
-  const at = boardIndexAt(x, d.u);
+  const at = boardIndexAt(x, d.u, y);
   if (d.from === 'shop' && to === 'board') c.act({ t: 'buy', u: d.u, at });
   else if (d.from === 'shop' && to === 'hand') c.act({ t: 'buy', u: d.u });
   else if (d.from === 'hand' && to === 'board') c.act({ t: 'play', u: d.u, at });
@@ -4822,7 +4892,8 @@ function showFight(v) {
   const arMe = pre[me.pid] ? pre[me.pid][1] : 0, arOpp = pre[oppId] ? pre[oppId][1] : 0;
   const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
   const portrait = window.innerWidth < window.innerHeight;
-  show('fight', `<div class="fight${portrait ? ' portrait' : ''}" id="fight">
+  const pp = portrait && window.innerWidth <= 600; // телефон стоя: ряды по 4
+  show('fight', `<div class="fight${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}" id="fight">
     <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
@@ -4853,6 +4924,20 @@ function layoutFight() {
   const el = $('#fight');
   if (!el) return;
   const portrait = el.classList.contains('portrait');
+  if (el.classList.contains('pp')) {
+    // телефон стоя: у каждой стороны два ряда по 4; первые четыре — ближе к середине
+    const W = el.clientWidth - 16;
+    const hd = $$('.fh, .fctl', el).reduce((a, x) => a + x.offsetHeight, 0);
+    const H = el.clientHeight - hd - 40;
+    const byW = W / (4 + 3 * 0.12);
+    const byH = H / (4 * 1.42 + 0.4);
+    const cw = Math.max(48, Math.min(120, byW, byH));
+    const gap = Math.max(8, Math.round(cw * 0.12));
+    el.style.setProperty('--cw', cw.toFixed(1) + 'px');
+    el.style.setProperty('--gap', gap + 'px');
+    el.style.setProperty('--pi', Math.max(4, Math.floor((el.clientWidth - (4 * cw + 3 * gap)) / 2) - 2) + 'px');
+    return;
+  }
   const W = el.clientWidth - (portrait ? 24 : 80 + 110 + 20), H = el.clientHeight - (portrait ? 200 : 30);
   const gap = H < 430 ? 6 : 10;
   const byW = (W - 6 * gap) / 7;
