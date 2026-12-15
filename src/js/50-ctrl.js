@@ -33,7 +33,7 @@ function startSolo() {
   r.shuffle(names);
   const players = [{ name: SET.name || 'Вы', bot: 0 }];
   for (let i = 0; i < 7; i++) players.push({ name: names[i], bot: lvl === 4 ? 1 + (i % 3) : lvl });
-  const G = newGame({ players });
+  const G = newGame({ players, mods: modsOpt() });
   App.ctrl = soloCtrl(G);
   App.ctrl.save();
   App.update();

@@ -96,6 +96,7 @@ function runCombat(sideA, sideB, seed) {
   const multDr = (s) => {
     let k = 1;
     for (const m of C.alive(s)) if (m.id === 'no_norns') k = Math.max(k, m.g ? 3 : 2);
+    if (sides[s].perk && sides[s].perk.dr) k = Math.max(k, 2); // Дар «Нить судьбы»
     return k;
   };
 
@@ -169,6 +170,14 @@ function runCombat(sideA, sideB, seed) {
     if (h === 'thor') { const t = r.pick(C.alive(1 - s)); if (t) { log.push({ e: 'hero', s }); C.dmg(null, t, 3, s); settle(s); } }
     if (h === 'isis') { const t = r.pick(C.alive(s).filter((x) => !x.kw.reborn)); if (t) { log.push({ e: 'hero', s }); C.give(t, 'reborn'); } }
     if (h === 'susanoo' && C.alive(1 - s).length) { log.push({ e: 'hero', s }); for (const t of r.shuffle(C.alive(1 - s)).slice(0, 3)) C.dmg(null, t, 1, s); settle(s); }
+  }
+  // Дары игрока (модуль): Эгида крайним левым, прибавка всем
+  for (const s of [turn, 1 - turn]) {
+    const pk = sides[s].perk;
+    if (!pk || !(pk.sh || pk.a || pk.h)) continue;
+    log.push({ e: 'perk', s });
+    C.alive(s).slice(0, pk.sh).forEach((m) => C.give(m, 'shield'));
+    if (pk.a || pk.h) for (const m of C.alive(s)) C.buff(m, pk.a, pk.h);
   }
   for (const s of [turn, 1 - turn]) {
     for (const m of B[s].slice()) {

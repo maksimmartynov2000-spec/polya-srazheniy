@@ -155,6 +155,65 @@ function botValue(G, P, m, inShop) {
   return v;
 }
 
+// модуль: ценность Дара для бота (в тех же единицах, что существа) и выбор Подвига или Дара
+function perkValue(G, P, id) {
+  const left = Math.max(1, 16 - G.round); // сколько ходов ещё впереди (примерно)
+  const n = P.board.length;
+  switch (id) {
+    case 'p_gold': return 0.9 * left;
+    case 'g_gold': return 1.8 * left;
+    case 'p_roll': return 0.5 * left;
+    case 'g_roll': return 1.0 * left;
+    case 'p_shield': return 4 + P.tier;
+    case 'g_shield': return 8 + 2 * P.tier;
+    case 'p_bless': return 0.9 * left;
+    case 'p_sell': return 0.3 * left;
+    case 'p_up': return P.tier >= 6 ? 0 : 1.2 * (6 - P.tier);
+    case 'p_armor': return 3;
+    case 'g_armor': return 7;
+    case 'p_find': return 4 + P.tier * 1.5;
+    case 'p_tribe': return 4 + P.tier * 1.5;
+    case 'g_golden': return 10 + P.tier * 3;
+    case 'g_tier': return P.tier >= 6 ? 0 : 9;
+    case 'p_war': return 0.8 * Math.max(4, n) + 2;
+    case 'g_war': return 2.2 * Math.max(4, n) + 4;
+    case 'g_eot': return 1.4 * Math.max(4, n) * Math.min(left, 6);
+    case 'g_cry': return 2 + 1.5 * P.board.concat(P.hand).filter((x) => CARD[x.id].fx.play).length + 0.4 * left;
+    case 'g_dr': return 2 + 2 * P.board.filter(hasDr).length;
+  }
+  return 2;
+}
+// как легко боту выполнить задачу (0 — никак, 1 — легко)
+function questEase(G, P, q) {
+  switch (q.id) {
+    case 'q_buy': case 'q_play': return 0.9;
+    case 'q_roll': return P.bot >= 3 ? 0.7 : 0.5;
+    case 'q_sell': return 0.5;
+    case 'q_win': return 0.6;
+    case 'q_up': return P.tier <= 3 ? 0.8 : 0.4;
+    case 'q_gold': return 0.4;
+    case 'q_tribe': return botFocus(P) ? 0.8 : 0.5;
+    case 'q_spell': return P.hero === 'hermes' || P.hero === 'morrigan' || P.board.some((x) => tribeOf(x) === 'ce') ? 0.6 : 0.15;
+  }
+  return 0.5;
+}
+function botChoose(G, P) {
+  const c = P.choice, lvl = P.bot || 2, r = gameRng(G);
+  if (c.k === 'quest') {
+    let best = 0, bv = -1;
+    c.opts.forEach((o, i) => { const v = questEase(G, P, QUEST[o.id]) * perkValue(G, P, o.r) + (lvl === 1 ? r.next() * 10 : 0); if (v > bv) { bv = v; best = i; } });
+    act(G, P.pid, { t: 'choose', i: best });
+    return;
+  }
+  let best = -1, bv = 0;
+  c.opts.forEach((o, i) => {
+    if (o.cost > P.gold) return;
+    const v = perkValue(G, P, o.id) - o.cost * 2.6 + (lvl === 1 ? r.next() * 6 - 3 : 0);
+    if (v > bv) { bv = v; best = i; }
+  });
+  act(G, P.pid, { t: 'choose', i: best });
+}
+
 // сколько стоит заклинание таверны сейчас (в тех же единицах)
 function spellValue(G, P, sp) {
   const k = P.board.some((x) => x.id === 'ce_archdruid') ? 2 : 1;
@@ -209,6 +268,8 @@ function botTurn(G, P) {
   // Яйцо Рух держим в руке, пока не подрастёт
   const holdInHand = (m) => m.id === 'ne_egg' && m.atk < 3 * (m.g ? 2 : 1) && P.board.length >= 2 && P.hand.length < RULES.maxHand - 1;
 
+  if (P.disc) pickDisc();
+  if (P.choice) botChoose(G, P);
   if (P.disc) pickDisc();
   if (wantUp()) go({ t: 'up' });
 

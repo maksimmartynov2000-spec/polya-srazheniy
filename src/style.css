@@ -539,3 +539,53 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 /* Нефрит и «витрина навсегда» — в подписи зоны (15.12.2026) */
 .lbl .lbx { font-weight: 800; color: var(--me); margin-left: 4px; }
 .lbl .lbx.jd { color: var(--cn); }
+
+/* ===== модуль «Подвиги, Дары, Знамения» (15.12.2026) ===== */
+.tb.mods { padding: 4px 9px; gap: 4px; color: #7A4E9C; position: relative; }
+.tb.mods small { color: var(--text); font-size: 13px; }
+.tb.mods.done { color: var(--good); }
+.tb.mods.due::after { content: ''; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #D9534F; box-shadow: 0 0 0 2px var(--surface); }
+.modtg { display: grid; gap: 6px; }
+.modtg button { display: grid; grid-template-columns: 26px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 13px; background: var(--surface2); color: var(--text); cursor: pointer; }
+.modtg button i { grid-row: 1 / 3; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--line); background: var(--surface); position: relative; }
+.modtg button[aria-pressed="true"] i { background: var(--good); border-color: var(--good); }
+.modtg button[aria-pressed="true"] i::after { content: ''; position: absolute; left: 6px; top: 1px; width: 6px; height: 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.modtg button b { font-size: 16px; }
+.modtg button span { font-size: 13px; color: var(--muted); }
+.modrow { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.modrow:first-of-type { border-top: 0; }
+.modrow > .gl { flex: 0 0 34px; width: 34px; height: 34px; color: #7A4E9C; }
+.modrow.omen > .gl { color: var(--gold); }
+.modrow.done > .gl { color: var(--good); }
+.modrow > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.modrow span { font-size: 15px; }
+.modrow .rw { font-size: 14px; color: var(--muted); }
+.modh { margin: 14px 0 2px; font-size: 16px; }
+.qbar { position: relative; height: 20px; border-radius: 10px; background: var(--surface2); overflow: hidden; margin: 4px 0; }
+.qbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #7A4E9C, #B07CFF); border-radius: 10px; }
+.modrow.done .qbar i { background: var(--good); }
+.qbar em { position: relative; font-style: normal; font-size: 13px; font-weight: 700; padding-left: 8px; line-height: 20px; }
+.chlist { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.chopt { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; min-height: 64px; }
+.chopt > .gl { flex: 0 0 32px; width: 32px; height: 32px; color: #7A4E9C; }
+.chopt > div { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.chopt b { font-size: 16px; }
+.chopt span { font-size: 14px; }
+.chopt .rw { color: var(--muted); font-size: 13px; display: block; }
+.chopt .rw .gl { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; color: var(--gold); }
+.chopt .ccost { font-size: 18px; font-weight: 800; color: var(--gold); display: inline-flex; }
+.chopt .ccost .gl { width: 20px; height: 20px; }
+.chopt.sel { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(217, 173, 85, .35); }
+.chopt[data-poor] { opacity: .55; }
+.omenbig { display: flex; justify-content: center; }
+.omenbig .gl { width: 72px; height: 72px; color: var(--gold); }
+/* узкая строка сверху (iPhone SE боком и т. п.): значки не сжимаются, кнопки плотнее */
+.tb .gl, .tb .hp-port { flex: 0 0 auto; }
+@media (max-width: 760px) {
+  .bar { gap: 5px; }
+  .bar .tb { padding: 4px 7px; gap: 3px; }
+  .bar .tb.go { padding: 4px 10px; font-size: 15px; }
+  .bar .pow { padding: 3px 6px 3px 3px; }
+  .bar .pow.passive small { display: none; }
+  .bar .goldb { padding: 4px 2px; }
+}

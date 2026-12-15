@@ -1,14 +1,14 @@
 // Баланс: тысячи партий ботами, итоги по мифологиям, героям и существам.
-// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards]
+// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами и Знамениями]
 // Мифология игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
 // «Топ-4» — доля игроков, занявших 1–4 место. Идеал — 50% у всех.
 const os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { load } = require('../tests/load');
 
-function play(E, seed, mode) {
+function play(E, seed, mode, mods) {
   const lv = (i) => (mode === 'strong' ? 3 : mode === 'medium' ? 2 : 1 + (i % 3));
-  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })) });
+  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods ? { q: 1, b: 1, o: 1 } : null });
   let guard = 0;
   while (G.phase === 'recruit' && guard++ < 80) E.resolveRound(G);
   const out = [];
@@ -17,7 +17,7 @@ function play(E, seed, mode) {
     const cnt = {};
     for (const x of b) { const c = E.CARD[x.id]; if (c.token || c.tribe === 'ne') continue; cnt[c.tribe] = (cnt[c.tribe] || 0) + 1; }
     const tr = Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'none';
-    out.push({ place: p.place, hero: p.hero, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round });
+    out.push({ place: p.place, hero: p.hero, quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round });
   }
   return out;
 }
@@ -25,19 +25,20 @@ function play(E, seed, mode) {
 if (!isMainThread) {
   const E = load();
   const res = [];
-  for (let s = workerData.from; s < workerData.to; s++) res.push(...play(E, 90000 + s, workerData.mode));
+  for (let s = workerData.from; s < workerData.to; s++) res.push(...play(E, 90000 + s, workerData.mode, workerData.mods));
   parentPort.postMessage(res);
 } else {
   const N = +(process.argv[2] || 2000);
   const mode = process.argv[3] || 'strong';
   const showCards = process.argv.includes('--cards');
+  const mods = process.argv.includes('--mods');
   const E = load();
   const W = Math.max(1, os.cpus().length);
   const t0 = Date.now();
   const parts = [];
   for (let i = 0; i < W; i++) parts.push(new Promise((ok, no) => {
     const from = Math.floor((N * i) / W), to = Math.floor((N * (i + 1)) / W);
-    const w = new Worker(__filename, { workerData: { from, to, mode } });
+    const w = new Worker(__filename, { workerData: { from, to, mode, mods } });
     w.on('message', ok); w.on('error', no);
   }));
   Promise.all(parts).then((chunks) => {
@@ -66,6 +67,14 @@ if (!isMainThread) {
     console.log('\nГерои:');
     console.log(fmt(agg((r) => r.hero), (k) => E.HERO[k].name));
     if (mode === 'mixed') { console.log('\nУровни ботов:'); console.log(fmt(agg((r) => r.lvl), (k) => E.BOT_LEVELS[k])); }
+    if (mods) {
+      console.log('\nПодвиги (+ выполнен, − нет):');
+      console.log(fmt(agg((r) => r.quest), (k) => (E.QUEST[k.slice(0, -1)] ? E.QUEST[k.slice(0, -1)].name : k) + ' ' + k.slice(-1)));
+      const o = {};
+      for (const r of all) for (const id of new Set(r.perks)) { const a = (o[id] = o[id] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; }
+      console.log('\nДары (у кого был):');
+      console.log(fmt(o, (k) => E.PERK[k].name));
+    }
     if (showCards) {
       const o = {};
       for (const r of all) for (const id of r.cards) { const a = (o[id] = o[id] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; }

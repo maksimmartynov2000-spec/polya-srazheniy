@@ -25,6 +25,9 @@ function showGame(v) {
   const netWait = c.kind !== 'solo' && me.ready;
   // окно Раскопок свёрнуто — стол виден целиком, вместо «В бой» кнопка «К выбору»
   const discMin = !!(me.disc && me.disc.length && App.discMin === me.disc[0].u);
+  // то же для выбора Подвига или Дара (модуль)
+  const chMin = !!(me.choice && !(me.disc && me.disc.length) && App.choiceMin === choiceKey(v));
+  const pickBtn = discMin || chMin;
 
   const lb = order.map((p) => {
     const off = c.offline && c.offline(p.pid);
@@ -44,10 +47,11 @@ function showGame(v) {
         <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
+        ${v.mods ? modsBtnHTML(v) : ''}
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
         <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
         <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
-        <button type="button" class="tb go${netWait ? ' wait' : ''}${discMin ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : discMin ? 'К выбору' : 'В бой'}</button>
+        <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
       <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Нефрита">Нефрит ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
@@ -70,12 +74,16 @@ function showGame(v) {
   $('#bPow').onclick = () => heroInfo(me.hero, true);
   $('#bGo').onclick = () => {
     if (me.disc && me.disc.length) { App.discMin = null; App.update(); return; }
+    if (me.choice && !netWait) { App.choiceMin = null; App.update(); return; }
     if (netWait) { c.act({ t: 'unready' }); return; }
     c.act({ t: 'ready' });
   };
   $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
   bindCards();
+  if ($('#bMods')) $('#bMods').onclick = () => modsSheet(v);
   if (me.disc && me.disc.length && !discMin) showDiscover(me.disc, me.discT);
+  else if (me.choice && !chMin && !netWait) showChoice(v);
+  else if (v.omen && !sheetOpen()) omenIntro(v, c.gid);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
 
@@ -408,7 +416,8 @@ function gameMenu() {
   const c = App.ctrl;
   const solo = c.kind === 'solo';
   const tr = (App.view && App.view.tribes) || [];
-  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}<div class="mbtns">`
+  const om = App.view && App.view.omen ? OMEN[App.view.omen] : null;
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(om.text)}</p>` : ''}<div class="mbtns">`
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-15·f041f119">
+<meta name="app-build" content="2026-12-15·3d76a346">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -566,6 +566,56 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 /* Нефрит и «витрина навсегда» — в подписи зоны (15.12.2026) */
 .lbl .lbx { font-weight: 800; color: var(--me); margin-left: 4px; }
 .lbl .lbx.jd { color: var(--cn); }
+
+/* ===== модуль «Подвиги, Дары, Знамения» (15.12.2026) ===== */
+.tb.mods { padding: 4px 9px; gap: 4px; color: #7A4E9C; position: relative; }
+.tb.mods small { color: var(--text); font-size: 13px; }
+.tb.mods.done { color: var(--good); }
+.tb.mods.due::after { content: ''; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #D9534F; box-shadow: 0 0 0 2px var(--surface); }
+.modtg { display: grid; gap: 6px; }
+.modtg button { display: grid; grid-template-columns: 26px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 13px; background: var(--surface2); color: var(--text); cursor: pointer; }
+.modtg button i { grid-row: 1 / 3; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--line); background: var(--surface); position: relative; }
+.modtg button[aria-pressed="true"] i { background: var(--good); border-color: var(--good); }
+.modtg button[aria-pressed="true"] i::after { content: ''; position: absolute; left: 6px; top: 1px; width: 6px; height: 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.modtg button b { font-size: 16px; }
+.modtg button span { font-size: 13px; color: var(--muted); }
+.modrow { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.modrow:first-of-type { border-top: 0; }
+.modrow > .gl { flex: 0 0 34px; width: 34px; height: 34px; color: #7A4E9C; }
+.modrow.omen > .gl { color: var(--gold); }
+.modrow.done > .gl { color: var(--good); }
+.modrow > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.modrow span { font-size: 15px; }
+.modrow .rw { font-size: 14px; color: var(--muted); }
+.modh { margin: 14px 0 2px; font-size: 16px; }
+.qbar { position: relative; height: 20px; border-radius: 10px; background: var(--surface2); overflow: hidden; margin: 4px 0; }
+.qbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #7A4E9C, #B07CFF); border-radius: 10px; }
+.modrow.done .qbar i { background: var(--good); }
+.qbar em { position: relative; font-style: normal; font-size: 13px; font-weight: 700; padding-left: 8px; line-height: 20px; }
+.chlist { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.chopt { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; min-height: 64px; }
+.chopt > .gl { flex: 0 0 32px; width: 32px; height: 32px; color: #7A4E9C; }
+.chopt > div { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.chopt b { font-size: 16px; }
+.chopt span { font-size: 14px; }
+.chopt .rw { color: var(--muted); font-size: 13px; display: block; }
+.chopt .rw .gl { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; color: var(--gold); }
+.chopt .ccost { font-size: 18px; font-weight: 800; color: var(--gold); display: inline-flex; }
+.chopt .ccost .gl { width: 20px; height: 20px; }
+.chopt.sel { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(217, 173, 85, .35); }
+.chopt[data-poor] { opacity: .55; }
+.omenbig { display: flex; justify-content: center; }
+.omenbig .gl { width: 72px; height: 72px; color: var(--gold); }
+/* узкая строка сверху (iPhone SE боком и т. п.): значки не сжимаются, кнопки плотнее */
+.tb .gl, .tb .hp-port { flex: 0 0 auto; }
+@media (max-width: 760px) {
+  .bar { gap: 5px; }
+  .bar .tb { padding: 4px 7px; gap: 3px; }
+  .bar .tb.go { padding: 4px 10px; font-size: 15px; }
+  .bar .pow { padding: 3px 6px 3px 3px; }
+  .bar .pow.passive small { display: none; }
+  .bar .goldb { padding: 4px 2px; }
+}
 </style>
 </head>
 <body>
@@ -983,7 +1033,7 @@ const SPELL_LIST = [
   { id: 'sp_wind', name: 'Попутный ветер', tier: 1, cost: 1, text: 'Два следующих обновления витрины в этом ходу бесплатны.', cast(R) { R.freeRoll(2); } },
   { id: 'sp_plan', name: 'Чертёж', tier: 1, cost: 1, text: 'Улучшение таверны дешевле на 2 золотых.', can: (P) => (P.tier >= 6 ? 'Таверна уже на высшем уровне' : ''), cast(R) { R.upDisc(2); } },
   { id: 'sp_bless', name: 'Благословение', tier: 2, cost: 1, text: 'Случайное ваше существо получает +2/+2.', can: needBoard, cast(R) { R.buff(R.rand(R.P.board), 2, 2); } },
-  { id: 'sp_omen', name: 'Знамение', tier: 2, cost: 3, text: 'Раскопки: существо уровня вашей таверны.', can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.discover({ tier: R.P.tier }); } },
+  { id: 'sp_omen', name: 'Вещий сон', tier: 2, cost: 3, text: 'Раскопки: существо уровня вашей таверны.', can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.discover({ tier: R.P.tier }); } },
   { id: 'sp_amulet', name: 'Оберег', tier: 3, cost: 2, text: 'Случайное ваше существо без Эгиды получает Эгиду.', can: (P) => (P.board.some((m) => !m.kw.shield) ? '' : 'Нет существа без Эгиды'), cast(R) { R.give(R.rand(R.P.board.filter((m) => !m.kw.shield)), 'shield'); } },
   { id: 'sp_feast', name: 'Пир', tier: 3, cost: 3, text: 'Ваши существа получают +1/+1.', can: needBoard, cast(R) { for (const t of R.P.board) R.buff(t, 1, 1); } },
   { id: 'sp_relic', name: 'Золотая реликвия', tier: 4, cost: 5, text: 'Раскопки: золотое существо уровнем ниже вашей таверны.', can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.discover({ max: Math.max(1, R.P.tier - 1), gold: true }); } },
@@ -1199,6 +1249,76 @@ function cardText(id, golden) {
 const HERO = {};
 for (const h of HERO_LIST) HERO[h.id] = h;
 
+/* ===== js/08-mods.js ===== */
+// ===================== МОДУЛЬ «ПОДВИГИ, ДАРЫ, ЗНАМЕНИЯ» (15.12.2026) =====================
+// Три переключателя в «Новой партии» (G.mods = { q, b, o }), по умолчанию выключены.
+//  • Подвиги — в начале 3-го хода каждый выбирает одну из трёх пар «задача + награда»; награда — великий Дар навсегда.
+//  • Дары — в начале 6-го хода малые, в начале 9-го великие: один из четырёх за золото (хотя бы один стоит 0–1), можно пропустить.
+//  • Знамения — одно особое правило на всю партию для всех.
+// Дар — постоянное свойство игрока: его номер лежит в P.perks (одинаковые складываются), часть действует сразу.
+// Знамение тоже чаще всего выдаёт всем один и тот же Дар.
+
+const PERK_LIST = [
+  // малые (lv 1)
+  { id: 'p_gold', lv: 1, cost: 3, name: 'Кошель', text: 'Каждый ход +1 золотой.' },
+  { id: 'p_roll', lv: 1, cost: 2, name: 'Монетка ветра', text: 'Каждый ход одно бесплатное обновление витрины.' },
+  { id: 'p_shield', lv: 1, cost: 2, name: 'Щит предков', text: 'В начале боя ваше крайнее левое существо получает Эгиду.' },
+  { id: 'p_bless', lv: 1, cost: 1, name: 'Оберег', text: 'В начале хода случайное ваше существо получает +1/+1.' },
+  { id: 'p_sell', lv: 1, cost: 1, name: 'Весы торговца', text: 'Продажа приносит на 1 золотой больше.' },
+  { id: 'p_up', lv: 1, cost: 2, name: 'Ключ от таверны', text: 'Улучшение таверны стоит на 1 меньше.' },
+  { id: 'p_armor', lv: 1, cost: 0, name: 'Бронзовый нагрудник', text: 'Сразу +5 брони.' },
+  { id: 'p_find', lv: 1, cost: 0, name: 'Карта сокровищ', text: 'Сразу: Раскопки — существо вашего уровня таверны.' },
+  { id: 'p_war', lv: 1, cost: 3, name: 'Боевой рог', text: 'В начале боя ваши существа получают +1/+0.' },
+  { id: 'p_tribe', lv: 1, cost: 1, name: 'Тотем', text: 'Сразу: Раскопки — существо вашей главной мифологии.' },
+  // великие (lv 2) — и награды за Подвиги
+  { id: 'g_gold', lv: 2, cost: 4, name: 'Сундук царя', text: 'Каждый ход +2 золотых.' },
+  { id: 'g_cry', lv: 2, cost: 4, name: 'Лира героев', text: 'Кличи ваших существ срабатывают ещё раз.' },
+  { id: 'g_eot', lv: 2, cost: 4, name: 'Священный огонь', text: 'В конце хода ваши существа получают +1/+1.' },
+  { id: 'g_golden', lv: 2, cost: 2, name: 'Золотое руно', text: 'Сразу: Раскопки — золотое существо вашего уровня таверны.' },
+  { id: 'g_armor', lv: 2, cost: 0, name: 'Доспех титана', text: 'Сразу +12 брони.' },
+  { id: 'g_roll', lv: 2, cost: 2, name: 'Мешок ветров', text: 'Каждый ход два бесплатных обновления витрины.' },
+  { id: 'g_war', lv: 2, cost: 4, name: 'Знамя войны', text: 'В начале боя ваши существа получают +2/+1.' },
+  { id: 'g_shield', lv: 2, cost: 3, name: 'Небесный щит', text: 'В начале боя два крайних левых ваших существа получают Эгиду.' },
+  { id: 'g_dr', lv: 2, cost: 4, name: 'Нить судьбы', text: 'Посмертия ваших существ срабатывают ещё раз.' },
+  { id: 'g_tier', lv: 2, cost: 1, name: 'Лестница в небо', text: 'Сразу: таверна на уровень выше (если она ещё не 6-го уровня).' },
+];
+const PERK = Object.fromEntries(PERK_LIST.map((p) => [p.id, p]));
+
+// задача: ev — что считается; n — сколько нужно
+const QUEST_LIST = [
+  { id: 'q_buy', name: 'Щедрый наниматель', text: 'Купите {n} существ.', n: 12, ev: 'buy' },
+  { id: 'q_sell', name: 'Купец', text: 'Продайте {n} существ.', n: 8, ev: 'sell' },
+  { id: 'q_roll', name: 'Искатель', text: 'Обновите витрину {n} раз.', n: 10, ev: 'roll' },
+  { id: 'q_play', name: 'Полководец', text: 'Выставьте на стол {n} существ.', n: 14, ev: 'play' },
+  { id: 'q_win', name: 'Победитель', text: 'Выиграйте {n} боя.', n: 4, ev: 'win' },
+  { id: 'q_spell', name: 'Чародей', text: 'Примените {n} заклинания.', n: 3, ev: 'cast' },
+  { id: 'q_gold', name: 'Златокузнец', text: 'Соберите золотое существо.', n: 1, ev: 'triple' },
+  { id: 'q_up', name: 'Строитель', text: 'Улучшите таверну {n} раза.', n: 4, ev: 'up' },
+  { id: 'q_tribe', name: 'Единство', text: 'Закончите ход с {n} существами одной мифологии на столе.', n: 5, ev: 'tribe' },
+];
+const QUEST = Object.fromEntries(QUEST_LIST.map((q) => [q.id, q]));
+const questText = (q, n) => q.text.replace('{n}', n != null ? n : q.n);
+
+// знамение: perk — Дар, который получают все; остальные — особые правила (проверяются по G.omen)
+const OMEN_LIST = [
+  { id: 'o_wealth', name: 'Щедрые боги', text: 'Каждый ход все получают +1 золотой.', perk: 'p_gold' },
+  { id: 'o_shield', name: 'Покров предков', text: 'В начале боя крайнее левое существо каждого получает Эгиду.', perk: 'p_shield' },
+  { id: 'o_market', name: 'Ярмарка', text: 'Продажа приносит на 1 золотой больше.', perk: 'p_sell' },
+  { id: 'o_wind', name: 'Попутный ветер', text: 'Каждый ход у всех одно бесплатное обновление витрины.', perk: 'p_roll' },
+  { id: 'o_stairs', name: 'Лестница богов', text: 'Улучшение таверны на 1 дешевле.', perk: 'p_up' },
+  { id: 'o_bless', name: 'Благодать', text: 'В начале хода случайное существо каждого получает +1/+1.', perk: 'p_bless' },
+  { id: 'o_war', name: 'Время войны', text: 'В начале боя все существа получают +1/+0.', perk: 'p_war' },
+  { id: 'o_wide', name: 'Изобилие', text: 'В витрине на одно существо больше.' },
+  { id: 'o_miracle', name: 'Время чудес', text: 'В витрине каждый ход есть заклинание.' },
+  { id: 'o_blood', name: 'Кровавая луна', text: 'Ограничения урона за бой нет: проигравший теряет всё.' },
+  { id: 'o_head', name: 'Добрый старт', text: 'Все начинают с таверной 2-го уровня.' },
+  { id: 'o_iron', name: 'Железный век', text: 'У всех героев +10 брони.' },
+];
+const OMEN = Object.fromEntries(OMEN_LIST.map((o) => [o.id, o]));
+
+const perkN = (P, id) => { let k = 0; for (const x of P.perks || []) if (x === id) k++; return k; };
+const hasMods = (G) => !!(G && G.mods && (G.mods.q || G.mods.b || G.mods.o));
+
 /* ===== js/10-combat.js ===== */
 // ===================== БОЙ =====================
 // Бой идёт сам: стороны по очереди атакуют слева направо, цель — случайное существо противника
@@ -1298,6 +1418,7 @@ function runCombat(sideA, sideB, seed) {
   const multDr = (s) => {
     let k = 1;
     for (const m of C.alive(s)) if (m.id === 'no_norns') k = Math.max(k, m.g ? 3 : 2);
+    if (sides[s].perk && sides[s].perk.dr) k = Math.max(k, 2); // Дар «Нить судьбы»
     return k;
   };
 
@@ -1372,6 +1493,14 @@ function runCombat(sideA, sideB, seed) {
     if (h === 'isis') { const t = r.pick(C.alive(s).filter((x) => !x.kw.reborn)); if (t) { log.push({ e: 'hero', s }); C.give(t, 'reborn'); } }
     if (h === 'susanoo' && C.alive(1 - s).length) { log.push({ e: 'hero', s }); for (const t of r.shuffle(C.alive(1 - s)).slice(0, 3)) C.dmg(null, t, 1, s); settle(s); }
   }
+  // Дары игрока (модуль): Эгида крайним левым, прибавка всем
+  for (const s of [turn, 1 - turn]) {
+    const pk = sides[s].perk;
+    if (!pk || !(pk.sh || pk.a || pk.h)) continue;
+    log.push({ e: 'perk', s });
+    C.alive(s).slice(0, pk.sh).forEach((m) => C.give(m, 'shield'));
+    if (pk.a || pk.h) for (const m of C.alive(s)) C.buff(m, pk.a, pk.h);
+  }
   for (const s of [turn, 1 - turn]) {
     for (const m of B[s].slice()) {
       if (live(m) && CARD[m.id].fx.soc) { C.trig(m); fx(m, 'soc'); settle(s); }
@@ -1419,13 +1548,18 @@ function newGame(opts) {
   // v2 (14.12.2026): пять мифологий из шести + нейтральные, заклинания в витрине
   const G = { v: GAME_V, rs: seed, seed, round: 0, phase: 'heroes', players: [], pool: {}, uid: 1, ghost: null, pairs: [], fights: [], boards: {}, deadOrder: [] };
   const r = gameRng(G);
+  // модуль «Подвиги, Дары, Знамения»: переключатели и знамение партии
+  if (opts.mods && (opts.mods.q || opts.mods.b || opts.mods.o)) {
+    G.mods = { q: !!opts.mods.q, b: !!opts.mods.b, o: !!opts.mods.o };
+    if (G.mods.o) G.omen = opts.omen || r.pick(OMEN_LIST).id;
+  }
   G.tribes = opts.tribes || r.shuffle(TRIBE_IDS.slice()).slice(0, RULES.tribesPerGame).sort((a, b) => TRIBE_IDS.indexOf(a) - TRIBE_IDS.indexOf(b));
   for (const id of POOL_IDS) if (CARD[id].tribe === 'ne' || G.tribes.includes(CARD[id].tribe)) G.pool[id] = RULES.copies[CARD[id].tier];
   (opts.players || []).forEach((p, i) => {
     G.players.push({
       pid: p.pid != null ? p.pid : i, name: p.name || ('Игрок ' + (i + 1)), bot: p.bot || 0,
       hero: null, heroOpts: [], hp: RULES.hp, armor: 0, tier: 1, gold: 0, maxGold: 0, upDisc: 0, jade: { a: 1, h: 1 }, shopBuff: { a: 0, h: 0 }, casts: 0,
-      shop: [], frozen: false, board: [], hand: [], used: false, freeRef: 0, sold: 0, bank: 0, cheap: 0, bought: 0, discQ: [],
+      shop: [], frozen: false, board: [], hand: [], used: false, freeRef: 0, sold: 0, bank: 0, cheap: 0, bought: 0, discQ: [], perks: [], quest: null, choice: null,
       ready: false, alive: true, place: 0, disc: null, flash: [], fight: null, hist: [], wins: 0, losses: 0,
     });
   });
@@ -1597,6 +1731,7 @@ function castSpell(G, P, id, src) {
   const k = doubler(P, 'ce_archdruid');
   for (let j = 0; j < k; j++) { if (j && sp.can && sp.can(P)) break; sp.cast(recruitCtx(G, P, src)); }
   P.casts = (P.casts || 0) + 1;
+  questEv(G, P, 'cast');
   for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'cast', { id });
   if (P.hero === 'dagda' && P.board.length) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 1, 1);
 }
@@ -1619,14 +1754,14 @@ function runFx(G, P, m, key, extra) {
 
 function rollShop(G, P, full) {
   if (full) { for (const m of P.shop) poolReturn(G, m); P.shop = []; }
-  const need = RULES.shopSize[P.tier] + (P.hero === 'hermes' ? 1 : 0) - P.shop.filter((m) => !m.sp).length;
+  const need = RULES.shopSize[P.tier] + (P.hero === 'hermes' ? 1 : 0) + (G.omen === 'o_wide' ? 1 : 0) - P.shop.filter((m) => !m.sp).length;
   if (need > 0) for (const id of poolDraw(G, P.tier, need)) {
     const m = mkMinion(G, id, 0);
     if (P.shopBuff) { m.atk += P.shopBuff.a; m.hp += P.shopBuff.h; }
     P.shop.push(m);
   }
   // заклинание таверны — иногда, одно, справа
-  if (full && G.v >= 2 && (P.hero === 'hermes' || gameRng(G).chance(RULES.spellChance))) {
+  if (full && G.v >= 2 && (P.hero === 'hermes' || G.omen === 'o_miracle' || gameRng(G).chance(RULES.spellChance))) {
     const sp = gameRng(G).pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
     if (sp) P.shop.push({ u: G.uid++, id: sp.id, sp: 1 });
   }
@@ -1642,7 +1777,7 @@ function buyCost(P, m) {
 
 function upCost(P) {
   if (P.tier >= 6) return 0;
-  return Math.max(0, RULES.upBase[P.tier + 1] - P.upDisc - (P.hero === 'athena' ? 1 : 0) + (P.hero === 'thoth' ? 2 : 0));
+  return Math.max(0, RULES.upBase[P.tier + 1] - P.upDisc - (P.hero === 'athena' ? 1 : 0) + (P.hero === 'thoth' ? 2 : 0) - perkN(P, 'p_up'));
 }
 const rollCost = (P) => (P.freeRef > 0 ? 0 : RULES.refresh);
 
@@ -1689,26 +1824,105 @@ function checkTriple(G, P) {
     if (P.hand.length >= RULES.maxHand && P.board.length < RULES.maxBoard) P.board.push(g); else P.hand.push(g);
     P.flash.push(g.u);
     P.tripled = (P.tripled || 0) + 1;
+    questEv(G, P, 'triple');
   }
+}
+
+// ---------- модуль: Дары, Подвиги, Знамения ----------
+// главная мифология стола и руки (для Тотема)
+function mainTribe(P) {
+  const cnt = {};
+  for (const m of P.board.concat(P.hand)) { const t = CARD[m.id].tribe; if (t !== 'ne' && !CARD[m.id].token) cnt[t] = (cnt[t] || 0) + 1; }
+  let best = null, n = 0;
+  for (const t of Object.keys(cnt)) if (cnt[t] > n) { best = t; n = cnt[t]; }
+  return best;
+}
+// получить Дар: в список, а «сразу» — выполнить
+function grantPerk(G, P, id, why) {
+  (P.perks = P.perks || []).push(id);
+  fxLog(P, { s: 'hero', k: 'perk', id, why: why || null });
+  if (id === 'p_armor') P.armor = (P.armor || 0) + 5;
+  else if (id === 'g_armor') P.armor = (P.armor || 0) + 12;
+  else if (id === 'p_find') discover(G, P, { tier: P.tier });
+  else if (id === 'p_tribe') { const t = mainTribe(P); discover(G, P, t ? { tribe: t } : {}); }
+  else if (id === 'g_golden') discover(G, P, { tier: P.tier, gold: 1 });
+  else if (id === 'g_tier' && P.tier < 6) { P.tier++; P.upDisc = 0; }
+}
+// событие для Подвига: buy, sell, roll, play, win, cast, triple, up; tribe — состояние стола в конце хода
+function questEv(G, P, ev, n) {
+  const q = P.quest;
+  if (!q || q.done || QUEST[q.id].ev !== ev) return;
+  if (ev === 'tribe') q.n = Math.max(q.n, n); else q.n += n == null ? 1 : n;
+  if (q.n >= q.need) { q.n = q.need; q.done = G.round; fxLog(P, { s: 'hero', k: 'quest', id: q.id }); grantPerk(G, P, q.r, 'quest'); }
+}
+// варианты выбора: Подвиги — три задачи с разными наградами; Дары — четыре, хотя бы один за 0–1
+function offerQuests(G, P) {
+  const r = gameRng(G);
+  const qs = r.shuffle(QUEST_LIST.slice()).slice(0, 3);
+  const rs = r.shuffle(PERK_LIST.filter((p) => p.lv === 2).map((p) => p.id)).slice(0, 3);
+  P.choice = { k: 'quest', opts: qs.map((q, i) => ({ id: q.id, n: q.n, r: rs[i] })) };
+}
+function offerBoons(G, P, lv) {
+  const r = gameRng(G);
+  const ids = r.shuffle(PERK_LIST.filter((p) => p.lv === lv).map((p) => p.id)).slice(0, 4);
+  if (!ids.some((id) => PERK[id].cost <= 1)) ids[3] = r.pick(PERK_LIST.filter((p) => p.lv === lv && p.cost <= 1)).id;
+  P.choice = { k: 'boon', lv, opts: ids.map((id) => ({ id, cost: PERK[id].cost })) };
+}
+// выбор: i — номер варианта, −1 — пропустить (только Дар)
+function takeChoice(G, P, i) {
+  const c = P.choice;
+  if (c.k === 'quest') {
+    const o = c.opts[i];
+    if (!o) return 'Нет такого варианта';
+    P.quest = { id: o.id, n: 0, need: o.n, r: o.r, done: 0 };
+    P.choice = null;
+    return '';
+  }
+  if (i === -1) { P.choice = null; return ''; }
+  const o = c.opts[i];
+  if (!o) return 'Нет такого варианта';
+  if (P.gold < o.cost) return 'Не хватает золота';
+  P.gold -= o.cost;
+  P.choice = null;
+  grantPerk(G, P, o.id, 'boon');
+  return '';
+}
+// выбор не сделан, а ход закончился: задача — первая, Дар — пропущен
+function autoChoice(G, P) { if (P.choice) takeChoice(G, P, P.choice.k === 'quest' ? 0 : -1); }
+// для боя: что дают Дары в начале боя и Посмертиям
+function perkSide(G, P) {
+  const sh = perkN(P, 'p_shield') + 2 * perkN(P, 'g_shield');
+  const a = perkN(P, 'p_war') + 2 * perkN(P, 'g_war'), h = perkN(P, 'g_war');
+  const dr = perkN(P, 'g_dr') > 0;
+  return sh || a || h || dr ? { sh, a, h, dr } : null;
 }
 
 function startRound(G) {
   G.round++;
   G.phase = 'recruit';
   if (G.round === 1 && rules3(G)) for (const P of G.players) P.armor = (HERO[P.hero] && HERO[P.hero].armor) || 0;
+  if (G.round === 1 && G.omen) for (const P of G.players) {
+    const o = OMEN[G.omen];
+    if (o.perk) P.perks = (P.perks || []).concat([o.perk]);
+    if (G.omen === 'o_head') P.tier = 2;
+    if (G.omen === 'o_iron') P.armor = (P.armor || 0) + 10;
+  }
   for (const P of aliveP(G)) {
-    P.maxGold = RULES.goldAt(G.round);
+    P.maxGold = RULES.goldAt(G.round) + perkN(P, 'p_gold') + 2 * perkN(P, 'g_gold');
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc++;
     P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
     P.cheap = 0; P.bought = 0; P.odd = G.round % 2;
     if (P.bank) { P.gold += P.bank; fxLog(P, { s: null, k: 'gold', n: P.bank }); P.bank = 0; }
-    P.freeRef = P.hero === 'odin' ? 1 : 0;
+    P.freeRef = (P.hero === 'odin' ? 1 : 0) + perkN(P, 'p_roll') + 2 * perkN(P, 'g_roll');
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
     P.frozen = false;
     const ks = doubler(P, 'ne_dawn');
     for (const m of P.board.slice()) for (let j = 0; j < ks && P.board.includes(m); j++) runFx(G, P, m, 'sot');
+    for (let j = perkN(P, 'p_bless'); j > 0 && P.board.length; j--) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 1, 1);
     checkTriple(G, P);
+    if (G.mods && G.mods.q && G.round === 3) offerQuests(G, P);
+    if (G.mods && G.mods.b && (G.round === 6 || G.round === 9) && !P.choice) offerBoons(G, P, G.round === 6 ? 1 : 2);
   }
   G.pairs = makePairs(G);
   for (const P of aliveP(G)) if (P.bot) { botTurn(G, P); P.ready = true; }
@@ -1772,6 +1986,12 @@ function act0(G, pid, a) {
   if (a.t === 'unready') { P.ready = false; return { ok: true }; }
   if (P.ready) return no('Вы уже готовы к бою');
   if (P.disc && a.t !== 'pick') return no('Сначала выберите существо');
+  if (a.t === 'choose') {
+    if (!P.choice) return no('Выбирать нечего');
+    P.flash = []; P.fxl = [];
+    const why = takeChoice(G, P, a.i | 0);
+    return why ? no(why) : { ok: true };
+  }
   P.flash = []; P.fxl = [];
   const find = (list, u) => list.findIndex((m) => m.u === u);
 
@@ -1797,6 +2017,7 @@ function act0(G, pid, a) {
       P.gold -= cost;
       P.cheap = 0; P.bought = (P.bought || 0) + 1;
       P.hand.push(m);
+      questEv(G, P, 'buy');
       if (P.hero === 'enki' && P.bought === 1) recruitCtx(G, P, 'hero').buff(m, 0, 2);
       for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'bought', m);
       checkTriple(G, P);
@@ -1809,7 +2030,8 @@ function act0(G, pid, a) {
       const i = find(P.board, a.u);
       if (i < 0) return no('Нет такого существа на столе');
       const m = P.board.splice(i, 1)[0];
-      P.gold += RULES.sell;
+      P.gold += RULES.sell + perkN(P, 'p_sell');
+      questEv(G, P, 'sell');
       if (P.hero === 'anubis') { P.gold += 1; fxLog(P, { s: 'hero', k: 'gold', n: 1 }); }
       P.sold++;
       runFx(G, P, m, 'sell');
@@ -1835,6 +2057,7 @@ function act0(G, pid, a) {
         host.mg = (host.mg || []).concat([{ id: m.id, g: m.g }], m.mg || []);
         if (!P.flash.includes(host.u)) P.flash.push(host.u);
         fxLog(P, { s: m.u, t: host.u, k: 'merge', a: m.atk, h: m.hp, kw: Object.keys(m.kw)[0] || null });
+        questEv(G, P, 'play');
         for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'afterPlay', m);
         if (m.g) discover(G, P, { tier: Math.min(6, P.tier + 1), why: 'gold' });
         return { ok: true };
@@ -1844,8 +2067,9 @@ function act0(G, pid, a) {
       const at = Math.max(0, Math.min(P.board.length, a.at == null ? P.board.length : a.at | 0));
       P.board.splice(at, 0, m);
       P.flash.push(m.u);
+      questEv(G, P, 'play');
       if (CARD[m.id].fx.play) {
-        let k = 1;
+        let k = perkN(P, 'g_cry') ? 2 : 1;
         for (const x of P.board) if (x !== m && x.id === 'gr_bard') k = Math.max(k, x.g ? 3 : 2);
         for (let j = 0; j < k && P.board.includes(m); j++) runFx(G, P, m, 'play');
       }
@@ -1875,6 +2099,7 @@ function act0(G, pid, a) {
       if (P.freeRef > 0) { P.freeRef--; fxLog(P, { s: 'hero', k: 'free' }); }
       rollShop(G, P, true);
       P.frozen = false;
+      questEv(G, P, 'roll');
       for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'roll');
       return { ok: true };
     }
@@ -1884,6 +2109,7 @@ function act0(G, pid, a) {
       const c = upCost(P);
       if (P.gold < c) return no('Не хватает золота');
       P.gold -= c; P.tier++; P.upDisc = 0;
+      questEv(G, P, 'up');
       if (P.hero === 'athena') fxLog(P, { s: 'hero', k: 'disc' });
       if (P.hero === 'thoth') { fxLog(P, { s: 'hero', k: 'find' }); discover(G, P, { tier: P.tier - 1 }); }
       return { ok: true };
@@ -1922,7 +2148,7 @@ function act0(G, pid, a) {
       }
       return { ok: true };
     }
-    case 'ready': { P.ready = true; return { ok: true }; }
+    case 'ready': { autoChoice(G, P); P.ready = true; return { ok: true }; }
   }
   return no('Неизвестное действие');
 }
@@ -1935,22 +2161,25 @@ function resolveRound(G) {
   const r = gameRng(G);
   for (const P of aliveP(G)) {
     for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
+    autoChoice(G, P);
     P.flash = []; P.fxl = [];
     // «В конце хода»: запоминаем стол до и что сделало каждое существо — экран покажет это перед боем
     const before = clone(P.board);
     const ke = doubler(P, 'ne_dusk');
     for (const m of P.board.slice()) for (let j = 0; j < ke && P.board.includes(m); j++) runFx(G, P, m, 'eot');
     for (const m of P.hand.slice()) runFx(G, P, m, 'hand');
+    if (perkN(P, 'g_eot')) for (const m of P.board) recruitCtx(G, P, 'hero').buff(m, perkN(P, 'g_eot'), perkN(P, 'g_eot'));
+    if (P.quest && QUEST[P.quest.id].ev === 'tribe') { const cnt = {}; for (const m of P.board) { const t = CARD[m.id].tribe; if (t !== 'ne') cnt[t] = (cnt[t] || 0) + 1; } questEv(G, P, 'tribe', Math.max(0, ...Object.values(cnt))); }
     // Раскопки из «В конце хода» не ждут: берётся первое
     for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
     if (P.hero === 'sadko' && P.gold > 0) { P.bank = (P.bank || 0) + Math.min(RULES.bankMax, P.gold); fxLog(P, { s: 'hero', k: 'bank', n: Math.min(RULES.bankMax, P.gold) }); }
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
-  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G), jade: jadeOf(P) });
+  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G), jade: jadeOf(P), perk: perkSide(G, P) });
   G.fights = [];
   // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
-  const cap = rules3(G) && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
+  const cap = rules3(G) && G.omen !== 'o_blood' && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
   const hurt = (P, d) => { const a = Math.min(P.armor || 0, d); P.armor = (P.armor || 0) - a; P.hp -= d - a; };
   for (const [a, b] of G.pairs) {
     const A = playerOf(G, a);
@@ -1968,8 +2197,8 @@ function resolveRound(G) {
     const fi = { round: G.round, i: G.fights.length - 1 };
     A.fight = fi; A.hist.push(b);
     if (B) { B.fight = fi; B.hist.push(a); }
-    if (res.w === 0) { if (B) { hurt(B, dmg); B.losses++; } A.wins++; }
-    else if (res.w === 1) { hurt(A, dmg); A.losses++; if (B) B.wins++; }
+    if (res.w === 0) { if (B) { hurt(B, dmg); B.losses++; } A.wins++; questEv(G, A, 'win'); }
+    else if (res.w === 1) { hurt(A, dmg); A.losses++; if (B) { B.wins++; questEv(G, B, 'win'); } }
     G.boards[a] = { round: G.round, tier: A.tier, board: A.board.map(snap) };
     if (B) G.boards[b] = { round: G.round, tier: B.tier, board: B.board.map(snap) };
   }
@@ -2013,11 +2242,12 @@ function viewFor(G, pid) {
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
     alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
     buyCost: buyCost(P), jade: jadeOf(P), shopBuff: P.shopBuff || { a: 0, h: 0 }, casts: P.casts || 0, bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
+    perks: P.perks || [], quest: P.quest || null, choice: P.choice || null,
   } : null;
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
   return {
-    v: G.v, round: G.round, phase: G.phase, me, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
+    v: G.v, round: G.round, phase: G.phase, me, mods: G.mods || null, omen: G.omen || null, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
     opp: P ? nextOpp(G, pid) : null,
     ghost: G.ghost ? { name: G.ghost.name, hero: G.ghost.hero } : null,
     players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, hp: p.hp, armor: p.armor || 0, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null })),
@@ -2184,6 +2414,65 @@ function botValue(G, P, m, inShop) {
   return v;
 }
 
+// модуль: ценность Дара для бота (в тех же единицах, что существа) и выбор Подвига или Дара
+function perkValue(G, P, id) {
+  const left = Math.max(1, 16 - G.round); // сколько ходов ещё впереди (примерно)
+  const n = P.board.length;
+  switch (id) {
+    case 'p_gold': return 0.9 * left;
+    case 'g_gold': return 1.8 * left;
+    case 'p_roll': return 0.5 * left;
+    case 'g_roll': return 1.0 * left;
+    case 'p_shield': return 4 + P.tier;
+    case 'g_shield': return 8 + 2 * P.tier;
+    case 'p_bless': return 0.9 * left;
+    case 'p_sell': return 0.3 * left;
+    case 'p_up': return P.tier >= 6 ? 0 : 1.2 * (6 - P.tier);
+    case 'p_armor': return 3;
+    case 'g_armor': return 7;
+    case 'p_find': return 4 + P.tier * 1.5;
+    case 'p_tribe': return 4 + P.tier * 1.5;
+    case 'g_golden': return 10 + P.tier * 3;
+    case 'g_tier': return P.tier >= 6 ? 0 : 9;
+    case 'p_war': return 0.8 * Math.max(4, n) + 2;
+    case 'g_war': return 2.2 * Math.max(4, n) + 4;
+    case 'g_eot': return 1.4 * Math.max(4, n) * Math.min(left, 6);
+    case 'g_cry': return 2 + 1.5 * P.board.concat(P.hand).filter((x) => CARD[x.id].fx.play).length + 0.4 * left;
+    case 'g_dr': return 2 + 2 * P.board.filter(hasDr).length;
+  }
+  return 2;
+}
+// как легко боту выполнить задачу (0 — никак, 1 — легко)
+function questEase(G, P, q) {
+  switch (q.id) {
+    case 'q_buy': case 'q_play': return 0.9;
+    case 'q_roll': return P.bot >= 3 ? 0.7 : 0.5;
+    case 'q_sell': return 0.5;
+    case 'q_win': return 0.6;
+    case 'q_up': return P.tier <= 3 ? 0.8 : 0.4;
+    case 'q_gold': return 0.4;
+    case 'q_tribe': return botFocus(P) ? 0.8 : 0.5;
+    case 'q_spell': return P.hero === 'hermes' || P.hero === 'morrigan' || P.board.some((x) => tribeOf(x) === 'ce') ? 0.6 : 0.15;
+  }
+  return 0.5;
+}
+function botChoose(G, P) {
+  const c = P.choice, lvl = P.bot || 2, r = gameRng(G);
+  if (c.k === 'quest') {
+    let best = 0, bv = -1;
+    c.opts.forEach((o, i) => { const v = questEase(G, P, QUEST[o.id]) * perkValue(G, P, o.r) + (lvl === 1 ? r.next() * 10 : 0); if (v > bv) { bv = v; best = i; } });
+    act(G, P.pid, { t: 'choose', i: best });
+    return;
+  }
+  let best = -1, bv = 0;
+  c.opts.forEach((o, i) => {
+    if (o.cost > P.gold) return;
+    const v = perkValue(G, P, o.id) - o.cost * 2.6 + (lvl === 1 ? r.next() * 6 - 3 : 0);
+    if (v > bv) { bv = v; best = i; }
+  });
+  act(G, P.pid, { t: 'choose', i: best });
+}
+
 // сколько стоит заклинание таверны сейчас (в тех же единицах)
 function spellValue(G, P, sp) {
   const k = P.board.some((x) => x.id === 'ce_archdruid') ? 2 : 1;
@@ -2238,6 +2527,8 @@ function botTurn(G, P) {
   // Яйцо Рух держим в руке, пока не подрастёт
   const holdInHand = (m) => m.id === 'ne_egg' && m.atk < 3 * (m.g ? 2 : 1) && P.board.length >= 2 && P.hand.length < RULES.maxHand - 1;
 
+  if (P.disc) pickDisc();
+  if (P.choice) botChoose(G, P);
   if (P.disc) pickDisc();
   if (wantUp()) go({ t: 'up' });
 
@@ -2628,7 +2919,7 @@ Object.assign(GLYPH, {
 // короткие имена для маленькой карточки (полные — в подробностях)
 Object.assign(SHORT_NAME, {
   gr_coach: 'Наставник', no_herald: 'Вестник', ne_dawn: 'Звонарь', ne_dusk: 'Фонарщик',
-  gr_satyr: 'Плясун',
+  gr_satyr: 'Плясун', jp_nekomata: 'Кот-демон',
   gr_nymph: 'Дева',
   gr_centaur: 'Лучник',
   gr_harpy: 'Воровка',
@@ -2721,7 +3012,7 @@ Object.assign(SHORT_NAME, {
   tk_inu: 'Пёс',
 });
 Object.assign(SHORT_NAME, {
-              sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Реликвия', sp_venom: 'Яд', sp_horn: 'Рог', sp_omen: 'Знамение',
+              sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Реликвия', sp_venom: 'Яд', sp_horn: 'Рог', sp_omen: 'Вещий сон',
 });
 
 /* ===== js/42-art3.js ===== */
@@ -2974,7 +3265,7 @@ function startSolo() {
   r.shuffle(names);
   const players = [{ name: SET.name || 'Вы', bot: 0 }];
   for (let i = 0; i < 7; i++) players.push({ name: names[i], bot: lvl === 4 ? 1 + (i % 3) : lvl });
-  const G = newGame({ players });
+  const G = newGame({ players, mods: modsOpt() });
   App.ctrl = soloCtrl(G);
   App.ctrl.save();
   App.update();
@@ -3051,6 +3342,9 @@ function showGame(v) {
   const netWait = c.kind !== 'solo' && me.ready;
   // окно Раскопок свёрнуто — стол виден целиком, вместо «В бой» кнопка «К выбору»
   const discMin = !!(me.disc && me.disc.length && App.discMin === me.disc[0].u);
+  // то же для выбора Подвига или Дара (модуль)
+  const chMin = !!(me.choice && !(me.disc && me.disc.length) && App.choiceMin === choiceKey(v));
+  const pickBtn = discMin || chMin;
 
   const lb = order.map((p) => {
     const off = c.offline && c.offline(p.pid);
@@ -3070,10 +3364,11 @@ function showGame(v) {
         <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
+        ${v.mods ? modsBtnHTML(v) : ''}
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
         <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
         <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
-        <button type="button" class="tb go${netWait ? ' wait' : ''}${discMin ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : discMin ? 'К выбору' : 'В бой'}</button>
+        <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
       <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Нефрита">Нефрит ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
@@ -3096,12 +3391,16 @@ function showGame(v) {
   $('#bPow').onclick = () => heroInfo(me.hero, true);
   $('#bGo').onclick = () => {
     if (me.disc && me.disc.length) { App.discMin = null; App.update(); return; }
+    if (me.choice && !netWait) { App.choiceMin = null; App.update(); return; }
     if (netWait) { c.act({ t: 'unready' }); return; }
     c.act({ t: 'ready' });
   };
   $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
   bindCards();
+  if ($('#bMods')) $('#bMods').onclick = () => modsSheet(v);
   if (me.disc && me.disc.length && !discMin) showDiscover(me.disc, me.discT);
+  else if (me.choice && !chMin && !netWait) showChoice(v);
+  else if (v.omen && !sheetOpen()) omenIntro(v, c.gid);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
 
@@ -3434,7 +3733,8 @@ function gameMenu() {
   const c = App.ctrl;
   const solo = c.kind === 'solo';
   const tr = (App.view && App.view.tribes) || [];
-  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}<div class="mbtns">`
+  const om = App.view && App.view.omen ? OMEN[App.view.omen] : null;
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(om.text)}</p>` : ''}<div class="mbtns">`
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')
@@ -3470,6 +3770,128 @@ window.addEventListener('resize', () => {
   if (App.screen === 'game' && App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => showGame(App.view), 120); }
   if (App.screen === 'fight') layoutFight();
 });
+
+/* ===== js/56-mods.js ===== */
+// ===================== МОДУЛЬ НА ЭКРАНЕ: Подвиги, Дары, Знамения =====================
+// Кнопка «Подвиг и Дары» в верхней строке (только когда модуль включён): прогресс Подвига; нажатие — сводка.
+// Окно выбора (Подвиг на 3-м ходу, Дары на 6-м и 9-м) — как Раскопки: можно свернуть, вернуться — «К выбору».
+// Знамение партии показывается окном в начале партии (один раз) и есть в сводке и в меню.
+
+Object.assign(GLYPH, {
+  i_quest: '<path d="M12 6h22a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H14" class="fo"/><path d="M12 6a4 4 0 0 0-4 4v4h8v-4a4 4 0 0 0-4-4zM16 14v28a4 4 0 0 1-8 0M20 16h12M20 22h12M20 28h8"/>',
+  i_boon: '<path d="M14 8h20l8 10-18 24L6 18z" class="fo"/><path d="M6 18h36M18 8l-4 10 10 24 10-24-4-10M24 18v24"/>',
+  i_omen: '<path d="M4 24c6-10 13-14 20-14s14 4 20 14c-6 10-13 14-20 14S10 34 4 24z" class="fo"/><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="3" class="f"/><path d="M24 2v5M10 6l3 4M38 6l-3 4"/>',
+});
+// значок Дара — из уже нарисованных
+const PERK_GLYPH = {
+  p_gold: 'i_gold', g_gold: 'i_gold', p_sell: 'i_gold', p_roll: 'i_roll', g_roll: 'i_roll', p_shield: 'k_shield', g_shield: 'k_shield',
+  p_bless: 'i_heart', g_eot: 'i_heart', p_up: 'i_up', g_tier: 'i_up', p_armor: 'i_armor', g_armor: 'i_armor',
+  p_find: 'i_boon', p_tribe: 'i_boon', g_golden: 'i_boon', p_war: 'k_wind', g_war: 'k_wind', g_cry: 'k_fx', g_dr: 'k_dr',
+};
+const perkGlyph = (id) => glyph(PERK_GLYPH[id] || 'i_boon');
+const choiceKey = (v) => (v.me.choice ? v.me.choice.k + ':' + v.round : '');
+const BOON_LV = { 1: 'Малые Дары', 2: 'Великие Дары' };
+
+// кнопка в верхней строке
+function modsBtnHTML(v) {
+  const q = v.me.quest;
+  const txt = q ? (q.done ? '✓' : `${q.n}/${q.need}`) : (v.me.perks || []).length ? String(v.me.perks.length) : '';
+  return `<button type="button" class="tb mods${v.me.choice ? ' due' : ''}${q && q.done ? ' done' : ''}" id="bMods" title="Подвиг и Дары" aria-label="Подвиг и Дары">${glyph(q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon')}${txt ? `<small>${txt}</small>` : ''}</button>`;
+}
+
+// сводка: знамение, подвиг, дары
+function modsSheet(v) {
+  const me = v.me, q = me.quest;
+  const own = (me.perks || []).filter((id, i) => !(v.omen && OMEN[v.omen].perk === id && me.perks.indexOf(id) === i)); // Дар знамения — не ваш личный
+  const cnt = {};
+  for (const id of own) cnt[id] = (cnt[id] || 0) + 1;
+  let h = '<h2>Подвиг и Дары</h2>';
+  if (v.omen) h += `<div class="modrow omen">${glyph('i_omen')}<div><b>Знамение: ${esc(OMEN[v.omen].name)}</b><span>${esc(OMEN[v.omen].text)}</span></div></div>`;
+  if (v.mods && v.mods.q) {
+    if (q) {
+      const Q = QUEST[q.id], R = PERK[q.r];
+      h += `<div class="modrow${q.done ? ' done' : ''}">${glyph('i_quest')}<div><b>Подвиг «${esc(Q.name)}»${q.done ? ' — выполнен' : ''}</b><span>${esc(questText(Q, q.need))}</span>`
+        + `<div class="qbar"><i style="width:${Math.round(100 * q.n / q.need)}%"></i><em>${q.n} из ${q.need}</em></div>`
+        + `<span class="rw">Награда: <b>${esc(R.name)}</b> — ${esc(R.text)}</span></div></div>`;
+    } else h += `<div class="modrow muted">${glyph('i_quest')}<div><b>Подвиг</b><span>${v.round < 3 ? 'В начале 3-го хода — выбор одной из трёх задач с наградой.' : 'Не выбран.'}</span></div></div>`;
+  }
+  if (v.mods && v.mods.b) {
+    const next = v.round < 6 ? 'Малые Дары — в начале 6-го хода, великие — 9-го.' : v.round < 9 ? 'Великие Дары — в начале 9-го хода.' : '';
+    if (next) h += `<p class="muted">${next}</p>`;
+  }
+  if (Object.keys(cnt).length) h += '<h3 class="modh">Ваши Дары</h3>' + Object.keys(cnt).map((id) => `<div class="modrow">${perkGlyph(id)}<div><b>${esc(PERK[id].name)}${cnt[id] > 1 ? ' ×' + cnt[id] : ''}</b><span>${esc(PERK[id].text)}</span></div></div>`).join('');
+  else if (v.mods && (v.mods.b || v.mods.q)) h += '<p class="muted">Даров пока нет.</p>';
+  h += `<div class="acts">${me.choice ? '<button class="btn" id="mdPick">К выбору</button>' : ''}<button class="btn sec" data-close>Закрыть</button></div>`;
+  const s = openSheet(h);
+  if ($('#mdPick')) $('#mdPick').onclick = () => { s.close(); App.choiceMin = null; App.update(); };
+}
+
+// окно выбора Подвига или Дара
+function showChoice(v) {
+  const me = v.me, c = me.choice, quest = c.k === 'quest';
+  const key = choiceKey(v);
+  const title = quest ? 'Подвиг: выберите задачу' : BOON_LV[c.lv] + ': выберите один';
+  const sub = quest ? 'Выполните задачу до конца партии — получите награду навсегда. Считается всё, что вы сделаете с этого момента.'
+    : `Дар действует до конца партии. Можно пропустить. У вас ${me.gold} золотых.`;
+  const opts = c.opts.map((o, i) => {
+    if (quest) {
+      const Q = QUEST[o.id], R = PERK[o.r];
+      return `<button type="button" class="chopt" data-i="${i}">${glyph('i_quest')}<div><b>${esc(Q.name)}</b><span>${esc(questText(Q, o.n))}</span><span class="rw">${perkGlyph(o.r)}<b>${esc(R.name)}</b> — ${esc(R.text)}</span></div></button>`;
+    }
+    const P0 = PERK[o.id];
+    return `<button type="button" class="chopt" data-i="${i}"${o.cost > me.gold ? ' data-poor="1"' : ''}>${perkGlyph(o.id)}<div><b>${esc(P0.name)}</b><span>${esc(P0.text)}</span></div><span class="ccost">${goldCost(o.cost)}</span></button>`;
+  }).join('');
+  const s = openSheet(`<h2>${title}</h2><p class="muted">${sub}</p><div class="chlist">${opts}</div>`
+    + `<div class="acts"><button class="btn sec" id="chMin">Свернуть</button>${quest ? '' : '<button class="btn sec" id="chSkip">Пропустить</button>'}<button class="btn" id="chTake" disabled>${quest ? 'Взять' : 'Купить'}</button></div>`, { modal: true });
+  if (App.choiceShown !== key) {
+    App.choiceShown = key;
+    sfx('discover');
+    if (!RM()) $$('.chopt', s.el).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 80 + i * 90, easing: 'ease-out', fill: 'backwards' }));
+  }
+  let pick = -1, done = false;
+  $$('.chopt', s.el).forEach((el) => el.addEventListener('click', () => {
+    if (done) return;
+    pick = +el.dataset.i;
+    $$('.chopt', s.el).forEach((x) => x.classList.toggle('sel', x === el));
+    const poor = !quest && c.opts[pick].cost > me.gold;
+    $('#chTake').disabled = poor;
+    $('#chTake').textContent = quest ? 'Взять' : poor ? 'Не хватает золота' : c.opts[pick].cost ? `Купить за ${c.opts[pick].cost}` : 'Взять бесплатно';
+    sfx('tick');
+  }));
+  const send = (i) => {
+    if (done) return;
+    done = true;
+    s.close();
+    App.choiceMin = null;
+    const r = App.ctrl.act({ t: 'choose', i });
+    if (r && r.ok === false) done = false;
+    else if (i >= 0) sfx(quest ? 'discover' : 'coin');
+  };
+  $('#chTake').onclick = () => { if (pick >= 0) send(pick); };
+  if ($('#chSkip')) $('#chSkip').onclick = () => send(-1);
+  $('#chMin').onclick = () => {
+    App.choiceMin = key;
+    s.close();
+    App.update();
+    if (!store.get('hintMin', false)) { store.set('hintMin', true); toast('Окно свёрнуто. Вернуться — кнопка «К выбору» справа вверху', 3800); }
+  };
+}
+
+// знамение партии — один раз в начале
+function omenIntro(v, gid) {
+  if (!v.omen || v.round > 2) return false;
+  const seen = store.get('omenSeen', {});
+  if (seen[gid]) return false;
+  seen[gid] = 1;
+  const ks = Object.keys(seen);
+  if (ks.length > 20) delete seen[ks[0]];
+  store.set('omenSeen', seen);
+  const o = OMEN[v.omen];
+  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">Знамение партии: ${esc(o.name)}</h2><p style="text-align:center">${esc(o.text)}</p><p class="muted" style="text-align:center">Действует на всех до конца партии. Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
+  sfx('discover');
+  if (!RM()) { const g = $('.omenbig', s.el); if (g) g.animate([{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'ease-out' }); }
+  return true;
+}
 
 /* ===== js/57-anim.js ===== */
 // ===================== ОЖИВЛЕНИЕ: общие эффекты и таверна =====================
@@ -3974,6 +4396,15 @@ function fxlHit(x, el, opt) {
     fxBurst(c.x, c.y, '#E6D4FF', 12, c.r.width, 650);
     fxFloat(c.x, c.y - c.r.height * 0.25, 'Призыв', 'buf', 1000);
     sfx('summon');
+  } else if (x.k === 'quest' && c) {
+    fxRing(c.x, c.y, 90, 'rgba(176,124,255,.95)', 800, 6);
+    fxBurst(c.x, c.y, '#E6D4FF', 16, 70, 800);
+    fxFloat(c.x, c.y + 24, 'Подвиг выполнен!', 'hero', 1800);
+    sfx('discover');
+  } else if (x.k === 'perk' && c) {
+    fxRing(c.x, c.y, 60, 'rgba(255,214,102,.95)', 650, 4);
+    fxFloat(c.x, c.y + 24, PERK[x.id] ? PERK[x.id].name : 'Дар', 'coin', 1500);
+    sfx('coin');
   } else if (x.k === 'jade' && c) {
     fxFloat(c.x, c.y + 14, `Нефрит +${x.a}/+${x.h}`, 'buf', 1300);
     fxBurst(c.x, c.y, 'rgba(120,220,160,.95)', 10, 40, 600);
@@ -4032,6 +4463,7 @@ function fxlTarget(x) {
   if (x.k === 'cheap') return $('#zShop');
   if (x.k === 'find') return $('#zHand');
   if (x.k === 'jade') return $('#zBoard .lbx.jd');
+  if (x.k === 'perk' || x.k === 'quest') return $('#bMods') || $('#bPow');
   return null;
 }
 // проиграть журнал: по источникам, лучи — к каждой цели
@@ -4782,6 +5214,14 @@ async function stepFight(e) {
       await W8(160);
       break;
     }
+    case 'perk': {
+      // Дары игрока в начале боя (модуль)
+      const p = portEl(e.s);
+      if (p && !FX.skip) { const c = ctr(p); fxRing(c.x, c.y, c.r.width * 1.4, 'rgba(255,214,102,.95)', fms(500), 4); fxFloat(c.x, c.y + c.r.height * 0.6, 'Дары', 'coin', fms(900)); }
+      FX.src = null;
+      await W8(200);
+      break;
+    }
     case 'hero': {
       const hero = FX.heroes[e.s];
       FX.src = { hero, s: e.s };
@@ -4917,6 +5357,24 @@ const BOT_CHOICE = [[1, 'Лёгкие'], [2, 'Средние'], [3, 'Сильн�
 function segHTML(id, opts, cur) {
   return `<div class="seg" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
 }
+// модуль «Подвиги, Дары, Знамения»: три независимых переключателя (SET.mods)
+const MOD_CHOICE = [['q', 'Подвиги', 'на 3-м ходу — задача с наградой'], ['b', 'Дары', 'на 6-м и 9-м ходу — бонус за золото'], ['o', 'Знамения', 'особое правило на всю партию']];
+const setMods = () => (SET.mods = Object.assign({ q: false, b: false, o: false }, SET.mods || {}));
+function modsHTML(id) {
+  const m = setMods();
+  return `<div class="modtg" id="${id}">${MOD_CHOICE.map(([k, t, h]) => `<button type="button" data-k="${k}" aria-pressed="${!!m[k]}"><i></i><b>${t}</b><span>${h}</span></button>`).join('')}</div>`;
+}
+function bindMods(id, fn) {
+  $$('#' + id + ' button').forEach((b) => b.addEventListener('click', () => {
+    const m = setMods();
+    m[b.dataset.k] = !m[b.dataset.k];
+    b.setAttribute('aria-pressed', String(m[b.dataset.k]));
+    saveSettings();
+    if (fn) fn(m);
+  }));
+}
+const modsOpt = () => { const m = setMods(); return m.q || m.b || m.o ? { q: m.q, b: m.b, o: m.o } : null; };
+
 function bindSeg(id, fn) {
   const box = $('#' + id);
   $$('button', box).forEach((b) => b.addEventListener('click', () => {
@@ -4929,8 +5387,10 @@ function newGameSheet() {
   const s = openSheet(`<h2>Новая партия</h2>
     <div class="field"><label for="nmIn">Ваше имя</label><input type="text" id="nmIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
     <div class="field"><label>Боты</label>${segHTML('botSeg', BOT_CHOICE, SET.bots)}<div class="hint">7 ботов. Сильные считают точнее, раньше улучшают таверну и замораживают витрину.</div></div>
+    <div class="field"><label>Дополнительно</label>${modsHTML('ngMods')}</div>
     <div class="acts"><button class="btn sec" data-close>Отмена</button><button class="btn" id="ngGo">Начать</button></div>`);
   bindSeg('botSeg', (v) => { SET.bots = +v; saveSettings(); });
+  bindMods('ngMods');
   $('#nmIn').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
   $('#ngGo').onclick = () => {
     $('#nmIn').blur();
@@ -5004,6 +5464,12 @@ function showRules(back) {
       <li><b>Витрина навсегда</b> (Месопотамия) — существа витрины крепнут сразу и в каждой новой витрине.</li>
       <li><b>Поглощает</b> (Персия) — забирает существо из витрины и получает половину его атаки и здоровья.</li>
       <li><b>Заклинания</b> (Кельты) — у Кельтов есть существа, которые растут от ваших заклинаний и добавляют их в витрину.</li>
+    </ul></div>
+    <div class="panel"><h2>Подвиги, Дары, Знамения</h2><p class="muted">Дополнительные правила — включаются в «Новой партии» (каждое отдельно; по сети — у хозяина).</p><ul>
+      <li><b>Подвиги</b> — в начале 3-го хода каждый выбирает одну из трёх задач («Купите 12 существ», «Выиграйте 4 боя»…). Выполнили — получаете награду, великий Дар, до конца партии. Прогресс — на кнопке ${glyph('i_quest')} сверху.</li>
+      <li><b>Дары</b> — в начале 6-го хода малые, в начале 9-го великие: один из четырёх за золото (хотя бы один стоит 0–1), можно пропустить. Дар действует до конца партии.</li>
+      <li><b>Знамения</b> — одно особое правило на всю партию для всех (например, «Изобилие»: в витрине на одно существо больше). Показывается в начале партии и в меню.</li>
+      <li>Не выбрали и нажали «В бой» — Подвиг берётся первый, Дар пропускается.</li>
     </ul></div>
     <div class="panel"><h2>Бой</h2><ul>
       <li>Первым атакует тот, у кого больше существ (при равенстве — случайно). Дальше стороны атакуют по очереди, существа — слева направо.</li>
@@ -5574,7 +6040,7 @@ function hostCtrl(opt) {
   if (T.kind === 'wifi') T.onlink = () => softUpdate();
 
   function lobbyOut() {
-    T.send(null, 'lobby', { host: SET.name || 'Хозяин', members: c.members.map((x) => x.name), level: c.level, started: !!c.G });
+    T.send(null, 'lobby', { host: SET.name || 'Хозяин', members: c.members.map((x) => x.name), level: c.level, mods: modsOpt(), started: !!c.G });
   }
   function sendState(mem, res, n) {
     if (!c.G || mem.pid == null) return;
@@ -5620,7 +6086,7 @@ function hostCtrl(opt) {
     c.members.forEach((m, i) => { m.pid = i + 1; players.push({ name: m.name, bot: 0 }); });
     let i = 0;
     while (players.length < 8) { const n = names[i++ % names.length]; if (taken.has(n) && i < 40) continue; players.push({ name: n, bot: c.level === 4 ? 1 + (players.length % 3) : c.level }); }
-    c.G = newGame({ players });
+    c.G = newGame({ players, mods: modsOpt() });
     c.gid = 'net-' + c.code + '-' + c.G.seed;
     c.save();
     lobbyOut();
@@ -5633,6 +6099,7 @@ function hostCtrl(opt) {
   c.offline = (pid) => { const m = c.members.find((x) => x.pid === pid); const P = c.G && playerOf(c.G, pid); return !!m && !(P && P.conv) && now() - m.last > NET_OFF_MS; };
   c.waitScreen = () => showLobbyHost();
   c.setLevel = (l) => { c.level = l; c.save(); lobbyOut(); };
+  c.lobbyOut = () => lobbyOut();
   c.toBot = (pid) => {
     const P = playerOf(c.G, pid);
     if (!P || P.bot) return;
@@ -5805,11 +6272,13 @@ function showLobbyHost() {
     </div>
     ${wifi ? '<button class="btn sec wide" id="lbAdd">Добавить игрока по QR-коду</button>' : '<p class="hint">Остальные: «Игра по сети» → код → «Войти по коду».</p>'}
     <p class="hint">Свободные места займут боты (всего 8 героев).</p></div>
-    <div class="panel"><div class="field" style="margin:0"><label>Боты</label>${segHTML('lbBots', BOT_CHOICE, c.level)}</div></div>
+    <div class="panel"><div class="field" style="margin:0"><label>Боты</label>${segHTML('lbBots', BOT_CHOICE, c.level)}</div>
+      <div class="field" style="margin:12px 0 0"><label>Дополнительно</label>${modsHTML('lbMods')}</div></div>
     <div class="mbtns"><button class="btn" id="lbGo">Начать партию</button><button class="btn ghost" id="lbClose">Закрыть комнату</button></div>
   </div></div>`);
   onBack(el, () => { c.leave(); showMenu(); });
   bindSeg('lbBots', (v) => c.setLevel(+v));
+  bindMods('lbMods', () => c.lobbyOut());
   $('#lbGo').onclick = () => {
     if (!c.members.length) { confirmSheet('Никто не вошёл', 'Начать с одними ботами?', 'Начать', () => c.start()); return; }
     c.start();
@@ -5826,7 +6295,7 @@ function showLobbyGuest() {
   const l = c.lobby;
   const el = show('lobby', `<div class="page"><div class="wrap">
     <div class="topbar">${BACK}<h1 class="serif">${c.mode === 'wifi' ? 'Игра по Wi‑Fi' : 'Комната ' + esc(c.code)}</h1>${netStatusHTML(c)}</div>
-    <div class="panel">${l ? `<h2>Игроки</h2><div class="plist"><div class="pli"><i class="dot"></i><b>${esc(l.host)}</b><span class="tag">хозяин</span></div>${l.members.map((n) => `<div class="pli"><i class="dot"></i><b>${esc(n)}</b><span class="tag">${n === c.name ? 'вы' : ''}</span></div>`).join('')}</div><p class="muted">Ждём, когда хозяин начнёт партию.</p>`
+    <div class="panel">${l ? `<h2>Игроки</h2><div class="plist"><div class="pli"><i class="dot"></i><b>${esc(l.host)}</b><span class="tag">хозяин</span></div>${l.members.map((n) => `<div class="pli"><i class="dot"></i><b>${esc(n)}</b><span class="tag">${n === c.name ? 'вы' : ''}</span></div>`).join('')}</div>${l.mods ? `<p class="muted">Дополнительно: ${MOD_CHOICE.filter(([k]) => l.mods[k]).map(([, t]) => t).join(', ')}.</p>` : ''}<p class="muted">Ждём, когда хозяин начнёт партию.</p>`
     : `<p>Соединяюсь с хозяином…</p><p class="hint">${c.mode === 'wifi' ? 'Проверьте, что оба устройства в одной сети Wi‑Fi.' : 'Проверьте код комнаты и что у хозяина открыта комната.'}</p>`}</div>
     <div class="mbtns"><button class="btn sec" id="lgLeave">Выйти</button></div>
   </div></div>`);

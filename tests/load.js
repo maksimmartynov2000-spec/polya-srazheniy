@@ -5,7 +5,7 @@ const vm = require('vm');
 const NAMES = ['RULES', 'TRIBES', 'TRIBE_IDS', 'KW', 'KW_IDS', 'CARD', 'CARD_LIST', 'POOL_IDS', 'HERO', 'HERO_LIST', 'EXTRA_DR', 'cardText', 'hasDr',
   'rngFrom', 'clone', 'runCombat', 'newGame', 'act', 'resolveRound', 'allReady', 'startRound', 'viewFor', 'finishGame', 'playerOf', 'aliveP',
   'mkMinion', 'upCost', 'rollCost', 'powerState', 'botTurn', 'botValue', 'botArrange', 'checkTriple', 'BOT_NAMES', 'BOT_LEVELS', 'makePairs', 'poolDraw',
-  'SPELL', 'SPELL_LIST', 'buyCost', 'discover', 'takeDisc', 'recruitCtx', 'poolReturn', 'rollShop', 'TERMS', 'GAME_V', 'rules3', 'TRIBES'];
+  'SPELL', 'SPELL_LIST', 'buyCost', 'discover', 'takeDisc', 'recruitCtx', 'poolReturn', 'rollShop', 'TERMS', 'GAME_V', 'rules3', 'TRIBES', 'nextOpp', 'PERK', 'PERK_LIST', 'QUEST', 'QUEST_LIST', 'OMEN', 'OMEN_LIST', 'perkN', 'grantPerk', 'questEv', 'offerQuests', 'offerBoons', 'takeChoice', 'perkSide'];
 function load(extra) {
   const dir = path.join(__dirname, '..', 'src', 'js');
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f < '4').sort();

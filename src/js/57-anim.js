@@ -500,6 +500,15 @@ function fxlHit(x, el, opt) {
     fxBurst(c.x, c.y, '#E6D4FF', 12, c.r.width, 650);
     fxFloat(c.x, c.y - c.r.height * 0.25, 'Призыв', 'buf', 1000);
     sfx('summon');
+  } else if (x.k === 'quest' && c) {
+    fxRing(c.x, c.y, 90, 'rgba(176,124,255,.95)', 800, 6);
+    fxBurst(c.x, c.y, '#E6D4FF', 16, 70, 800);
+    fxFloat(c.x, c.y + 24, 'Подвиг выполнен!', 'hero', 1800);
+    sfx('discover');
+  } else if (x.k === 'perk' && c) {
+    fxRing(c.x, c.y, 60, 'rgba(255,214,102,.95)', 650, 4);
+    fxFloat(c.x, c.y + 24, PERK[x.id] ? PERK[x.id].name : 'Дар', 'coin', 1500);
+    sfx('coin');
   } else if (x.k === 'jade' && c) {
     fxFloat(c.x, c.y + 14, `Нефрит +${x.a}/+${x.h}`, 'buf', 1300);
     fxBurst(c.x, c.y, 'rgba(120,220,160,.95)', 10, 40, 600);
@@ -558,6 +567,7 @@ function fxlTarget(x) {
   if (x.k === 'cheap') return $('#zShop');
   if (x.k === 'find') return $('#zHand');
   if (x.k === 'jade') return $('#zBoard .lbx.jd');
+  if (x.k === 'perk' || x.k === 'quest') return $('#bMods') || $('#bPow');
   return null;
 }
 // проиграть журнал: по источникам, лучи — к каждой цели
