@@ -25,6 +25,10 @@
   --sl: #B0433C; --sl2: #7C2722;
   --jp: #7A4E9C; --jp2: #4E2F6B;
   --az: #3D8A4C; --az2: #245C2F;
+  --ce: #2E7D6B; --ce2: #1B5245;
+  --cn: #C0392B; --cn2: #86241A;
+  --me: #8C6A3E; --me2: #5E4424;
+  --pe: #2B5DA8; --pe2: #1A3C70;
   --ne: #6E6A62; --ne2: #45423C;
   --sp: #9A3F78; --sp2: #66244F;
   --ivory: #F7EFDC;
@@ -200,6 +204,10 @@ input { -webkit-user-select: text; user-select: text; }
 .tr-sl { --tc: var(--sl); --tc2: var(--sl2); }
 .tr-jp { --tc: var(--jp); --tc2: var(--jp2); }
 .tr-az { --tc: var(--az); --tc2: var(--az2); }
+.tr-ce { --tc: var(--ce); --tc2: var(--ce2); }
+.tr-cn { --tc: var(--cn); --tc2: var(--cn2); }
+.tr-me { --tc: var(--me); --tc2: var(--me2); }
+.tr-pe { --tc: var(--pe); --tc2: var(--pe2); }
 .tr-ne { --tc: var(--ne); --tc2: var(--ne2); }
 .tr-sp { --tc: var(--sp); --tc2: var(--sp2); }
 /* заклинание: медальон вместо портрета, цена вместо атаки и здоровья */
@@ -527,3 +535,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 
 @media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold::after, .lbi.opp .hp-port { animation: none !important; } }
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
+
+/* Нефрит и «витрина навсегда» — в подписи зоны (15.12.2026) */
+.lbl .lbx { font-weight: 800; color: var(--me); margin-left: 4px; }
+.lbl .lbx.jd { color: var(--cn); }

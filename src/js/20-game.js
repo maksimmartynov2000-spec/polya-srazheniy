@@ -19,7 +19,7 @@ function newGame(opts) {
   (opts.players || []).forEach((p, i) => {
     G.players.push({
       pid: p.pid != null ? p.pid : i, name: p.name || ('Игрок ' + (i + 1)), bot: p.bot || 0,
-      hero: null, heroOpts: [], hp: RULES.hp, armor: 0, tier: 1, gold: 0, maxGold: 0, upDisc: 0,
+      hero: null, heroOpts: [], hp: RULES.hp, armor: 0, tier: 1, gold: 0, maxGold: 0, upDisc: 0, jade: { a: 1, h: 1 }, shopBuff: { a: 0, h: 0 }, casts: 0,
       shop: [], frozen: false, board: [], hand: [], used: false, freeRef: 0, sold: 0, bank: 0, cheap: 0, bought: 0, discQ: [],
       ready: false, alive: true, place: 0, disc: null, flash: [], fight: null, hist: [], wins: 0, losses: 0,
     });
@@ -116,8 +116,8 @@ function recruitCtx(G, P, src) {
     rand: (arr) => r.pick(arr),
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
-    buff(t, a, h) { t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'buff', a, h }); },
-    give(t, k) { t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
+    buff(t, a, h) { if (!t) return; t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'buff', a, h }); },
+    give(t, k) { if (!t) return; t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
     addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'dr' }); },
     gold(n) { P.gold += n; L({ k: 'gold', n }); },
     refresh() { L({ k: 'roll' }); rollShop(G, P, true); },
@@ -138,6 +138,40 @@ function recruitCtx(G, P, src) {
       for (const x of P.board.slice()) if (x !== t && P.board.includes(x)) runFx(G, P, x, 'sumR', t);
       return t;
     },
+    // Нефрит: k раз по силе вашего Нефрита
+    jade(t, k) { if (!t) return; const j = jadeOf(P); R.buff(t, j.a * (k || 1), j.h * (k || 1)); },
+    jadeUp(a, h) { const j = jadeOf(P); P.jade = { a: j.a + a, h: j.h + h }; L({ k: 'jade', a, h }); },
+    // витрина: сейчас (shopNow) или навсегда (shopBuff — и будущие существа витрины)
+    shopNow(a, h) { for (const t of P.shop) if (!t.sp) { t.atk += a; t.hp += h; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'buff', a, h }); } },
+    shopBuff(a, h) { const b = P.shopBuff || { a: 0, h: 0 }; P.shopBuff = { a: b.a + a, h: b.h + h }; R.shopNow(a, h); },
+    // поглотить существо из витрины: случайное или самое сильное ('best')
+    consume(m, mode) {
+      if (!m || !P.board.includes(m)) return null;
+      const list = P.shop.filter((x) => !x.sp);
+      if (!list.length) return null;
+      const t = mode === 'best' ? list.reduce((b, x) => (x.atk + x.hp > b.atk + b.hp ? x : b)) : r.pick(list);
+      P.shop.splice(P.shop.indexOf(t), 1);
+      const ea = Math.ceil(t.atk / 2), eh = Math.ceil(t.hp / 2);
+      m.atk += ea; m.hp += eh;
+      if (P.board.some((x) => x.id === 'pe_whitediv')) for (const k of Object.keys(t.kw)) m.kw[k] = 1;
+      if (!P.flash.includes(m.u)) P.flash.push(m.u);
+      L({ t: m.u, k: 'eat', e: t.u, a: ea, h: eh });
+      poolReturn(G, t);
+      for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'ate', m);
+      return t;
+    },
+    // заклинание в витрину (уровня таверны и ниже) и бесплатное случайное заклинание
+    addSpell() {
+      if (P.shop.length >= SHOP_MAX) return;
+      const sp = r.pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
+      if (!sp) return;
+      const it = { u: G.uid++, id: sp.id, sp: 1 };
+      P.shop.push(it); P.flash.push(it.u); L({ t: it.u, k: 'card' });
+    },
+    castRandom() {
+      const sp = r.pick(SPELL_LIST.filter((x) => x.tier <= P.tier && !(x.can && x.can(P))));
+      if (sp) { L({ k: 'spell', id: sp.id }); castSpell(G, P, sp.id, src); }
+    },
     // принести в жертву своё существо со стола
     sacrifice(t) {
       const i = P.board.indexOf(t);
@@ -150,6 +184,16 @@ function recruitCtx(G, P, src) {
     },
   };
   return R;
+}
+// применить заклинание: Верховный друид — ещё раз; потом «после того как вы применили заклинание» и Дагда
+const SHOP_MAX = 8; // больше в витрину не кладут: Морриган, Шахерезада и карты Кельтов
+function castSpell(G, P, id, src) {
+  const sp = SPELL[id];
+  const k = doubler(P, 'ce_archdruid');
+  for (let j = 0; j < k; j++) { if (j && sp.can && sp.can(P)) break; sp.cast(recruitCtx(G, P, src)); }
+  P.casts = (P.casts || 0) + 1;
+  for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'cast', { id });
+  if (P.hero === 'dagda' && P.board.length) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 1, 1);
 }
 // существо ушло со стола в жертву (продали или принесли в жертву): его «Жертва» и «После вашей жертвы»
 function afterGone(G, P, m) {
@@ -171,7 +215,11 @@ function runFx(G, P, m, key, extra) {
 function rollShop(G, P, full) {
   if (full) { for (const m of P.shop) poolReturn(G, m); P.shop = []; }
   const need = RULES.shopSize[P.tier] + (P.hero === 'hermes' ? 1 : 0) - P.shop.filter((m) => !m.sp).length;
-  if (need > 0) for (const id of poolDraw(G, P.tier, need)) P.shop.push(mkMinion(G, id, 0));
+  if (need > 0) for (const id of poolDraw(G, P.tier, need)) {
+    const m = mkMinion(G, id, 0);
+    if (P.shopBuff) { m.atk += P.shopBuff.a; m.hp += P.shopBuff.h; }
+    P.shop.push(m);
+  }
   // заклинание таверны — иногда, одно, справа
   if (full && G.v >= 2 && (P.hero === 'hermes' || gameRng(G).chance(RULES.spellChance))) {
     const sp = gameRng(G).pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
@@ -183,7 +231,7 @@ function rollShop(G, P, full) {
 }
 // цена существа в витрине (заклинание — своя цена)
 function buyCost(P, m) {
-  if (m && m.sp) return SPELL[m.id].cost;
+  if (m && m.sp) { let d = 0; for (const x of P.board) if (x.id === 'ce_bard') d = Math.max(d, x.g ? 2 : 1); return Math.max(0, SPELL[m.id].cost - d); }
   return Math.max(0, RULES.buy - (P.cheap || 0));
 }
 
@@ -205,6 +253,10 @@ function powerState(G, P) {
   else if (P.hero === 'amaterasu' && P.board.length >= RULES.maxBoard) why = 'На столе нет места';
   else if (P.hero === 'tonatiuh' && P.board.length < 2) why = 'Нужно два существа на столе';
   else if (P.hero === 'xochiquetzal' && !P.board.length) why = 'Нужно существо на столе';
+  else if ((P.hero === 'scheherazade' || P.hero === 'morrigan') && P.shop.length >= SHOP_MAX) why = 'Витрина полна';
+  else if (P.hero === 'nuwa' && !P.board.length) why = 'Нужно существо на столе';
+  else if (P.hero === 'rostam' && !P.board.length) why = 'Нужно существо на столе';
+  else if (P.hero === 'rostam' && !P.shop.some((m) => !m.sp)) why = 'В витрине нет существ';
   return { active: true, cost: h.power.cost, can: !why, why };
 }
 
@@ -332,7 +384,7 @@ function act0(G, pid, a) {
         const m = P.shop.splice(i, 1)[0];
         P.gold -= cost;
         fxLog(P, { s: m.u, k: 'spell', id: m.id });
-        sp.cast(recruitCtx(G, P, m.u));
+        castSpell(G, P, m.id, m.u);
         return { ok: true };
       }
       if (P.hand.length >= RULES.maxHand) return no('Рука полна');
@@ -340,6 +392,8 @@ function act0(G, pid, a) {
       P.gold -= cost;
       P.cheap = 0; P.bought = (P.bought || 0) + 1;
       P.hand.push(m);
+      if (P.hero === 'enki' && P.bought === 1) recruitCtx(G, P, 'hero').buff(m, 0, 2);
+      for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'bought', m);
       checkTriple(G, P);
       // купить и сразу выставить или слить (перетащили из витрины на стол)
       if (a.onto != null && P.hand.includes(m) && CARD[m.id].merge) return act(G, pid, { t: 'play', u: m.u, onto: a.onto });
@@ -416,6 +470,7 @@ function act0(G, pid, a) {
       if (P.freeRef > 0) { P.freeRef--; fxLog(P, { s: 'hero', k: 'free' }); }
       rollShop(G, P, true);
       P.frozen = false;
+      for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'roll');
       return { ok: true };
     }
     case 'freeze': { P.frozen = !P.frozen; return { ok: true }; }
@@ -451,6 +506,15 @@ function act0(G, pid, a) {
       }
       else if (P.hero === 'xochiquetzal') { if (R.sacrifice(P.board[0])) R.gold(4); }
       else if (P.hero === 'freya') R.bank(3);
+      else if (P.hero === 'morrigan') R.addSpell();
+      else if (P.hero === 'nuwa') R.jade(R.rand(P.board), 1);
+      else if (P.hero === 'jadeemperor') R.jadeUp(1, 1);
+      else if (P.hero === 'gilgamesh') R.shopNow(2, 2);
+      else if (P.hero === 'rostam') R.consume(R.rand(P.board));
+      else if (P.hero === 'scheherazade') {
+        const id = P.shop.length >= SHOP_MAX ? null : poolDraw(G, P.tier, 1, P.tier)[0] || poolDraw(G, P.tier, 1)[0];
+        if (id) { const m = mkMinion(G, id, 0); if (P.shopBuff) { m.atk += P.shopBuff.a; m.hp += P.shopBuff.h; } P.shop.splice(P.shop.filter((x) => !x.sp).length, 0, m); P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'card' }); }
+      }
       return { ok: true };
     }
     case 'ready': { P.ready = true; return { ok: true }; }
@@ -478,7 +542,7 @@ function resolveRound(G) {
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
-  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G) });
+  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, rep: goldRep(G), jade: jadeOf(P) });
   G.fights = [];
   // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
   const cap = rules3(G) && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
@@ -543,7 +607,7 @@ function viewFor(G, pid) {
     pid: P.pid, name: P.name, hero: P.hero, heroOpts: P.heroOpts, hp: P.hp, armor: P.armor || 0, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
     upCost: upCost(P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
     alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
-    buyCost: buyCost(P), bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
+    buyCost: buyCost(P), jade: jadeOf(P), shopBuff: P.shopBuff || { a: 0, h: 0 }, casts: P.casts || 0, bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
   } : null;
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
