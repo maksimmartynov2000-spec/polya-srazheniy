@@ -224,6 +224,19 @@ input { -webkit-user-select: text; user-select: text; }
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
 .card .art .gl { width: 76%; height: 76%; color: var(--ivory); }
+/* цветные существа (43-color.js): светлая кайма → цвет тела → контур, заливка и акцент */
+.card .art .gl.cg { width: 84%; height: 84%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35)); }
+.gl.cg .cg-h * { stroke: #FFF8E8; stroke-width: 7.4; fill: none; }
+.gl.cg .cg-h .fo, .gl.cg .cg-h .f { fill: #FFF8E8; fill-opacity: 1; }
+.gl.cg .cg-u * { stroke: var(--c1); stroke-width: 4.8; fill: none; }
+.gl.cg .cg-u .fo, .gl.cg .cg-u .f { fill: var(--c1); fill-opacity: 1; }
+.gl .cg-o * { stroke: var(--ink); stroke-width: 1.8; fill: none; }
+.gl .cg-o .fo { fill: var(--c2); fill-opacity: 1; }
+.gl .cg-o .f { fill: var(--c3); stroke: var(--ink); stroke-width: 1; }
+/* портрет героя (43-color.js) — во весь кружок; предмет героя — на крупных портретах */
+.hp-port { overflow: hidden; }
+.hp-port .gl.hart { width: 100%; height: 100%; stroke: none; }
+.lbi .hattr, .pow .hattr, .game.pp .hattr { display: none; }
 .card .nm {
   position: absolute; left: 1px; right: 1px; top: 61%; letter-spacing: -.015em;
   font-size: max(12px, calc(var(--cw, 90px) * .125)); line-height: 1.15; font-weight: 650; text-align: center;
