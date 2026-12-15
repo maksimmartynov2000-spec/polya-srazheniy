@@ -18,6 +18,7 @@ function showGame(v) {
   const me = v.me;
   const c = App.ctrl;
   const portrait = window.innerWidth < window.innerHeight;
+  const pp = portrait && window.innerWidth <= 600; // телефон стоя: ряды по 4, рука лентой, соперники полосой сверху
   const hero = HERO[me.hero];
   const ps = me.power || {};
   const order = v.players.slice().sort((a, b) => (b.alive - a.alive) || (a.alive ? b.hp - a.hp : a.place - b.place));
@@ -38,7 +39,7 @@ function showGame(v) {
       + `<span class="lbs"><span class="lbh">${p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
   }).join('');
 
-  const html = `<div class="game${portrait ? ' portrait' : ''}${me.frozen ? ' frozen' : ''}" id="game">
+  const html = `<div class="game${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}" id="game">
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
@@ -51,6 +52,7 @@ function showGame(v) {
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
         <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
         <span class="tb goldb" title="Золото">${glyph('i_gold')}${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>
+        <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
       <div class="zone shop" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
@@ -91,6 +93,7 @@ function showGame(v) {
 function layoutGame() {
   const game = $('#game'), tav = $('#tav');
   if (!game || !tav) return;
+  if (game.classList.contains('pp')) { layoutPhonePortrait(game, tav); return; }
   const W = tav.clientWidth - 16 - 36 + 26, H = tav.clientHeight; // 36 — поля ряда (слева подпись «Таверна», «Стол», «Рука»)
   const portrait = game.classList.contains('portrait');
   // телефон боком: высоты мало — карточки чуть ниже, рука мельче
@@ -119,6 +122,31 @@ function layoutGame() {
   game.classList.toggle('short', short);
   game.classList.toggle('tiny', H < 340 && !portrait);
   game.classList.toggle('hsmall', hw < 72);
+}
+
+// телефон стоя: витрина и стол — по 4 в ряд (два ряда: 4 + 3, у Гермеса 4 + 4), рука — лентой с прокруткой
+const PP_ROW = 4;
+function layoutPhonePortrait(game, tav) {
+  const bar = $('.bar', tav);
+  const W = tav.clientWidth - 12; // поля .tav
+  const H = tav.clientHeight - 10 - (bar ? bar.offsetHeight : 96);
+  const g = 8, lblH = 16, cr = 1.28, rg = 0.12; // rg — промежуток между рядами (доля ширины)
+  const hk = 0.78; // рука чуть мельче, зато листается
+  // по высоте: 2 ряда витрины + 2 ряда стола + рука, у каждого ряда подпись сверху и кружки снизу
+  const byH = (H - 3 * g - 3 * lblH - 3 * 8) / ((cr + 0.1) * (4 + hk) + 2 * rg);
+  const byW = (W - 12) / (PP_ROW + (PP_ROW - 1) * 0.12);
+  const cw = Math.max(54, Math.min(130, byH, byW));
+  const gap = Math.max(g, Math.round(cw * 0.12));
+  // поля ряда — так, чтобы в строку помещалось ровно 4 карточки
+  const pi = Math.max(6, Math.floor((W - (PP_ROW * cw + (PP_ROW - 1) * gap)) / 2) - 2);
+  game.style.setProperty('--cw', cw.toFixed(1) + 'px');
+  game.style.setProperty('--hw', (cw * hk).toFixed(1) + 'px');
+  game.style.setProperty('--gap', gap + 'px');
+  game.style.setProperty('--pi', pi + 'px');
+  const zs = $('#zShop');
+  if (zs) zs.style.removeProperty('--cw');
+  game.classList.remove('short', 'tiny');
+  game.classList.toggle('hsmall', cw * hk < 60);
 }
 
 function zoneOf(el) { const z = el.closest('[data-zone]'); return z ? z.dataset.zone : null; }
@@ -184,12 +212,19 @@ function zoneAt(x, y) {
   }
   return null;
 }
-function boardIndexAt(x, skipU) {
-  const cards = $$('#zBoard .card').filter((c) => +c.dataset.u !== skipU);
+// место на столе под пальцем. Стол бывает в два ряда (телефон стоя): сначала ищем ряд, ближайший к пальцу,
+// все карточки рядов выше идут до него, в самом ряду — те, чья середина левее пальца
+function boardSpot(x, y, skipU) {
+  const rs = $$('#zBoard .card').filter((c) => +c.dataset.u !== skipU).map((c) => c.getBoundingClientRect());
+  if (!rs.length) return { i: 0, rs, row: null };
+  let row = rs[0];
+  if (y != null) for (const r of rs) if (Math.abs(y - (r.top + r.bottom) / 2) < Math.abs(y - (row.top + row.bottom) / 2)) row = r;
+  const same = (r) => Math.abs(r.top - row.top) < 3;
   let i = 0;
-  for (const c of cards) { const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) i++; }
-  return i;
+  for (const r of rs) if ((!same(r) && r.top < row.top) || (same(r) && x > r.left + r.width / 2)) i++;
+  return { i, rs, row };
 }
+function boardIndexAt(x, skipU, y) { return boardSpot(x, y, skipU).i; }
 function clearDropMarks() {
   $$('.zone.drop, .zone.sell-drop').forEach((z) => z.classList.remove('drop', 'sell-drop'));
   $$('.slot-mark').forEach((s) => s.remove());
@@ -226,17 +261,20 @@ function dragOver(x, y) {
   if (to === 'board' && (from === 'shop' || from === 'hand' || from === 'board')) {
     z.classList.add('drop');
     // отметка места — поверх ряда, не сдвигает карточки (иначе ряд дёргается и место «убегает» из-под пальца)
-    const i = boardIndexAt(x, drag.u);
-    const cards = $$('#zBoard .card').filter((c) => +c.dataset.u !== drag.u);
+    const { i, rs, row } = boardSpot(x, y, drag.u);
     const zr = z.getBoundingClientRect();
+    const same = (r) => r && row && Math.abs(r.top - row.top) < 3;
+    const prev = rs[i - 1], next = rs[i];
     let mx;
-    if (!cards.length) mx = zr.left + zr.width / 2;
-    else if (i === 0) mx = cards[0].getBoundingClientRect().left - 6;
-    else if (i >= cards.length) mx = cards[cards.length - 1].getBoundingClientRect().right + 6;
-    else mx = (cards[i - 1].getBoundingClientRect().right + cards[i].getBoundingClientRect().left) / 2;
+    if (!rs.length) mx = zr.left + zr.width / 2;
+    else if (same(prev) && same(next)) mx = (prev.right + next.left) / 2;
+    else if (same(prev)) mx = prev.right + 6;
+    else mx = next.left - 6;
     const mark = document.createElement('i');
     mark.className = 'slot-mark';
     mark.style.left = Math.round(mx - zr.left - 3) + 'px';
+    // в два ряда — отметка высотой в свой ряд
+    if (row && rs.some((r) => !same(r))) { mark.style.top = Math.round(row.top - zr.top) + 'px'; mark.style.bottom = 'auto'; mark.style.height = Math.round(row.height) + 'px'; }
     z.appendChild(mark);
     return;
   }
@@ -252,7 +290,7 @@ function dropAt(d, x, y) {
   const to = z.dataset.zone;
   const sid = cardIdOf(d);
   if (d.from === 'shop' && sid && CARD[sid].spell) { if (to !== 'shop') c.act({ t: 'buy', u: d.u }); return; }
-  const at = boardIndexAt(x, d.u);
+  const at = boardIndexAt(x, d.u, y);
   if (d.from === 'shop' && to === 'board') c.act({ t: 'buy', u: d.u, at });
   else if (d.from === 'shop' && to === 'hand') c.act({ t: 'buy', u: d.u });
   else if (d.from === 'hand' && to === 'board') c.act({ t: 'play', u: d.u, at });

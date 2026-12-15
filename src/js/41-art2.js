@@ -182,7 +182,7 @@ Object.assign(SHORT_NAME, {
   az_obsidian: 'Обсидиан',
   az_quetzal: 'Пернатый',
   az_huitzil: 'Колибри',
-  az_mictlan: 'Повелитель',
+  az_mictlan: 'Владыка',
   az_tezcat: 'Зеркало',
   ne_egg: 'Яйцо',
   ne_golem: 'Голем',

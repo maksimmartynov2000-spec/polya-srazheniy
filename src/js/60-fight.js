@@ -23,7 +23,8 @@ function showFight(v) {
   const arMe = pre[me.pid] ? pre[me.pid][1] : 0, arOpp = pre[oppId] ? pre[oppId][1] : 0;
   const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
   const portrait = window.innerWidth < window.innerHeight;
-  show('fight', `<div class="fight${portrait ? ' portrait' : ''}" id="fight">
+  const pp = portrait && window.innerWidth <= 600; // телефон стоя: ряды по 4
+  show('fight', `<div class="fight${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}" id="fight">
     <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
@@ -54,6 +55,20 @@ function layoutFight() {
   const el = $('#fight');
   if (!el) return;
   const portrait = el.classList.contains('portrait');
+  if (el.classList.contains('pp')) {
+    // телефон стоя: у каждой стороны два ряда по 4; первые четыре — ближе к середине
+    const W = el.clientWidth - 16;
+    const hd = $$('.fh, .fctl', el).reduce((a, x) => a + x.offsetHeight, 0);
+    const H = el.clientHeight - hd - 40;
+    const byW = W / (4 + 3 * 0.12);
+    const byH = H / (4 * 1.42 + 0.4);
+    const cw = Math.max(48, Math.min(120, byW, byH));
+    const gap = Math.max(8, Math.round(cw * 0.12));
+    el.style.setProperty('--cw', cw.toFixed(1) + 'px');
+    el.style.setProperty('--gap', gap + 'px');
+    el.style.setProperty('--pi', Math.max(4, Math.floor((el.clientWidth - (4 * cw + 3 * gap)) / 2) - 2) + 'px');
+    return;
+  }
   const W = el.clientWidth - (portrait ? 24 : 80 + 110 + 20), H = el.clientHeight - (portrait ? 200 : 30);
   const gap = H < 430 ? 6 : 10;
   const byW = (W - 6 * gap) / 7;
