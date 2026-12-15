@@ -44,7 +44,7 @@ const DISCOVER = ['ne_carto', 'ne_djinn', 'gr_oracle', 'no_mimir', 'eg_thoth', '
 // главная мифология стола и руки (без нейтральных и призванных)
 function botFocus(P) {
   const cnt = {};
-  for (const m of P.board.concat(P.hand)) { const t = tribeOf(m); if (t === 'ne' || CARD[m.id].token) continue; cnt[t] = (cnt[t] || 0) + (m.g ? 2 : 1); }
+  for (const m of P.board.concat(P.hand)) { const t = tribeOf(m); if (m.sp || t === 'ne' || CARD[m.id].token) continue; cnt[t] = (cnt[t] || 0) + (m.g ? 2 : 1); }
   let best = null, n = 1;
   for (const t of TRIBE_IDS) if ((cnt[t] || 0) > n) { best = t; n = cnt[t]; }
   return best;
@@ -309,8 +309,11 @@ function botTurn(G, P) {
   const maxRolls = Math.round(1 + sk * 4) + (st === 'tempo' || st === 'triple' ? 1 : 0) + (behind() ? 2 : 0);
   for (let guard = 0; guard < 90; guard++) {
     if (P.disc) { pickDisc(); continue; }
+    // заклинание в руке (правила версии 5) — применить, если можно
+    const hs = P.hand.find((m) => m.sp && !(SPELL[m.id].can && SPELL[m.id].can(P.hand.length >= RULES.maxHand ? Object.assign({}, P, { hand: P.hand.filter((x) => x !== m) }) : P)));
+    if (hs && go({ t: 'play', u: hs.u })) continue;
     // выставить руку (Слияние — на лучшее существо, жертва — правее слабого)
-    const playable = P.hand.filter((m) => !holdInHand(m));
+    const playable = P.hand.filter((m) => !m.sp && !holdInHand(m));
     if (playable.length) {
       const m = playable.slice().sort((a, b) => (b.g - a.g) || (val(b) - val(a)))[0];
       const c = CARD[m.id];
@@ -324,8 +327,8 @@ function botTurn(G, P) {
       }
     }
     // стол полон: заменить слабое существо, если в руке есть лучше
-    if (P.hand.length && P.board.length >= RULES.maxBoard) {
-      const best = P.hand.slice().sort((a, b) => val(b) - val(a))[0];
+    if (P.hand.some((m) => !m.sp) && P.board.length >= RULES.maxBoard) {
+      const best = P.hand.filter((m) => !m.sp).sort((a, b) => val(b) - val(a))[0];
       const worst = P.board.slice().sort((a, b) => val(a) - val(b))[0];
       if (!CARD[best.id].merge && val(best) > val(worst) + 2) { go({ t: 'sell', u: worst.u }); continue; }
     }
@@ -344,7 +347,7 @@ function botTurn(G, P) {
       else bestM = null;
     }
     if (sp && spv > 0 && (spv / Math.max(1, SPELL[sp.id].cost) >= (bestM ? bv / Math.max(1, buyCost(P)) : 0) || (!bestM && spv >= 3))) {
-      if (r.chance(0.35 * (1 - sk) * (1 - sk))) { /* слабый бот заклинания часто не замечает */ } else if (go({ t: 'buy', u: sp.u })) continue;
+      if (r.chance(0.35 * (1 - sk) * (1 - sk))) { /* слабый бот заклинания часто не замечает */ } else if (go({ t: 'buy', u: sp.u, cast: true })) continue;
     }
     if (bestM) {
       if (r.chance(0.14 * (1 - sk) * (1 - sk))) break;

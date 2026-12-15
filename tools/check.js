@@ -496,6 +496,51 @@ const installFake = (page) => page.evaluate(() => {
   window.__deliver = (s) => { const { code, role, obj } = JSON.parse(s); for (const x of window.__rooms) if (!x.r.closed && x.code === code && x.role !== role) x.onMsg(JSON.parse(JSON.stringify(obj))); };
 });
 
+async function spellsHand() {
+  console.log('Заклинания в руке и показ «что сработало» (iPhone 15 боком и стоя):');
+  for (const [w, h, nm] of [[852, 393, 'iphone15'], [393, 852, 'iphone15-p']]) {
+    const { ctx, page, errs } = await open(w, h);
+    await page.click('#mNew');
+    await page.click('#ngGo');
+    await until(page, () => App.screen === 'heroes');
+    await page.click('.hcard');
+    await until(page, () => App.screen === 'game');
+    // заклинание в витрине; на столе — Котёл изобилия (заклинание в конце хода) и Пожиратель-гуль (поглощение в конце хода)
+    await page.evaluate(() => {
+      const G = App.ctrl.G, P = G.players[0];
+      P.tier = 4; P.gold = 10; P.hero = 'athena'; // герой без своих усилений — считаем только Пир
+      P.board = [mkMinion(G, 'gr_hoplite', 0), mkMinion(G, 'ce_cauldron', 0), mkMinion(G, 'pe_ghoul', 0)];
+      P.shop = P.shop.filter((x) => !x.sp);
+      P.shop.push({ u: G.uid++, id: 'sp_feast', sp: 1 });
+      App.update();
+    });
+    await sleep(300);
+    const su = await page.evaluate(() => App.view.me.shop.find((x) => x.sp).u);
+    await page.evaluate((u) => cardTap('shop', u), su);
+    ok(await until(page, () => /Купить в руку/.test(document.querySelector('#sheet').textContent), null, 2000), `${nm}: у заклинания в витрине — «Купить в руку»`);
+    await page.click('#aBuy');
+    ok(await until(page, (u) => App.view.me.hand.some((x) => x.u === u) && !!document.querySelector(`#zHand .card.spell[data-u="${u}"]`), su, 2000), `${nm}: заклинание лежит в руке`);
+    await sleep(500); await shot(page, `${nm}-spell-hand`);
+    const a0 = await page.evaluate(() => App.view.me.board[0].atk);
+    await page.evaluate((u) => cardTap('hand', u), su);
+    await page.click('#aCast');
+    ok(await until(page, () => !!document.querySelector('#fxl .fxshow'), null, 2500), `${nm}: заклинание показано крупно`);
+    ok(await until(page, (a) => App.view.me.board[0].atk === a + 1 && !App.view.me.hand.some((x) => x.sp), a0, 2000), `${nm}: «Применить» — Пир сработал, заклинание ушло из руки`);
+    await shot(page, `${nm}-spell-cast`);
+    await sleep(1500);
+    // конец хода: Котёл применяет заклинание, гуль поглощает — оба показаны крупно с подписью
+    await page.evaluate(() => App.ctrl.act({ t: 'ready' }));
+    const lbl = (w) => until(page, (t) => [...document.querySelectorAll('#fxl .cardlbl')].some((l) => l.textContent.startsWith(t)), w, 15000);
+    const sp = await lbl('Заклинание');
+    if (sp) { await sleep(350); await shot(page, `${nm}-spell-eot1`); }
+    const eat = await lbl('Поглощает');
+    if (eat) { await sleep(350); await shot(page, `${nm}-spell-eot2`); }
+    ok(sp && eat, `${nm}: в конце хода видно, какое заклинание сработало и кого поглотили`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
+    await ctx.close();
+  }
+}
+
 async function rating() {
   console.log('Рейтинг (iPhone 15 стоя и боком, iPad Pro 11, светлая и тёмная):');
   for (const [w, h, nm, sch] of [[393, 852, 'iphone15-p', 'light'], [852, 393, 'iphone15', 'dark'], [1194, 834, 'ipad11', 'light']]) {
@@ -704,6 +749,7 @@ async function selfUpdate() {
   await wholeGame();
   await modules();
   await rating();
+  await spellsHand();
   await portraitDrag();
   await network();
   if (!QUICK) await wifi();
