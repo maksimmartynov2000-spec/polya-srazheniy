@@ -103,7 +103,7 @@ Object.assign(GLYPH, {
 // короткие имена для маленькой карточки (полные — в подробностях)
 Object.assign(SHORT_NAME, {
   gr_coach: 'Наставник', no_herald: 'Вестник', ne_dawn: 'Звонарь', ne_dusk: 'Фонарщик',
-  gr_satyr: 'Плясун',
+  gr_satyr: 'Плясун', jp_nekomata: 'Кот-демон',
   gr_nymph: 'Дева',
   gr_centaur: 'Лучник',
   gr_harpy: 'Воровка',
@@ -196,5 +196,5 @@ Object.assign(SHORT_NAME, {
   tk_inu: 'Пёс',
 });
 Object.assign(SHORT_NAME, {
-              sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Реликвия', sp_venom: 'Яд', sp_horn: 'Рог', sp_omen: 'Знамение',
+              sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Реликвия', sp_venom: 'Яд', sp_horn: 'Рог', sp_omen: 'Вещий сон',
 });

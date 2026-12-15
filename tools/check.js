@@ -247,19 +247,27 @@ async function wholeGame() {
     await page.mouse.up();
     await sleep(150);
   };
+  // карта с «Раскопками» или выбором открывает окно — берём первый вариант, чтобы окно не мешало дальше
+  const settle = async () => { for (let k = 0; k < 3; k++) { await sleep(250); const d = await page.evaluate(() => !!(App.view.me.disc && App.view.me.disc.length)); if (!d) break; await page.evaluate(() => App.ctrl.act({ t: 'pick', u: App.view.me.disc[0].u })); await sleep(250); await page.evaluate(() => closeSheet && closeSheet()); } };
   let s0 = await st();
-  await dragTo('#zShop .card', '#zBoard');
+  const ids0 = await page.evaluate(() => App.view.me.shop.map((c) => c.id).join(',') + ' / ' + App.view.me.hero);
+  const bc = await page.evaluate(() => App.view.me.buyCost);
+  await dragTo('#zShop .card:not(.spell)', '#zBoard');
+  await settle();
   let s1 = await st();
-  ok(s1.board === 1 && s1.gold === s0.gold - 3, 'перетащил из таверны на стол — куплено и выставлено');
+  ok(s1.board === 1 && s1.gold === s0.gold - bc, `перетащил из таверны на стол — куплено и выставлено (${ids0})`);
   await nextRound(page);
   s0 = await st();
   ok(s0.round === 2 && s0.gold >= 4, `второй ход: золота не меньше 4 (${s0.gold}; Домовой даёт +1)`);
-  await dragTo('#zShop .card', '#zHand');
+  const bc2 = await page.evaluate(() => App.view.me.buyCost);
+  await dragTo('#zShop .card:not(.spell)', '#zHand');
   s1 = await st();
-  ok(s1.hand === 1 && s1.gold === s0.gold - 3, 'перетащил в руку — куплено в руку');
+  ok(s1.hand === 1 && s1.gold === s0.gold - bc2, 'перетащил в руку — куплено в руку');
+  const hid = await page.evaluate(() => App.view.me.hand.map((c) => c.id).join(',') + ' / ' + App.view.me.board.map((c) => c.id).join(','));
   await dragTo('#zHand .card', '#zBoard');
+  await settle();
   s1 = await st();
-  ok(s1.board === 2 && s1.hand === 0, 'из руки на стол — выставлено');
+  ok(s1.board === 2 && s1.hand === 0, `из руки на стол — выставлено (${hid} → ${JSON.stringify(s1)} ${await page.evaluate(() => (document.querySelector('#sheet') || {}).textContent || '')})`);
   s0 = await st();
   await dragTo('#zBoard .card', '#zShop');
   s1 = await st();
@@ -368,6 +376,59 @@ async function wholeGame() {
 }
 
 // ---------- сеть: вместо публичных брокеров — передача сообщений между страницами через проверку ----------
+// модуль «Подвиги, Дары, Знамения»: переключатели, знамение, выбор Подвига и Дара, свёртывание, сводка
+async function modules() {
+  console.log('Подвиги, Дары, Знамения (iPhone 15 боком и iPhone SE боком):');
+  for (const [w, h, nm] of [[852, 393, 'iphone15'], [667, 375, 'iphone-se']]) {
+    const { ctx, page, errs } = await open(w, h);
+    await page.click('#mNew');
+    for (const k of ['q', 'b', 'o']) await page.click(`#ngMods button[data-k="${k}"]`);
+    ok(await page.evaluate(() => SET.mods.q && SET.mods.b && SET.mods.o), `${nm}: три переключателя включаются`);
+    await shot(page, `${nm}-mods-new`);
+    await page.click('#ngGo');
+    await until(page, () => App.screen === 'heroes');
+    await page.click('.hcard');
+    await until(page, () => App.screen === 'game');
+    ok(await page.evaluate(() => !!(App.view.mods && App.view.mods.q && App.view.omen)), `${nm}: модуль включён, знамение выбрано`);
+    ok(await until(page, () => /Знамение партии/.test((document.querySelector('#sheet') || {}).textContent || ''), null, 3000), `${nm}: знамение показано в начале`);
+    await shot(page, `${nm}-mods-omen`);
+    await page.evaluate(() => closeSheet());
+    // к 3-му ходу
+    await page.evaluate(() => { const G = App.ctrl.G; while (G.round < 3) { G.players[0].hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); } store.set('seen', { [App.ctrl.gid]: 99 }); App.update(); });
+    ok(await until(page, () => document.querySelectorAll('#sheet .chopt').length === 3, null, 4000), `${nm}: 3-й ход — окно с тремя Подвигами`);
+    await sleep(700); await shot(page, `${nm}-mods-quest`);
+    await layout(page, `${nm}: окно Подвигов`);
+    await page.click('#chMin');
+    ok(await until(page, () => /К выбору/.test(document.querySelector('#bGo').textContent), null, 2000), `${nm}: окно свернулось — «К выбору»`);
+    await layout(page, `${nm}: стол с кнопкой Подвига`);
+    await shot(page, `${nm}-mods-bar`);
+    await page.click('#bGo');
+    ok(await until(page, () => document.querySelectorAll('#sheet .chopt').length === 3, null, 2000), `${nm}: «К выбору» — окно снова открыто`);
+    await page.click('#sheet .chopt');
+    await page.click('#chTake');
+    ok(await until(page, () => !!(App.view.me.quest && !App.view.me.choice), null, 2000), `${nm}: Подвиг взят`);
+    ok(await page.evaluate(() => /0\/\d+/.test(document.querySelector('#bMods').textContent)), `${nm}: прогресс Подвига на кнопке`);
+    // 6-й ход — Дары
+    await page.evaluate(() => { const G = App.ctrl.G; while (G.round < 6) { G.players[0].hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); } G.players[0].hp = 99; App.update(); });
+    ok(await until(page, () => document.querySelectorAll('#sheet .chopt').length === 4, null, 4000), `${nm}: 6-й ход — четыре малых Дара`);
+    await sleep(700); await shot(page, `${nm}-mods-boon`);
+    const pick = await page.evaluate(() => { const c = App.view.me.choice; return c.opts.findIndex((o) => o.cost <= App.view.me.gold); });
+    const g0 = await page.evaluate(() => App.view.me.gold);
+    await page.click(`#sheet .chopt[data-i="${pick}"]`);
+    await page.click('#chTake');
+    ok(await until(page, (g) => App.view.me.perks.length >= 1 && !App.view.me.choice && App.view.me.gold <= g, g0, 2000), `${nm}: Дар куплен`);
+    await page.evaluate(() => closeSheet());
+    await page.click('#bMods');
+    ok(await until(page, () => document.querySelectorAll('#sheet .modrow').length >= 3, null, 2000), `${nm}: сводка — знамение, Подвиг, Дары`);
+    await shot(page, `${nm}-mods-sheet`);
+    await page.evaluate(() => closeSheet());
+    // бой с Дарами — до конца без ошибок
+    for (let i = 0; i < 2; i++) await nextRound(page);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
+    await ctx.close();
+  }
+}
+
 async function fakeNet(ctx, pages) {
   await ctx.exposeBinding('__relay', (src, s) => { for (const p of pages) if (p !== src.page && !p.isClosed()) p.evaluate((x) => window.__deliver && window.__deliver(x), s).catch(() => {}); });
 }
@@ -548,6 +609,7 @@ async function selfUpdate() {
   const t0 = Date.now();
   await views();
   await wholeGame();
+  await modules();
   await network();
   if (!QUICK) await wifi();
   await selfUpdate();

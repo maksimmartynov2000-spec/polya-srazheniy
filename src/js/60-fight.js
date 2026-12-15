@@ -415,6 +415,14 @@ async function stepFight(e) {
       await W8(160);
       break;
     }
+    case 'perk': {
+      // Дары игрока в начале боя (модуль)
+      const p = portEl(e.s);
+      if (p && !FX.skip) { const c = ctr(p); fxRing(c.x, c.y, c.r.width * 1.4, 'rgba(255,214,102,.95)', fms(500), 4); fxFloat(c.x, c.y + c.r.height * 0.6, 'Дары', 'coin', fms(900)); }
+      FX.src = null;
+      await W8(200);
+      break;
+    }
     case 'hero': {
       const hero = FX.heroes[e.s];
       FX.src = { hero, s: e.s };

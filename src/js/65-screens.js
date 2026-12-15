@@ -35,6 +35,24 @@ const BOT_CHOICE = [[1, 'Лёгкие'], [2, 'Средние'], [3, 'Сильн�
 function segHTML(id, opts, cur) {
   return `<div class="seg" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
 }
+// модуль «Подвиги, Дары, Знамения»: три независимых переключателя (SET.mods)
+const MOD_CHOICE = [['q', 'Подвиги', 'на 3-м ходу — задача с наградой'], ['b', 'Дары', 'на 6-м и 9-м ходу — бонус за золото'], ['o', 'Знамения', 'особое правило на всю партию']];
+const setMods = () => (SET.mods = Object.assign({ q: false, b: false, o: false }, SET.mods || {}));
+function modsHTML(id) {
+  const m = setMods();
+  return `<div class="modtg" id="${id}">${MOD_CHOICE.map(([k, t, h]) => `<button type="button" data-k="${k}" aria-pressed="${!!m[k]}"><i></i><b>${t}</b><span>${h}</span></button>`).join('')}</div>`;
+}
+function bindMods(id, fn) {
+  $$('#' + id + ' button').forEach((b) => b.addEventListener('click', () => {
+    const m = setMods();
+    m[b.dataset.k] = !m[b.dataset.k];
+    b.setAttribute('aria-pressed', String(m[b.dataset.k]));
+    saveSettings();
+    if (fn) fn(m);
+  }));
+}
+const modsOpt = () => { const m = setMods(); return m.q || m.b || m.o ? { q: m.q, b: m.b, o: m.o } : null; };
+
 function bindSeg(id, fn) {
   const box = $('#' + id);
   $$('button', box).forEach((b) => b.addEventListener('click', () => {
@@ -47,8 +65,10 @@ function newGameSheet() {
   const s = openSheet(`<h2>Новая партия</h2>
     <div class="field"><label for="nmIn">Ваше имя</label><input type="text" id="nmIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
     <div class="field"><label>Боты</label>${segHTML('botSeg', BOT_CHOICE, SET.bots)}<div class="hint">7 ботов. Сильные считают точнее, раньше улучшают таверну и замораживают витрину.</div></div>
+    <div class="field"><label>Дополнительно</label>${modsHTML('ngMods')}</div>
     <div class="acts"><button class="btn sec" data-close>Отмена</button><button class="btn" id="ngGo">Начать</button></div>`);
   bindSeg('botSeg', (v) => { SET.bots = +v; saveSettings(); });
+  bindMods('ngMods');
   $('#nmIn').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
   $('#ngGo').onclick = () => {
     $('#nmIn').blur();
@@ -122,6 +142,12 @@ function showRules(back) {
       <li><b>Витрина навсегда</b> (Месопотамия) — существа витрины крепнут сразу и в каждой новой витрине.</li>
       <li><b>Поглощает</b> (Персия) — забирает существо из витрины и получает половину его атаки и здоровья.</li>
       <li><b>Заклинания</b> (Кельты) — у Кельтов есть существа, которые растут от ваших заклинаний и добавляют их в витрину.</li>
+    </ul></div>
+    <div class="panel"><h2>Подвиги, Дары, Знамения</h2><p class="muted">Дополнительные правила — включаются в «Новой партии» (каждое отдельно; по сети — у хозяина).</p><ul>
+      <li><b>Подвиги</b> — в начале 3-го хода каждый выбирает одну из трёх задач («Купите 12 существ», «Выиграйте 4 боя»…). Выполнили — получаете награду, великий Дар, до конца партии. Прогресс — на кнопке ${glyph('i_quest')} сверху.</li>
+      <li><b>Дары</b> — в начале 6-го хода малые, в начале 9-го великие: один из четырёх за золото (хотя бы один стоит 0–1), можно пропустить. Дар действует до конца партии.</li>
+      <li><b>Знамения</b> — одно особое правило на всю партию для всех (например, «Изобилие»: в витрине на одно существо больше). Показывается в начале партии и в меню.</li>
+      <li>Не выбрали и нажали «В бой» — Подвиг берётся первый, Дар пропускается.</li>
     </ul></div>
     <div class="panel"><h2>Бой</h2><ul>
       <li>Первым атакует тот, у кого больше существ (при равенстве — случайно). Дальше стороны атакуют по очереди, существа — слева направо.</li>

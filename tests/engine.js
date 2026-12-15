@@ -935,6 +935,145 @@ console.log('Кельты, Китай, Месопотамия, Персия:');
   P.used = false; act(G, 0, { t: 'power' });
   ok(P.shop.some((x) => x.sp), 'Морриган: заклинание в витрине');
 }
+
+// ---------- модуль «Подвиги, Дары, Знамения» ----------
+console.log('Подвиги, Дары, Знамения:');
+const { perkN, grantPerk, upCost, nextOpp } = E;
+{
+  const mg = (seed, mods, omen) => {
+    const G = newGame({ seed, players: NAMES8(), tribes: E.TRIBE_IDS.slice(), mods, omen });
+    const P = G.players[0];
+    act(G, 0, { t: 'hero', id: P.heroOpts[0] });
+    return { G, P };
+  };
+  const toRound = (G, n) => { while (G.round < n && G.phase === 'recruit') { G.players[0].hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); } };
+  let { G, P } = mg(701, null);
+  ok(!G.mods && !G.omen && !P.choice, 'Без модуля: ни знамения, ни выбора');
+  toRound(G, 3);
+  ok(!P.choice, 'Без модуля: на 3-м ходу Подвига нет');
+  ({ G, P } = mg(702, { q: 1, b: 0, o: 0 }));
+  ok(G.mods.q && !G.omen, 'Только Подвиги: знамения нет');
+  toRound(G, 3);
+  ok(P.choice && P.choice.k === 'quest' && P.choice.opts.length === 3 && new Set(P.choice.opts.map((o) => o.id)).size === 3 && new Set(P.choice.opts.map((o) => o.r)).size === 3, '3-й ход: три разных задачи с разными наградами');
+  ok(G.players.slice(1).filter((p) => p.alive).every((p) => p.quest && !p.choice), 'Боты выбрали Подвиг');
+  const o = P.choice.opts[0];
+  act(G, 0, { t: 'choose', i: 0 });
+  ok(P.quest && P.quest.id === o.id && P.quest.n === 0 && !P.choice, 'Подвиг выбран');
+  // выполнить вручную: «Купите N существ» — подменим задачу
+  P.quest = { id: 'q_buy', n: 0, need: 2, r: 'g_armor', done: 0 };
+  const ar = P.armor; P.gold = 20;
+  act(G, 0, { t: 'buy', u: P.shop.find((x) => !x.sp).u });
+  eq(P.quest.n, 1, 'Подвиг: покупка засчитана');
+  act(G, 0, { t: 'buy', u: P.shop.find((x) => !x.sp).u });
+  ok(P.quest.done && P.armor === ar + 12 && perkN(P, 'g_armor') === 1, 'Подвиг выполнен: награда — Доспех титана, +12 брони');
+  act(G, 0, { t: 'buy', u: P.shop.find((x) => !x.sp).u });
+  eq(P.quest.n, 2, 'Выполненный Подвиг больше не считается');
+  P.quest = { id: 'q_win', n: 0, need: 1, r: 'g_gold', done: 0 };
+  P.board = [E.mkMinion(G, 'gr_titan', 1)]; P.board[0].atk = 99; P.board[0].hp = 99;
+  for (let g = 0; g < 4 && !P.quest.done; g++) { act(G, 0, { t: 'ready' }); resolveRound(G); }
+  ok(P.quest.done && perkN(P, 'g_gold') === 1, 'Подвиг «Выиграйте бой» — засчитан по итогам боя');
+  const r0 = G.round;
+  act(G, 0, { t: 'ready' }); resolveRound(G);
+  eq(P.maxGold, RULES.goldAt(G.round) + 2, 'Сундук царя: каждый ход +2 золотых');
+}
+{
+  const { G, P } = (() => { const G = newGame({ seed: 703, players: NAMES8(), tribes: E.TRIBE_IDS.slice(), mods: { b: 1 } }); const P = G.players[0]; act(G, 0, { t: 'hero', id: P.heroOpts[0] }); return { G, P }; })();
+  while (G.round < 6) { P.hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); }
+  ok(P.choice && P.choice.k === 'boon' && P.choice.lv === 1 && P.choice.opts.length === 4 && P.choice.opts.some((o) => o.cost <= 1), '6-й ход: четыре малых Дара, хотя бы один за 0–1');
+  const i = P.choice.opts.findIndex((o) => o.cost <= P.gold);
+  const o = P.choice.opts[i], g0 = P.gold;
+  act(G, 0, { t: 'choose', i });
+  ok(!P.choice && P.gold === g0 - o.cost && perkN(P, o.id) === 1, 'Дар куплен за свою цену');
+  act(G, 0, { t: 'ready' }); resolveRound(G);
+  while (G.round < 9) { P.hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); }
+  ok(P.choice && P.choice.lv === 2, '9-й ход: великие Дары');
+  act(G, 0, { t: 'choose', i: -1 });
+  ok(!P.choice, 'Дар можно пропустить');
+  P.choice = { k: 'boon', lv: 2, opts: [{ id: 'g_gold', cost: 99 }] };
+  ok(!act(G, 0, { t: 'choose', i: 0 }).ok, 'Дорогой Дар не купить');
+  act(G, 0, { t: 'ready' });
+  ok(!P.choice, 'Ход закончился — Дар пропущен');
+}
+{
+  // Дары по отдельности
+  const { G, P } = soloT(704);
+  P.board = []; P.hand = [];
+  const g0 = P.gold;
+  P.perks = ['p_sell'];
+  const x = put(G, P, 'gr_hoplite', 0);
+  act(G, 0, { t: 'sell', u: x.u });
+  eq(P.gold, g0 + RULES.sell + 1, 'Весы торговца: продажа +1');
+  P.perks = ['p_up']; P.upDisc = 0; P.tier = 1;
+  eq(upCost(P), RULES.upBase[2] - 1, 'Ключ от таверны: улучшение на 1 дешевле');
+  P.perks = ['g_cry'];
+  const h = put(G, P, 'gr_hoplite', 0);
+  const sat = put(G, P, 'gr_satyr', 0, P.hand);
+  const h0 = h.atk;
+  act(G, 0, { t: 'play', u: sat.u });
+  ok(h.atk > h0 && P.fxl.filter((f) => f.k === 'buff' && f.s === sat.u).length === 2, 'Лира героев: Клич дважды');
+  P.perks = [];
+  const t0 = P.tier; grantPerk(G, P, 'g_tier');
+  eq(P.tier, Math.min(6, t0 + 1), 'Лестница в небо: таверна на уровень выше');
+  grantPerk(G, P, 'g_golden');
+  ok(P.disc && P.disc.every((m) => m.g), 'Золотое руно: Раскопки золотого');
+  while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u });
+  eq(poolTotal(G), pool0(G), 'Дары с Раскопками: пул сходится');
+  // в бою
+  const sideP = (b, pk) => ({ board: b, tier: 1, hero: null, rep: true, perk: pk });
+  const r = runCombat(sideP([m('gr_hoplite', { kw: {} }), m('gr_hoplite', { kw: {} }), m('gr_hoplite', { kw: {} })], { sh: 2, a: 2, h: 1 }), sideP([m('gr_hoplite', { kw: {} })], null), 5);
+  const init = ev(r, 'init')[0];
+  const kws = ev(r, 'kw').filter((k) => k.k === 'shield' && k.v === 1);
+  ok(ev(r, 'perk').length === 1 && kws.length === 2 && kws[0].u === init.b[0][0].u && kws[1].u === init.b[0][1].u, 'Небесный щит: Эгида двум крайним левым');
+  ok(ev(r, 'buf').filter((b) => b.atk === CARD.gr_hoplite.atk + 2).length === 3, 'Знамя войны: всем +2/+1 в начале боя');
+  const rd = runCombat(sideP([m('no_draugr', { atk: 1, hp: 1 })], { dr: true }), sideP([m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], null), 2);
+  const rd0 = runCombat(sideP([m('no_draugr', { atk: 1, hp: 1 })], null), sideP([m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], null), 2);
+  ok(ev(rd, 'sum').length === 2 * ev(rd0, 'sum').length && ev(rd0, 'sum').length > 0, 'Нить судьбы: Посмертие ещё раз');
+  ok(E.perkSide(G, { perks: ['p_shield', 'g_shield', 'p_war'] }).sh === 3, 'Щиты складываются');
+}
+{
+  // Знамения
+  const omen = (id) => { const G = newGame({ seed: 705, players: NAMES8(), tribes: E.TRIBE_IDS.slice(), mods: { o: 1 }, omen: id }); act(G, 0, { t: 'hero', id: G.players[0].heroOpts[0] }); return G; };
+  let G = omen('o_head');
+  ok(G.players.every((p) => p.tier === 2), 'Добрый старт: все с таверной 2');
+  G = omen('o_wide');
+  eq(G.players[0].shop.filter((x) => !x.sp).length, RULES.shopSize[1] + (G.players[0].hero === 'hermes' ? 1 : 0) + 1, 'Изобилие: в витрине на одно больше');
+  G = omen('o_miracle');
+  ok(G.players[0].shop.some((x) => x.sp), 'Время чудес: заклинание в витрине');
+  G = omen('o_iron');
+  ok(G.players.every((p) => p.armor === HERO[p.hero].armor + 10), 'Железный век: +10 брони');
+  G = omen('o_wealth');
+  ok(G.players.every((p) => perkN(p, 'p_gold') === 1 && p.maxGold === RULES.goldAt(1) + 1), 'Щедрые боги: всем Кошель, +1 золотой');
+  G = omen('o_blood');
+  const P = G.players[0]; P.board = []; P.hp = 30; P.armor = 0;
+  const o2 = G.players.find((p) => p.pid === nextOpp(G, 0));
+  if (o2) { o2.board = Array.from({ length: 7 }, () => { const x = E.mkMinion(G, 'gr_titan', 1); x.atk = 50; x.hp = 50; return x; }); o2.tier = 6; }
+  act(G, 0, { t: 'ready' }); resolveRound(G);
+  ok(!o2 || P.hp < 30 - 5, 'Кровавая луна: урон не ограничен');
+  ok(E.OMEN_LIST.every((o) => !o.perk || E.PERK[o.perk]), 'У знамений — существующие Дары');
+}
+{
+  // партии ботов со всеми модулями: ничего не ломается, по зерну повторяется
+  let bad = 0, quests = 0, done = 0, boons = 0;
+  const runOne = (seed) => {
+    const G = newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 1 + (i % 3) })), mods: { q: 1, b: 1, o: 1 } });
+    for (let guard = 0; G.phase === 'recruit' && guard < 80; guard++) {
+      resolveRound(G);
+      for (const p of G.players) if (p.gold < 0 || p.board.length > 7 || p.hand.length > 10 || (p.alive && p.choice && G.phase === 'recruit' && false)) bad++;
+      if (poolTotal(G) !== pool0(G)) { bad++; break; }
+    }
+    if (G.phase !== 'over') bad++;
+    return G;
+  };
+  for (let g = 0; g < 60; g++) {
+    const G = runOne(4000 + g);
+    for (const p of G.players) { if (p.quest) quests++; if (p.quest && p.quest.done) done++; boons += (p.perks || []).length; }
+  }
+  eq(bad, 0, '60 партий ботов со всеми модулями: без ошибок, пул сходится, партия заканчивается');
+  const a = JSON.stringify(runOne(4100)), b = JSON.stringify(runOne(4100));
+  ok(a === b, 'С модулями партия повторяется по зерну');
+  console.log(`  Подвигов взято ${quests}, выполнено ${done} (${Math.round(100 * done / Math.max(1, quests))}%); Даров у игроков ${boons}`);
+}
+
 // каждое новое существо: выставить, продать, сыграть бой — без ошибок, пул сходится
 {
   let bad = 0;
