@@ -426,6 +426,15 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .mini.disc { gap: 14px calc(var(--cw) * .14); }
 
 /* ---------- выбор героя ---------- */
+.ptribes { margin: 4px 0 16px; }
+.ptribes h2 { font-size: 17px; margin: 0 0 8px; }
+.ptl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.ptr { display: flex; align-items: center; gap: 9px; padding: 7px 10px 7px 7px; border-radius: 12px; border: 2px solid var(--tc); background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 18%, transparent), transparent 80%); min-width: 0; }
+.ptr .pti { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--tc); color: #fff; }
+.ptr .pti svg { width: 22px; height: 22px; }
+.ptr .ptx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.ptr .ptx b { font-size: 15px; }
+.ptr .ptx small { font-size: 12px; opacity: .75; }
 .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .hcard { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 16px; border: 2px solid transparent; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 8px; color: var(--text); }
 .hcard:active { border-color: var(--gold2); }

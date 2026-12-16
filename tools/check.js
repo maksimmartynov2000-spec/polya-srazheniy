@@ -144,6 +144,7 @@ async function views() {
       await until(page, () => App.screen === 'heroes');
       await shot(page, `${name}-${scheme}-3heroes`);
       await layout(page, L + ' герои');
+      ok(await page.evaluate(() => { const t = [...document.querySelectorAll('.ptribes .ptr')]; return t.length === 6 && t.every((e) => { const b = e.querySelector('b'); return b.scrollWidth <= b.clientWidth + 1; }); }), `${L}: мифологии партии (5 + нейтральные) видны до начала`);
       await page.click('.hcard');
       await until(page, () => App.screen === 'game');
       const portrait = w < h && w < 600;

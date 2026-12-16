@@ -80,9 +80,17 @@ function newGameSheet() {
   };
 }
 
+// Мифологии партии — видно ещё до первого хода (выбираются при создании партии).
+function tribeStrip(tribes) {
+  if (!tribes || !tribes.length) return '';
+  return `<div class="ptribes"><h2 class="serif">Мифологии в партии</h2><div class="ptl">${tribes.concat(['ne']).map((t) =>
+    `<div class="ptr tr-${t}" title="${esc(TRIBES[t].hint)}"><span class="pti">${glyph('t_' + t)}</span><span class="ptx"><b>${TRIBES[t].name}</b><small>${esc(TRIBES[t].hint)}</small></span></div>`).join('')}</div></div>`;
+}
+
 function showHeroPick(v) {
   const el = show('heroes', `<div class="page"><div class="wrap" style="max-width:980px">
     <div class="topbar">${BACK}<h1 class="serif">Выберите героя</h1></div>
+    ${tribeStrip(v.tribes)}
     <div class="heroes">${v.me.heroOpts.map((id) => {
       const h = HERO[id];
       return `<button type="button" class="hcard" data-h="${id}">${heroPortrait(id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`
@@ -97,7 +105,7 @@ function showHeroPick(v) {
 function showWaitHeroes(v) {
   const left = v.players.filter((p) => !p.hero && !p.bot).map((p) => esc(p.name));
   const el = show('wait', `<div class="page"><div class="wrap"><div class="topbar">${BACK}<h1 class="serif">Ждём остальных</h1></div>
-    <div class="panel"><p>Вы выбрали: <b>${esc(HERO[v.me.hero].name)}</b>.</p><p class="muted">Ещё выбирают героя: ${left.join(', ') || '—'}</p></div></div></div>`);
+    <div class="panel"><p>Вы выбрали: <b>${esc(HERO[v.me.hero].name)}</b>.</p><p class="muted">Ещё выбирают героя: ${left.join(', ') || '—'}</p></div>${tribeStrip(v.tribes)}</div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
 }
 
@@ -136,7 +144,7 @@ function showRules(back) {
       <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: атака и здоровье вдвое больше, а его эффекты (Клич, Посмертие, «В конце хода» и другие) срабатывают ещё раз. Когда выставляете золотое, можно выбрать существо уровнем выше.</li>
       <li>Карты «срабатывают <b>ещё раз</b>» складываются: каждая даёт ещё одно срабатывание, золотая («ещё 2 раза») — ещё два, Дар — ещё одно. Два Глашатая — Клич срабатывает 3 раза; золотое существо и два Глашатая — 1 + 1 + 2 = 4 раза.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
-      <li>В каждой партии — пять мифологий из десяти (какие — написано в меню партии) и нейтральные существа.</li>
+      <li>В каждой партии — пять мифологий из десяти (какие — видно при выборе героя и в меню партии) и нейтральные существа.</li>
       <li>Иногда в витрине бывает <b>заклинание</b>: оно стоит своё число золотых и после покупки лежит в руке (занимает место, как существо). Примените его, когда захотите: перетащите из руки на стол или нажмите «Применить». Заклинания, которые срабатывают сами (Котёл изобилия и другие), показываются крупно — видно, какое сработало.</li>
     </ul></div>
     <div class="panel"><h2>Экономика и находки</h2><ul>
