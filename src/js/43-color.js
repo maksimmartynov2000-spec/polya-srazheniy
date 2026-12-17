@@ -1,8 +1,8 @@
 // ===================== ЦВЕТНЫЕ РИСУНКИ =====================
-// Карточка: фон — сцена мифологии (храм у моря, северное сияние, пирамиды…), существо — тот же знак из GLYPH,
-// но раскрашенный: светлая кайма, цвет тела, заливка, акцент и тёмный контур (3–4 цвета на карту).
+// Карточка (стиль D «Цветная карта», 17.12.2026): вся карта цвета мифологии, существо — тот же знак из GLYPH,
+// но «наклейкой»: толстая белая кайма с тенью, тело одним цветом, жирный контур и один акцент. Сцен на карточках нет.
 // Герой: поясной портрет из частей — лицо, волосы, борода, головной убор, одежда и свой предмет (знак героя).
-// Сцены рисуются один раз и подключаются фоном через CSS (data:-адрес), чтобы не раздувать каждую карточку.
+// Сцены мифологий — фон портретов героев; рисуются один раз и подключаются фоном через CSS (data:-адрес).
 
 // ---------- сцены мифологий (120×96) ----------
 const SCENE = {
@@ -75,10 +75,8 @@ const sceneURL = (t) => 'url("data:image/svg+xml,' + encodeURIComponent(`<svg xm
 // фоны — одним стилем на всю страницу
 (function sceneStyles() {
   if (typeof document === 'undefined') return;
-  const glow = 'radial-gradient(closest-side, rgba(255, 250, 235, .62), rgba(255, 250, 235, 0)) center 55% / 78% 92% no-repeat';
   let css = '';
   for (const t of Object.keys(SCENE)) {
-    css += `.card.tr-${t} .art { background: ${glow}, ${sceneURL(t)} center / cover; }\n`;
     css += `.hp-port.tr-${t} { background: ${sceneURL(t)} center / cover; }\n`;
   }
   const st = document.createElement('style');
@@ -158,13 +156,14 @@ function artURL(id) {
   if (u) return u;
   const g = GLYPH[id];
   if (!g) return '';
-  const [c1, c2, c3] = cardPal(id);
-  const css = `*{stroke-linecap:round;stroke-linejoin:round}.h *{stroke:#FFF8E8;stroke-width:7.4;fill:none}.h .fo,.h .f{fill:#FFF8E8}`
-    + `.u *{stroke:${c1};stroke-width:4.8;fill:none}.u .fo,.u .f{fill:${c1}}`
-    + `.o *{stroke:${INK};stroke-width:1.8;fill:none}.o .fo{fill:${c2}}.o .f{fill:${c3};stroke:${INK};stroke-width:1}`;
+  const [c1, , c3] = cardPal(id);
+  // стиль D (17.12.2026): «наклейка» — толстая белая кайма с тенью, тело одним цветом, жирный контур, один акцент
+  const css = `*{stroke-linecap:round;stroke-linejoin:round}.h *{stroke:#fff;stroke-width:10.5;fill:none}.h .fo,.h .f{fill:#fff}`
+    + `.u *{stroke:${c1};stroke-width:6;fill:none}.u .fo,.u .f{fill:${c1}}`
+    + `.o *{stroke:${INK};stroke-width:2.7;fill:none}.o .fo{fill:${c1}}.o .f{fill:${c3};stroke:${INK};stroke-width:1.8}`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 60 60"><style>${css}</style>`
-    + `<filter id="d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy=".7" stdDeviation=".55" flood-color="#000" flood-opacity=".35"/></filter>`
-    + `<g filter="url(#d)"><g class="h">${g}</g><g class="u">${g}</g><g class="o">${g}</g></g></svg>`;
+    + `<filter id="d" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#000" flood-opacity=".35"/></filter>`
+    + `<g filter="url(#d)"><g class="h">${g}</g></g><g class="u">${g}</g><g class="o">${g}</g></svg>`;
   u = 'data:image/svg+xml,' + encodeURIComponent(svg);
   ART_URL.set(id, u);
   return u;

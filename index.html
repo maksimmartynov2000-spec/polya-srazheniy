@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-16·eab27b23">
+<meta name="app-build" content="2026-12-17·5373b856">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -46,18 +46,19 @@
   --card: #FFFBF2;
   --card-line: #CDBB98;
   --shadow: 0 1px 2px rgba(60, 40, 10, .10), 0 6px 18px rgba(60, 40, 10, .10);
-  --gr: #2F6FB0; --gr2: #1F4C80;
-  --no: #3F7F8E; --no2: #285661;
-  --eg: #C08A2E; --eg2: #8A5E16;
-  --sl: #B0433C; --sl2: #7C2722;
-  --jp: #7A4E9C; --jp2: #4E2F6B;
-  --az: #3D8A4C; --az2: #245C2F;
-  --ce: #2E7D6B; --ce2: #1B5245;
-  --cn: #C0392B; --cn2: #86241A;
-  --me: #8C6A3E; --me2: #5E4424;
-  --pe: #2B5DA8; --pe2: #1A3C70;
-  --ne: #6E6A62; --ne2: #45423C;
-  --sp: #9A3F78; --sp2: #66244F;
+  /* цвета мифологий — яркие (стиль карт D «Цветная карта», 17.12.2026) */
+  --gr: #2F8FE0; --gr2: #1C5FA8;
+  --no: #26B0C4; --no2: #167585;
+  --eg: #F2AE2E; --eg2: #C27A12;
+  --sl: #E2473F; --sl2: #A82822;
+  --jp: #A05BE0; --jp2: #6B33A8;
+  --az: #2DB463; --az2: #1A7A40;
+  --ce: #13A98C; --ce2: #0B7360;
+  --cn: #F0583A; --cn2: #B5321C;
+  --me: #D98A3D; --me2: #9E5A1E;
+  --pe: #4568E6; --pe2: #2A44A8;
+  --ne: #8B93A3; --ne2: #5B6272;
+  --sp: #D14FA6; --sp2: #8E2A70;
   --ivory: #F7EFDC;
   color-scheme: light;
 }
@@ -244,10 +245,10 @@ input { -webkit-user-select: text; user-select: text; }
   border: 2px solid var(--card-line);
   box-shadow: var(--shadow);
   touch-action: none; cursor: pointer;
-  /* рамка и низ карточки — цветом мифологии (сразу видно, чья карта) */
-  border-color: color-mix(in srgb, var(--tc) 85%, #000);
+  /* стиль D «Цветная карта» (17.12.2026): вся карточка — цвета мифологии, существо-наклейка на круге света, имя белым */
+  border-color: color-mix(in srgb, var(--tc2) 70%, #000);
   border-width: 2px;
-  background: linear-gradient(180deg, var(--card) 50%, color-mix(in srgb, var(--tc) 26%, var(--card)) 100%);
+  background: linear-gradient(170deg, var(--tc) 0%, var(--tc2) 100%);
   transition: transform .22s ease, opacity .22s ease, box-shadow .2s;
 }
 .tr-gr { --tc: var(--gr); --tc2: var(--gr2); }
@@ -264,7 +265,7 @@ input { -webkit-user-select: text; user-select: text; }
 .tr-sp { --tc: var(--sp); --tc2: var(--sp2); }
 /* заклинание: медальон вместо портрета, цена вместо атаки и здоровья */
 .card.spell { border-style: double; border-width: 4px; border-color: var(--sp); }
-.card.spell .art { left: 20%; right: 20%; border-radius: 50%; height: auto; aspect-ratio: 1; top: 6%; }
+.card.spell .art { left: 20%; right: 20%; border-radius: 50%; height: auto; aspect-ratio: 1; top: 6%; background: rgba(255, 255, 255, .3); }
 .card.spell .nm { top: 59%; }
 .card .scost {
   position: absolute; bottom: calc(var(--cw, 90px) * -.09); left: 50%; transform: translateX(-50%);
@@ -275,16 +276,16 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .card .scost.cheap { bottom: auto; top: -7%; left: -7%; transform: none; width: max(22px, calc(var(--cw, 90px) * .28)); height: max(22px, calc(var(--cw, 90px) * .28)); font-size: max(12px, calc(var(--cw, 90px) * .16)); box-shadow: 0 0 0 2px var(--good), 0 1px 3px rgba(0, 0, 0, .35); }
 .card .art {
-  position: absolute; left: 7%; right: 7%; top: 6%; height: 53%;
+  position: absolute; left: 7%; right: 7%; top: 4%; height: 58%;
   border-radius: calc(var(--cw, 90px) * .09);
-  background: radial-gradient(90% 90% at 50% 35%, var(--tc) 0%, var(--tc2) 100%);
+  background: radial-gradient(circle at 50% 52%, rgba(255, 255, 255, .38) 0 44%, rgba(255, 255, 255, 0) 45%);
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
 .card .art .gl { width: 76%; height: 76%; color: var(--ivory); }
 /* цветные существа (43-color.js): светлая кайма → цвет тела → контур, заливка и акцент */
 .card .art .gl.cg { width: 84%; height: 84%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35)); }
 /* рисунок — готовая картинка (43-color.js, artURL): тень уже внутри, поля под светлую кайму — 6 из 60 с каждой стороны */
-.card .art img.ci { width: 105%; height: 105%; flex: 0 0 auto; object-fit: contain; filter: none; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+.card .art img.ci { width: 100%; height: 100%; flex: 0 0 auto; object-fit: contain; filter: none; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 .gl.cg .cg-h * { stroke: #FFF8E8; stroke-width: 7.4; fill: none; }
 .gl.cg .cg-h .fo, .gl.cg .cg-h .f { fill: #FFF8E8; fill-opacity: 1; }
 .gl.cg .cg-u * { stroke: var(--c1); stroke-width: 4.8; fill: none; }
@@ -297,8 +298,8 @@ input { -webkit-user-select: text; user-select: text; }
 .hp-port .gl.hart { width: 100%; height: 100%; stroke: none; }
 .lbi .hattr, .pow .hattr, .game.pp .hattr { display: none; }
 .card .nm {
-  position: absolute; left: 1px; right: 1px; top: 61%; letter-spacing: -.015em;
-  font-size: max(12px, calc(var(--cw, 90px) * .125)); line-height: 1.15; font-weight: 650; text-align: center;
+  position: absolute; left: 1px; right: 1px; top: 62%; letter-spacing: -.015em; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  font-size: max(12px, calc(var(--cw, 90px) * .125)); line-height: 1.15; font-weight: 750; text-align: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .card .nm.nl { letter-spacing: -.045em; }
@@ -318,19 +319,22 @@ input { -webkit-user-select: text; user-select: text; }
   position: absolute; left: 50%; bottom: calc(var(--cw, 90px) * -.06); transform: translateX(-50%);
   width: max(16px, calc(var(--cw, 90px) * .24)); height: max(16px, calc(var(--cw, 90px) * .24));
   border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 40% 35%, var(--tc), var(--tc2)); border: 1.5px solid rgba(255, 255, 255, .85); box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  background: #fff; border: 1.5px solid var(--tc2); box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
 }
-.card .trb .gl { width: 74%; height: 74%; color: #fff; stroke-width: 3.4; }
+.card .trb .gl { width: 74%; height: 74%; color: var(--tc2); stroke-width: 3.4; }
 .card.token .trb { opacity: .8; }
 .card .tier { position: absolute; top: calc(var(--cw, 90px) * -.07); left: 50%; transform: translateX(-50%); }
 .pips { display: inline-flex; gap: 2px; background: var(--card); border: 1px solid var(--card-line); border-radius: 8px; padding: 2px 4px; }
 .pips i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold2); display: block; }
 .card .kws { position: absolute; right: 9%; top: 13%; display: flex; flex-direction: column; gap: 2px; }
-.card .kws .gl { width: max(14px, calc(var(--cw, 90px) * .17)); height: max(14px, calc(var(--cw, 90px) * .17)); color: #fff; background: rgba(0, 0, 0, .35); border-radius: 50%; padding: 2px; stroke-width: 3; }
+.card .kws .gl { width: max(14px, calc(var(--cw, 90px) * .17)); height: max(14px, calc(var(--cw, 90px) * .17)); color: #fff; background: rgba(0, 0, 0, .28); border-radius: 50%; padding: 2px; stroke-width: 3; }
 .card.taunt { border-width: max(3px, calc(var(--cw, 90px) * .035)); box-shadow: var(--shadow), 0 0 0 3px rgba(120, 124, 134, .8); border-radius: calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .38) calc(var(--cw, 90px) * .38); }
 .card.shield { box-shadow: 0 0 0 3px #FFE07A, 0 0 16px 4px rgba(255, 210, 90, .75); }
 .card.gold { background: linear-gradient(160deg, #FFF3C9, #F2CF6B 60%, #DDAA3A); border-color: #C8961F; color: #3A2A08; }
-.card.gold .art { box-shadow: inset 0 0 0 2px #FFE9A6; }
+.card.gold .art { background: radial-gradient(circle at 50% 52%, var(--tc) 0 44%, rgba(255, 255, 255, 0) 45%); }
+.card.gold .nm { color: #3A2A08; text-shadow: none; }
+.card.gold .trb { background: var(--tc); border-color: #fff; }
+.card.gold .trb .gl { color: #fff; }
 .card.token { border-style: dashed; }
 .card.sel { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--gold2), var(--shadow); }
 .card.flash { animation: flash .9s ease; }
@@ -639,8 +643,8 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
 
 /* Нефрит и «витрина навсегда» — в подписи зоны (15.12.2026) */
-.lbl .lbx { font-weight: 800; color: var(--me); margin-left: 4px; }
-.lbl .lbx.jd { color: var(--cn); }
+.lbl .lbx { font-weight: 800; color: color-mix(in srgb, var(--me) 70%, var(--text)); margin-left: 4px; }
+.lbl .lbx.jd { color: color-mix(in srgb, var(--cn) 70%, var(--text)); }
 
 /* ===== модуль «Подвиги, Дары, Знамения» (15.12.2026) ===== */
 .tb.mods { padding: 4px 9px; gap: 4px; color: #7A4E9C; position: relative; }
@@ -3524,10 +3528,10 @@ Object.assign(SHORT_NAME, {
 
 /* ===== js/43-color.js ===== */
 // ===================== ЦВЕТНЫЕ РИСУНКИ =====================
-// Карточка: фон — сцена мифологии (храм у моря, северное сияние, пирамиды…), существо — тот же знак из GLYPH,
-// но раскрашенный: светлая кайма, цвет тела, заливка, акцент и тёмный контур (3–4 цвета на карту).
+// Карточка (стиль D «Цветная карта», 17.12.2026): вся карта цвета мифологии, существо — тот же знак из GLYPH,
+// но «наклейкой»: толстая белая кайма с тенью, тело одним цветом, жирный контур и один акцент. Сцен на карточках нет.
 // Герой: поясной портрет из частей — лицо, волосы, борода, головной убор, одежда и свой предмет (знак героя).
-// Сцены рисуются один раз и подключаются фоном через CSS (data:-адрес), чтобы не раздувать каждую карточку.
+// Сцены мифологий — фон портретов героев; рисуются один раз и подключаются фоном через CSS (data:-адрес).
 
 // ---------- сцены мифологий (120×96) ----------
 const SCENE = {
@@ -3600,10 +3604,8 @@ const sceneURL = (t) => 'url("data:image/svg+xml,' + encodeURIComponent(`<svg xm
 // фоны — одним стилем на всю страницу
 (function sceneStyles() {
   if (typeof document === 'undefined') return;
-  const glow = 'radial-gradient(closest-side, rgba(255, 250, 235, .62), rgba(255, 250, 235, 0)) center 55% / 78% 92% no-repeat';
   let css = '';
   for (const t of Object.keys(SCENE)) {
-    css += `.card.tr-${t} .art { background: ${glow}, ${sceneURL(t)} center / cover; }\n`;
     css += `.hp-port.tr-${t} { background: ${sceneURL(t)} center / cover; }\n`;
   }
   const st = document.createElement('style');
@@ -3683,13 +3685,14 @@ function artURL(id) {
   if (u) return u;
   const g = GLYPH[id];
   if (!g) return '';
-  const [c1, c2, c3] = cardPal(id);
-  const css = `*{stroke-linecap:round;stroke-linejoin:round}.h *{stroke:#FFF8E8;stroke-width:7.4;fill:none}.h .fo,.h .f{fill:#FFF8E8}`
-    + `.u *{stroke:${c1};stroke-width:4.8;fill:none}.u .fo,.u .f{fill:${c1}}`
-    + `.o *{stroke:${INK};stroke-width:1.8;fill:none}.o .fo{fill:${c2}}.o .f{fill:${c3};stroke:${INK};stroke-width:1}`;
+  const [c1, , c3] = cardPal(id);
+  // стиль D (17.12.2026): «наклейка» — толстая белая кайма с тенью, тело одним цветом, жирный контур, один акцент
+  const css = `*{stroke-linecap:round;stroke-linejoin:round}.h *{stroke:#fff;stroke-width:10.5;fill:none}.h .fo,.h .f{fill:#fff}`
+    + `.u *{stroke:${c1};stroke-width:6;fill:none}.u .fo,.u .f{fill:${c1}}`
+    + `.o *{stroke:${INK};stroke-width:2.7;fill:none}.o .fo{fill:${c1}}.o .f{fill:${c3};stroke:${INK};stroke-width:1.8}`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 60 60"><style>${css}</style>`
-    + `<filter id="d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy=".7" stdDeviation=".55" flood-color="#000" flood-opacity=".35"/></filter>`
-    + `<g filter="url(#d)"><g class="h">${g}</g><g class="u">${g}</g><g class="o">${g}</g></g></svg>`;
+    + `<filter id="d" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#000" flood-opacity=".35"/></filter>`
+    + `<g filter="url(#d)"><g class="h">${g}</g></g><g class="u">${g}</g><g class="o">${g}</g></svg>`;
   u = 'data:image/svg+xml,' + encodeURIComponent(svg);
   ART_URL.set(id, u);
   return u;
