@@ -37,9 +37,9 @@ const BOT_CHOICE = [[1, 'Лёгкие'], [2, 'Средние'], [3, 'Сильн�
 function segHTML(id, opts, cur) {
   return `<div class="seg" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
 }
-// модуль «Подвиги, Дары, Знамения»: три независимых переключателя (SET.mods)
-const MOD_CHOICE = [['q', 'Подвиги', 'на 3-м ходу — задача с наградой'], ['b', 'Дары', 'на 6-м и 9-м ходу — бонус за золото'], ['o', 'Знамения', 'особое правило на всю партию']];
-const setMods = () => (SET.mods = Object.assign({ q: false, b: false, o: false }, SET.mods || {}));
+// модуль «Подвиги, Дары, Знамения, Реликвии»: четыре независимых переключателя (SET.mods)
+const MOD_CHOICE = [['q', 'Подвиги', 'на 3-м ходу — задача с наградой'], ['b', 'Дары', 'на 6-м и 9-м ходу — бонус за золото'], ['o', 'Знамения', 'особое правило на всю партию'], ['r', 'Реликвии', 'на 4, 7 и 10-м ходу — предмет на существо']];
+const setMods = () => (SET.mods = Object.assign({ q: false, b: false, o: false, r: false }, SET.mods || {}));
 function modsHTML(id) {
   const m = setMods();
   return `<div class="modtg" id="${id}">${MOD_CHOICE.map(([k, t, h]) => `<button type="button" data-k="${k}" aria-pressed="${!!m[k]}"><i></i><b>${t}</b><span>${h}</span></button>`).join('')}</div>`;
@@ -53,7 +53,7 @@ function bindMods(id, fn) {
     if (fn) fn(m);
   }));
 }
-const modsOpt = () => { const m = setMods(); return m.q || m.b || m.o ? { q: m.q, b: m.b, o: m.o } : null; };
+const modsOpt = () => { const m = setMods(); return m.q || m.b || m.o || m.r ? { q: m.q, b: m.b, o: m.o, r: m.r } : null; };
 
 function bindSeg(id, fn) {
   const box = $('#' + id);
@@ -87,25 +87,32 @@ function tribeStrip(tribes) {
     `<div class="ptr tr-${t}" title="${esc(TRIBES[t].hint)}"><span class="pti">${glyph('t_' + t)}</span><span class="ptx"><b>${TRIBES[t].name}</b><small>${esc(TRIBES[t].hint)}</small></span></div>`).join('')}</div></div>`;
 }
 
+const powerCost = (P0, turn) => (P0.cost == null ? 'действует сама' : P0.cost + ' ' + plural(P0.cost, 'золотой', 'золотых', 'золотых') + (turn ? ', раз в ход' : ''));
 function showHeroPick(v) {
+  const two = (v.v || 0) >= 7; // правила версии 7: у героя две силы на выбор
   const el = show('heroes', `<div class="page"><div class="wrap" style="max-width:980px">
-    <div class="topbar">${BACK}<h1 class="serif">Выберите героя</h1></div>
+    <div class="topbar">${BACK}<h1 class="serif">Выберите героя${two ? ' и силу' : ''}</h1></div>
     ${tribeStrip(v.tribes)}
     <div class="heroes">${v.me.heroOpts.map((id) => {
       const h = HERO[id];
-      return `<button type="button" class="hcard" data-h="${id}">${heroPortrait(id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`
-        + `<div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых') + ', раз в ход'}<br>${esc(h.power.text)}</div></button>`;
+      const head = `${heroPortrait(id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`;
+      if (two && h.power2) {
+        return `<div class="hcard two">${head}<div class="pws">${[h.power, h.power2].map((P0, i) =>
+          `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b><small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div></div>`;
+      }
+      return `<button type="button" class="hcard" data-h="${id}">${head}<div class="pw"><b>${esc(h.power.name)}</b> · ${powerCost(h.power, true)}<br>${esc(h.power.text)}</div></button>`;
     }).join('')}</div>
-    <p class="muted" style="margin-top:14px">Брать можно любых существ. Мифология героя — для красоты, кроме героев Нефрита (Китай): они выпадают, только когда Китай есть в партии.</p>
+    <p class="muted" style="margin-top:14px">${two ? 'Нажмите на силу, с которой хотите играть: у каждого героя их две. ' : ''}Брать можно любых существ. Мифология героя — для красоты, кроме героев, чья сила держится на своей мифологии (Нефрит Китая, Перевоплощение Индии): они выпадают, только когда эта мифология есть в партии.</p>
   </div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
-  $$('.hcard', el).forEach((b) => b.addEventListener('click', () => App.ctrl.act({ t: 'hero', id: b.dataset.h })));
+  $$('button.hcard', el).forEach((b) => b.addEventListener('click', () => App.ctrl.act({ t: 'hero', id: b.dataset.h })));
+  $$('.pwb', el).forEach((b) => b.addEventListener('click', () => App.ctrl.act({ t: 'hero', id: b.dataset.h, pw: +b.dataset.pw })));
 }
 
 function showWaitHeroes(v) {
   const left = v.players.filter((p) => !p.hero && !p.bot).map((p) => esc(p.name));
   const el = show('wait', `<div class="page"><div class="wrap"><div class="topbar">${BACK}<h1 class="serif">Ждём остальных</h1></div>
-    <div class="panel"><p>Вы выбрали: <b>${esc(HERO[v.me.hero].name)}</b>.</p><p class="muted">Ещё выбирают героя: ${left.join(', ') || '—'}</p></div>${tribeStrip(v.tribes)}</div></div>`);
+    <div class="panel"><p>Вы выбрали: <b>${esc(HERO[v.me.hero].name)}</b>${(v.v || 0) >= 7 && HERO[v.me.hero].power2 ? ` · сила «${esc(powerOf(v.me.hero, v.me.pw).name)}»` : ''}.</p><p class="muted">Ещё выбирают героя: ${left.join(', ') || '—'}</p></div>${tribeStrip(v.tribes)}</div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
 }
 
@@ -133,7 +140,7 @@ function showEnd(v) {
 function showRules(back) {
   const el = show('rules', `<div class="page"><div class="wrap rules">
     <div class="topbar">${BACK}<h1 class="serif">Как играть</h1></div>
-    <div class="panel"><h2>Цель</h2><p>Восемь героев, у каждого 30 здоровья и своя броня (броня принимает урон первой). Каждый ход вы нанимаете существ в таверне, потом ваш стол сам бьётся со столом другого героя. Проигравший теряет здоровье. Побеждает последний оставшийся герой.</p></div>
+    <div class="panel"><h2>Цель</h2><p>Восемь героев, у каждого 30 здоровья и своя броня (броня принимает урон первой). Каждый ход вы нанимаете существ в таверне, потом ваш стол сам бьётся со столом другого героя. Проигравший теряет здоровье. Побеждает последний оставшийся герой.</p><p>У каждого героя две силы: в начале партии вы выбираете героя вместе с силой.</p></div>
     <div class="panel"><h2>Таверна</h2><ul>
       <li>Золото: 3 в первый ход, потом на 1 больше (до 10). Каждый ход — снова полное.</li>
       <li>Существо стоит 3, продажа приносит 1, обновить витрину — 1, заморозить — бесплатно (витрина останется на следующий ход).</li>
@@ -144,7 +151,7 @@ function showRules(back) {
       <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: атака и здоровье вдвое больше, а его эффекты (Клич, Посмертие, «В конце хода» и другие) срабатывают ещё раз. Когда выставляете золотое, можно выбрать существо уровнем выше.</li>
       <li>Карты «срабатывают <b>ещё раз</b>» складываются: каждая даёт ещё одно срабатывание, золотая («ещё 2 раза») — ещё два, Дар — ещё одно. Два Глашатая — Клич срабатывает 3 раза; золотое существо и два Глашатая — 1 + 1 + 2 = 4 раза.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
-      <li>В каждой партии — пять мифологий из десяти (какие — видно при выборе героя и в меню партии) и нейтральные существа.</li>
+      <li>В каждой партии — пять мифологий из двенадцати (какие — видно при выборе героя и в меню партии) и нейтральные существа.</li>
       <li>Иногда в витрине бывает <b>заклинание</b>: оно стоит своё число золотых и после покупки лежит в руке (занимает место, как существо). Примените его, когда захотите: перетащите из руки на стол или нажмите «Применить». Заклинания, которые срабатывают сами (Котёл изобилия и другие), показываются крупно — видно, какое сработало.</li>
     </ul></div>
     <div class="panel"><h2>Экономика и находки</h2><ul>
@@ -157,16 +164,19 @@ function showRules(back) {
       <li><b>Витрина навсегда</b> (Месопотамия) — существа витрины крепнут сразу и в каждой новой витрине.</li>
       <li><b>Поглощает</b> (Персия) — забирает существо из витрины и получает половину его атаки и здоровья.</li>
       <li><b>Заклинания</b> (Кельты) — у Кельтов есть существа, которые растут от ваших заклинаний и добавляют их в витрину.</li>
+      <li><b>Перевоплощение</b> (Индия) — существо превращается в случайное существо Индии уровнем выше. Всё, что оно набрало сверх своих чисел, остаётся, реликвии тоже.</li>
+      <li><b>Прилив</b> (Полинезия) — общий для всех, меняется каждый ход: 1, 2, 3, 2, 1, 2, 3… Карты Полинезии сильнее в высокий прилив. Текущий прилив — над витриной.</li>
     </ul></div>
-    <div class="panel"><h2>Подвиги, Дары, Знамения</h2><p class="muted">Дополнительные правила — включаются в «Новой партии» (каждое отдельно; по сети — у хозяина).</p><ul>
+    <div class="panel"><h2>Подвиги, Дары, Знамения, Реликвии</h2><p class="muted">Дополнительные правила — включаются в «Новой партии» (каждое отдельно; по сети — у хозяина).</p><ul>
       <li><b>Подвиги</b> — в начале 3-го хода каждый выбирает одну из трёх задач («Купите 12 существ», «Выиграйте 4 боя»…). Выполнили — получаете награду, великий Дар, до конца партии. Прогресс — на кнопке ${glyph('i_quest')} сверху.</li>
       <li><b>Дары</b> — в начале 6-го хода малые, в начале 9-го великие: один из четырёх за золото (хотя бы один стоит 0–1), можно пропустить. Дар действует до конца партии.</li>
       <li><b>Знамения</b> — одно особое правило на всю партию для всех (например, «Изобилие»: в витрине на одно существо больше). Показывается в начале партии и в меню.</li>
-      <li>Не выбрали и нажали «В бой» — Подвиг берётся первый, Дар пропускается.</li>
+      <li><b>Реликвии</b> — на ${RELIC_ROUNDS.join(', ')}-м ходу каждый выбирает одну из трёх, бесплатно, и надевает на существо на столе: меч, щит, плащ тени, перо феникса… Реликвия остаётся с существом до конца партии, в том числе в золотом. Поздние реликвии сильнее. Список — в «Существах и героях».</li>
+      <li>Не выбрали и нажали «В бой» — Подвиг и Реликвия берутся первые, Дар пропускается. Ненадетая реликвия сама надевается на самое сильное существо.</li>
     </ul></div>
     <div class="panel"><h2>Бой</h2><ul>
       <li>Первым атакует тот, у кого больше существ (при равенстве — случайно). Дальше стороны атакуют по очереди, существа — слева направо.</li>
-      <li>Цель атаки — случайное существо противника; если есть существа с Провокацией — только они.</li>
+      <li>Цель атаки — случайное существо противника; если есть существа с Провокацией — только они. Существо со Скрытностью атаковать нельзя, пока оно само не атакует (если скрыты все — можно).</li>
       <li>Урон взаимный: атакующий тоже получает урон от защитника.</li>
       <li>Проигравший теряет здоровье: уровень таверны победителя плюс уровни его выживших существ.</li>
       <li>Пока в партии больше четырёх героев, за один бой можно потерять не больше 5 (ходы 1–3), 10 (ходы 4–7) или 15 (с 8-го хода).</li>
@@ -198,7 +208,7 @@ function showRules(back) {
 
 function showCatalog(back, tab) {
   tab = tab || 'gr';
-  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои']]);
+  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии']]);
   let body = '';
   if (tab === 'sp') {
     body = '<p class="muted">Заклинания иногда появляются в витрине Купленное заклинание лежит в руке, пока вы его не примените. Нажмите, чтобы прочитать.</p>';
@@ -207,9 +217,15 @@ function showCatalog(back, tab) {
       if (list.length) body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${list.map((c, i) => cardHTML({ u: 950000 + i + t * 100, id: c.id, sp: 1 })).join('')}</div>`;
     }
   } else if (tab === 'heroes') {
-    body = `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div><div class="pw"><b>${esc(h.power.name)}</b> · ${h.power.cost == null ? 'действует сама' : h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}<br>${esc(h.power.text)}${h.needs ? `<br><i>Выпадает, только когда в партии есть ${esc(TRIBES[h.needs].name)}.</i>` : ''}</div></div>`).join('')}</div>`;
+    body = '<p class="muted">У каждого героя две силы — какую взять, выбираете вместе с героем в начале партии.</p>'
+      + `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`
+      + [h.power, h.power2].filter(Boolean).map((P0) => `<div class="pw"><b>${esc(P0.name)}</b> · ${powerCost(P0)}<br>${esc(P0.text)}</div>`).join('')
+      + (h.needs ? `<div class="pw"><i>Выпадает, только когда в партии есть ${esc(TRIBES[h.needs].name)}.</i></div>` : '') + '</div>').join('')}</div>`;
+  } else if (tab === 'rel') {
+    body = `<p class="muted">Реликвии включаются в «Новой партии». На ${RELIC_ROUNDS.join(', ')}-м ходу — одна из трёх, бесплатно; вы надеваете её на существо, и она остаётся с ним до конца партии, в том числе в золотом. Числа растут с ходом: на ${RELIC_ROUNDS[1]}-м — вдвое, на ${RELIC_ROUNDS[2]}-м — втрое; свойства на поздних реликвиях дают ещё +2/+2 или +4/+4.</p>`
+      + `<div class="chlist">${RELIC_LIST.map((x) => `<div class="modrow">${relicGlyph(x.id)}<div><b>${esc(x.name)}</b><span>${esc(relicText(x.id, 1))}</span></div></div>`).join('')}</div>`;
   } else {
-    body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять мифологий из десяти.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
+    body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять мифологий из двенадцати.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
     for (let t = 1; t <= 6; t++) {
       const cards = CARD_LIST.filter((c) => c.tribe === tab && c.tier === t && !c.token);
       body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${cards.map((c, i) => cardHTML({ u: 900000 + i + t * 100, id: c.id, atk: c.atk, hp: c.hp, g: 0, kw: Object.fromEntries(c.kw.map((k) => [k, 1])), dr: [] })).join('')}</div>`;

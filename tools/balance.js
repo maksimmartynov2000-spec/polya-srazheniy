@@ -1,14 +1,14 @@
 // Баланс: тысячи партий ботами, итоги по мифологиям, героям и существам.
-// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами и Знамениями]
+// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами и Знамениями] [--relics — с Реликвиями]
 // Мифология игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
 // «Топ-4» — доля игроков, занявших 1–4 место. Идеал — 50% у всех.
 const os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { load } = require('../tests/load');
 
-function play(E, seed, mode, mods) {
+function play(E, seed, mode, mods, relics) {
   const lv = (i) => (mode === 'strong' ? 3 : mode === 'medium' ? 2 : 1 + (i % 3));
-  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods ? { q: 1, b: 1, o: 1 } : null });
+  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods || relics ? { q: mods ? 1 : 0, b: mods ? 1 : 0, o: mods ? 1 : 0, r: relics ? 1 : 0 } : null });
   let guard = 0;
   while (G.phase === 'recruit' && guard++ < 80) E.resolveRound(G);
   const out = [];
@@ -17,7 +17,7 @@ function play(E, seed, mode, mods) {
     const cnt = {};
     for (const x of b) { const c = E.CARD[x.id]; if (c.token || c.tribe === 'ne') continue; cnt[c.tribe] = (cnt[c.tribe] || 0) + 1; }
     const tr = Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'none';
-    out.push({ place: p.place, hero: p.hero, quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round });
+    out.push({ place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round });
   }
   return out;
 }
@@ -25,20 +25,21 @@ function play(E, seed, mode, mods) {
 if (!isMainThread) {
   const E = load();
   const res = [];
-  for (let s = workerData.from; s < workerData.to; s++) res.push(...play(E, 90000 + s, workerData.mode, workerData.mods));
+  for (let s = workerData.from; s < workerData.to; s++) res.push(...play(E, 90000 + s, workerData.mode, workerData.mods, workerData.relics));
   parentPort.postMessage(res);
 } else {
   const N = +(process.argv[2] || 2000);
   const mode = process.argv[3] || 'strong';
   const showCards = process.argv.includes('--cards');
   const mods = process.argv.includes('--mods');
+  const relics = process.argv.includes('--relics');
   const E = load();
   const W = Math.max(1, os.cpus().length);
   const t0 = Date.now();
   const parts = [];
   for (let i = 0; i < W; i++) parts.push(new Promise((ok, no) => {
     const from = Math.floor((N * i) / W), to = Math.floor((N * (i + 1)) / W);
-    const w = new Worker(__filename, { workerData: { from, to, mode, mods } });
+    const w = new Worker(__filename, { workerData: { from, to, mode, mods, relics } });
     w.on('message', ok); w.on('error', no);
   }));
   Promise.all(parts).then((chunks) => {
@@ -66,6 +67,14 @@ if (!isMainThread) {
     console.log('\nКак часто берут мифологию, когда она в партии: ' + E.TRIBE_IDS.map((t) => `${E.TRIBES[t].name} ${(100 * (pick[t] || 0) / (present[t] || 1)).toFixed(0)}%`).join(', '));
     console.log('\nГерои:');
     console.log(fmt(agg((r) => r.hero), (k) => E.HERO[k].name));
+    console.log('\nСилы героев (вторая — с «2»):');
+    console.log(fmt(agg((r) => r.pk), (k) => E.HERO[k.replace(/2$/, '')].name + (k.endsWith('2') ? ' 2' : ' 1')));
+    if (relics) {
+      const o = {};
+      for (const r of all) for (const id of new Set(r.rel)) { const a = (o[id] = o[id] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; }
+      console.log('\nРеликвии на последнем столе:');
+      console.log(fmt(o, (k) => E.RELIC[k].name));
+    }
     if (mode === 'mixed') { console.log('\nУровни ботов:'); console.log(fmt(agg((r) => r.lvl), (k) => E.BOT_LEVELS[k])); }
     if (mods) {
       console.log('\nПодвиги (+ выполнен, − нет):');

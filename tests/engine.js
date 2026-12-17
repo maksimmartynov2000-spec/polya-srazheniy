@@ -23,6 +23,10 @@ function m(id, o) {
 const side = (board, tier, hero) => ({ board, tier: tier || 1, hero: hero || null });
 const fight = (a, b, seed, ta, tb, ha, hb) => runCombat(side(a, ta, ha), side(b, tb, hb), seed == null ? 1 : seed);
 const ev = (res, e) => res.log.filter((x) => x.e === e);
+// существа правил версии 7 (17.12.2026): Индия, Полинезия и новые карты прежних мифологий
+const V7 = new Set(E.CARD_LIST.filter((c) => ['in', 'po'].includes(c.tribe)).map((c) => c.id).concat(['gr_spartan', 'gr_asclepius', 'no_frost', 'no_eir', 'eg_scorpion', 'eg_physician',
+  'sl_znakharka', 'sl_volkh', 'jp_kamaitachi', 'jp_tsuchigumo', 'az_ocelot', 'az_xipe', 'ce_bramble', 'ce_sidhe', 'cn_claygd', 'cn_crane', 'me_scorpman', 'me_lamassu',
+  'pe_peri', 'pe_manydiv', 'ne_bog', 'ne_thief', 'ne_spring', 'ne_briar']));
 
 console.log('Бой:');
 {
@@ -433,7 +437,7 @@ console.log('Новые мифологии и механики:');
   const tok = ev(r, 'sum').find((e) => e.m.id === 'tk_hito');
   ok(tok && ev(r, 'buf').some((e) => e.u === tok.m.u && e.atk >= 3), 'Тэнгу: призванное существо получает +2/+2');
   ok(ev(r, 'zap').some((e) => e.f === rj.u && e.t === foe.u), 'Райдзю: призыв — 3 урона противнику');
-  ok(ev(r, 'buf').some((e) => e.u === k.u && e.atk === 3), 'Кирин: призыв — ваши существа +1/+1');
+  ok(ev(r, 'buf').some((e) => e.u === k.u && e.atk === CARD.jp_kappa.atk + 1), 'Кирин: призыв — ваши существа +1/+1');
 }
 {
   const t = m('jp_tanuki');
@@ -493,7 +497,7 @@ function soloT(seed, hero) {
 }
 {
   const G = newGame({ seed: 31, players: NAMES8() });
-  ok(G.v === E.GAME_V && E.TRIBE_IDS.length === 10 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять мифологий из десяти');
+  ok(G.v === E.GAME_V && E.TRIBE_IDS.length === 12 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять мифологий из двенадцати');
   ok(POOL_IDS.every((id) => (CARD[id].tribe !== 'ne' && !G.tribes.includes(CARD[id].tribe) ? !(id in G.pool) : G.pool[id] > 0)), 'Пул: только пять мифологий партии и нейтральные');
   const seen = new Set();
   for (let s = 0; s < 60; s++) seen.add(newGame({ seed: 100 + s, players: NAMES8() }).tribes.join());
@@ -1067,7 +1071,7 @@ console.log('Кельты, Китай, Месопотамия, Персия:');
   for (const t of ['ce', 'cn', 'me', 'pe']) {
     const cs = E.CARD_LIST.filter((c) => c.tribe === t && !c.token);
     const tiers = [1, 2, 3, 4, 5, 6].map((k) => cs.filter((c) => c.tier === k).length);
-    ok(cs.length === 15 && tiers.every((k) => k >= 2), `${E.TRIBES[t].name}: 15 существ, на каждом уровне хотя бы два (${tiers})`);
+    ok(cs.length === 17 && tiers.every((k) => k >= 2), `${E.TRIBES[t].name}: 15 + 2 (версия 7) существ, на каждом уровне хотя бы два (${tiers})`);
     ok(E.HERO_LIST.filter((h) => h.tribe === t).length === 2, `${E.TRIBES[t].name}: два героя`);
   }
   // Нефрит
@@ -1325,9 +1329,9 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
 // каждое новое существо: выставить, продать, сыграть бой — без ошибок, пул сходится
 {
   let bad = 0;
-  const NEW = E.CARD_LIST.filter((c) => !c.token && ['jp', 'az', 'ne', 'ce', 'cn', 'me', 'pe'].includes(c.tribe) || ['gr_oracle', 'gr_midas', 'gr_talos', 'no_einherjar', 'no_mimir', 'no_dwarf', 'eg_thoth', 'eg_canopic', 'eg_khepri', 'sl_skazitel', 'sl_emelya', 'sl_sivka', 'gr_coach', 'no_herald'].includes(c.id));
+  const NEW = E.CARD_LIST.filter((c) => !V7.has(c.id) && (!c.token && ['jp', 'az', 'ne', 'ce', 'cn', 'me', 'pe'].includes(c.tribe) || ['gr_oracle', 'gr_midas', 'gr_talos', 'no_einherjar', 'no_mimir', 'no_dwarf', 'eg_thoth', 'eg_canopic', 'eg_khepri', 'sl_skazitel', 'sl_emelya', 'sl_sivka', 'gr_coach', 'no_herald'].includes(c.id)));
   ok(NEW.length === 15 + 15 + 14 + 14 + 60, `Новых существ ${NEW.length} (Япония 15, Ацтеки 15, нейтральные 14, старым 14, четыре новые мифологии 60)`);
-  for (const [i, c] of NEW.entries()) {
+  for (const [i, c] of NEW.concat(E.CARD_LIST.filter((x) => V7.has(x.id) && !x.token)).entries()) {
     for (const g of [0, 1]) {
       try {
         const { G, P } = soloT(500 + i * 2 + g);
@@ -1347,13 +1351,229 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
       } catch (err) { bad++; console.log(c.id, err); }
     }
   }
-  eq(bad, 0, 'Каждое новое существо (и золотое): Клич, Слияние, бой, продажа — без ошибок, пул сходится');
+  eq(bad, 0, 'Каждое новое существо (и золотое, и версии 7): Клич, Слияние, бой, продажа — без ошибок, пул сходится');
 }
 {
   const txt = E.CARD_LIST.concat(E.SPELL_LIST).filter((c) => /\{\d+\}/.test(c.text || '') && !c.token);
   ok(E.CARD_LIST.every((c) => c.token || c.text !== undefined), 'У каждого существа есть текст (хотя бы пустой)');
   ok(txt.every((c) => !/\{\d+\}/.test(E.cardText(c.id, 1)) && !/\{\d+\}/.test(E.cardText(c.id, 0))), 'Числа в текстах подставляются');
-  ok(E.HERO_LIST.length === 28 && new Set(E.HERO_LIST.map((h) => h.id)).size === 28, '28 героев');
+  ok(E.HERO_LIST.length === 32 && new Set(E.HERO_LIST.map((h) => h.id)).size === 32, '32 героя');
+}
+
+// ---------- правила версии 7 (17.12.2026) ----------
+console.log('Правила версии 7: Шипы, Расщепление, Скрытность, Регенерация, Индия, Полинезия, Реликвии, вторые силы:');
+{
+  const sd = (board, o) => Object.assign({ board, tier: 1, hero: null, rep: true, stack: true }, o || {});
+  // Шипы: атакующий получает 2 урона за уровень таверны хозяина шипов
+  {
+    const a = m('gr_hoplite', { atk: 1, hp: 20, kw: {} });
+    const r = runCombat(sd([a]), sd([m('gr_spartan', { atk: 0, hp: 50 })], { tier: 3 }), 1);
+    const hits = ev(r, 'hit').filter((e) => e.u === a.u);
+    ok(hits.length && hits[0].d === 6, 'Шипы на таверне 3: атакующий получает 6 урона');
+    ok(ev(r, 'zap').some((e) => e.k === 'thorns' && e.t === a.u), 'Шипы: в журнале удар шипами');
+  }
+  {
+    const a = m('eg_ushabti', { atk: 1, hp: 3 });
+    const r = runCombat(sd([a]), sd([m('gr_spartan', { atk: 0, hp: 50 })], { tier: 1 }), 1);
+    const lost = r.log.findIndex((e) => e.e === 'kw' && e.u === a.u && e.k === 'shield' && e.v === 0), hit2 = r.log.findIndex((e) => e.e === 'hit' && e.u === a.u && e.d === 2);
+    ok(lost >= 0 && hit2 > lost, 'Шипы без ответного удара: первым снимают Эгиду, вторым — урон');
+  }
+  // Скрытность
+  for (let sdn = 1; sdn <= 6; sdn++) {
+    const hid = m('jp_kamaitachi', { atk: 0, hp: 10 });
+    const r = runCombat(sd([m('gr_hoplite', { atk: 1, hp: 99, kw: {} })]), sd([hid, m('gr_hoplite', { atk: 0, hp: 999, kw: {} })]), sdn);
+    ok(ev(r, 'att').every((e) => e.t !== hid.u), 'Скрытность: существо, которое не атакует, никто не атакует (зерно ' + sdn + ')');
+    if (sdn > 3) break;
+  }
+  {
+    const hid = m('jp_kamaitachi', { atk: 1, hp: 30 });
+    const r = runCombat(sd([hid]), sd([m('gr_hoplite', { atk: 1, hp: 99, kw: {} })]), 2);
+    const lost = ev(r, 'kw').find((e) => e.u === hid.u && e.k === 'stealth' && e.v === 0);
+    const firstMine = ev(r, 'att').findIndex((e) => e.u === hid.u);
+    ok(lost && firstMine >= 0, 'Скрытность пропадает после первой атаки');
+    ok(ev(r, 'att').some((e) => e.t === hid.u), 'После атаки скрытое существо можно атаковать');
+  }
+  {
+    const r = runCombat(sd([m('gr_hoplite', { atk: 2, hp: 99, kw: {} })]), sd([m('jp_kamaitachi', { atk: 0, hp: 4 })]), 3);
+    eq(r.w, 0, 'Скрыты все — атакуют скрытых, бой не встаёт');
+  }
+  // Расщепление
+  {
+    const f = m('no_frost', { atk: 8, hp: 6 });
+    const r = runCombat(sd([f]), sd([m('gr_hoplite', { atk: 6, hp: 99, kw: {} })]), 4);
+    const sm = ev(r, 'sum').filter((e) => e.m.id === 'no_frost');
+    ok(sm.length === 2 && sm.every((e) => e.m.atk === 4 && e.m.hp === 3 && e.m.nofx && !Object.keys(e.m.kw).length), 'Расщепление: две копии 4/3 без свойств');
+    ok(ev(r, 'sum').filter((e) => e.m.id === 'no_frost').length === 2, 'Копии не расщепляются снова');
+  }
+  {
+    // копия без эффектов: Посмертие не срабатывает
+    const d = m('no_draugr', { atk: 2, hp: 2, kw: { split: 1 } });
+    const r = runCombat(sd([d]), sd([m('gr_hoplite', { atk: 9, hp: 99, kw: {} })]), 5);
+    eq(ev(r, 'sum').filter((e) => e.m.id === 'tk_skel').length, 1, 'Расщепление: Посмертие только у самого существа, у копий — нет');
+  }
+  {
+    // копии — это призыв: Енот-оборотень растёт
+    const t = m('jp_tanuki', { atk: 0, hp: 99 });
+    const r = runCombat(sd([m('no_frost', { atk: 1, hp: 1 }), t]), sd([m('gr_hoplite', { atk: 5, hp: 99, kw: { taunt: 1 } })]), 6);
+    ok(ev(r, 'buf').filter((e) => e.u === t.u).length >= 2, 'Копии Расщепления считаются призывом');
+  }
+  // Регенерация и лечение
+  {
+    const g = m('cn_crane', { atk: 1, hp: 10 });
+    const r = runCombat(sd([g], { tier: 2 }), sd([m('gr_hoplite', { atk: 3, hp: 99, kw: {} })]), 7);
+    const h = ev(r, 'heal').filter((e) => e.u === g.u);
+    ok(h.length && h[0].n === 3 && h[0].hp === 10, 'Регенерация: восстанавливает до прежнего здоровья, не больше (таверна 2: до 4, нужно 3)');
+  }
+  {
+    const x = m('gr_hoplite', { atk: 0, hp: 20, kw: {} });
+    const r = runCombat(sd([m('no_eir', { atk: 1, hp: 1 }), x]), sd([m('gr_hoplite', { atk: 5, hp: 99, kw: {} }), m('gr_hoplite', { atk: 5, hp: 99, kw: {} })]), 8);
+    const he = ev(r, 'heal').filter((e) => e.u === x.u);
+    ok(ev(r, 'die').length === 0 || he.every((e) => e.hp <= 20), 'Лечение не поднимает здоровье выше начального');
+  }
+  {
+    const s0 = m('ne_spring', { atk: 0, hp: 50 });
+    const g = m('cn_crane', { atk: 1, hp: 10 });
+    const r = runCombat(sd([g, s0], { tier: 6 }), sd([m('gr_hoplite', { atk: 3, hp: 99, kw: {} })]), 9);
+    const h = ev(r, 'heal').find((e) => e.u === g.u);
+    ok(h && ev(r, 'buf').some((e) => e.u === g.u && r.log.indexOf(e) > r.log.indexOf(h)), 'Дух источника: вылеченное существо получает +1/+1');
+  }
+  // Полинезия: Прилив
+  eq([1, 2, 3, 4, 5, 6, 7, 8, 9].map((rd) => E.tideAt(rd)), [1, 2, 3, 2, 1, 2, 3, 2, 1], 'Прилив по ходам: 1, 2, 3, 2, 1…');
+  {
+    const c = m('po_crab');
+    const r = runCombat(sd([c], { tide: 3 }), sd([m('gr_hoplite', { atk: 0, hp: 5, kw: {} })]), 1);
+    ok(ev(r, 'buf').some((e) => e.u === c.u && e.hp === 6), 'Береговой краб при Приливе 3: +3 к здоровью');
+    const w = m('po_whale', { atk: 1, hp: 1 });
+    const r2 = runCombat(sd([w], { tide: 2 }), sd([m('gr_hoplite', { atk: 9, hp: 99, kw: {} })]), 1);
+    const wave = ev(r2, 'sum').find((e) => e.m.id === 'tk_wave');
+    ok(wave && ev(r2, 'buf').some((e) => e.u === wave.m.u && e.atk === 6 && e.hp === 6), 'Кит при Приливе 2: Волна 6/6');
+  }
+  {
+    const { G, P } = soloT(7001);
+    P.board = []; P.hand = [];
+    const h = put(G, P, 'po_honu', 0);
+    G.round = 3; // Прилив 3, поднимается
+    for (const p of G.players) p.ready = true;
+    const before = h.hp;
+    E.resolveRound(G);
+    ok(h.hp === before + 3, 'Морская черепаха в конце хода при Приливе 3: +3 к здоровью');
+  }
+  // Индия: Перевоплощение
+  {
+    const { G, P } = soloT(7002);
+    P.board = []; P.hand = [];
+    const f = put(G, P, 'in_matsya', 0); f.atk += 2; f.hp += 1;
+    const v = put(G, P, 'in_vanara', 0);
+    const p0 = poolTotal(G);
+    for (const p of G.players) p.ready = true;
+    E.resolveRound(G);
+    const c = CARD[f.id];
+    ok(c.tribe === 'in' && c.tier === 2 && f.atk === c.atk + 2 && f.hp === c.hp + 1, 'Перевоплощение: в начале хода — существо Индии уровня 2, усиления остаются');
+    ok(v.atk >= CARD.in_vanara.atk + 1, 'Обезьяна-воин растёт после перевоплощения');
+    ok(P.morphs >= 1 && P.morphAll >= 1, 'Перевоплощения считаются');
+    eq(poolTotal(G), pool0(G), 'Пул сходится после перевоплощения');
+    ok(p0 === poolTotal(G), 'Перевоплощение не создаёт карт из ничего');
+  }
+  {
+    const { G, P } = soloT(7003);
+    P.board = []; P.hand = [];
+    const a = put(G, P, 'in_narasimha', 0);
+    const x = put(G, P, 'in_apsara', 0, P.hand);
+    act(G, 0, { t: 'play', u: x.u, at: 1 });
+    ok(CARD[a.id].tier === 4 && CARD[a.id].tribe === 'in', 'Небесная танцовщица: существо Индии слева перевоплощается');
+    const t6 = put(G, P, 'in_kalki', 0);
+    const r = E.recruitCtx(G, P, 0);
+    ok(r.morph(t6) === null && t6.id === 'in_kalki', 'Существо 6-го уровня не перевоплощается');
+    ok(r.morph(put(G, P, 'gr_hoplite', 0)) === null, 'Существо не из Индии не перевоплощается');
+  }
+  // Реликвии
+  {
+    const G = newGame({ seed: 7010, players: NAMES8(), tribes: E.TRIBE_IDS.slice(0, 5), mods: { r: 1 } });
+    const P = G.players[0];
+    act(G, 0, { t: 'hero', id: P.heroOpts[0] });
+    ok(G.mods && G.mods.r && E.hasMods(G), 'Модуль «Реликвии» включается своим переключателем');
+    let offered = 0;
+    while (G.round < 4) { for (const p of G.players) p.ready = true; resolveRound(G); }
+    ok(P.choice && P.choice.k === 'relic' && P.choice.opts.length === 3 && P.choice.lv === 1, 'На 4-м ходу — выбор из трёх реликвий 1-й ступени');
+    if (P.choice) offered++;
+    P.board = []; P.hand = []; P.gold = 30;
+    const x = put(G, P, 'gr_hoplite', 0);
+    P.choice.opts[0] = 'r_sword';
+    ok(act(G, 0, { t: 'choose', i: 0 }).ok && P.relq.length === 1, 'Выбранная реликвия ждёт, пока её наденут');
+    ok(!act(G, 0, { t: 'relic', u: 12345 }).ok, 'Реликвию надевают только на своё существо на столе');
+    ok(act(G, 0, { t: 'relic', u: x.u }).ok && x.atk === CARD.gr_hoplite.atk + 3 && x.rel.length === 1 && !P.relq.length, 'Меч героя: +3 к атаке');
+    // золотое существо сохраняет реликвию
+    put(G, P, 'gr_hoplite', 0, P.hand); put(G, P, 'gr_hoplite', 0, P.hand);
+    E.checkTriple(G, P);
+    const g = P.hand.concat(P.board).find((y) => y.g && y.id === 'gr_hoplite');
+    ok(g && g.rel && g.rel[0].id === 'r_sword' && g.atk === 2 * CARD.gr_hoplite.atk + 3, 'Реликвия переходит в золотое существо вместе с прибавкой');
+    // рог, кольцо, знамя
+    P.board = []; P.hand = [];
+    const h = put(G, P, 'gr_hoplite', 0); h.rel = [{ id: 'r_horn', lv: 2 }, { id: 'r_ring', lv: 1 }];
+    for (const p of G.players) p.ready = true;
+    const hp0 = h.hp;
+    resolveRound(G);
+    ok(h.hp === hp0 + 1, 'Кольцо роста: в конце хода +1/+1');
+    ok(P.gold >= E.RULES.goldAt(G.round) + 2, 'Рог изобилия 2-й ступени: +2 золотых в начале хода');
+    const a = m('gr_hoplite', { atk: 1, hp: 1, kw: {} }), b = m('gr_hoplite', { atk: 1, hp: 1, kw: {} });
+    const r = runCombat(sd([a, m('gr_hoplite', { atk: 0, hp: 9, kw: {}, rel: [{ id: 'r_banner', lv: 1 }] }), b]), sd([m('gr_hoplite', { atk: 0, hp: 9, kw: {} })]), 1);
+    ok(ev(r, 'buf').filter((e) => (e.u === a.u || e.u === b.u) && e.atk === 3 && e.hp === 3).length === 2, 'Боевое знамя: соседи +2/+2 в начале боя');
+    // ничего не выбрал и не надел — при «В бой» реликвия надевается сама
+    const G2 = newGame({ seed: 7011, players: NAMES8(), tribes: E.TRIBE_IDS.slice(0, 5), mods: { r: 1 } });
+    const P2 = G2.players[0];
+    act(G2, 0, { t: 'hero', id: P2.heroOpts[0] });
+    while (G2.round < 4) { for (const p of G2.players) p.ready = true; resolveRound(G2); }
+    P2.board = []; put(G2, P2, 'gr_hoplite', 0);
+    act(G2, 0, { t: 'ready' });
+    ok(!P2.choice && !(P2.relq || []).length && (P2.board[0].rel || []).length === 1, 'Не выбрали реликвию — при «В бой» берётся первая и надевается сама');
+  }
+  // вторые силы героев
+  {
+    ok(E.HERO_LIST.every((h) => h.power2 && h.power2.name && h.power2.text && h.power2.name !== h.power.name), 'У каждого героя вторая сила');
+    const G = newGame({ seed: 7020, players: NAMES8() });
+    const P = G.players[0];
+    const h = P.heroOpts[0];
+    ok(act(G, 0, { t: 'hero', id: h, pw: 1 }).ok && P.pw === 1 && E.pkey(P) === h + '2', 'Выбор героя со второй силой');
+    ok(G.players.filter((p) => p.bot).every((p) => p.pw === 0 || p.pw === 1), 'Боты тоже выбирают одну из сил');
+    // каждая сила: действие без ошибок, пул сходится
+    let bad = 0;
+    for (const hh of E.HERO_LIST) for (const pw of [0, 1]) {
+      try {
+        const { G: G3, P: P3 } = soloT(7100 + E.HERO_LIST.indexOf(hh) * 2 + pw);
+        P3.hero = hh.id; P3.pw = pw;
+        P3.board = []; P3.hand = [];
+        for (const id of ['gr_hoplite', 'in_matsya', 'cn_carp', 'eg_ushabti']) put(G3, P3, id, 0);
+        const ps = E.powerState(G3, P3);
+        if (ps.active) {
+          if (!ps.can) { bad++; console.log('  нельзя применить', hh.id, pw, ps.why); }
+          else if (!act(G3, 0, { t: 'power' }).ok) { bad++; console.log('  не сработала', hh.id, pw); }
+          while (P3.disc) act(G3, 0, { t: 'pick', u: P3.disc[0].u });
+        }
+        for (const p of G3.players) p.ready = true;
+        resolveRound(G3);
+        if (poolTotal(G3) !== pool0(G3)) { bad++; console.log('  пул после силы', hh.id, pw); }
+      } catch (err) { bad++; console.log(hh.id, pw, err); }
+    }
+    eq(bad, 0, 'Каждая сила каждого героя: применяется, ход и бой без ошибок, пул сходится');
+    const sd2 = (board, pw) => ({ board, tier: 2, hero: pw.replace(/2$/, ''), pw, rep: true, stack: true });
+    const big = m('gr_hoplite', { atk: 9, hp: 9, kw: {} });
+    const r = runCombat(sd2([m('gr_hoplite', { atk: 1, hp: 1, kw: {} }), big], 'thor2'), sd2([m('gr_hoplite', { atk: 0, hp: 50, kw: {} })], 'hercules'), 1);
+    ok(ev(r, 'kw').some((e) => e.u === big.u && e.k === 'wind' && e.v === 1), 'Тор, вторая сила: Ярость существу с наибольшей атакой');
+    const r2 = runCombat(sd2([m('gr_hoplite', { atk: 0, hp: 50, kw: {} })], 'ra2'), sd2([m('gr_hoplite', { atk: 4, hp: 5, kw: {} }), m('gr_hoplite', { atk: 1, hp: 5, kw: {} })], 'hercules'), 1);
+    ok(ev(r2, 'buf').filter((e) => e.atk === 3).length === 1 && !ev(r2, 'buf').some((e) => e.atk === 0), 'Ра, вторая сила: существа противника теряют 1 атаки, но не меньше 1');
+    const r3 = runCombat(sd2([m('gr_hoplite', { atk: 0, hp: 5, kw: {} })], 'hercules'), sd2([m('gr_hoplite', { atk: 0, hp: 5, kw: {} })], 'thor'), 1);
+    eq(ev(r3, 'zap').length, 1, 'Тор с первой силой бьёт как раньше');
+  }
+  // старая партия (версия 6) — без новых сил, Прилива и реликвий
+  {
+    const G = newGame({ seed: 7030, players: NAMES8() });
+    G.v = 6;
+    for (const p of G.players) delete p.pw;
+    const P = G.players[0];
+    act(G, 0, { t: 'hero', id: P.heroOpts[0], pw: 1 });
+    ok(P.pw === undefined && E.pkey(P) === P.hero, 'В партии версии 6 вторую силу не выбрать');
+    eq(viewFor(G, 0).tide, null, 'В партии версии 6 Прилива нет');
+  }
 }
 
 console.log('Партии ботами:');

@@ -20,6 +20,7 @@ function showGame(v) {
   const portrait = window.innerWidth < window.innerHeight;
   const pp = portrait && window.innerWidth <= 600; // телефон стоя: ряды по 4, рука лентой, соперники полосой сверху
   const hero = HERO[me.hero];
+  const pow = powerOf(me.hero, me.pw);
   const ps = me.power || {};
   const order = v.players.slice().sort((a, b) => (b.alive - a.alive) || (a.alive ? b.hp - a.hp : a.place - b.place));
   const oppName = v.opp === -1 ? (v.ghost ? 'тень ' + v.ghost.name : 'отражение') : (v.players.find((p) => p.pid === v.opp) || {}).name;
@@ -52,13 +53,13 @@ function showGame(v) {
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
         ${v.mods ? modsBtnHTML(v) : ''}
-        <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(hero ? hero.power.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
+        <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(pow ? pow.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
         <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
         <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Нефрита">Нефрит ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
@@ -76,7 +77,7 @@ function showGame(v) {
   $('#bUp').onclick = () => c.act({ t: 'up' });
   $('#bRoll').onclick = () => c.act({ t: 'roll' });
   $('#bFreeze').onclick = () => c.act({ t: 'freeze' });
-  $('#bPow').onclick = () => heroInfo(me.hero, true);
+  $('#bPow').onclick = () => heroInfo(me.hero, true, me.pw);
   $('#bGo').onclick = () => {
     if (me.disc && me.disc.length) { App.discMin = null; App.update(); return; }
     if (me.choice && !netWait) { App.choiceMin = null; App.update(); return; }
@@ -88,6 +89,7 @@ function showGame(v) {
   if ($('#bMods')) $('#bMods').onclick = () => modsSheet(v);
   if (me.disc && me.disc.length && !discMin) showDiscover(me.disc, me.discT);
   else if (me.choice && !chMin && !netWait) showChoice(v);
+  else if ((me.relq || []).length && me.board.length && !netWait && !sheetOpen() && App.relMin !== relicKey(v)) relicSheet(v);
   else if (v.omen && !sheetOpen()) omenIntro(v, c.gid);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
@@ -337,6 +339,8 @@ function cardTap(from, u) {
     const i = me.board.indexOf(m);
     acts = `<button class="btn sec" id="aLeft" ${i === 0 || busy ? 'disabled' : ''} aria-label="Левее">← Левее</button><button class="btn sec" id="aRight" ${i === me.board.length - 1 || busy ? 'disabled' : ''} aria-label="Правее">Правее →</button>`
       + `<button class="btn danger" id="aSell" ${busy ? 'disabled' : ''}>Продать · +${RULES.sell}${glyph('i_gold')}</button>`;
+    const rq = (me.relq || [])[0];
+    if (rq && !busy) acts = `<button class="btn" id="aRel">Надеть «${esc(RELIC[rq.id].name)}»</button>` + acts;
   }
   if (outB) acts = `<p class="hint">Покупки на этот ход кончились (${me.buyMax}). В следующем ходу их будет больше.</p>` + acts.replace(/<button class="btn( sec)?" id="aBuy(Play|Cast|Merge)?" /g, '<button class="btn$1" id="aBuy$2" disabled ');
   const full = me.hand.length >= RULES.maxHand && from === 'shop' && !m.sp ? '<p class="hint">Рука полна — сначала выставьте существо.</p>' : '';
@@ -348,6 +352,7 @@ function cardTap(from, u) {
   on('aCast', { t: 'play', u });
   on('aBuyCast', { t: 'buy', u, cast: true });
   on('aSell', { t: 'sell', u });
+  on('aRel', { t: 'relic', u });
   const mb = $('#aMerge') || $('#aBuyMerge');
   if (mb) mb.onclick = () => { s.close(); mergePick(m, from); };
   if (from === 'board') {
@@ -439,14 +444,15 @@ function showDiscover(list, why) {
   };
 }
 
-function heroInfo(id, mine) {
+function heroInfo(id, mine, pw) {
   const h = HERO[id];
   if (!h) return;
   const v = App.view, me = v && v.me;
   const ps = mine && me ? me.power : null;
+  const P0 = powerOf(id, pw);
   const btn = ps && ps.active ? `<button class="btn" id="hUse" ${ps.can && !(me.ready && App.ctrl.kind !== 'solo') ? '' : 'disabled'}>Использовать · ${ps.cost}${glyph('i_gold')}</button>` : '';
-  const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)}${GOLD_REP ? ' · броня ' + (h.armor || 0) : ''} · ${h.power.cost == null ? 'действует сама' : 'раз в ход, ' + h.power.cost + ' ' + plural(h.power.cost, 'золотой', 'золотых', 'золотых')}</div>`
-    + `<p class="txt"><b>${esc(h.power.name)}.</b> ${esc(h.power.text)}</p>${ps && ps.active && !ps.can ? `<p class="hint">${esc(ps.why)}</p>` : ''}</div></div>`
+  const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)}${GOLD_REP ? ' · броня ' + (h.armor || 0) : ''} · ${P0.cost == null ? 'действует сама' : 'раз в ход, ' + P0.cost + ' ' + plural(P0.cost, 'золотой', 'золотых', 'золотых')}</div>`
+    + `<p class="txt"><b>${esc(P0.name)}.</b> ${esc(P0.text)}</p>${ps && ps.active && !ps.can ? `<p class="hint">${esc(ps.why)}</p>` : ''}</div></div>`
     + `<div class="acts">${btn}<button class="btn sec" data-close>Закрыть</button></div>`);
   const b = $('#hUse');
   if (b) b.onclick = () => { s.close(); App.ctrl.act({ t: 'power' }); };
@@ -461,7 +467,7 @@ function playerInfo(pid) {
   const isOpp = pid === v.opp;
   openSheet(`<div style="display:flex;gap:14px;align-items:center;margin-bottom:8px">${heroPortrait(p.hero)}<div><h2 style="margin:0">${esc(p.name)}</h2>`
     + `<div class="muted">${h ? esc(h.name) + ' · ' : ''}${p.alive ? 'здоровье ' + p.hp + (p.armor ? ' + броня ' + p.armor : '') + ' · таверна ' + p.tier : 'выбыл, ' + p.place + '-е место'}${p.bot ? (p.rating != null ? ' · бот, рейтинг ' + p.rating + (p.style ? ', ' + BOT_STYLES[p.style].toLowerCase() : '') : ' · бот (' + BOT_LEVELS[p.bot].toLowerCase() + ')') : ''}</div></div></div>`
-    + (h ? `<p><b>${esc(h.power.name)}.</b> ${esc(h.power.text)}</p>` : '')
+    + (h ? ((P0) => `<p><b>${esc(P0.name)}.</b> ${esc(P0.text)}</p>`)(powerOf(p.hero, p.pw)) : '')
     + (isOpp ? '<p><b>Ваш следующий соперник.</b></p>' : '')
     + `<p class="muted">Побед ${p.wins || 0}, поражений ${p.losses || 0}.</p>`
     + (b && b.board.length ? `<p class="muted">Стол в последнем бою (ход ${b.round}):</p><div class="mini">${b.board.map((m) => cardHTML(m)).join('')}</div>` : (pid === v.me.pid ? '' : '<p class="muted">Его стол появится после первого боя.</p>'))

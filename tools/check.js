@@ -36,6 +36,8 @@ const ok = (cond, what) => { console.log((cond ? '  ✓ ' : '  ✗ ') + what); i
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let url = '', browser = null;
 
+// выбор героя: с правил версии 7 в карточке две кнопки силы, раньше — вся карточка кнопка
+const HERO_BTN = '.hcard .pwb, button.hcard';
 async function open(w, h, scheme, extra) {
   const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, colorScheme: scheme || 'light', deviceScaleFactor: 1, hasTouch: true }, extra || {}));
   const page = await ctx.newPage();
@@ -114,7 +116,7 @@ async function stuff(page) {
     const G = App.ctrl.G, P = G.players[0];
     G.tribes = TRIBE_IDS.slice();
     const ids = ['no_firegiant', 'az_highpriest', 'sl_gorynych', 'az_coatlicue', 'ne_carto', 'az_tzitzimitl', 'sl_skazitel'];
-    P.hero = 'hermes'; P.tier = 6; P.gold = 10; P.cheap = 1; P.bank = 2; P.freeRef = 2;
+    P.hero = 'hermes'; P.pw = 0; P.tier = 6; P.gold = 10; P.cheap = 1; P.bank = 2; P.freeRef = 2;
     for (const m of P.shop) poolReturn(G, m);
     P.shop = []; rollShop(G, P, true);
     // с правил версии 4 у Гермеса заклинание не всегда — кладём его сами
@@ -145,8 +147,10 @@ async function views() {
       await shot(page, `${name}-${scheme}-3heroes`);
       await layout(page, L + ' герои');
       ok(await page.evaluate(() => { const t = [...document.querySelectorAll('.ptribes .ptr')]; return t.length === 6 && t.every((e) => { const b = e.querySelector('b'); return b.scrollWidth <= b.clientWidth + 1; }); }), `${L}: мифологии партии (5 + нейтральные) видны до начала`);
-      await page.click('.hcard');
+      ok(await page.evaluate(() => document.querySelectorAll('.hcard .pwb').length === 2 * App.view.me.heroOpts.length), `${L}: у каждого героя две силы на выбор`);
+      await page.click('.hcard .pwb[data-pw="1"]');
       await until(page, () => App.screen === 'game');
+      ok(await page.evaluate(() => App.view.me.pw === 1 && document.querySelector('#bPow').title === powerOf(App.view.me.hero, 1).name), `${L}: выбрана вторая сила — она на кнопке героя`);
       const portrait = w < h && w < 600;
       if (portrait) ok(await page.evaluate(() => document.querySelector('#game').classList.contains('pp')), `${L}: телефон стоя — своя раскладка`);
       await shot(page, `${name}-${scheme}-4game`);
@@ -241,7 +245,7 @@ async function wholeGame() {
   await page.click('#mNew');
   await page.click('#ngGo');
   await until(page, () => App.screen === 'heroes');
-  await page.click('.hcard');
+  await page.click(HERO_BTN);
   await until(page, () => App.screen === 'game');
   const st = () => page.evaluate(() => { const m = App.ctrl.view().me; return { gold: m.gold, shop: m.shop.length, board: m.board.length, hand: m.hand.length, tier: m.tier, round: App.view.round, frozen: m.frozen }; });
   const center = async (sel) => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
@@ -389,7 +393,7 @@ async function portraitDrag() {
   const { ctx, page, errs } = await open(393, 852);
   await page.click('#mNew'); await page.click('#ngGo');
   await until(page, () => App.screen === 'heroes');
-  await page.click('.hcard');
+  await page.click(HERO_BTN);
   await until(page, () => App.screen === 'game');
   await page.evaluate(() => {
     const G = App.ctrl.G, P = G.players[0];
@@ -431,16 +435,16 @@ async function portraitDrag() {
 
 // модуль «Подвиги, Дары, Знамения»: переключатели, знамение, выбор Подвига и Дара, свёртывание, сводка
 async function modules() {
-  console.log('Подвиги, Дары, Знамения (iPhone 15 боком и iPhone SE боком):');
+  console.log('Подвиги, Дары, Знамения, Реликвии (iPhone 15 боком и iPhone SE боком):');
   for (const [w, h, nm] of [[852, 393, 'iphone15'], [667, 375, 'iphone-se']]) {
     const { ctx, page, errs } = await open(w, h);
     await page.click('#mNew');
-    for (const k of ['q', 'b', 'o']) await page.click(`#ngMods button[data-k="${k}"]`);
-    ok(await page.evaluate(() => SET.mods.q && SET.mods.b && SET.mods.o), `${nm}: три переключателя включаются`);
+    for (const k of ['q', 'b', 'o', 'r']) await page.click(`#ngMods button[data-k="${k}"]`);
+    ok(await page.evaluate(() => SET.mods.q && SET.mods.b && SET.mods.o && SET.mods.r), `${nm}: четыре переключателя включаются`);
     await shot(page, `${nm}-mods-new`);
     await page.click('#ngGo');
     await until(page, () => App.screen === 'heroes');
-    await page.click('.hcard');
+    await page.click(HERO_BTN);
     await until(page, () => App.screen === 'game');
     ok(await page.evaluate(() => !!(App.view.mods && App.view.mods.q && App.view.omen)), `${nm}: модуль включён, знамение выбрано`);
     ok(await until(page, () => /Знамение партии/.test((document.querySelector('#sheet') || {}).textContent || ''), null, 3000), `${nm}: знамение показано в начале`);
@@ -461,6 +465,19 @@ async function modules() {
     await page.click('#chTake');
     ok(await until(page, () => !!(App.view.me.quest && !App.view.me.choice), null, 2000), `${nm}: Подвиг взят`);
     ok(await page.evaluate(() => /0\/\d+/.test(document.querySelector('#bMods').textContent)), `${nm}: прогресс Подвига на кнопке`);
+    // 4-й ход — Реликвия: выбрать, надеть на существо
+    await page.evaluate(() => { const G = App.ctrl.G; while (G.round < 4) { G.players[0].hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); } const P = G.players[0]; P.hp = 99; P.board = ['gr_hoplite', 'gr_muse'].map((id) => mkMinion(G, id, 0)); App.update(); });
+    ok(await until(page, () => !!(App.view.me.choice && App.view.me.choice.k === 'relic') && document.querySelectorAll('#sheet .chopt').length === 3, null, 4000), `${nm}: 4-й ход — три Реликвии`);
+    await sleep(700); await shot(page, `${nm}-mods-relic`);
+    await layout(page, `${nm}: окно Реликвий`);
+    await page.click('#sheet .chopt');
+    await page.click('#chTake');
+    ok(await until(page, () => document.querySelectorAll('#sheet .rlb .card').length === 2, null, 3000), `${nm}: реликвия взята — выбор существа`);
+    await shot(page, `${nm}-mods-relic-pick`);
+    await layout(page, `${nm}: выбор существа для Реликвии`);
+    await page.click('#sheet .rlb .card:last-child');
+    ok(await until(page, () => !App.view.me.relq.length && App.view.me.board.some((m) => m.rel && m.rel.length) && !!document.querySelector('#zBoard .card .rlc'), null, 3000), `${nm}: реликвия надета, значок на карточке`);
+    await sleep(900); await shot(page, `${nm}-mods-relic-on`);
     // 6-й ход — Дары
     await page.evaluate(() => { const G = App.ctrl.G; while (G.round < 6) { G.players[0].hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); } G.players[0].hp = 99; App.update(); });
     ok(await until(page, () => document.querySelectorAll('#sheet .chopt').length === 4, null, 4000), `${nm}: 6-й ход — четыре малых Дара`);
@@ -505,7 +522,7 @@ async function spellsHand() {
     await page.click('#mNew');
     await page.click('#ngGo');
     await until(page, () => App.screen === 'heroes');
-    await page.click('.hcard');
+    await page.click(HERO_BTN);
     await until(page, () => App.screen === 'game');
     // заклинание в витрине; на столе — Котёл изобилия (заклинание в конце хода) и Пожиратель-гуль (поглощение в конце хода)
     await page.evaluate(() => {
@@ -566,7 +583,7 @@ async function rating() {
     await sleep(300); await shot(page, `${nm}-rate-sheet`);
     await page.click('#rgGo');
     await until(page, () => App.screen === 'heroes');
-    await page.click('.hcard');
+    await page.click(HERO_BTN);
     await until(page, () => App.screen === 'game');
     ok(await page.evaluate(() => App.ctrl.G.rated && App.view.players.filter((p) => p.rating != null).length === 8), `${nm}: рейтинговая партия, у всех рейтинг`);
     ok(await page.evaluate(() => { const r = App.view.players.slice(1).map((p) => p.rating); return r.filter((x) => Math.abs(x - 1000) <= 150).length >= 5; }), `${nm}: соперники рядом с 1000`);
@@ -581,7 +598,7 @@ async function rating() {
     // брошенная рейтинговая партия: новая обычная поверх неё — засчитано худшее место
     await page.click('#mRated'); await page.click('#rgGo');
     await until(page, () => App.screen === 'heroes');
-    await page.click('.hcard');
+    await page.click(HERO_BTN);
     await until(page, () => App.screen === 'game');
     await page.evaluate(() => { App.ctrl.leave(); showMenu(); });
     ok(await page.evaluate(() => /рейтинговую/.test(document.querySelector('#mCont').textContent)), `${nm}: «Продолжить рейтинговую партию»`);
@@ -621,9 +638,9 @@ async function network() {
   await layout(H, 'комната у хозяина'); await layout(G, 'комната у гостя');
   await H.click('#lbGo');
   ok(await until(H, () => App.screen === 'heroes') && await until(G, () => App.screen === 'heroes'), 'партия началась — оба выбирают героя');
-  await H.click('.hcard');
+  await H.click(HERO_BTN);
   ok(await until(H, () => App.screen === 'wait'), 'хозяин выбрал — ждёт гостя');
-  await G.click('.hcard');
+  await G.click(HERO_BTN);
   ok(await until(H, () => App.screen === 'game') && await until(G, () => App.screen === 'game'), 'оба героя выбраны — найм');
   const gb = await G.evaluate(() => { const me = App.view.me; const x = me.shop.find((y) => !y.sp); App.ctrl.act({ t: 'buy', u: x.u, at: 0 }); return x.id; });
   ok(await until(G, () => App.view.me.board.length === 1), 'гость купил существо — пришёл ответ хозяина');
@@ -704,7 +721,7 @@ async function wifi() {
     ok(await until(H, () => document.querySelectorAll('.pli').length === 2, null, 10000), 'хозяин видит гостя');
     await H.click('#lbGo');
     ok(await until(G, () => App.screen === 'heroes', null, 10000), 'партия по Wi‑Fi началась у гостя');
-    await G.click('.hcard'); await H.click('.hcard');
+    await G.click(HERO_BTN); await H.click(HERO_BTN);
     ok(await until(G, () => App.screen === 'game', null, 10000), 'гость в таверне');
   }
   ok(!A.errs.length && !B.errs.length, `без ошибок JS ${A.errs.concat(B.errs).join('; ')}`);
@@ -724,7 +741,7 @@ async function selfUpdate() {
   ok(!/[?&]v=/.test(page.url()), 'адрес после обновления чистый');
   await page.click('#mNew'); await page.click('#ngGo');
   await until(page, () => App.screen === 'heroes');
-  await page.click('.hcard');
+  await page.click(HERO_BTN);
   await until(page, () => App.screen === 'game');
   await page.evaluate(() => { const me = App.view.me; App.ctrl.act({ t: 'buy', u: me.shop[0].u, at: 0 }); });
   put('2026-01-03·cccccccc');

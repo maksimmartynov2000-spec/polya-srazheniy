@@ -65,4 +65,36 @@ const OMEN_LIST = [
 const OMEN = Object.fromEntries(OMEN_LIST.map((o) => [o.id, o]));
 
 const perkN = (P, id) => { let k = 0; for (const x of P.perks || []) if (x === id) k++; return k; };
-const hasMods = (G) => !!(G && G.mods && (G.mods.q || G.mods.b || G.mods.o));
+const hasMods = (G) => !!(G && G.mods && (G.mods.q || G.mods.b || G.mods.o || G.mods.r));
+
+// ---------- Реликвии (17.12.2026, правила версии 7; свой переключатель r в «Новой партии») ----------
+// В начале 4-го, 7-го и 10-го хода каждый выбирает одну из трёх реликвий (бесплатно) и надевает её на существо на столе.
+// Реликвия остаётся на существе навсегда (у существа m.rel — список { id, lv }) и переходит в золотое.
+// lv — ступень (1 на 4-м ходу, 2 на 7-м, 3 на 10-м): числа в тексте {k} умножаются на неё.
+// kw — свойство, которое реликвия даёт сразу; a/h — прибавка сразу; dr — Посмертие; остальное действует каждый ход или бой.
+const RELIC_LIST = [
+  { id: 'r_sword', name: 'Меч героя', text: '+{3} к атаке.', a: 3 },
+  { id: 'r_shield', name: 'Бронзовый щит', text: '+{5} к здоровью.', h: 5 },
+  { id: 'r_cloak', name: 'Плащ тени', text: 'Скрытность.', kw: 'stealth' },
+  { id: 'r_crown', name: 'Терновый венец', text: 'Шипы.', kw: 'thorns' },
+  { id: 'r_dagger', name: 'Отравленный кинжал', text: 'Яд.', kw: 'poison' },
+  { id: 'r_wings', name: 'Крылатый шлем', text: 'Ярость.', kw: 'wind' },
+  { id: 'r_aegis', name: 'Священный оберег', text: 'Эгида.', kw: 'shield' },
+  { id: 'r_water', name: 'Живая вода', text: 'Регенерация.', kw: 'regen' },
+  { id: 'r_feather', name: 'Перо феникса', text: 'Возрождение.', kw: 'reborn' },
+  { id: 'r_mirror', name: 'Зеркало-двойник', text: 'Расщепление.', kw: 'split' },
+  { id: 'r_bones', name: 'Костяной амулет', text: 'Посмертие: призывает Костяного воина 2/2.', dr: 'skel' },
+  { id: 'r_horn', name: 'Рог изобилия', text: 'В начале хода: +{1} к золоту.' },
+  { id: 'r_banner', name: 'Боевое знамя', text: 'В начале боя соседние существа получают +{2}/+{2}.' },
+  { id: 'r_ring', name: 'Кольцо роста', text: 'В конце хода получает +{1}/+{1}.' },
+];
+const RELIC = Object.fromEntries(RELIC_LIST.map((x) => [x.id, x]));
+const RELIC_ROUNDS = [4, 7, 10];
+// свойство или Посмертие на поздних реликвиях (7-й и 10-й ход) — ещё и +2/+2 за каждый уровень выше первого
+const relicBonus = (id, lv) => (RELIC[id].kw || RELIC[id].dr ? 2 * ((lv || 1) - 1) : 0);
+const relicText = (id, lv) => {
+  const t = RELIC[id].text.replace(/\{(\d+)\}/g, (_, k) => String(k * (lv || 1)));
+  const b = relicBonus(id, lv);
+  return b ? t.replace(/\.$/, '') + ` и +${b}/+${b}.` : t;
+};
+const hasRel = (m, id) => (m.rel || []).filter((x) => x.id === id);

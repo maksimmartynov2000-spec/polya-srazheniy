@@ -30,6 +30,8 @@
   --cn: #F0583A; --cn2: #B5321C;
   --me: #D98A3D; --me2: #9E5A1E;
   --pe: #4568E6; --pe2: #2A44A8;
+  --in: #D9407A; --in2: #9A1F4F;
+  --po: #8DBE2B; --po2: #57801A;
   --ne: #8B93A3; --ne2: #5B6272;
   --sp: #D14FA6; --sp2: #8E2A70;
   --ivory: #F7EFDC;
@@ -234,6 +236,8 @@ input { -webkit-user-select: text; user-select: text; }
 .tr-cn { --tc: var(--cn); --tc2: var(--cn2); }
 .tr-me { --tc: var(--me); --tc2: var(--me2); }
 .tr-pe { --tc: var(--pe); --tc2: var(--pe2); }
+.tr-in { --tc: var(--in); --tc2: var(--in2); }
+.tr-po { --tc: var(--po); --tc2: var(--po2); }
 .tr-ne { --tc: var(--ne); --tc2: var(--ne2); }
 .tr-sp { --tc: var(--sp); --tc2: var(--sp2); }
 /* заклинание: медальон вместо портрета, цена вместо атаки и здоровья */
@@ -705,3 +709,26 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .fight.pp .fh { padding: 4px 10px; gap: 8px; }
 .fight.pp .fh .hp-port { width: 44px; height: 44px; }
 .fight.pp .fctl { padding: 6px 10px; }
+
+/* ---------- правила версии 7: новые свойства, реликвии, прилив ---------- */
+.merge-pick .card { cursor: pointer; }
+.card.sth .art { opacity: .55; }
+.card.sth::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .0) 0 6px, rgba(255, 255, 255, .16) 6px 9px); }
+.card.thn { box-shadow: var(--shadow), 0 0 0 2px rgba(150, 70, 40, .75); }
+.card.taunt.thn { box-shadow: var(--shadow), 0 0 0 3px rgba(120, 124, 134, .8), 0 0 0 5px rgba(150, 70, 40, .75); }
+.card .rlc { position: absolute; left: 9%; top: 13%; width: max(16px, calc(var(--cw, 90px) * .2)); height: max(16px, calc(var(--cw, 90px) * .2)); border-radius: 50%; background: linear-gradient(#FFE38A, #D9A21B); box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .4); display: flex; align-items: center; justify-content: center; }
+.card .rlc .gl { width: 74%; height: 74%; color: #5A3A00; stroke-width: 3.4; }
+.card .rlc b { position: absolute; right: -35%; bottom: -30%; font-size: max(10px, calc(var(--cw, 90px) * .11)); line-height: 1; padding: 1px 3px; border-radius: 6px; background: #5A3A00; color: #FFE38A; }
+.lbl .lbx.td { color: color-mix(in srgb, var(--po) 70%, var(--text)); }
+.modrow.due > .gl { color: var(--gold); }
+.modrow.rlhead { border-top: 0; }
+.modrow.rlhead > .gl { color: var(--gold); width: 44px; height: 44px; flex-basis: 44px; }
+/* выбор героя: две силы — две кнопки */
+.hcard.two { cursor: default; }
+.hcard.two:active { border-color: transparent; }
+.hcard .pws { display: flex; flex-direction: column; gap: 8px; }
+.pwb { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; min-height: 44px; font: inherit; }
+.pwb:active, .pwb:focus-visible { border-color: var(--gold2); }
+.pwb b { color: var(--gold); font-size: 16px; }
+.pwb small { font-size: 13px; color: var(--muted); }
+.pwb span { font-size: 15px; line-height: 1.3; }

@@ -38,6 +38,7 @@ function showFight(v) {
   FX = { v, f, s, rows: [init.b[0].map((m) => clone(m)), init.b[1].map((m) => clone(m))], i: 1, skip: false, done: false, after: { me: me.hp, opp: opp.hp, arMe: me.armor || 0, arOpp: oppP ? oppP.armor || 0 : 0 } };
   // кто есть кто: герои сторон, номера существ → карты (снаряд по карте), где погибли (откуда летит Посмертие)
   FX.heroes = { [s]: me.hero, [1 - s]: opp.hero };
+  FX.pws = { [s]: me.pw || 0, [1 - s]: oppP ? oppP.pw || 0 : (v.ghost && v.ghost.pw) || 0 }; // какая сила героя выбрана (правила версии 7)
   FX.ids = {}; FX.pos = {}; FX.src = null; FX.lastAtt = null;
   for (const row of init.b) for (const m of row) FX.ids[m.u] = m.id;
   syncRow(0); syncRow(1);
@@ -261,7 +262,7 @@ async function windFx(u) {
   await W8(210);
 }
 
-const KW_FX = { shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'] };
+const KW_FX = { shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'], thorns: ['k_thorns', '#D98A5A'], split: ['k_split', '#8FD3FF'], stealth: ['k_stealth', '#AEB4CC'], regen: ['k_regen', '#6FE08A'] };
 
 async function stepFight(e) {
   const at = (u) => findM(u);
@@ -394,7 +395,32 @@ async function stepFight(e) {
       await W8(e.reborn ? 260 : 200);
       break;
     }
+    case 'heal': {
+      // лечение (Регенерация, целители): здоровье растёт, но не выше начального
+      if (!at(e.u)) break;
+      if (FX.src && String(FX.src.u) !== String(e.u)) await beamFrom(FX.src, e.u);
+      const x = at(e.u);
+      if (!x) break;
+      x.m.hp = e.hp;
+      syncRow(x.side);
+      const el = cardEl(e.u);
+      if (el && !FX.skip) {
+        const c = ctr(el);
+        fxRing(c.x, c.y, c.r.width * 1.25, 'rgba(111,224,138,.9)', fms(220), 3);
+        fxBurst(c.x, c.y, 'rgba(170,250,190,.95)', 6, c.r.width * 0.6, fms(220));
+        floatText(el, '+' + e.n, 'buf');
+        popStat(e.u, 'hp', 'rgba(90,210,120,.85)');
+        sfx('buff');
+      }
+      await W8(140);
+      break;
+    }
     case 'zap': {
+      if (e.k === 'thorns' && !FX.skip) {
+        // Шипы: колючки летят от того, кого атаковали, в атакующего
+        const fe = cardEl(e.f);
+        if (fe) { const c = ctr(fe); fxBadge(c.x, c.y, 'k_thorns', '#D98A5A', fms(200)); floatText(fe, 'Шипы', 'buf'); }
+      }
       const src = e.f != null ? { u: e.f } : { hero: FX.heroes[e.s], s: e.s };
       const to = cardEl(e.t), from = e.f != null ? cardEl(e.f) : null;
       const [style, color, snd] = srcStyle(src);
@@ -442,7 +468,7 @@ async function stepFight(e) {
       const hero = FX.heroes[e.s];
       FX.src = { hero, s: e.s };
       const p = portEl(e.s);
-      if (p && !FX.skip) heroFx(hero, p, HERO[hero] ? HERO[hero].power.name : '');
+      if (p && !FX.skip) heroFx(hero, p, (powerOf(hero, FX.pws[e.s]) || {}).name || '');
       await W8(260);
       break;
     }

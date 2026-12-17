@@ -17,12 +17,29 @@ const PERK_GLYPH = {
 const perkGlyph = (id) => glyph(PERK_GLYPH[id] || 'i_boon');
 const choiceKey = (v) => (v.me.choice ? v.me.choice.k + ':' + v.round : '');
 const BOON_LV = { 1: 'Малые Дары', 2: 'Великие Дары' };
+const RELIC_LV = { 1: 'Реликвия', 2: 'Реликвия посильнее', 3: 'Великая реликвия' };
+const relicGlyph = (id) => glyph('rl_' + id.slice(2)) || glyph('i_relic');
+// название кнопки модуля — по включённым частям
+function modsTitle(v) {
+  const m = v.mods || {}, a = [];
+  if (m.q) a.push('Подвиг');
+  if (m.b) a.push('Дары');
+  if (m.r) a.push('Реликвии');
+  if (!a.length) return 'Знамение';
+  return a.length > 1 ? a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1] : a[0];
+}
+// существа с реликвиями (стол и рука)
+const relicHolders = (me) => me.board.concat(me.hand).filter((m) => m.rel && m.rel.length);
 
 // кнопка в верхней строке
 function modsBtnHTML(v) {
-  const q = v.me.quest;
-  const txt = q ? (q.done ? '✓' : `${q.n}/${q.need}`) : (v.me.perks || []).length ? String(v.me.perks.length) : '';
-  return `<button type="button" class="tb mods${v.me.choice ? ' due' : ''}${q && q.done ? ' done' : ''}" id="bMods" title="Подвиг и Дары" aria-label="Подвиг и Дары">${glyph(q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon')}${txt ? `<small>${txt}</small>` : ''}</button>`;
+  const q = v.me.quest, rq = (v.me.relq || []).length;
+  const onlyRel = v.mods && v.mods.r && !v.mods.q && !v.mods.b;
+  const worn = relicHolders(v.me).reduce((n, m) => n + m.rel.length, 0);
+  const txt = rq ? '!' : q ? (q.done ? '✓' : `${q.n}/${q.need}`) : (v.me.perks || []).length ? String(v.me.perks.length) : onlyRel && worn ? String(worn) : '';
+  const g = rq || onlyRel ? 'i_relic' : q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon';
+  const t = modsTitle(v);
+  return `<button type="button" class="tb mods${v.me.choice || rq ? ' due' : ''}${q && q.done ? ' done' : ''}" id="bMods" title="${esc(t)}" aria-label="${esc(t)}">${glyph(g)}${txt ? `<small>${txt}</small>` : ''}</button>`;
 }
 
 // сводка: знамение, подвиг, дары
@@ -31,7 +48,7 @@ function modsSheet(v) {
   const own = (me.perks || []).filter((id, i) => !(v.omen && OMEN[v.omen].perk === id && me.perks.indexOf(id) === i)); // Дар знамения — не ваш личный
   const cnt = {};
   for (const id of own) cnt[id] = (cnt[id] || 0) + 1;
-  let h = '<h2>Подвиг и Дары</h2>';
+  let h = `<h2>${esc(modsTitle(v))}</h2>`;
   if (v.omen) h += `<div class="modrow omen">${glyph('i_omen')}<div><b>Знамение: ${esc(OMEN[v.omen].name)}</b><span>${esc(OMEN[v.omen].text)}</span></div></div>`;
   if (v.mods && v.mods.q) {
     if (q) {
@@ -45,21 +62,31 @@ function modsSheet(v) {
     const next = v.round < 6 ? 'Малые Дары — в начале 6-го хода, великие — 9-го.' : v.round < 9 ? 'Великие Дары — в начале 9-го хода.' : '';
     if (next) h += `<p class="muted">${next}</p>`;
   }
+  if (v.mods && v.mods.r) {
+    const next = RELIC_ROUNDS.find((x) => x > v.round || (x === v.round && me.choice && me.choice.k === 'relic'));
+    h += `<div class="modrow">${glyph('i_relic')}<div><b>Реликвии</b><span>На ${RELIC_ROUNDS.join(', ')}-м ходу — одна из трёх, бесплатно. Надевается на существо и остаётся с ним до конца партии, в том числе в золотом.${next ? ` Следующая — на ${next}-м ходу.` : ''}</span></div></div>`;
+    for (const x of me.relq || []) h += `<div class="modrow due">${relicGlyph(x.id)}<div><b>«${esc(RELIC[x.id].name)}» ждёт</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`;
+    for (const m of relicHolders(me)) for (const x of m.rel) h += `<div class="modrow">${relicGlyph(x.id)}<div><b>«${esc(RELIC[x.id].name)}» — ${esc(CARD[m.id].name)}</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`;
+  }
   if (Object.keys(cnt).length) h += '<h3 class="modh">Ваши Дары</h3>' + Object.keys(cnt).map((id) => `<div class="modrow">${perkGlyph(id)}<div><b>${esc(PERK[id].name)}${cnt[id] > 1 ? ' ×' + cnt[id] : ''}</b><span>${esc(PERK[id].text)}</span></div></div>`).join('');
   else if (v.mods && (v.mods.b || v.mods.q)) h += '<p class="muted">Даров пока нет.</p>';
-  h += `<div class="acts">${me.choice ? '<button class="btn" id="mdPick">К выбору</button>' : ''}<button class="btn sec" data-close>Закрыть</button></div>`;
+  const rq = (me.relq || []).length && me.board.length;
+  h += `<div class="acts">${me.choice ? '<button class="btn" id="mdPick">К выбору</button>' : ''}${rq ? '<button class="btn" id="mdRel">Надеть реликвию</button>' : ''}<button class="btn sec" data-close>Закрыть</button></div>`;
   const s = openSheet(h);
   if ($('#mdPick')) $('#mdPick').onclick = () => { s.close(); App.choiceMin = null; App.update(); };
+  if ($('#mdRel')) $('#mdRel').onclick = () => { s.close(); relicSheet(App.view); };
 }
 
 // окно выбора Подвига или Дара
 function showChoice(v) {
-  const me = v.me, c = me.choice, quest = c.k === 'quest';
+  const me = v.me, c = me.choice, quest = c.k === 'quest', relic = c.k === 'relic';
   const key = choiceKey(v);
-  const title = quest ? 'Подвиг: выберите задачу' : BOON_LV[c.lv] + ': выберите один';
-  const sub = quest ? 'Выполните задачу до конца партии — получите награду навсегда. Считается всё, что вы сделаете с этого момента.'
+  const title = relic ? RELIC_LV[c.lv] + ': выберите одну' : quest ? 'Подвиг: выберите задачу' : BOON_LV[c.lv] + ': выберите один';
+  const sub = relic ? 'Бесплатно. Реликвию вы наденете на существо на столе — она останется с ним до конца партии, в том числе в золотом.'
+    : quest ? 'Выполните задачу до конца партии — получите награду навсегда. Считается всё, что вы сделаете с этого момента.'
     : `Дар действует до конца партии. Можно пропустить. У вас ${me.gold} золотых.`;
   const opts = c.opts.map((o, i) => {
+    if (relic) return `<button type="button" class="chopt" data-i="${i}">${relicGlyph(o)}<div><b>${esc(RELIC[o].name)}</b><span>${esc(relicText(o, c.lv))}</span></div></button>`;
     if (quest) {
       const Q = QUEST[o.id], R = PERK[o.r];
       return `<button type="button" class="chopt" data-i="${i}">${glyph('i_quest')}<div><b>${esc(Q.name)}</b><span>${esc(questText(Q, o.n))}</span><span class="rw">${perkGlyph(o.r)}<b>${esc(R.name)}</b> — ${esc(R.text)}</span></div></button>`;
@@ -68,7 +95,7 @@ function showChoice(v) {
     return `<button type="button" class="chopt" data-i="${i}"${o.cost > me.gold ? ' data-poor="1"' : ''}>${perkGlyph(o.id)}<div><b>${esc(P0.name)}</b><span>${esc(P0.text)}</span></div><span class="ccost">${goldCost(o.cost)}</span></button>`;
   }).join('');
   const s = openSheet(`<h2>${title}</h2><p class="muted">${sub}</p><div class="chlist">${opts}</div>`
-    + `<div class="acts"><button class="btn sec" id="chMin">Свернуть</button>${quest ? '' : '<button class="btn sec" id="chSkip">Пропустить</button>'}<button class="btn" id="chTake" disabled>${quest ? 'Взять' : 'Купить'}</button></div>`, { modal: true });
+    + `<div class="acts"><button class="btn sec" id="chMin">Свернуть</button>${quest || relic ? '' : '<button class="btn sec" id="chSkip">Пропустить</button>'}<button class="btn" id="chTake" disabled>${quest || relic ? 'Взять' : 'Купить'}</button></div>`, { modal: true });
   if (App.choiceShown !== key) {
     App.choiceShown = key;
     sfx('discover');
@@ -79,9 +106,9 @@ function showChoice(v) {
     if (done) return;
     pick = +el.dataset.i;
     $$('.chopt', s.el).forEach((x) => x.classList.toggle('sel', x === el));
-    const poor = !quest && c.opts[pick].cost > me.gold;
+    const poor = !quest && !relic && c.opts[pick].cost > me.gold;
     $('#chTake').disabled = poor;
-    $('#chTake').textContent = quest ? 'Взять' : poor ? 'Не хватает золота' : c.opts[pick].cost ? `Купить за ${c.opts[pick].cost}` : 'Взять бесплатно';
+    $('#chTake').textContent = quest || relic ? 'Взять' : poor ? 'Не хватает золота' : c.opts[pick].cost ? `Купить за ${c.opts[pick].cost}` : 'Взять бесплатно';
     sfx('tick');
   }));
   const send = (i) => {
@@ -91,7 +118,7 @@ function showChoice(v) {
     App.choiceMin = null;
     const r = App.ctrl.act({ t: 'choose', i });
     if (r && r.ok === false) done = false;
-    else if (i >= 0) sfx(quest ? 'discover' : 'coin');
+    else if (i >= 0) sfx(quest || relic ? 'discover' : 'coin');
   };
   $('#chTake').onclick = () => { if (pick >= 0) send(pick); };
   if ($('#chSkip')) $('#chSkip').onclick = () => send(-1);
@@ -101,6 +128,27 @@ function showChoice(v) {
     App.update();
     if (!store.get('hintMin', false)) { store.set('hintMin', true); toast('Окно свёрнуто. Вернуться — кнопка «К выбору» справа вверху', 3800); }
   };
+}
+
+// реликвия ждёт: выбрать существо на столе
+const relicKey = (v) => ((v.me.relq || [])[0] ? v.round + ':' + v.me.relq.length + ':' + v.me.relq[0].id : '');
+function relicSheet(v) {
+  const me = v.me, x = (me.relq || [])[0];
+  if (!x) return;
+  const R = RELIC[x.id];
+  const busy = me.ready && App.ctrl.kind !== 'solo';
+  const cards = busy ? '' : me.board.map((m) => cardHTML(m)).join('');
+  const s = openSheet(`<div class="modrow rlhead">${relicGlyph(x.id)}<div><b>${esc(R.name)}</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`
+    + `<p class="muted">${me.board.length ? 'На кого надеть? Реликвия останется с существом до конца партии, в том числе в золотом.' : 'Выставьте существо на стол — потом наденьте реликвию.'} Если не успеете, перед боем она сама наденется на самое сильное существо.</p>`
+    + (cards ? `<div class="mini merge-pick rlb" style="--cw:min(96px,22vw)">${cards}</div>` : '')
+    + '<div class="acts"><button class="btn sec" id="rlLater">Позже</button></div>', { modal: true });
+  $('#rlLater').onclick = () => { App.relMin = relicKey(App.view); s.close(); App.update(); };
+  $$('.rlb .card', s.el).forEach((b) => b.addEventListener('click', () => {
+    App.relMin = null;
+    s.close();
+    const res = App.ctrl.act({ t: 'relic', u: +b.dataset.u });
+    if (!res || res.ok !== false) sfx('discover');
+  }));
 }
 
 // знамение партии — один раз в начале
