@@ -681,7 +681,12 @@ function soloT(seed, hero) {
   let spells = 0, rolls = 0;
   const P2 = G2.players[0]; act(G2, 0, { t: 'hero', id: P2.heroOpts[0] });
   for (let i = 0; i < 300; i++) { P2.gold = 5; act(G2, 0, { t: 'roll' }); rolls++; spells += P2.shop.filter((x) => x.sp).length; }
-  ok(spells > rolls * 0.2 && spells < rolls * 0.5, `Заклинание в витрине примерно в трети обновлений (${spells} из ${rolls})`);
+  eq(spells, rolls, `Правила версии 8: в витрине всегда одно заклинание (${spells} из ${rolls})`);
+  const G7 = newGame({ seed: 38, players: NAMES8() }); G7.v = 7;
+  let sp7 = 0, my7 = 0;
+  const P7 = G7.players[0]; act(G7, 0, { t: 'hero', id: P7.heroOpts[0] }); P7.tier = 6;
+  for (let i = 0; i < 300; i++) { P7.gold = 5; act(G7, 0, { t: 'roll' }); sp7 += P7.shop.filter((x) => x.sp).length; my7 += P7.shop.filter((x) => x.sp && E.SPELL[x.id].tr).length; }
+  ok(sp7 > 300 * 0.2 && sp7 < 300 * 0.5 && my7 === 0, `Партия версии 7: заклинание примерно в трети обновлений, без заклинаний мифологий (${sp7} из 300, мифологий ${my7})`);
 }
 {
   // правила версии 6: покупок за ход не больше RULES.buys(ход) — существа и заклинания вместе
@@ -712,7 +717,7 @@ function soloT(seed, hero) {
   P.tier = 6; P.board = []; P.hand = [];
   for (const id of ['ce_cauldron', 'ne_dusk', 'ce_archdruid', 'gr_hoplite']) put(G, P, id, 0);
   let n = 0; const orig = {};
-  for (const s of E.SPELL_LIST) { orig[s.id] = s.cast; s.cast = function (R) { if (R.P === P) n++; return orig[s.id].call(this, R); }; }
+  for (const s of E.SPELL_LIST) { orig[s.id] = s.cast; s.cast = function (R, t) { if (R.P === P) n++; return orig[s.id].call(this, R, t); }; }
   act(G, 0, { t: 'ready' }); E.resolveRound(G);
   for (const s of E.SPELL_LIST) s.cast = orig[s.id];
   const shown = P.eot ? P.eot.log.filter((x) => x.k === 'spell').length : 0;
@@ -1158,7 +1163,7 @@ console.log('Кельты, Китай, Месопотамия, Персия:');
   ok(fairy.atk === f1 + 1, 'Верховный друид: заклинание дважды, но «после заклинания» — один раз');
   const hg = put(G, P, 'ce_hillgiant', 0, P.hand);
   act(G, 0, { t: 'play', u: hg.u });
-  ok(hg.atk === CARD.ce_hillgiant.atk + P.casts, 'Холмовой великан: +1/+1 за каждое заклинание за партию');
+  ok(hg.atk === CARD.ce_hillgiant.atk + Math.floor(P.casts / 2), 'Холмовой великан: +1/+1 за каждые два заклинания за партию');
 }
 {
   // герои
@@ -1576,6 +1581,154 @@ console.log('Правила версии 7: Шипы, Расщепление, С
   }
 }
 
+console.log('Правила версии 8: заклинания мифологий, цель, место в витрине:');
+{
+  const NEW = E.SPELL_LIST.filter((s) => s.tr);
+  eq(NEW.length, 24, 'Заклинаний мифологий — 24');
+  ok(E.TRIBE_IDS.every((t) => NEW.filter((s) => s.tr === t).length === 2), 'У каждой из 12 мифологий — по два заклинания');
+  ok(NEW.every((s) => s.tier >= 1 && s.tier <= 6 && s.cost >= 1 && s.text && s.name), 'У каждого есть уровень, цена, имя и текст');
+  // набор заклинаний партии: только мифологии партии; в партии версии 7 — только прежние
+  {
+    const G = newGame({ seed: 81, players: NAMES8(), tribes: ['gr', 'no', 'eg', 'sl', 'jp'] });
+    const P = G.players[0]; act(G, 0, { t: 'hero', id: P.heroOpts[0] }); P.tier = 6;
+    const got = new Set();
+    for (let i = 0; i < 400; i++) { E.rollShop(G, P, true, true); for (const x of P.shop) if (x.sp) got.add(x.id); }
+    ok([...got].every((id) => !E.SPELL[id].tr || ['gr', 'no', 'eg', 'sl', 'jp'].includes(E.SPELL[id].tr)), 'В витрине — только заклинания мифологий партии');
+    ok(['sp_hymn', 'sp_rune', 'sp_ankh', 'sp_apple', 'sp_cranes'].every((id) => got.has(id)), 'Заклинания мифологий партии выпадают');
+    // обновление меняет только существ: заклинание остаётся до нового хода
+    const sp0 = P.shop.filter((x) => x.sp).map((x) => x.u).join();
+    P.gold = 5; act(G, 0, { t: 'roll' });
+    ok(P.shop.filter((x) => x.sp).map((x) => x.u).join() === sp0 && sp0, 'Обновление витрины не меняет заклинание (оно новое только в начале хода)');
+    const ms = P.shop.find((x) => x.sp); P.gold = 9; act(G, 0, { t: 'buy', u: ms.u }); P.gold = 5; act(G, 0, { t: 'roll' });
+    ok(!P.shop.some((x) => x.sp), 'Купили заклинание — до нового хода место пустое, обновление его не возвращает');
+    G.omen = 'o_miracle'; E.rollShop(G, P, true, true);
+    eq(P.shop.filter((x) => x.sp).length, 2, '«Время чудес» в версии 8 — два заклинания в витрине');
+  }
+  // каждое заклинание
+  const fresh = (seed) => { const r = soloT(seed || 82, 'athena'); r.P.tier = 6; r.P.board = []; r.P.hand = []; return r; };
+  const castIn = (G, P, id, tg) => { const x = { u: G.uid++, id, sp: 1 }; P.hand.push(x); return act(G, 0, { t: 'play', u: x.u, tg }); };
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'gr_satyr', 0), b = put(G, P, 'gr_hoplite', 0);
+    ok(castIn(G, P, 'sp_hymn', a.u).ok && b.atk === 3 && b.hp === 4, 'Эхо гимна: Клич сатира сработал ещё раз (+1/+1 другому)');
+    ok(!castIn(G, P, 'sp_hymn', b.u).ok, 'Эхо гимна: на существо без Клича нельзя');
+    P.hand = []; P.board = [b];
+    ok(!castIn(G, P, 'sp_hymn').ok, 'Эхо гимна: без существа с Кличем не применяется');
+  }
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'gr_hoplite', 0), b = put(G, P, 'eg_scarab', 0);
+    castIn(G, P, 'sp_olympia'); ok(a.atk === 4 && a.hp === 5 && b.atk === 3, 'Олимпийский огонь: +2/+2 только Элладе');
+  }
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'gr_hoplite', 0);
+    castIn(G, P, 'sp_rune', a.u); ok((a.dr || []).includes('skel'), 'Руна смерти: Посмертие «Костяной воин»');
+    const b = put(G, P, 'pe_lion', 0);
+    castIn(G, P, 'sp_valhalla'); ok(a.atk === 4 && a.hp === 5 && b.atk === 3, 'Пир в Вальхалле: +2/+2 существам с Посмертием');
+  }
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'gr_hoplite', 0), b = put(G, P, 'eg_scarab', 0), c = put(G, P, 'pe_lion', 0);
+    castIn(G, P, 'sp_ankh', a.u); ok(a.kw.reborn && !c.kw.reborn, 'Анх: Возрождение выбранному');
+    ok(!castIn(G, P, 'sp_ankh', a.u).ok, 'Анх: на существо с Возрождением нельзя');
+    P.hand = [];
+    castIn(G, P, 'sp_barque'); ok(b.kw.shield && b.atk === 4 && b.hp === 2 && !a.kw.shield, 'Ладья вечности: Египту Эгида и +1/+1');
+  }
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'sl_kolobok', 0), b = put(G, P, 'gr_hoplite', 0);
+    castIn(G, P, 'sp_apple', a.u); castIn(G, P, 'sp_apple', b.u);
+    ok(a.atk === 3 && a.hp === 4 && b.atk === 3 && b.hp === 5, 'Молодильное яблоко: Руси +2/+3, остальным +1/+2');
+  }
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'gr_muse', 0), b = put(G, P, 'gr_hoplite', 0);
+    castIn(G, P, 'sp_dusk'); ok(b.atk === 4 && b.hp === 5, 'Вечерняя заря: «В конце хода» сработало сейчас');
+    P.board = [b]; ok(!castIn(G, P, 'sp_dusk').ok, 'Вечерняя заря: без таких существ не применяется');
+  }
+  {
+    const { G, P } = fresh(); put(G, P, 'jp_kappa', 0);
+    castIn(G, P, 'sp_cranes'); eq(P.board.filter((x) => x.id === 'tk_hito').length, 2, 'Бумажные журавли: два Огонька');
+    castIn(G, P, 'sp_parade');
+    // пять Огоньков — тройка: золотой Огонёк уходит в руку
+    ok(P.fxl.filter((e) => e.k === 'sum').length === 3 && P.hand.some((x) => x.id === 'tk_hito' && x.g) && P.board.filter((x) => x.id === 'tk_hito').every((x) => x.atk >= 2), 'Шествие духов: три Огонька, +1/+1 Японии (и тройка из Огоньков)');
+    while (P.board.length < 7) put(G, P, 'gr_hoplite', 0);
+    P.hand = []; ok(!castIn(G, P, 'sp_cranes').ok, 'Бумажные журавли: на полном столе нельзя');
+  }
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'az_pochteca', 0); P.bank = 0;
+    ok(castIn(G, P, 'sp_knife', a.u).ok && P.bank === 2 && P.board.includes(a), 'Ритуальный нож: Жертва сработала, существо осталось');
+    const b = put(G, P, 'gr_hoplite', 0), c = put(G, P, 'az_jaguar', 0);
+    castIn(G, P, 'sp_altar', a.u);
+    ok(!P.board.includes(a) && P.bank === 4 && b.atk === 3 && b.hp === 4 && c.atk >= 5, 'Обсидиановый алтарь: жертва (и её Жертва), остальным +1/+1, Ацтекам +2/+2');
+  }
+  {
+    const { G, P } = fresh(); put(G, P, 'gr_hoplite', 0);
+    const n0 = P.shop.filter((x) => x.sp).length;
+    castIn(G, P, 'sp_mistletoe'); ok(P.shop.filter((x) => x.sp).length === n0 + 1, 'Омела: в витрину добавилось заклинание');
+    const c0 = P.casts; castIn(G, P, 'sp_beltane'); ok(P.casts - c0 === 3, `Белтайн: применил ещё два заклинания (${P.casts - c0 - 1})`);
+  }
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'gr_hoplite', 0), b = put(G, P, 'pe_lion', 0);
+    castIn(G, P, 'sp_pendant', a.u); ok(a.atk === 3 && a.hp === 4, 'Нефритовая подвеска: Нефрит (+1/+1) выбранному');
+    castIn(G, P, 'sp_mandate'); ok(P.jade.a === 2 && a.atk === 5 && b.atk === 5, 'Мандат Неба: Нефрит сильнее и двум существам');
+  }
+  {
+    const { G, P } = fresh(); E.rollShop(G, P, true);
+    const m0 = P.shop.find((x) => !x.sp), a0 = m0.atk;
+    castIn(G, P, 'sp_tablet'); ok(m0.atk === a0 + 1 && P.shopBuff.a === 1, 'Глиняная табличка: витрина навсегда +1/+1');
+    castIn(G, P, 'sp_ishtar'); const g0 = P.gold, m1 = P.shop.find((x) => !x.sp), a1 = m1.atk;
+    act(G, 0, { t: 'buy', u: m1.u }); ok(P.gold === g0 && m1.atk === a1 + 2, 'Ворота Иштар: следующее существо бесплатно и +2/+2');
+    const m2 = P.shop.find((x) => !x.sp); const g1 = P.gold; act(G, 0, { t: 'buy', u: m2.u }); ok(g1 - P.gold === 3, 'Ворота Иштар: только одно существо');
+  }
+  {
+    const { G, P } = fresh(); E.rollShop(G, P, true); const a = put(G, P, 'pe_imp', 0), b = put(G, P, 'pe_lion', 0);
+    const s0 = P.shop.filter((x) => !x.sp).length;
+    castIn(G, P, 'sp_lamp', a.u); ok(P.shop.filter((x) => !x.sp).length === s0 - 1 && a.hp > 2, 'Волшебная лампа: выбранное поглотило существо витрины');
+    castIn(G, P, 'sp_jamshid'); ok(P.shop.filter((x) => !x.sp).length === s0 - 3, 'Пир Джамшида: каждое существо Персии поглотило');
+    P.shop = P.shop.filter((x) => x.sp); P.hand = []; ok(!castIn(G, P, 'sp_lamp', a.u).ok, 'Волшебная лампа: без существ в витрине нельзя');
+  }
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'in_matsya', 0), b = put(G, P, 'in_kalki', 0), c = put(G, P, 'gr_hoplite', 0);
+    ok(!castIn(G, P, 'sp_samsara', c.u).ok, 'Круг перерождений: не на существо другой мифологии'); P.hand = [];
+    castIn(G, P, 'sp_samsara', a.u); ok(CARD[a.id].tier === 2 && CARD[a.id].tribe === 'in', 'Круг перерождений: перевоплощение на уровень выше');
+    castIn(G, P, 'sp_shiva'); ok(CARD[a.id].tier === 3 && b.atk === 11 && b.hp === 11, 'Танец Шивы: перевоплощение, 6-му уровню +3/+3');
+  }
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'po_crab', 0), b = put(G, P, 'gr_hoplite', 0); const k = Math.max(1, E.tideOf(G));
+    const a0 = a.atk, b0 = b.atk;
+    castIn(G, P, 'sp_conch', b.u); ok(b.atk === b0 + k, `Раковина-трубач: +${k}/+${k} (Прилив)`);
+    castIn(G, P, 'sp_wave'); ok(a.atk === a0 + k && b.atk === b0 + k, 'Великая волна: +Прилив только Полинезии');
+  }
+  // цель: из витрины на существо, без цели — случайная подходящая, повтор Верховного друида — на ту же
+  {
+    const { G, P } = fresh(); const a = put(G, P, 'gr_hoplite', 0), b = put(G, P, 'pe_lion', 0);
+    const x = { u: G.uid++, id: 'sp_apple', sp: 1 }; P.shop.push(x);
+    ok(act(G, 0, { t: 'buy', u: x.u, cast: true, tg: b.u }).ok && b.hp === 6 && a.hp === 3, 'Купить и применить на выбранное существо');
+    ok((P.fxl || []).some((e) => e.k === 'spell' && e.t === b.u), 'В журнале — цель заклинания (для луча на экране)');
+    castIn(G, P, 'sp_apple'); ok(a.hp + b.hp === 3 + 6 + 2, 'Без цели — случайное подходящее');
+    put(G, P, 'ce_archdruid', 0); const h0 = a.hp;
+    castIn(G, P, 'sp_apple', a.u); ok(a.hp === h0 + 4, 'Верховный друид: повтор — на то же существо');
+    const z = put(G, P, 'az_jaguar', 0);
+    castIn(G, P, 'sp_altar', z.u); ok(!P.board.includes(z) && P.board.length === 3, 'Алтарь с друидом: второй раз никого не приносит в жертву');
+  }
+  // случайное применение (Котёл, Белтайн, Дагда) и случайные состояния: ни одно заклинание не ломает партию
+  {
+    let bad = 0;
+    for (let s = 0; s < 60; s++) {
+      const { G, P } = fresh(200 + s); E.rollShop(G, P, true);
+      const ids = Object.keys(G.pool).filter((id) => G.pool[id] > 2);
+      for (let j = 0; j < (s % 8); j++) put(G, P, ids[(s * 7 + j * 13) % ids.length], (s + j) % 5 === 0 ? 1 : 0);
+      for (const sp of E.SPELL_LIST) {
+        try { if (!(sp.can && sp.can(P))) castIn(G, P, sp.id); P.hand = P.hand.filter((x) => !x.sp); while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u }); if (P.board.length > 7) bad++; } catch (e) { bad++; console.log('   ', sp.id, e.message); }
+      }
+      try { for (let j = 0; j < 5; j++) E.recruitCtx(G, P, 'hero').castRandom(); } catch (e) { bad++; console.log('    castRandom', e.message); }
+    }
+    eq(bad, 0, 'Все заклинания в случайных состояниях и случайно применённые — без ошибок');
+  }
+  // партия версии 7 не видит заклинаний мифологий даже при Котле и Омеле
+  {
+    const { G, P } = fresh(); G.v = 7; P.shop = [];
+    for (let j = 0; j < 200; j++) E.recruitCtx(G, P, 'hero').addSpell(), (P.shop = []);
+    let tr = 0; for (let j = 0; j < 200; j++) { E.recruitCtx(G, P, 'hero').addSpell(); if (P.shop.some((x) => E.SPELL[x.id].tr)) tr++; P.shop = []; }
+    eq(tr, 0, 'Партия версии 7: заклинаний мифологий нет и в «добавить заклинание»');
+  }
+}
 console.log('Партии ботами:');
 const N = +(process.argv[2] || 300);
 const won = {}, tribes = {}, heroes = {};

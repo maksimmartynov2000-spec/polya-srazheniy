@@ -639,7 +639,9 @@ function fxlGone(x, prev) {
   fxRing(cx, cy, r.width * 1.8, col, 800, 5);
   fxBurst(cx, cy, col, 14, r.width * 1.3, 800);
   sfx('spell');
-  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, RM() ? 900 : 1500);
+  // заклинание на существо (правила версии 8): после показа — кольцо на выбранном существе
+  const ring = () => { const t = x.t != null && tavCard(x.t); if (t) { const c = ctr(t); fxRing(c.x, c.y, c.r.width * 1.5, col, 650, 4); } };
+  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, RM() ? 900 : 1500).then(ring);
   fxFloat(cx, cy - r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
   return sleep(600);
 }

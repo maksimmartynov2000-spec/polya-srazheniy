@@ -304,7 +304,59 @@ function spellValue0(G, P, sp) {
     case 'sp_venom': return n ? 8 + P.tier : 0;
     case 'sp_horn': return n * 4;
   }
+  return spellValue8(G, P, sp);
+}
+// заклинания мифологий (правила версии 8): оценка — в тех же единицах (+1/+1 одному существу ≈ 2)
+const cntB = (P, f) => P.board.filter(f).length;
+function spellValue8(G, P, sp) {
+  const n = P.board.length, room = RULES.maxBoard - n, t = spellTarget(G, P, sp), tide = Math.max(1, (G && tideOf(G)) || 1);
+  const shopAvg = () => { const l = P.shop.filter((x) => !x.sp); return l.length ? l.reduce((a, x) => a + x.atk + x.hp, 0) / l.length : 0; };
+  const fans = (k) => P.board.filter((x) => fxOf(x)[k]).reduce((a, x) => a + (x.g ? 2 : 1), 0);
+  switch (sp.id) {
+    case 'sp_hymn': return t ? 3 + CARD[t.id].tier * 1.6 * (t.g ? 2 : 1) : 0;
+    case 'sp_olympia': return 4 * cntB(P, (x) => tribeOf(x) === 'gr');
+    case 'sp_rune': return n ? 4.5 : 0;
+    case 'sp_valhalla': return 4 * cntB(P, hasDr);
+    case 'sp_ankh': return t ? 3 + (CARD[t.id].atk + CARD[t.id].hp) * (t.g ? 2 : 1) * 0.35 + (hasDr(t) ? 3 : 0) : 0;
+    case 'sp_barque': return P.board.filter((x) => tribeOf(x) === 'eg').reduce((a, x) => a + 2 + (x.kw.shield ? 0 : 3 + 0.3 * x.atk), 0);
+    case 'sp_apple': return t ? (tribeOf(t) === 'sl' ? 5 : 3) : 0;
+    case 'sp_dusk': return 4 * fans('eot') * (1 + moreFrom(G, P.board, 'ne_dusk'));
+    case 'sp_cranes': return room ? Math.min(2, room) * 1.5 + 2 * fans('sumR') : 0;
+    case 'sp_parade': return Math.min(3, room) * (1.5 + 2 * fans('sumR')) + 2 * (cntB(P, (x) => tribeOf(x) === 'jp') + Math.min(3, room));
+    case 'sp_knife': return t ? 2 + goneValue(P, t) : 0;
+    case 'sp_altar': return t ? P.board.filter((x) => x !== t).reduce((a, x) => a + (tribeOf(x) === 'az' ? 4 : 2), 0) + goneValue(P, t) + 2 * fans('sacr') - botValue(G, P, t) * 0.5 : 0;
+    case 'sp_mistletoe': return (n ? 2 : 0) + 1.5;
+    case 'sp_beltane': return 6 + 2 * P.tier;
+    case 'sp_pendant': return t ? 2 * Math.max(1, (jadeOf(P).a + jadeOf(P).h) / 2) : 0;
+    case 'sp_mandate': return 4 + 2 * cntB(P, (x) => tribeOf(x) === 'cn') + 2 * (jadeOf(P).a + jadeOf(P).h);
+    case 'sp_tablet': return G.round <= 10 ? 7 : 4;
+    case 'sp_ishtar': return buysLeft(G, P) > 1 && P.hand.length < RULES.maxHand - 1 && P.shop.some((x) => !x.sp) ? 10 : 0;
+    case 'sp_lamp': return t ? shopAvg() * 0.5 + 2 * fans('ate') : 0;
+    case 'sp_jamshid': return Math.min(P.shop.filter((x) => !x.sp).length, cntB(P, (x) => tribeOf(x) === 'pe')) * (shopAvg() * 0.5 + 2 * fans('ate'));
+    case 'sp_samsara': return t ? 5 + CARD[t.id].tier * 1.5 + 2 * fans('morph') : 0;
+    case 'sp_shiva': return P.board.filter((x) => tribeOf(x) === 'in').reduce((a, x) => a + (CARD[x.id].tier < 6 ? 5 + CARD[x.id].tier * 1.5 + 2 * fans('morph') : 6), 0);
+    case 'sp_conch': return t ? 2 * tide : 0;
+    case 'sp_wave': return 2 * tide * cntB(P, (x) => tribeOf(x) === 'po');
+  }
   return 0;
+}
+// цель заклинания на существо: усиления — на самое крупное (Руси — яблоко), жертва — на самое ненужное
+function spellTarget(G, P, sp) {
+  if (!sp.tg) return null;
+  const ok = P.board.filter((m) => sp.tg(P, m));
+  if (!ok.length) return null;
+  const big = (b) => b.atk + b.hp + (b.kw.wind ? b.atk : 0) + (b.kw.taunt ? 0 : 1);
+  const top = (f) => ok.reduce((b, x) => (f(x) > f(b) ? x : b));
+  switch (sp.id) {
+    case 'sp_hymn': return top((x) => CARD[x.id].tier * (x.g ? 2 : 1));
+    case 'sp_rune': return top((x) => (x.kw.taunt ? 5 : 0) - P.board.indexOf(x));
+    case 'sp_ankh': return top((x) => (CARD[x.id].atk + CARD[x.id].hp) * (x.g ? 2 : 1) + (hasDr(x) ? 8 : 0) + (x.kw.taunt ? 3 : 0));
+    case 'sp_apple': return top((x) => big(x) + (tribeOf(x) === 'sl' ? 6 : 0));
+    case 'sp_knife': return top((x) => goneValue(P, x));
+    case 'sp_altar': return top((x) => -(botValue(G, P, x) - goneValue(P, x) - (CARD[x.id].token ? 4 : 0)));
+    case 'sp_samsara': return top((x) => CARD[x.id].tier + (x.g ? 1 : 0));
+  }
+  return top(big);
 }
 
 // куда поставить существо с Кличем «жертва слева»: правее самого слабого, если его не жалко
@@ -363,7 +415,7 @@ function botTurn(G, P) {
     if (P.disc) { pickDisc(); continue; }
     // заклинание в руке (правила версии 5) — применить, если можно
     const hs = P.hand.find((m) => m.sp && !(SPELL[m.id].can && SPELL[m.id].can(P.hand.length >= RULES.maxHand ? Object.assign({}, P, { hand: P.hand.filter((x) => x !== m) }) : P)));
-    if (hs && go({ t: 'play', u: hs.u })) continue;
+    if (hs && go({ t: 'play', u: hs.u, tg: (spellTarget(G, P, SPELL[hs.id]) || {}).u })) continue;
     // выставить руку (Слияние — на лучшее существо, жертва — правее слабого)
     const playable = P.hand.filter((m) => !m.sp && !holdInHand(m));
     if (playable.length) {
@@ -400,7 +452,7 @@ function botTurn(G, P) {
       else bestM = null;
     }
     if (sp && spv > 0 && (spv / Math.max(1, SPELL[sp.id].cost) >= (bestM ? bv / Math.max(1, buyCost(P)) : 0) || (!bestM && spv >= 3))) {
-      if (r.chance(0.35 * (1 - sk) * (1 - sk))) { /* слабый бот заклинания часто не замечает */ } else if (go({ t: 'buy', u: sp.u, cast: true })) continue;
+      if (r.chance(0.35 * (1 - sk) * (1 - sk))) { /* слабый бот заклинания часто не замечает */ } else if (go({ t: 'buy', u: sp.u, cast: true, tg: (spellTarget(G, P, SPELL[sp.id]) || {}).u })) continue;
     }
     if (bestM) {
       if (r.chance(0.14 * (1 - sk) * (1 - sk))) break;

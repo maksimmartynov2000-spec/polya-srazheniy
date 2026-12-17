@@ -49,7 +49,7 @@ function modsSheet(v) {
   const cnt = {};
   for (const id of own) cnt[id] = (cnt[id] || 0) + 1;
   let h = `<h2>${esc(modsTitle(v))}</h2>`;
-  if (v.omen) h += `<div class="modrow omen">${glyph('i_omen')}<div><b>Знамение: ${esc(OMEN[v.omen].name)}</b><span>${esc(OMEN[v.omen].text)}</span></div></div>`;
+  if (v.omen) h += `<div class="modrow omen">${glyph('i_omen')}<div><b>Знамение: ${esc(OMEN[v.omen].name)}</b><span>${esc(omenText(v.omen, v.v))}</span></div></div>`;
   if (v.mods && v.mods.q) {
     if (q) {
       const Q = QUEST[q.id], R = PERK[q.r];
@@ -161,7 +161,7 @@ function omenIntro(v, gid) {
   if (ks.length > 20) delete seen[ks[0]];
   store.set('omenSeen', seen);
   const o = OMEN[v.omen];
-  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">Знамение партии: ${esc(o.name)}</h2><p style="text-align:center">${esc(o.text)}</p><p class="muted" style="text-align:center">Действует на всех до конца партии. Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
+  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">Знамение партии: ${esc(o.name)}</h2><p style="text-align:center">${esc(omenText(v.omen, v.v))}</p><p class="muted" style="text-align:center">Действует на всех до конца партии. Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
   sfx('discover');
   if (!RM()) { const g = $('.omenbig', s.el); if (g) g.animate([{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'ease-out' }); }
   return true;

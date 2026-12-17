@@ -197,6 +197,7 @@ function startPress(e, el) {
     if (d.ghost) { App.dropFrom = { u: d.u, r: d.ghost.getBoundingClientRect() }; d.ghost.remove(); }
     el.classList.remove('drag-src');
     clearDropMarks();
+    unmarkSpell();
     if (!d.moved) { if (ev.type === 'pointerup') cardTap(d.from, d.u); return; }
     if (ev.type === 'pointerup') dropAt(d, ev.clientX, ev.clientY);
   };
@@ -249,9 +250,39 @@ function cardIdOf(d) {
   return m ? m.id : null;
 }
 function unmarkMerge() { for (const c of $$('#zBoard .card.merge-tgt')) c.classList.toggle('merge-tgt', false); }
+// заклинание на существо (правила версии 8): какое заклинание тянут (из руки или витрины), подходит ли существо
+function tgSpellOf(d) {
+  const id = cardIdOf(d);
+  return id && CARD[id].spell && CARD[id].tg && (d.from === 'hand' || d.from === 'shop') && App.view && (App.view.v || 0) >= 8 ? CARD[id] : null;
+}
+function tgOk(sp, u) { const me = App.view.me, m = me.board.find((x) => x.u === u); return !!m && sp.tg(me, m); }
+function spDropTarget(x, y, d) {
+  const sp = tgSpellOf(d);
+  if (!sp) return null;
+  for (const c of $$('#zBoard .card')) {
+    const r = c.getBoundingClientRect();
+    if (x > r.left - 4 && x < r.right + 4 && y > r.top - 8 && y < r.bottom + 8) return tgOk(sp, +c.dataset.u) ? c : null;
+  }
+  return null;
+}
+function markSpell(d, hot) {
+  const sp = tgSpellOf(d);
+  if (!sp) return;
+  for (const c of $$('#zBoard .card')) {
+    const okk = tgOk(sp, +c.dataset.u);
+    c.classList.toggle('sp-ok', okk && c !== hot); c.classList.toggle('sp-no', !okk); c.classList.toggle('sp-tgt', c === hot);
+  }
+}
+function unmarkSpell() { for (const c of $$('#zBoard .card.sp-ok, #zBoard .card.sp-no, #zBoard .card.sp-tgt')) c.classList.remove('sp-ok', 'sp-no', 'sp-tgt'); }
 function dragOver(x, y) {
   clearDropMarks();
   unmarkMerge();
+  if (tgSpellOf(drag)) {
+    // заклинание на существо: светятся подходящие, под пальцем — цель; из витрины в руку — как обычно
+    const st = spDropTarget(x, y, drag);
+    markSpell(drag, st);
+    if (st) return;
+  }
   const mt = mergeTarget(x, y, drag);
   if (mt) { mt.classList.add('merge-tgt'); return; }
   const z = zoneAt(x, y);
@@ -286,6 +317,15 @@ function dragOver(x, y) {
 function dropAt(d, x, y) {
   unmarkMerge();
   const c = App.ctrl;
+  const sp = tgSpellOf(d);
+  if (sp) {
+    const st = spDropTarget(x, y, d);
+    unmarkSpell();
+    if (st) { c.act(d.from === 'shop' ? { t: 'buy', u: d.u, cast: true, tg: +st.dataset.u } : { t: 'play', u: d.u, tg: +st.dataset.u }); return; }
+    // отпустили на стол мимо существа — выбрать цель в окне
+    const z0 = zoneAt(x, y);
+    if (z0 && z0.dataset.zone === 'board') { spellPick(d.u, d.from); return; }
+  }
   const mt = mergeTarget(x, y, d);
   if (mt) { c.act(d.from === 'shop' ? { t: 'buy', u: d.u, onto: +mt.dataset.u } : { t: 'play', u: d.u, onto: +mt.dataset.u }); return; }
   const z = zoneAt(x, y);
@@ -351,6 +391,8 @@ function cardTap(from, u) {
   on('aPlay', { t: 'play', u, at: me.board.length });
   on('aCast', { t: 'play', u });
   on('aBuyCast', { t: 'buy', u, cast: true });
+  // заклинание на существо — сначала выбрать цель
+  if (card.tg && (v.v || 0) >= 8) for (const id of ['aCast', 'aBuyCast']) { const b = $('#' + id); if (b) b.onclick = () => { s.close(); spellPick(u, from); }; }
   on('aSell', { t: 'sell', u });
   on('aRel', { t: 'relic', u });
   const mb = $('#aMerge') || $('#aBuyMerge');
@@ -361,6 +403,20 @@ function cardTap(from, u) {
     if (lb) lb.onclick = () => { App.sheetKeep = false; c.act({ t: 'move', u, at: i - 1 }); cardTap('board', u); };
     if (rb) rb.onclick = () => { App.sheetKeep = false; c.act({ t: 'move', u, at: i + 1 }); cardTap('board', u); };
   }
+}
+
+// заклинание на существо: выбрать цель в окне (из руки — применить, из витрины — купить и применить)
+function spellPick(u, from) {
+  const me = App.view.me, c = App.ctrl;
+  const m = (from === 'shop' ? me.shop : me.hand).find((x) => x.u === u);
+  if (!m) return;
+  const sp = CARD[m.id];
+  const ok = me.board.filter((x) => sp.tg(me, x));
+  if (!ok.length) { toast(sp.tgWhy || 'Нет подходящего существа'); return; }
+  const s = openSheet(`<h2>${esc(sp.name)}: на кого?</h2><p class="muted">${cardText(sp.id)}</p>`
+    + `<div class="mini merge-pick sp-pick" style="--cw:min(96px,22vw)">${ok.map((x) => cardHTML(x)).join('')}</div>`
+    + '<div class="acts"><button class="btn sec" data-close>Отмена</button></div>');
+  for (const el of $$('.sp-pick .card', s.el)) el.onclick = () => { s.close(); c.act(from === 'shop' ? { t: 'buy', u, cast: true, tg: +el.dataset.u } : { t: 'play', u, tg: +el.dataset.u }); };
 }
 
 // Слияние из окна: выбрать, в кого слить
@@ -479,7 +535,7 @@ function gameMenu() {
   const solo = c.kind === 'solo';
   const tr = (App.view && App.view.tribes) || [];
   const om = App.view && App.view.omen ? OMEN[App.view.omen] : null;
-  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(om.text)}</p>` : ''}<div class="mbtns">`
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(omenText(App.view.omen, App.view.v))}</p>` : ''}<div class="mbtns">`
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')
