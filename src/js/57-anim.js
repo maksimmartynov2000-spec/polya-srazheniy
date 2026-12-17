@@ -102,6 +102,8 @@ function fxKind(x) {
     case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
     case 'merge': return { c: '#4FCB6E', icon: 'k_merge' };
     case 'spell': return { c: '#E07CC4', icon: 't_sp' };
+    case 'morph': return { c: '#E8579A', icon: 'k_morph' };
+    case 'relic': return { c: '#F2B92E', icon: 'i_relic' };
     default: return { c: '#FFD24A', icon: 'k_fx' };
   }
 }
@@ -490,7 +492,7 @@ function heroFx(hero, el, label) {
 }
 
 // ---------- журнал «кто кого усилил» в таверне ----------
-const KW_NAME = { taunt: 'Провокация', shield: 'Эгида', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость' };
+const KW_NAME = { taunt: 'Провокация', shield: 'Эгида', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость', thorns: 'Шипы', split: 'Расщепление', stealth: 'Скрытность', regen: 'Регенерация' };
 function tavCard(u) { return u == null ? null : $(`#game .zone .card[data-u="${u}"]`); }
 function fxlSource(me, s, prev) {
   if (s === 'hero') { const b = $('#bPow'); return b ? ctr(b) : null; }
@@ -565,6 +567,20 @@ function fxlHit(x, el, opt) {
     fxRing(c.x, c.y, Math.min(260, c.r.width * 0.5), 'rgba(120,230,150,.8)', 600, 4);
     fxFloat(c.x, c.y, `Скидка −${x.n}`, 'coin', 1200);
     sfx('coin');
+  } else if (x.k === 'morph' && c) {
+    // Перевоплощение: вспышка и новое имя
+    fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(232,87,154,.95)', 750, 5);
+    fxGlow(el, 'rgba(232,87,154,.95)', 850);
+    fxBurst(c.x, c.y, '#FFC2DD', 14, c.r.width, 750);
+    fxFloat(c.x, c.y - c.r.height * 0.3, 'Перевоплощение', 'hero', 1300);
+    if (CARD[x.id]) fxFloat(c.x, c.y + c.r.height * 0.15, SHORT_NAME[x.id] || CARD[x.id].name, 'buf', 1300);
+    sfx('summon');
+  } else if (x.k === 'relic' && c) {
+    fxBadge(c.x, c.y, 'i_relic', '#F2B92E', 900);
+    fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(255,214,102,.95)', 700, 5);
+    fxGlow(el, 'rgba(255,214,102,.95)', 850);
+    fxFloat(c.x, c.y - c.r.height * 0.3, RELIC[x.id] ? RELIC[x.id].name : 'Реликвия', 'hero', 1500);
+    sfx('discover');
   } else if (x.k === 'find' && c) {
     fxRing(c.x, c.y, Math.min(240, c.r.width * 0.4), 'rgba(255,214,102,.9)', 600, 4);
     sfx('discover');
@@ -661,9 +677,11 @@ function playFxl(me, prev, delay) {
     await sleep(delay);
     for (const g of groups) {
       if (!live()) return;
-      const src = fxlSource(me, g.s, prev);
-      const hero = g.s === 'hero';
-      if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), HERO[me.hero] ? HERO[me.hero].power.name : '');
+      // реликвия летит от кнопки модуля, а не от героя
+      const relicG = g.list.every((x) => x.k === 'relic');
+      const src = relicG ? ($('#bMods') ? ctr($('#bMods')) : null) : fxlSource(me, g.s, prev);
+      const hero = g.s === 'hero' && !relicG;
+      if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), (powerOf(me.hero, me.pw) || {}).name || '');
       else if (src && src.el) {
         fxGlow(src.el, 'rgba(255,214,102,.95)', 700);
         fxRing(src.x, src.y, src.r.width * 1.25, 'rgba(255,214,102,.85)', 600, 3);

@@ -93,7 +93,7 @@ function infoHTML(m) {
     return `<div class="info">${cardHTML(m)}<div>`
       + `<h3>${esc(c.name)}</h3><div class="sub">Заклинание · уровень ${c.tier} · ${c.cost} ${plural(c.cost, 'золотой', 'золотых', 'золотых')}</div>`
       + `<p class="txt">${txt}</p>` + terms
-      + '<p class="kwx"><b>Заклинание</b> — действует сразу при покупке и в руку не попадает. Бывает в витрине не всегда.</p>'
+      + (App.view && (App.view.v || 0) >= 5 ? '<p class="kwx"><b>Заклинание</b> — покупается в руку; примените его, когда нужно. Бывает в витрине не всегда.</p>' : '<p class="kwx"><b>Заклинание</b> — действует сразу при покупке и в руку не попадает. Бывает в витрине не всегда.</p>')
       + '</div></div>';
   }
   return `<div class="info">${cardHTML(m)}<div>`

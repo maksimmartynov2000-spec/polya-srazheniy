@@ -213,12 +213,12 @@ const CARD_LIST = [
 const HERO_LIST = [
   { id: 'hercules', name: 'Геракл', title: 'герой-силач', tribe: 'gr', armor: 11, power: { name: 'Подвиг', cost: 2, text: 'Два случайных ваших существа получают +1/+1.' } },
   { id: 'athena', name: 'Афина', title: 'богиня мудрости', tribe: 'gr', armor: 8, power: { name: 'Стратегия', cost: null, text: 'Улучшение таверны стоит на 1 золотой меньше.' } },
-  { id: 'odin', name: 'Один', title: 'отец богов', tribe: 'no', armor: 6, power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
+  { id: 'odin', name: 'Один', title: 'отец богов', tribe: 'no', armor: 7, power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
   { id: 'thor', name: 'Тор', title: 'бог грома', tribe: 'no', armor: 8, power: { name: 'Гром', cost: null, text: 'В начале боя наносит 3 урона случайному существу противника.' } },
   { id: 'hel', name: 'Хель', title: 'владычица мёртвых', tribe: 'no', armor: 11, power: { name: 'Царство мёртвых', cost: 1, text: 'Случайное ваше существо получает «Посмертие: призывает Тень 1/1».' } },
   { id: 'ra', name: 'Ра', title: 'бог солнца', tribe: 'eg', armor: 6, power: { name: 'Солнечный диск', cost: 2, text: 'Случайное ваше существо без Эгиды получает Эгиду.' } },
-  { id: 'anubis', name: 'Анубис', title: 'проводник душ', tribe: 'eg', armor: 7, power: { name: 'Взвешивание сердца', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
+  { id: 'anubis', name: 'Анубис', title: 'проводник душ', tribe: 'eg', armor: 9, power: { name: 'Взвешивание сердца', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
   { id: 'isis', name: 'Исида', title: 'богиня-целительница', tribe: 'eg', armor: 9, power: { name: 'Крылья', cost: null, text: 'В начале боя случайное ваше существо без Возрождения получает Возрождение.' } },
-  { id: 'babayaga', name: 'Баба-Яга', title: 'лесная колдунья', tribe: 'sl', armor: 10, power: { name: 'Ступа', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
+  { id: 'babayaga', name: 'Баба-Яга', title: 'лесная колдунья', tribe: 'sl', armor: 11, power: { name: 'Ступа', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
   { id: 'veles', name: 'Велес', title: 'бог богатства', tribe: 'sl', armor: 7, power: { name: 'Изобилие', cost: null, text: 'Когда витрина заполняется заново, случайное существо в ней получает +1/+1.' } },
 ];

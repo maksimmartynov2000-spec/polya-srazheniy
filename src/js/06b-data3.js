@@ -149,10 +149,10 @@ CARD_LIST.push(
 HERO_LIST.push(
   { id: 'morrigan', name: 'Морриган', title: 'богиня войны и судьбы', tribe: 'ce', armor: 7, power: { name: 'Карканье ворона', cost: 1, text: 'Добавляет в витрину случайное заклинание.' } },
   { id: 'dagda', name: 'Дагда', title: 'отец-друид', tribe: 'ce', armor: 10, power: { name: 'Котёл', cost: null, text: 'После того как вы применили заклинание, случайное ваше существо получает +1/+1.' } },
-  { id: 'nuwa', name: 'Нюйва', title: 'богиня-создательница', tribe: 'cn', needs: 'cn', armor: 9, power: { name: 'Нефритовая глина', cost: 1, text: 'Даёт Нефрит случайному вашему существу.' } },
-  { id: 'jadeemperor', name: 'Нефритовый император', title: 'владыка неба', tribe: 'cn', needs: 'cn', armor: 9, power: { name: 'Небесный указ', cost: 2, text: 'Ваш Нефрит навсегда даёт на +1/+1 больше.' } },
-  { id: 'gilgamesh', name: 'Гильгамеш', title: 'царь-герой', tribe: 'me', armor: 7, power: { name: 'Стены Урука', cost: 0, text: 'Существа в витрине получают +2/+2.' } },
-  { id: 'enki', name: 'Энки', title: 'бог мудрости и вод', tribe: 'me', armor: 4, power: { name: 'Дар мудрости', cost: null, text: 'Первое существо, которое вы покупаете за ход, получает +0/+2.' } },
+  { id: 'nuwa', name: 'Нюйва', title: 'богиня-создательница', tribe: 'cn', needs: 'cn', armor: 8, power: { name: 'Нефритовая глина', cost: 1, text: 'Даёт Нефрит случайному вашему существу.' } },
+  { id: 'jadeemperor', name: 'Нефритовый император', title: 'владыка неба', tribe: 'cn', needs: 'cn', armor: 10, power: { name: 'Небесный указ', cost: 2, text: 'Ваш Нефрит навсегда даёт на +1/+1 больше.' } },
+  { id: 'gilgamesh', name: 'Гильгамеш', title: 'царь-герой', tribe: 'me', armor: 6, power: { name: 'Стены Урука', cost: 0, text: 'Существа в витрине получают +2/+2.' } },
+  { id: 'enki', name: 'Энки', title: 'бог мудрости и вод', tribe: 'me', armor: 3, power: { name: 'Дар мудрости', cost: null, text: 'Первое существо, которое вы покупаете за ход, получает +0/+2.' } },
   { id: 'rostam', name: 'Рустам', title: 'богатырь', tribe: 'pe', armor: 5, power: { name: 'Богатырский аппетит', cost: 1, text: 'Случайное ваше существо поглощает существо из витрины.' } },
-  { id: 'scheherazade', name: 'Шахерезада', title: 'рассказчица', tribe: 'pe', armor: 13, power: { name: 'Ещё одна сказка', cost: 0, text: 'Добавляет в витрину существо уровня вашей таверны.' } },
+  { id: 'scheherazade', name: 'Шахерезада', title: 'рассказчица', tribe: 'pe', armor: 15, power: { name: 'Ещё одна сказка', cost: 0, text: 'Добавляет в витрину существо уровня вашей таверны.' } },
 );

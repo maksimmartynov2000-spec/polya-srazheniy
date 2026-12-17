@@ -123,7 +123,7 @@ function tierPips(t) { return '<span class="pips">' + '<i></i>'.repeat(t) + '</s
 const SHORT_NAME = {
     };
 // свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
-const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand', 'cast', 'bought', 'roll', 'ate'];
+const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand', 'cast', 'bought', 'roll', 'ate', 'healed', 'morph', 'afterAtt'];
 const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk', 'ce_bard', 'ce_archdruid', 'pe_whitediv'];
 function cardHTML(m, opts) {
   opts = opts || {};
@@ -140,15 +140,20 @@ function cardHTML(m, opts) {
   if (kw.poison) icons.push('k_poison');
   if (kw.reborn) icons.push('k_reborn');
   if (kw.wind) icons.push('k_wind');
+  if (kw.thorns) icons.push('k_thorns');
+  if (kw.split) icons.push('k_split');
+  if (kw.regen) icons.push('k_regen');
+  if (c.morph) icons.push('k_morph');
   if (c.merge) icons.push('k_merge');
   if (hasDr(m)) icons.push('k_dr');
   else if (FX_HOOKS.some((h) => c.fx[h]) || FX_IDS.includes(c.id)) icons.push('k_fx');
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
-  const cls = ['card', 'tr-' + c.tribe, m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
+  const cls = ['card', 'tr-' + c.tribe, m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', kw.stealth ? 'sth' : '', kw.thorns ? 'thn' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
     + `<div class="art">${cardArt(c.id)}</div>`
     + (c.token ? '' : `<div class="tier">${tierPips(c.tier)}</div>`)
-    + (icons.length ? `<div class="kws">${icons.map((k) => glyph(k)).join('')}</div>` : '')
+    + (icons.length ? `<div class="kws">${icons.slice(0, 3).map((k) => glyph(k)).join('')}</div>` : '')
+    + (m.rel && m.rel.length ? `<div class="rlc" title="Реликвии: ${esc(m.rel.map((x) => RELIC[x.id] ? RELIC[x.id].name : '').join(', '))}">${glyph('i_relic')}${m.rel.length > 1 ? `<b>${m.rel.length}</b>` : ''}</div>` : '')
     + `<div class="trb" title="${esc((TRIBES[c.tribe] || {}).name || '')}">${glyph('t_' + c.tribe)}</div>`
     + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
     + `<div class="st atk${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
@@ -170,6 +175,7 @@ function cardFullText(m) {
   const body = cardText(m.id, m.g);
   if (body) t += (t ? ' ' : '') + body;
   for (const x of m.dr || []) if (EXTRA_DR[x]) t += (t ? ' ' : '') + `<b>Посмертие:</b> ${EXTRA_DR[x].text}.`;
+  for (const x of m.rel || []) if (RELIC[x.id]) t += (t ? ' ' : '') + `<b>Реликвия «${esc(RELIC[x.id].name)}»:</b> ${esc(relicText(x.id, x.lv))}`;
   if (m.mg && m.mg.length) t += (t ? ' ' : '') + `<span class="muted">Слиты: ${m.mg.map((x) => esc(CARD[x.id].name) + (x.g ? ' (золотое)' : '')).join(', ')}.</span>`;
   return t;
 }
