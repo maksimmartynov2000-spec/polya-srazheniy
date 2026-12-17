@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-17·327f51a2">
+<meta name="app-build" content="2026-12-17·f7de573c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -759,6 +759,19 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .pwb b { color: var(--gold); font-size: 16px; }
 .pwb small { font-size: 13px; color: var(--muted); }
 .pwb span { font-size: 15px; line-height: 1.3; }
+
+/* ===== правила версии 8: заклинания мифологий и заклинания на существо ===== */
+/* знак мифологии — в правом верхнем углу (внизу у заклинания цена), значок цели — в левом нижнем */
+.card.spell .trb { left: auto; right: -6%; top: -5%; bottom: auto; transform: none; }
+.card.spell .tgt {
+  position: absolute; left: -5%; bottom: -5%; width: max(16px, calc(var(--cw, 90px) * .24)); height: max(16px, calc(var(--cw, 90px) * .24));
+  border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fff; border: 1.5px solid var(--sp2); box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+.card.spell .tgt .gl { width: 76%; height: 76%; color: var(--sp2); stroke-width: 3.4; }
+/* пока тянут заклинание на существо: подходящие существа светятся, под пальцем — ярче */
+.zone.board .card.sp-ok { box-shadow: 0 0 0 3px var(--sp), 0 0 12px var(--sp); }
+.zone.board .card.sp-tgt { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--sp), 0 0 18px var(--sp); transform: translateY(-4%) scale(1.04); }
+.zone.board .card.sp-no { opacity: .55; }
 </style>
 </head>
 <body>
@@ -1230,12 +1243,12 @@ const jadeOf = (P) => P.jade || { a: 1, h: 1 };
 
 CARD_LIST.push(
   // ---------- Кельты: заклинания ----------
-  { id: 'ce_sprite', name: 'Лесная фея', tribe: 'ce', tier: 1, atk: 2, hp: 2, text: 'После того как вы применили заклинание, получает +{1}/+{2}.',
-    fx: { cast(R, m, n) { R.buff(m, n, 2 * n); } } },
+  { id: 'ce_sprite', name: 'Лесная фея', tribe: 'ce', tier: 1, atk: 2, hp: 2, text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
+    fx: { cast(R, m, n) { R.buff(m, n, n); } } },
   { id: 'ce_novice', name: 'Ученик друида', tribe: 'ce', tier: 1, atk: 1, hp: 3, text: '<b>Клич:</b> добавляет в витрину случайное заклинание.',
     fx: { play(R) { R.addSpell(); } } },
-  { id: 'ce_hound', name: 'Пёс-волкодав', tribe: 'ce', tier: 1, atk: 2, hp: 3, kw: ['taunt'], text: 'После того как вы применили заклинание, получает +{1}/+{2}.',
-    fx: { cast(R, m, n) { R.buff(m, n, 2 * n); } } },
+  { id: 'ce_hound', name: 'Пёс-волкодав', tribe: 'ce', tier: 1, atk: 2, hp: 3, kw: ['taunt'], text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
+    fx: { cast(R, m, n) { R.buff(m, n, n); } } },
   { id: 'ce_bard', name: 'Странствующий бард', tribe: 'ce', tier: 2, atk: 2, hp: 4, text: 'Заклинания в витрине стоят на {1} меньше, но не меньше 1.' },
   { id: 'ce_selkie', name: 'Тюлень-оборотень', tribe: 'ce', tier: 2, atk: 3, hp: 3, text: 'После того как вы применили заклинание, другое случайное ваше существо Кельтов получает +{2}/+{2}.',
     fx: { cast(R, m, n) { R.buff(R.rand(R.others(m, (x) => CARD[x.id].tribe === 'ce')), 2 * n, 2 * n); } } },
@@ -1247,13 +1260,13 @@ CARD_LIST.push(
     fx: { cast(R, m, n) { R.buff(m, 2 * n, n); } } },
   { id: 'ce_runes', name: 'Хранитель рун', tribe: 'ce', tier: 3, atk: 2, hp: 5, text: '<b>В начале хода:</b> добавляет в витрину заклинание.',
     fx: { sot(R, m, n) { for (let j = 0; j < n; j++) R.addSpell(); } } },
-  { id: 'ce_hillgiant', name: 'Холмовой великан', tribe: 'ce', tier: 4, atk: 3, hp: 5, text: '<b>Клич:</b> получает +{1}/+{1} за каждое заклинание, которое вы применили за эту партию.',
-    fx: { play(R, m, n) { const k = R.P.casts || 0; if (k) R.buff(m, n * k, n * k); } } },
-  { id: 'ce_crow', name: 'Ворон битвы', tribe: 'ce', tier: 4, atk: 4, hp: 4, text: 'После того как вы применили заклинание, ваши существа Кельтов получают +{1}/+{1}.',
-    fx: { cast(R, m, n) { for (const t of R.P.board) if (CARD[t.id].tribe === 'ce') R.buff(t, n, n); } } },
+  { id: 'ce_hillgiant', name: 'Холмовой великан', tribe: 'ce', tier: 4, atk: 3, hp: 5, text: '<b>Клич:</b> получает +{1}/+{1} за каждые два заклинания, которые вы применили за эту партию.',
+    fx: { play(R, m, n) { const k = Math.floor((R.P.casts || 0) / 2); if (k) R.buff(m, n * k, n * k); } } },
+  { id: 'ce_crow', name: 'Ворон битвы', tribe: 'ce', tier: 4, atk: 4, hp: 4, text: 'После того как вы применили заклинание, два случайных ваших существа Кельтов получают +{1}/+{1}.',
+    fx: { cast(R, m, n) { const l = R.P.board.filter((t) => CARD[t.id].tribe === 'ce'); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.buff(t, n, n); } } } },
   { id: 'ce_archdruid', name: 'Верховный друид', tribe: 'ce', tier: 5, atk: 5, hp: 7, text: 'Ваши заклинания срабатывают ещё раз.', gtext: 'Ваши заклинания срабатывают ещё 2 раза.' },
-  { id: 'ce_hero', name: 'Неистовый воин', tribe: 'ce', tier: 5, atk: 5, hp: 5, kw: ['wind'], text: 'После того как вы применили заклинание, получает +{3}/+{2}.',
-    fx: { cast(R, m, n) { R.buff(m, 3 * n, 2 * n); } } },
+  { id: 'ce_hero', name: 'Неистовый воин', tribe: 'ce', tier: 5, atk: 5, hp: 5, kw: ['wind'], text: 'После того как вы применили заклинание, получает +{2}/+{2}.',
+    fx: { cast(R, m, n) { R.buff(m, 2 * n, 2 * n); } } },
   { id: 'ce_cauldron', name: 'Котёл изобилия', tribe: 'ce', tier: 6, atk: 3, hp: 8, text: '<b>В конце хода:</b> применяет случайное заклинание не выше уровня вашей таверны (бесплатно).',
     fx: { eot(R, m, n) { for (let j = 0; j < n; j++) R.castRandom(); } } },
   { id: 'ce_horned', name: 'Рогатый лесной бог', tribe: 'ce', tier: 6, atk: 7, hp: 7, text: 'После того как вы применили заклинание, ваши существа получают +{1}/+{1}.',
@@ -1568,6 +1581,112 @@ const POWER2 = {
 };
 for (const h of HERO_LIST) if (!h.power2 && POWER2[h.id]) h.power2 = POWER2[h.id];
 
+/* ===== js/06d-data5.js ===== */
+// ===================== ДАННЫЕ: заклинания мифологий (правила версии 8, 17.12.2026) =====================
+// По два заклинания на каждую из 12 мифологий (tr — мифология): в витрину попадают только в партиях с ней.
+// С правил версии 8 в витрине всегда есть место под одно заклинание (spellPool, rollShop в 20-game).
+// tg(P, m) — заклинание на выбранное существо вашего стола: перетащить из руки (или из витрины) на существо
+// или «Применить» → выбрать. Без выбора (боты, Котёл, Белтайн) — случайное подходящее. cast(R, t): t — цель.
+// tgWhy — почему нельзя применить, если подходящих существ нет. noRand — не выпадает случайным заклинанием.
+
+const spRoom = (P) => (P.board.length >= RULES.maxBoard ? 'На столе нет места' : '');
+const spShop = (P) => (P.shop.some((x) => !x.sp) ? '' : 'В витрине нет существ');
+const spHas = (t, why) => (P) => (P.board.some(isTr(t)) ? '' : why);
+const spLow = (m) => CARD[m.id].tribe === 'in' && CARD[m.id].tier < 6;
+
+SPELL_LIST.push(
+  // ---------- Эллада: Кличи ----------
+  { id: 'sp_hymn', name: 'Эхо гимна', tr: 'gr', tier: 2, cost: 2, text: '<b>Клич</b> выбранного существа срабатывает ещё раз.',
+    tg: (P, m) => !!CARD[m.id].fx.play, tgWhy: 'Нет существа с Кличем',
+    cast(R, t) {
+      const G = R.G, P = R.P, mb = moreFrom(G, P.board, 'gr_bard', t), pc = perkN(P, 'g_cry');
+      runFxN(G, P, t, 'play', stackRep(G) ? mb + pc : Math.max(mb, pc ? 1 : 0), undefined, () => P.board.includes(t));
+    } },
+  { id: 'sp_olympia', name: 'Олимпийский огонь', tr: 'gr', tier: 4, cost: 3, text: 'Ваши существа Эллады получают +2/+2.',
+    can: spHas('gr', 'Нет существ Эллады'), cast(R) { for (const t of R.P.board.filter(isTr('gr'))) R.buff(t, 2, 2); } },
+
+  // ---------- Асгард: Посмертия ----------
+  { id: 'sp_rune', name: 'Руна смерти', tr: 'no', tier: 2, cost: 2, text: 'Выбранное существо получает <b>Посмертие:</b> призывает Костяного воина 2/2.',
+    tg: () => true, cast(R, t) { R.addDr(t, 'skel'); } },
+  { id: 'sp_valhalla', name: 'Пир в Вальхалле', tr: 'no', tier: 4, cost: 3, text: 'Ваши существа с <b>Посмертием</b> получают +2/+2.',
+    can: (P) => (P.board.some(hasDr) ? '' : 'Нет существ с Посмертием'), cast(R) { for (const t of R.P.board.filter(hasDr)) R.buff(t, 2, 2); } },
+
+  // ---------- Египет: Эгида, Возрождение ----------
+  { id: 'sp_ankh', name: 'Анх', tr: 'eg', tier: 3, cost: 2, text: 'Выбранное существо без <b>Возрождения</b> получает Возрождение.',
+    tg: (P, m) => !m.kw.reborn, tgWhy: 'Нет существа без Возрождения', cast(R, t) { R.give(t, 'reborn'); } },
+  { id: 'sp_barque', name: 'Ладья вечности', tr: 'eg', tier: 6, cost: 5, text: 'Ваши существа Египта получают <b>Эгиду</b> и +1/+1.',
+    can: spHas('eg', 'Нет существ Египта'),
+    cast(R) { for (const t of R.P.board.filter(isTr('eg'))) { if (!t.kw.shield) R.give(t, 'shield'); R.buff(t, 1, 1); } } },
+
+  // ---------- Русь: рост в конце хода ----------
+  { id: 'sp_apple', name: 'Молодильное яблоко', tr: 'sl', tier: 1, cost: 1, text: 'Выбранное существо получает +1/+2, а существо Руси — +2/+3.',
+    tg: () => true, cast(R, t) { if (CARD[t.id].tribe === 'sl') R.buff(t, 2, 3); else R.buff(t, 1, 2); } },
+  { id: 'sp_dusk', name: 'Вечерняя заря', tr: 'sl', tier: 4, cost: 3, text: 'Эффекты <b>«В конце хода»</b> ваших существ срабатывают прямо сейчас.',
+    can: (P) => (P.board.some((m) => CARD[m.id].fx.eot) ? '' : 'Нет существ с «В конце хода»'),
+    cast(R) {
+      const G = R.G, P = R.P, me = moreFrom(G, P.board, 'ne_dusk');
+      for (const m of P.board.slice()) if (CARD[m.id].fx.eot && P.board.includes(m)) runFxN(G, P, m, 'eot', me, undefined, () => P.board.includes(m));
+    } },
+
+  // ---------- Япония: призыв ----------
+  { id: 'sp_cranes', name: 'Бумажные журавли', tr: 'jp', tier: 2, cost: 2, text: '<b>Призывает</b> два Огонька 1/1.',
+    can: spRoom, cast(R) { for (let i = 0; i < 2; i++) R.summon('tk_hito', 0); } },
+  { id: 'sp_parade', name: 'Шествие духов', tr: 'jp', tier: 5, cost: 4, text: '<b>Призывает</b> три Огонька 1/1, затем ваши существа Японии получают +1/+1.',
+    can: (P) => (P.board.length < RULES.maxBoard || P.board.some(isTr('jp')) ? '' : 'На столе нет места'),
+    cast(R) { for (let i = 0; i < 3; i++) R.summon('tk_hito', 0); for (const t of R.P.board.filter(isTr('jp'))) R.buff(t, 1, 1); } },
+
+  // ---------- Ацтеки: жертвы ----------
+  { id: 'sp_knife', name: 'Ритуальный нож', tr: 'az', tier: 3, cost: 2, text: '<b>Жертва</b> выбранного существа срабатывает, а само оно остаётся на столе.',
+    tg: (P, m) => !!CARD[m.id].fx.gone, tgWhy: 'Нет существа с Жертвой',
+    cast(R, t) { runFxN(R.G, R.P, t, 'gone', moreFrom(R.G, R.P.board, 'az_mictlan')); } },
+  { id: 'sp_altar', name: 'Обсидиановый алтарь', tr: 'az', tier: 5, cost: 2, text: 'Принесите выбранное существо в жертву. Остальные ваши существа получают +1/+1, а существа Ацтеков — +2/+2.',
+    tg: () => true, cast(R, t) { if (!R.sacrifice(t)) return; for (const x of R.P.board.slice()) { const k = isTr('az')(x) ? 2 : 1; R.buff(x, k, k); } } },
+
+  // ---------- Кельты: заклинания ----------
+  { id: 'sp_mistletoe', name: 'Омела', tr: 'ce', tier: 1, cost: 1, text: 'Случайное ваше существо получает +1/+1. В витрину добавляется случайное заклинание.',
+    cast(R) { if (R.P.board.length) R.buff(R.rand(R.P.board), 1, 1); R.addSpell(); } },
+  { id: 'sp_beltane', name: 'Белтайн', tr: 'ce', tier: 5, cost: 4, noRand: 1, text: 'Применяет два случайных заклинания таверны (уровня вашей таверны и ниже).',
+    cast(R) { R.castRandom(); R.castRandom(); } },
+
+  // ---------- Китай: Нефрит ----------
+  { id: 'sp_pendant', name: 'Нефритовая подвеска', tr: 'cn', tier: 1, cost: 1, text: 'Выбранное существо получает <b>Нефрит</b>.',
+    tg: () => true, cast(R, t) { R.jade(t); } },
+  { id: 'sp_mandate', name: 'Мандат Неба', tr: 'cn', tier: 4, cost: 3, text: 'Ваш <b>Нефрит</b> навсегда даёт на +1/+1 больше. Затем два случайных ваших существа получают Нефрит.',
+    cast(R) { R.jadeUp(1, 1); const l = R.P.board.slice(); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.jade(t); } } },
+
+  // ---------- Месопотамия: витрина и покупки ----------
+  { id: 'sp_tablet', name: 'Глиняная табличка', tr: 'me', tier: 2, cost: 2, text: 'Существа в витрине навсегда получают +1/+1 — и те, что появятся потом.',
+    cast(R) { R.shopBuff(1, 1); } },
+  { id: 'sp_ishtar', name: 'Ворота Иштар', tr: 'me', tier: 4, cost: 2, text: 'Следующее существо, которое вы купите в этом ходу, бесплатно и получает +2/+2.',
+    cast(R) { R.cheap(RULES.buy); R.P.nbb = (R.P.nbb || 0) + 2; } },
+
+  // ---------- Персия: поглощение ----------
+  { id: 'sp_lamp', name: 'Волшебная лампа', tr: 'pe', tier: 2, cost: 1, text: 'Выбранное существо <b>поглощает</b> случайное существо из витрины.',
+    can: spShop, tg: () => true, cast(R, t) { R.consume(t); } },
+  { id: 'sp_jamshid', name: 'Пир Джамшида', tr: 'pe', tier: 6, cost: 4, text: 'Каждое ваше существо Персии <b>поглощает</b> случайное существо из витрины.',
+    can: (P) => spShop(P) || spHas('pe', 'Нет существ Персии')(P), cast(R) { for (const t of R.P.board.filter(isTr('pe'))) R.consume(t); } },
+
+  // ---------- Индия: Перевоплощение ----------
+  { id: 'sp_samsara', name: 'Круг перерождений', tr: 'in', tier: 3, cost: 2, text: 'Выбранное существо Индии <b>перевоплощается</b>.',
+    tg: (P, m) => spLow(m), tgWhy: 'Нет существа Индии ниже 6-го уровня', cast(R, t) { R.morph(t); } },
+  { id: 'sp_shiva', name: 'Танец Шивы', tr: 'in', tier: 6, cost: 4, text: 'Ваши существа Индии <b>перевоплощаются</b>, а существа Индии 6-го уровня получают +3/+3.',
+    can: spHas('in', 'Нет существ Индии'),
+    cast(R) { for (const t of R.P.board.slice()) if (isTr('in')(t)) { if (spLow(t)) R.morph(t); else R.buff(t, 3, 3); } } },
+
+  // ---------- Полинезия: Прилив ----------
+  { id: 'sp_conch', name: 'Раковина-трубач', tr: 'po', tier: 1, cost: 1, text: 'Выбранное существо получает +X/+X, где X — <b>Прилив</b> сейчас (1–3).',
+    tg: () => true, cast(R, t) { const k = Math.max(1, R.tide || 1); R.buff(t, k, k); } },
+  { id: 'sp_wave', name: 'Великая волна', tr: 'po', tier: 5, cost: 3, text: 'Ваши существа Полинезии получают +X/+X, где X — <b>Прилив</b> сейчас (1–3).',
+    can: spHas('po', 'Нет существ Полинезии'), cast(R) { const k = Math.max(1, R.tide || 1); for (const t of R.P.board.filter(isTr('po'))) R.buff(t, k, k); } },
+);
+
+// заклинанию на существо нужна подходящая цель на столе: проверка — в can, как у остальных условий
+for (const sp of SPELL_LIST) if (sp.tg && !sp.tgCan) {
+  const c0 = sp.can;
+  sp.tgCan = 1;
+  sp.can = (P) => (c0 && c0(P)) || (P.board.some((m) => sp.tg(P, m)) ? '' : sp.tgWhy || 'Нет подходящего существа');
+}
+
 /* ===== js/07-index.js ===== */
 // ===================== УКАЗАТЕЛИ ПО ДАННЫМ =====================
 // CARD — существа, призванные и заклинания по id; POOL_IDS — кто входит в общий пул (без призванных и заклинаний).
@@ -1663,11 +1782,13 @@ const OMEN_LIST = [
   { id: 'o_bless', name: 'Благодать', text: 'В начале хода случайное существо каждого получает +1/+1.', perk: 'p_bless' },
   { id: 'o_war', name: 'Время войны', text: 'В начале боя все существа получают +1/+0.', perk: 'p_war' },
   { id: 'o_wide', name: 'Изобилие', text: 'В витрине на одно существо больше.' },
-  { id: 'o_miracle', name: 'Время чудес', text: 'В витрине каждый ход есть заклинание.' },
+  { id: 'o_miracle', name: 'Время чудес', text: 'В витрине каждый ход есть заклинание.', text8: 'В витрине каждый ход два заклинания вместо одного.' },
   { id: 'o_blood', name: 'Кровавая луна', text: 'Ограничения урона за бой нет: проигравший теряет всё.' },
   { id: 'o_head', name: 'Добрый старт', text: 'Все начинают с таверной 2-го уровня.' },
   { id: 'o_iron', name: 'Железный век', text: 'У всех героев +10 брони.' },
 ];
+// текст знамения для партии версии v (с правил версии 8 заклинание в витрине есть всегда — «Время чудес» даёт два)
+const omenText = (id, v) => { const o = OMEN[id]; return o ? ((v || 0) >= 8 && o.text8 ? o.text8 : o.text) : ''; };
 const OMEN = Object.fromEntries(OMEN_LIST.map((o) => [o.id, o]));
 
 const perkN = (P, id) => { let k = 0; for (const x of P.perks || []) if (x === id) k++; return k; };
@@ -1998,10 +2119,18 @@ function runCombat(sideA, sideB, seed) {
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
 // версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
-const GAME_V = 7; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026); 6 — лимит покупок за ход;
+const GAME_V = 8; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026); 6 — лимит покупок за ход;
 // 7 (17.12.2026) — Шипы, Расщепление, Скрытность, Регенерация, Индия и Полинезия, вторая сила героя, Реликвии
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 const v7 = (G) => !G || G.v >= 7;
+// 8 (17.12.2026) — заклинания мифологий (по два на мифологию, только с ней в партии), заклинания на выбранное существо,
+// в витрине всегда место под одно заклинание
+const v8 = (G) => !G || G.v >= 8;
+// какие заклинания бывают у игрока: уровня его таверны и ниже; заклинания мифологий — с правил версии 8 и только
+// с этой мифологией в партии; rand — для случайного применения (без Белтайна, чтобы не зациклиться)
+function spellPool(G, P, rand) {
+  return SPELL_LIST.filter((x) => x.tier <= P.tier && (!x.tr || (v8(G) && (G.tribes || []).includes(x.tr))) && !(rand && x.noRand));
+}
 // ключ силы героя: id героя или id + '2', если выбрана вторая сила (правила версии 7)
 const pkey = (P) => (P && P.hero ? (P.pw ? P.hero + '2' : P.hero) : null);
 const powerOf = (hero, pw) => { const h = HERO[hero]; return h ? (pw && h.power2 ? h.power2 : h.power) : null; };
@@ -2196,13 +2325,13 @@ function recruitCtx(G, P, src) {
     // заклинание в витрину (уровня таверны и ниже) и бесплатное случайное заклинание
     addSpell() {
       if (P.shop.length >= SHOP_MAX) return;
-      const sp = r.pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
+      const sp = r.pick(spellPool(G, P));
       if (!sp) return;
       const it = { u: G.uid++, id: sp.id, sp: 1 };
       P.shop.push(it); P.flash.push(it.u); L({ t: it.u, k: 'card' });
     },
     castRandom() {
-      const sp = r.pick(SPELL_LIST.filter((x) => x.tier <= P.tier && !(x.can && x.can(P))));
+      const sp = r.pick(spellPool(G, P, true).filter((x) => !(x.can && x.can(P))));
       if (sp) { L({ k: 'spell', id: sp.id }); castSpell(G, P, sp.id, src); }
     },
     // принести в жертву своё существо со стола
@@ -2220,14 +2349,24 @@ function recruitCtx(G, P, src) {
 }
 // применить заклинание: Верховный друид — ещё раз; потом «после того как вы применили заклинание» и Дагда
 const SHOP_MAX = 8; // больше в витрину не кладут: Морриган, Шахерезада и карты Кельтов
-function castSpell(G, P, id, src) {
+// tg — выбранное существо (правила версии 8): нет или не подходит — случайное подходящее; повтор — на то же существо
+function castSpell(G, P, id, src, tg) {
   const sp = SPELL[id];
   const k = 1 + moreFrom(G, P.board, 'ce_archdruid');
+  let t = null;
+  if (sp.tg) {
+    const ok = P.board.filter((m) => sp.tg(P, m));
+    t = (tg != null && ok.find((m) => m.u === tg)) || (ok.length ? gameRng(G).pick(ok) : null);
+    // цель — в строку журнала «применено заклинание» (экран проведёт луч к существу)
+    const fl = P.fxl || [];
+    for (let i = fl.length - 1; t && i >= 0; i--) if (fl[i].k === 'spell' && fl[i].id === id && !fl[i].rep) { if (fl[i].t == null) fl[i].t = t.u; break; }
+  }
   for (let j = 0; j < k; j++) {
     if (j && sp.can && sp.can(P)) break;
+    if (j && sp.tg && !(t && P.board.includes(t) && sp.tg(P, t))) break;
     // повтор (Верховный друид) — отдельной строкой журнала: экран покажет каждое срабатывание
-    if (j) fxLog(P, { s: src, k: 'spell', id, rep: j });
-    sp.cast(recruitCtx(G, P, src));
+    if (j) fxLog(P, { s: src, k: 'spell', id, rep: j, ...(t ? { t: t.u } : {}) });
+    sp.cast(recruitCtx(G, P, src), t);
   }
   P.casts = (P.casts || 0) + 1;
   questEv(G, P, 'cast');
@@ -2273,17 +2412,30 @@ function runFx(G, P, m, key, extra) {
   else f(recruitCtx(G, P, m.u), m, m.g ? 2 : 1, extra);
 }
 
-function rollShop(G, P, full) {
-  if (full) { for (const m of P.shop) poolReturn(G, m); P.shop = []; }
+// turn — новый ход (не обновление): с правил версии 8 заклинания в витрине меняются только в начале хода,
+// обновление меняет одних существ (иначе каждое обновление приносило бы новое заклинание)
+function rollShop(G, P, full, turn) {
+  if (full) {
+    // остаются заклинания (место под заклинание и добавленные картами), но витрина — не больше SHOP_MAX вместе с новыми существами
+    const room = SHOP_MAX - (RULES.shopSize[P.tier] + (pkey(P) === 'hermes' ? 1 : 0) + (G.omen === 'o_wide' ? 1 : 0));
+    const keep = v8(G) && !turn ? P.shop.filter((m) => m.sp).slice(0, Math.max(1, room)) : [];
+    for (const m of P.shop) poolReturn(G, m);
+    P.shop = keep;
+  }
   const need = RULES.shopSize[P.tier] + (pkey(P) === 'hermes' ? 1 : 0) + (G.omen === 'o_wide' ? 1 : 0) - P.shop.filter((m) => !m.sp).length;
   if (need > 0) for (const id of poolDraw(G, P.tier, need)) {
     const m = mkMinion(G, id, 0);
     if (P.shopBuff) { m.atk += P.shopBuff.a; m.hp += P.shopBuff.h; }
     P.shop.push(m);
   }
-  // заклинание таверны — иногда, одно, справа
-  if (full && G.v >= 2 && ((pkey(P) === 'hermes' && G.v < 4) || G.omen === 'o_miracle' || gameRng(G).chance(RULES.spellChance))) {
-    const sp = gameRng(G).pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
+  // заклинание таверны — справа: с правил версии 8 всегда одно, новое каждый ход (знамение «Время чудес» — два), раньше — иногда
+  if (full && v8(G)) {
+    if (turn) for (let j = G.omen === 'o_miracle' ? 2 : 1; j > 0; j--) {
+      const sp = gameRng(G).pick(spellPool(G, P));
+      if (sp) P.shop.push({ u: G.uid++, id: sp.id, sp: 1 });
+    }
+  } else if (full && G.v >= 2 && ((pkey(P) === 'hermes' && G.v < 4) || G.omen === 'o_miracle' || gameRng(G).chance(RULES.spellChance))) {
+    const sp = gameRng(G).pick(SPELL_LIST.filter((x) => x.tier <= P.tier && !x.tr));
     if (sp) P.shop.push({ u: G.uid++, id: sp.id, sp: 1 });
   }
   P.shop = P.shop.filter((m) => !m.sp).concat(P.shop.filter((m) => m.sp));
@@ -2325,7 +2477,7 @@ function powerState(G, P) {
   else if (k === 'maui' && P.hand.length >= RULES.maxHand) why = 'Рука полна';
   else if (k === 'jadeemperor2' && !P.board.some((m) => CARD[m.id].tribe === 'cn')) why = 'Нет существ Китая';
   else if (k === 'vishnu' && !P.board.some((m) => CARD[m.id].tribe === 'in' && CARD[m.id].tier < 6)) why = 'Нет существа Индии ниже 6-го уровня';
-  else if (k === 'dagda2' && !SPELL_LIST.some((x) => x.tier <= P.tier && !(x.can && x.can(P)))) why = 'Сейчас нечего применить';
+  else if (k === 'dagda2' && !spellPool(G, P, true).some((x) => !(x.can && x.can(P)))) why = 'Сейчас нечего применить';
   return { active: true, cost: pw.cost, can: !why, why };
 }
 
@@ -2474,10 +2626,10 @@ function startRound(G) {
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc++;
     P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
-    P.cheap = 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2; P.morphs = 0;
+    P.cheap = 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2; P.morphs = 0; P.nbb = 0;
     if (P.bank) { P.gold += P.bank; fxLog(P, { s: null, k: 'gold', n: P.bank }); P.bank = 0; }
     P.freeRef = (pkey(P) === 'odin' ? 1 : 0) + perkN(P, 'p_roll') + 2 * perkN(P, 'g_roll');
-    if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
+    if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true, true);
     P.frozen = false;
     const ms = moreFrom(G, P.board, 'ne_dawn');
     for (const m of P.board.slice()) runFxN(G, P, m, 'sot', ms, undefined, () => P.board.includes(m));
@@ -2589,7 +2741,7 @@ function act0(G, pid, a) {
         const m = P.shop.splice(i, 1)[0];
         P.gold -= cost; P.buys = (P.buys || 0) + 1;
         P.hand.push(m);
-        if (a.at != null || a.cast) { const r = act(G, pid, { t: 'play', u: m.u }); if (!r.ok) P.flash = [m.u]; return { ok: true, why: r.ok ? '' : r.why }; }
+        if (a.at != null || a.cast) { const r = act(G, pid, { t: 'play', u: m.u, tg: a.tg }); if (!r.ok) P.flash = [m.u]; return { ok: true, why: r.ok ? '' : r.why }; }
         P.flash.push(m.u);
         return { ok: true };
       }
@@ -2609,6 +2761,8 @@ function act0(G, pid, a) {
       P.gold -= cost; P.buys = (P.buys || 0) + 1;
       P.cheap = 0; P.bought = (P.bought || 0) + 1;
       P.hand.push(m);
+      // «Ворота Иштар»: следующее купленное существо получает +2/+2
+      if (P.nbb) { recruitCtx(G, P, 'hero').buff(m, P.nbb, P.nbb); P.nbb = 0; }
       questEv(G, P, 'buy');
       if (pkey(P) === 'enki' && P.bought === 1) recruitCtx(G, P, 'hero').buff(m, 0, 2);
       for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'bought', m);
@@ -2641,8 +2795,15 @@ function act0(G, pid, a) {
         P.hand.splice(i, 1);
         const why = sp.can ? sp.can(P) : '';
         if (why) { P.hand.splice(i, 0, m0); return no(why); }
+        // на выбранное существо (правила версии 8): цель должна подходить; без цели — случайная подходящая
+        let tg = null;
+        if (sp.tg && v8(G) && a.tg != null) {
+          const t = P.board.find((x) => x.u === a.tg);
+          if (!t || !sp.tg(P, t)) { P.hand.splice(i, 0, m0); return no(t ? 'Это существо не подходит' : 'Нет такого существа на столе'); }
+          tg = t.u;
+        }
         fxLog(P, { s: m0.u, k: 'spell', id: m0.id });
-        castSpell(G, P, m0.id, m0.u);
+        castSpell(G, P, m0.id, m0.u, tg);
         return { ok: true };
       }
       // Слияние: существо уходит в другое существо на столе — место не нужно
@@ -3204,7 +3365,59 @@ function spellValue0(G, P, sp) {
     case 'sp_venom': return n ? 8 + P.tier : 0;
     case 'sp_horn': return n * 4;
   }
+  return spellValue8(G, P, sp);
+}
+// заклинания мифологий (правила версии 8): оценка — в тех же единицах (+1/+1 одному существу ≈ 2)
+const cntB = (P, f) => P.board.filter(f).length;
+function spellValue8(G, P, sp) {
+  const n = P.board.length, room = RULES.maxBoard - n, t = spellTarget(G, P, sp), tide = Math.max(1, (G && tideOf(G)) || 1);
+  const shopAvg = () => { const l = P.shop.filter((x) => !x.sp); return l.length ? l.reduce((a, x) => a + x.atk + x.hp, 0) / l.length : 0; };
+  const fans = (k) => P.board.filter((x) => fxOf(x)[k]).reduce((a, x) => a + (x.g ? 2 : 1), 0);
+  switch (sp.id) {
+    case 'sp_hymn': return t ? 3 + CARD[t.id].tier * 1.6 * (t.g ? 2 : 1) : 0;
+    case 'sp_olympia': return 4 * cntB(P, (x) => tribeOf(x) === 'gr');
+    case 'sp_rune': return n ? 4.5 : 0;
+    case 'sp_valhalla': return 4 * cntB(P, hasDr);
+    case 'sp_ankh': return t ? 3 + (CARD[t.id].atk + CARD[t.id].hp) * (t.g ? 2 : 1) * 0.35 + (hasDr(t) ? 3 : 0) : 0;
+    case 'sp_barque': return P.board.filter((x) => tribeOf(x) === 'eg').reduce((a, x) => a + 2 + (x.kw.shield ? 0 : 3 + 0.3 * x.atk), 0);
+    case 'sp_apple': return t ? (tribeOf(t) === 'sl' ? 5 : 3) : 0;
+    case 'sp_dusk': return 4 * fans('eot') * (1 + moreFrom(G, P.board, 'ne_dusk'));
+    case 'sp_cranes': return room ? Math.min(2, room) * 1.5 + 2 * fans('sumR') : 0;
+    case 'sp_parade': return Math.min(3, room) * (1.5 + 2 * fans('sumR')) + 2 * (cntB(P, (x) => tribeOf(x) === 'jp') + Math.min(3, room));
+    case 'sp_knife': return t ? 2 + goneValue(P, t) : 0;
+    case 'sp_altar': return t ? P.board.filter((x) => x !== t).reduce((a, x) => a + (tribeOf(x) === 'az' ? 4 : 2), 0) + goneValue(P, t) + 2 * fans('sacr') - botValue(G, P, t) * 0.5 : 0;
+    case 'sp_mistletoe': return (n ? 2 : 0) + 1.5;
+    case 'sp_beltane': return 6 + 2 * P.tier;
+    case 'sp_pendant': return t ? 2 * Math.max(1, (jadeOf(P).a + jadeOf(P).h) / 2) : 0;
+    case 'sp_mandate': return 4 + 2 * cntB(P, (x) => tribeOf(x) === 'cn') + 2 * (jadeOf(P).a + jadeOf(P).h);
+    case 'sp_tablet': return G.round <= 10 ? 7 : 4;
+    case 'sp_ishtar': return buysLeft(G, P) > 1 && P.hand.length < RULES.maxHand - 1 && P.shop.some((x) => !x.sp) ? 10 : 0;
+    case 'sp_lamp': return t ? shopAvg() * 0.5 + 2 * fans('ate') : 0;
+    case 'sp_jamshid': return Math.min(P.shop.filter((x) => !x.sp).length, cntB(P, (x) => tribeOf(x) === 'pe')) * (shopAvg() * 0.5 + 2 * fans('ate'));
+    case 'sp_samsara': return t ? 5 + CARD[t.id].tier * 1.5 + 2 * fans('morph') : 0;
+    case 'sp_shiva': return P.board.filter((x) => tribeOf(x) === 'in').reduce((a, x) => a + (CARD[x.id].tier < 6 ? 5 + CARD[x.id].tier * 1.5 + 2 * fans('morph') : 6), 0);
+    case 'sp_conch': return t ? 2 * tide : 0;
+    case 'sp_wave': return 2 * tide * cntB(P, (x) => tribeOf(x) === 'po');
+  }
   return 0;
+}
+// цель заклинания на существо: усиления — на самое крупное (Руси — яблоко), жертва — на самое ненужное
+function spellTarget(G, P, sp) {
+  if (!sp.tg) return null;
+  const ok = P.board.filter((m) => sp.tg(P, m));
+  if (!ok.length) return null;
+  const big = (b) => b.atk + b.hp + (b.kw.wind ? b.atk : 0) + (b.kw.taunt ? 0 : 1);
+  const top = (f) => ok.reduce((b, x) => (f(x) > f(b) ? x : b));
+  switch (sp.id) {
+    case 'sp_hymn': return top((x) => CARD[x.id].tier * (x.g ? 2 : 1));
+    case 'sp_rune': return top((x) => (x.kw.taunt ? 5 : 0) - P.board.indexOf(x));
+    case 'sp_ankh': return top((x) => (CARD[x.id].atk + CARD[x.id].hp) * (x.g ? 2 : 1) + (hasDr(x) ? 8 : 0) + (x.kw.taunt ? 3 : 0));
+    case 'sp_apple': return top((x) => big(x) + (tribeOf(x) === 'sl' ? 6 : 0));
+    case 'sp_knife': return top((x) => goneValue(P, x));
+    case 'sp_altar': return top((x) => -(botValue(G, P, x) - goneValue(P, x) - (CARD[x.id].token ? 4 : 0)));
+    case 'sp_samsara': return top((x) => CARD[x.id].tier + (x.g ? 1 : 0));
+  }
+  return top(big);
 }
 
 // куда поставить существо с Кличем «жертва слева»: правее самого слабого, если его не жалко
@@ -3263,7 +3476,7 @@ function botTurn(G, P) {
     if (P.disc) { pickDisc(); continue; }
     // заклинание в руке (правила версии 5) — применить, если можно
     const hs = P.hand.find((m) => m.sp && !(SPELL[m.id].can && SPELL[m.id].can(P.hand.length >= RULES.maxHand ? Object.assign({}, P, { hand: P.hand.filter((x) => x !== m) }) : P)));
-    if (hs && go({ t: 'play', u: hs.u })) continue;
+    if (hs && go({ t: 'play', u: hs.u, tg: (spellTarget(G, P, SPELL[hs.id]) || {}).u })) continue;
     // выставить руку (Слияние — на лучшее существо, жертва — правее слабого)
     const playable = P.hand.filter((m) => !m.sp && !holdInHand(m));
     if (playable.length) {
@@ -3300,7 +3513,7 @@ function botTurn(G, P) {
       else bestM = null;
     }
     if (sp && spv > 0 && (spv / Math.max(1, SPELL[sp.id].cost) >= (bestM ? bv / Math.max(1, buyCost(P)) : 0) || (!bestM && spv >= 3))) {
-      if (r.chance(0.35 * (1 - sk) * (1 - sk))) { /* слабый бот заклинания часто не замечает */ } else if (go({ t: 'buy', u: sp.u, cast: true })) continue;
+      if (r.chance(0.35 * (1 - sk) * (1 - sk))) { /* слабый бот заклинания часто не замечает */ } else if (go({ t: 'buy', u: sp.u, cast: true, tg: (spellTarget(G, P, SPELL[sp.id]) || {}).u })) continue;
     }
     if (bestM) {
       if (r.chance(0.14 * (1 - sk) * (1 - sk))) break;
@@ -3683,6 +3896,9 @@ function cardHTML(m, opts) {
     // заклинание: цена вместо атаки и здоровья
     return `<div class="card spell tr-sp${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
       + `<div class="art">${cardArt(c.id)}</div><div class="tier">${tierPips(c.tier)}</div>`
+      // заклинание мифологии (правила версии 8) — её знак в углу; на существо — значок цели
+      + (c.tr ? `<div class="trb tr-${c.tr}" title="${esc((TRIBES[c.tr] || {}).name || '')}">${glyph('t_' + c.tr)}</div>` : '')
+      + (c.tg ? `<div class="tgt" title="На выбранное существо">${glyph('i_target')}</div>` : '')
       + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
       + `<div class="scost">${c.cost}</div></div>`;
   }
@@ -4450,6 +4666,8 @@ Object.assign(GLYPH, {
   k_regen: '<path d="M24 41C10 32 5 24 5 16a9 9 0 0 1 19-3 9 9 0 0 1 19 3c0 8-5 16-19 25z" class="fo"/><path d="M24 17v14M17 24h14"/>',
   k_morph: '<path d="M24 24a2 2 0 0 1 4 0 5 5 0 0 1-10 0 7 7 0 0 1 14 0 10 10 0 0 1-20 0V21"/><path d="M7 22l5-8 5 8z" class="f"/>',
   i_tide: '<path d="M4 16c4-4 8 4 12 0s8 4 12 0 8 4 12 0M4 26c4-4 8 4 12 0s8 4 12 0 8 4 12 0M4 36c4-4 8 4 12 0s8 4 12 0 8 4 12 0"/>',
+  // заклинание на выбранное существо (правила версии 8)
+  i_target: '<circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="6" class="f"/><path d="M24 2v10M24 36v10M2 24h10M36 24h10"/>',
   i_relic: '<circle cx="24" cy="6" r="3.5"/><circle cx="24" cy="27" r="16" class="fo"/><path d="M24 16l3.1 6.6 7.2.9-5.3 5 1.4 7.1-6.4-3.5-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" class="f"/>',
 
   // реликвии
@@ -4540,6 +4758,70 @@ Object.assign(SCENE, {
   const st = document.getElementById('scenes');
   if (st) st.textContent += ['in', 'po'].map((t) => `.hp-port.tr-${t} { background: ${sceneURL(t)} center / cover; }\n`).join('');
 })();
+
+/* ===== js/44b-art5.js ===== */
+// ===================== РИСУНКИ: заклинания мифологий (17.12.2026) =====================
+// 24 заклинания из 06d-data5 — по два на мифологию. Тот же стиль, что в 41-art2 и 44-art4: знак 48×48, линии;
+// fo — тело (цвет краски), f — акцент. На карточке знак становится «наклейкой» (artURL в 43-color).
+
+Object.assign(GLYPH, {
+  // Эллада
+  sp_hymn: '<path d="M10 8c4 1 5 5 4 11l-1 9h14l-1-9c-1-6 0-10 4-11 4 7 3 20-4 28H14C7 28 6 15 10 8z" class="fo"/><path d="M8 12h24M16 12v16M20 12v16M24 12v16M36 18c3 3 3 9 0 12M41 13c5 5 5 17 0 22"/><circle cx="20" cy="32" r="2.2" class="f"/>',
+  sp_olympia: '<path d="M24 3c2 5 9 8 9 15a9 9 0 0 1-18 0c0-4 3-7 4-10 1 2 2 4 4 4 0-3 0-6 1-9z" class="fo"/><path d="M24 12c2 3 4 5 4 8a4 4 0 0 1-8 0c0-3 2-5 4-8z" class="f"/><path d="M13 25h22l-5 7H18z" class="fo"/><path d="M19 32h10l-2 12h-6z" class="fo"/><path d="M20 37h8"/>',
+  // Асгард
+  sp_rune: '<path d="M13 9l23-4c2 0 3 1 3 3l3 28c0 2-1 3-3 3l-24 4c-2 0-3-1-3-3l-2-28c0-2 1-3 3-3z" class="fo"/><path d="M24 11l3 26M25.5 23l-8 9M25.5 23l9.5 7"/><path d="M7 4l1.6 3.4 3.4 1.6-3.4 1.6L7 14l-1.6-3.4L2 9l3.4-1.6z" class="f"/>',
+  sp_valhalla: '<path d="M8 40V26L24 13l16 13v14z" class="fo"/><path d="M4 28L24 11l20 17M24 11l-5-7M24 11l5-7M5 40h38"/><circle cx="15" cy="31" r="4" class="f"/><circle cx="24" cy="31" r="4" class="f"/><circle cx="33" cy="31" r="4" class="f"/>',
+  // Египет
+  sp_ankh: '<path fill-rule="evenodd" d="M24 3c-6 0-9 5-9 10 0 4 2 7 5 9H9v6h12l-2 16h10l-2-16h12v-6H28c3-2 5-5 5-9 0-5-3-10-9-10zM24 8c3 0 4.5 2.5 4.5 5.5S26.5 19 24 20c-2.5-1-4.5-3.5-4.5-6.5S21 8 24 8z" class="fo"/><path d="M20 22h8v6h-8z" class="f"/>',
+  sp_barque: '<path d="M5 30h38c-2 6-8 10-19 10S7 36 5 30z" class="fo"/><path d="M5 30c-2-6-1-12 3-17M43 30c2-6 1-12-3-17M18 30v-5h12v5M4 45c4-2 8 2 12 0s8 2 12 0 8 2 12 0"/><path d="M8 13L3 7h8zM40 13l-3-6h8z" class="f"/><circle cx="24" cy="16" r="7" class="f"/>',
+  // Русь
+  sp_apple: '<path d="M24 15c-4-3-14-3-15 7-1 9 5 21 11 21 2 0 3-1 4-1s2 1 4 1c6 0 12-12 11-21-1-10-11-10-15-7z" class="fo"/><path d="M24 15c0-4 1-7 3-9M15 22c0-3 2-5 4-6M9 4v8M5 8h8"/><path d="M27 10c3-4 9-5 12-3-3 4-8 5-12 3z" class="f"/>',
+  sp_dusk: '<path d="M8 34a16 16 0 0 1 32 0z" class="fo"/><path d="M4 34h40M10 40h28M17 45h14"/><path d="M37 3a9 9 0 1 0 8 13 7 7 0 1 1-8-13z" class="f"/><path d="M9 8l1.6 3.4 3.4 1.6-3.4 1.6L9 18l-1.6-3.4L4 13l3.4-1.6z" class="f"/>',
+  // Япония
+  sp_cranes: '<path d="M16 27L36 3l-3 24z" class="fo"/><path d="M11 30l13-6 13 6-13 9z" class="fo"/><path d="M11 30L4 14l11 13zM37 30l8-14-12 11z" class="fo"/><path d="M4 14l-2 5M24 24v15M26 27L36 3"/>',
+  sp_parade: '<path d="M24 7c10 0 14 8 14 17s-4 17-14 17-14-8-14-17S14 7 24 7z" class="fo"/><path d="M24 2v3M12 15h24M12 33h24M18 26c3 3 9 3 12 0"/><path d="M17 4h14v4H17zM17 40h14v4H17z" class="f"/><circle cx="24" cy="20" r="3.6" class="f"/><path d="M24 28c0 4 1 7 4 7 2 0 2-4 0-7z" class="f"/>',
+  // Ацтеки
+  sp_knife: '<path d="M43 5c-2 10-10 20-20 25l-5-5C23 15 32 7 43 5z" class="fo"/><path d="M18 25l5 5-12 12c-2 1-5-2-4-4z" class="f"/><path d="M41 7L21 27M10 34l4 4"/>',
+  sp_altar: '<path d="M6 44v-6h4v-6h28v6h4v6z" class="fo"/><path d="M14 38h20M20 32v12M28 32v12"/><path d="M24 29c-8-5-11-10-8-14s7-1 8 2c1-3 5-6 8-2s0 9-8 14z" class="f"/><path d="M24 4v5M13 8l3 4M35 8l-3 4"/>',
+  // Кельты
+  sp_mistletoe: '<path d="M24 44V28M24 28l-9-11M24 28l9-11"/><path d="M15 17c-7-1-10-6-10-12 6 0 10 5 10 12zM33 17c7-1 10-6 10-12-6 0-10 5-10 12zM24 33c-7-1-12 3-13 9 7 1 12-3 13-9z" class="fo"/><circle cx="20" cy="22" r="3" class="f"/><circle cx="28" cy="22" r="3" class="f"/><circle cx="24" cy="18" r="3" class="f"/>',
+  sp_beltane: '<path d="M6 40l32-9 2 5-32 9zM42 40l-32-9-2 5 32 9z" class="fo"/><path d="M24 4c4 6 12 11 12 20 0 6-5 9-12 9s-12-3-12-9c0-5 3-8 5-11 1 3 2 5 4 5-1-5 0-10 3-14z" class="f"/><path d="M24 19c2 3 4 5 4 8a4 4 0 0 1-8 0c0-3 2-5 4-8z"/>',
+  // Китай
+  sp_pendant: '<path d="M24 3v8"/><circle cx="24" cy="11" r="2.6" class="f"/><path fill-rule="evenodd" d="M11 26a13 13 0 1 0 26 0 13 13 0 1 0-26 0zM18 26a6 6 0 1 0 12 0 6 6 0 1 0-12 0z" class="fo"/><path d="M24 39v2M21 41h6l2 5h-10z"/>',
+  sp_mandate: '<path d="M13 8h22v32H13z" class="fo"/><path d="M10 8h28M10 40h28M18 13v10M24 13v16M30 13v12M18 8l6-5 6 5"/><path d="M27 30h6v6h-6z" class="f"/><circle cx="8" cy="8" r="2.2" class="f"/><circle cx="40" cy="8" r="2.2" class="f"/><circle cx="8" cy="40" r="2.2" class="f"/><circle cx="40" cy="40" r="2.2" class="f"/>',
+  // Месопотамия
+  sp_tablet: '<path d="M12 5h24c3 0 5 2 5 5v28c0 3-2 5-5 5H12c-3 0-5-2-5-5V10c0-3 2-5 5-5z" class="fo"/><path d="M12 17h24M12 29h24"/><path d="M12 9l5 2-5 2zM20 9l5 2-5 2zM28 21l5 2-5 2zM14 21l5 2-5 2zM18 33l5 2-5 2zM27 33l5 2-5 2z" class="f"/>',
+  sp_ishtar: '<path d="M4 44V12l3-3 3 3 3-3 3 3v8h16v-8l3-3 3 3 3-3 3 3v32H30V31c0-4-3-6-6-6s-6 2-6 6v13z" class="fo"/><path d="M20 44V32c0-3 2-4 4-4s4 1 4 4v12z" class="f"/><circle cx="10" cy="22" r="2.2" class="f"/><circle cx="10" cy="33" r="2.2" class="f"/><circle cx="38" cy="22" r="2.2" class="f"/><circle cx="38" cy="33" r="2.2" class="f"/>',
+  // Персия
+  sp_lamp: '<path d="M7 30c0-6 8-8 17-8 6 0 10 2 12 4l7-6c1-1 2 0 1 1l-8 11c-2 3-6 4-12 4-9 0-17-1-17-6z" class="fo"/><path d="M16 22c0-4 3-6 8-6s8 2 8 6M7 30c-4-1-5-5-3-7s5-1 6 2M18 36l-2 6h16l-2-6"/><circle cx="24" cy="13" r="2.4" class="f"/><path d="M42 4l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z" class="f"/>',
+  sp_jamshid: '<circle cx="24" cy="15" r="8" class="f"/><path d="M24 2v3M13 5l2 3M35 5l-2 3M8 13h3M40 13h-3"/><path d="M6 22h36c0 9-8 15-18 15S6 31 6 22z" class="fo"/><path d="M18 37l-3 7h18l-3-7"/><circle cx="16" cy="28" r="1.8" class="f"/><circle cx="24" cy="30" r="1.8" class="f"/><circle cx="32" cy="28" r="1.8" class="f"/>',
+  // Индия
+  sp_samsara: '<path fill-rule="evenodd" d="M6 24a18 18 0 1 0 36 0 18 18 0 1 0-36 0zM11 24a13 13 0 1 0 26 0 13 13 0 1 0-26 0z" class="fo"/><path d="M24 11v26M11 24h26M14.8 14.8l18.4 18.4M33.2 14.8L14.8 33.2"/><circle cx="24" cy="24" r="4.5" class="f"/>',
+  sp_shiva: '<path d="M24 5l4 5 6-2.3 1 6.3 6.3 1-2.3 6 5 4-5 4 2.3 6-6.3 1-1 6.3-6-2.3-4 5-4-5-6 2.3-1-6.3-6.3-1 2.3-6-5-4 5-4-2.3-6 6.3-1 1-6.3 6 2.3z" class="fo"/><circle cx="24" cy="25" r="12" class="f"/><path d="M24 40V17M18 18c0 6 2 9 6 9s6-3 6-9M24 13l-2 4h4z"/>',
+  // Полинезия
+  sp_conch: '<path d="M4 26l7-8 5 3 5-8 6 5 6-6 6 6c4 5 6 10 5 16-7 7-19 11-29 9C9 41 4 34 4 26z" class="fo"/><path d="M30 18c6 2 10 8 11 14-4 5-11 8-17 8 4-6 6-14 6-22z" class="f"/><path d="M9 27c2-4 7-4 8 0s-3 6-5 4"/>',
+  sp_wave: '<path d="M4 42c2-14 8-26 20-31 10-4 19 0 20 7 1 5-3 8-7 7-3-1-4-4-2-7-5-1-10 2-12 7-3 7-2 13 2 17z" class="fo"/><path d="M26 12c2-2 6-2 8 0M31 18c-5 0-9 4-10 10"/><path d="M40 14c2-3 1-6-2-7 0 3-1 5-3 6z" class="f"/><circle cx="42" cy="34" r="2" class="f"/><circle cx="36" cy="40" r="1.6" class="f"/>',
+});
+
+// короткие имена для маленькой карточки (полные — в подробностях); у всех карт — разные
+Object.assign(SHORT_NAME, {
+  sp_olympia: 'Факел', sp_rune: 'Руна', sp_valhalla: 'Вальхалла', sp_barque: 'Вечность', sp_apple: 'Яблоко',
+  sp_dusk: 'Заря', sp_cranes: 'Оригами', sp_parade: 'Шествие', sp_knife: 'Нож', sp_altar: 'Алтарь',
+  sp_pendant: 'Подвеска', sp_mandate: 'Мандат', sp_tablet: 'Табличка', sp_ishtar: 'Ворота', sp_lamp: 'Лампа',
+  sp_jamshid: 'Джамшид', sp_samsara: 'Круг', sp_shiva: 'Танец', sp_conch: 'Раковина', sp_wave: 'Цунами',
+});
+
+// краски: яблоко — красное с зелёным листом, обсидиан — чёрное с красным, омела — зелень с белыми ягодами, раковина
+Object.assign(PAL, {
+  apple: ['#D8342B', '#FF9A7A', '#4E9A3A'], obsidian: ['#34303F', '#8E88A6', '#D9342B'],
+  mistle: ['#4E9A3A', '#C8E89A', '#F4F1E4'], shell: ['#E8967A', '#FFE0CC', '#B8306A'],
+});
+Object.assign(PAL_ID, {
+  sp_hymn: 'gold', sp_olympia: 'fire', sp_rune: 'bone', sp_valhalla: 'wolf', sp_ankh: 'teal', sp_barque: 'storm',
+  sp_apple: 'apple', sp_dusk: 'maize', sp_cranes: 'azure', sp_parade: 'red', sp_knife: 'obsidian', sp_altar: 'obsidian',
+  sp_mistletoe: 'mistle', sp_beltane: 'brown', sp_pendant: 'jade', sp_mandate: 'sun', sp_tablet: 'clay', sp_ishtar: 'azure',
+  sp_lamp: 'bronze', sp_jamshid: 'royal', sp_samsara: 'saffron', sp_shiva: 'fire', sp_conch: 'shell', sp_wave: 'water',
+});
 
 /* ===== js/45-ui.js ===== */
 // ===================== ИНТЕРФЕЙС: общее =====================
@@ -4635,9 +4917,11 @@ function infoHTML(m) {
   }
   if (c.spell) {
     return `<div class="info">${cardHTML(m)}<div>`
-      + `<h3>${esc(c.name)}</h3><div class="sub">Заклинание · уровень ${c.tier} · ${c.cost} ${plural(c.cost, 'золотой', 'золотых', 'золотых')}</div>`
+      + `<h3>${esc(c.name)}</h3><div class="sub">Заклинание${c.tr ? ' ' + esc(TRIBES[c.tr].of) : ''} · уровень ${c.tier} · ${c.cost} ${plural(c.cost, 'золотой', 'золотых', 'золотых')}</div>`
       + `<p class="txt">${txt}</p>` + terms
-      + (App.view && (App.view.v || 0) >= 5 ? '<p class="kwx"><b>Заклинание</b> — покупается в руку; примените его, когда нужно. Бывает в витрине не всегда.</p>' : '<p class="kwx"><b>Заклинание</b> — действует сразу при покупке и в руку не попадает. Бывает в витрине не всегда.</p>')
+      + (c.tg ? '<p class="kwx"><b>На существо</b> — перетащите заклинание на нужное существо на столе или нажмите «Применить» и выберите.</p>' : '')
+      + (c.tr ? `<p class="kwx"><b>Заклинание мифологии</b> — бывает в витрине, только если ${esc(TRIBES[c.tr].name)} есть в партии.</p>` : '')
+      + (App.view && (App.view.v || 0) >= 5 ? ((App.view.v || 0) >= 8 ? '<p class="kwx"><b>Заклинание</b> — покупается в руку; примените его, когда нужно. В витрине всегда есть одно заклинание — новое каждый ход (обновление меняет только существ).</p>' : '<p class="kwx"><b>Заклинание</b> — покупается в руку; примените его, когда нужно. Бывает в витрине не всегда.</p>') : '<p class="kwx"><b>Заклинание</b> — действует сразу при покупке и в руку не попадает. Бывает в витрине не всегда.</p>')
       + '</div></div>';
   }
   return `<div class="info">${cardHTML(m)}<div>`
@@ -4938,6 +5222,7 @@ function startPress(e, el) {
     if (d.ghost) { App.dropFrom = { u: d.u, r: d.ghost.getBoundingClientRect() }; d.ghost.remove(); }
     el.classList.remove('drag-src');
     clearDropMarks();
+    unmarkSpell();
     if (!d.moved) { if (ev.type === 'pointerup') cardTap(d.from, d.u); return; }
     if (ev.type === 'pointerup') dropAt(d, ev.clientX, ev.clientY);
   };
@@ -4990,9 +5275,39 @@ function cardIdOf(d) {
   return m ? m.id : null;
 }
 function unmarkMerge() { for (const c of $$('#zBoard .card.merge-tgt')) c.classList.toggle('merge-tgt', false); }
+// заклинание на существо (правила версии 8): какое заклинание тянут (из руки или витрины), подходит ли существо
+function tgSpellOf(d) {
+  const id = cardIdOf(d);
+  return id && CARD[id].spell && CARD[id].tg && (d.from === 'hand' || d.from === 'shop') && App.view && (App.view.v || 0) >= 8 ? CARD[id] : null;
+}
+function tgOk(sp, u) { const me = App.view.me, m = me.board.find((x) => x.u === u); return !!m && sp.tg(me, m); }
+function spDropTarget(x, y, d) {
+  const sp = tgSpellOf(d);
+  if (!sp) return null;
+  for (const c of $$('#zBoard .card')) {
+    const r = c.getBoundingClientRect();
+    if (x > r.left - 4 && x < r.right + 4 && y > r.top - 8 && y < r.bottom + 8) return tgOk(sp, +c.dataset.u) ? c : null;
+  }
+  return null;
+}
+function markSpell(d, hot) {
+  const sp = tgSpellOf(d);
+  if (!sp) return;
+  for (const c of $$('#zBoard .card')) {
+    const okk = tgOk(sp, +c.dataset.u);
+    c.classList.toggle('sp-ok', okk && c !== hot); c.classList.toggle('sp-no', !okk); c.classList.toggle('sp-tgt', c === hot);
+  }
+}
+function unmarkSpell() { for (const c of $$('#zBoard .card.sp-ok, #zBoard .card.sp-no, #zBoard .card.sp-tgt')) c.classList.remove('sp-ok', 'sp-no', 'sp-tgt'); }
 function dragOver(x, y) {
   clearDropMarks();
   unmarkMerge();
+  if (tgSpellOf(drag)) {
+    // заклинание на существо: светятся подходящие, под пальцем — цель; из витрины в руку — как обычно
+    const st = spDropTarget(x, y, drag);
+    markSpell(drag, st);
+    if (st) return;
+  }
   const mt = mergeTarget(x, y, drag);
   if (mt) { mt.classList.add('merge-tgt'); return; }
   const z = zoneAt(x, y);
@@ -5027,6 +5342,15 @@ function dragOver(x, y) {
 function dropAt(d, x, y) {
   unmarkMerge();
   const c = App.ctrl;
+  const sp = tgSpellOf(d);
+  if (sp) {
+    const st = spDropTarget(x, y, d);
+    unmarkSpell();
+    if (st) { c.act(d.from === 'shop' ? { t: 'buy', u: d.u, cast: true, tg: +st.dataset.u } : { t: 'play', u: d.u, tg: +st.dataset.u }); return; }
+    // отпустили на стол мимо существа — выбрать цель в окне
+    const z0 = zoneAt(x, y);
+    if (z0 && z0.dataset.zone === 'board') { spellPick(d.u, d.from); return; }
+  }
   const mt = mergeTarget(x, y, d);
   if (mt) { c.act(d.from === 'shop' ? { t: 'buy', u: d.u, onto: +mt.dataset.u } : { t: 'play', u: d.u, onto: +mt.dataset.u }); return; }
   const z = zoneAt(x, y);
@@ -5092,6 +5416,8 @@ function cardTap(from, u) {
   on('aPlay', { t: 'play', u, at: me.board.length });
   on('aCast', { t: 'play', u });
   on('aBuyCast', { t: 'buy', u, cast: true });
+  // заклинание на существо — сначала выбрать цель
+  if (card.tg && (v.v || 0) >= 8) for (const id of ['aCast', 'aBuyCast']) { const b = $('#' + id); if (b) b.onclick = () => { s.close(); spellPick(u, from); }; }
   on('aSell', { t: 'sell', u });
   on('aRel', { t: 'relic', u });
   const mb = $('#aMerge') || $('#aBuyMerge');
@@ -5102,6 +5428,20 @@ function cardTap(from, u) {
     if (lb) lb.onclick = () => { App.sheetKeep = false; c.act({ t: 'move', u, at: i - 1 }); cardTap('board', u); };
     if (rb) rb.onclick = () => { App.sheetKeep = false; c.act({ t: 'move', u, at: i + 1 }); cardTap('board', u); };
   }
+}
+
+// заклинание на существо: выбрать цель в окне (из руки — применить, из витрины — купить и применить)
+function spellPick(u, from) {
+  const me = App.view.me, c = App.ctrl;
+  const m = (from === 'shop' ? me.shop : me.hand).find((x) => x.u === u);
+  if (!m) return;
+  const sp = CARD[m.id];
+  const ok = me.board.filter((x) => sp.tg(me, x));
+  if (!ok.length) { toast(sp.tgWhy || 'Нет подходящего существа'); return; }
+  const s = openSheet(`<h2>${esc(sp.name)}: на кого?</h2><p class="muted">${cardText(sp.id)}</p>`
+    + `<div class="mini merge-pick sp-pick" style="--cw:min(96px,22vw)">${ok.map((x) => cardHTML(x)).join('')}</div>`
+    + '<div class="acts"><button class="btn sec" data-close>Отмена</button></div>');
+  for (const el of $$('.sp-pick .card', s.el)) el.onclick = () => { s.close(); c.act(from === 'shop' ? { t: 'buy', u, cast: true, tg: +el.dataset.u } : { t: 'play', u, tg: +el.dataset.u }); };
 }
 
 // Слияние из окна: выбрать, в кого слить
@@ -5220,7 +5560,7 @@ function gameMenu() {
   const solo = c.kind === 'solo';
   const tr = (App.view && App.view.tribes) || [];
   const om = App.view && App.view.omen ? OMEN[App.view.omen] : null;
-  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(om.text)}</p>` : ''}<div class="mbtns">`
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(omenText(App.view.omen, App.view.v))}</p>` : ''}<div class="mbtns">`
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')
@@ -5309,7 +5649,7 @@ function modsSheet(v) {
   const cnt = {};
   for (const id of own) cnt[id] = (cnt[id] || 0) + 1;
   let h = `<h2>${esc(modsTitle(v))}</h2>`;
-  if (v.omen) h += `<div class="modrow omen">${glyph('i_omen')}<div><b>Знамение: ${esc(OMEN[v.omen].name)}</b><span>${esc(OMEN[v.omen].text)}</span></div></div>`;
+  if (v.omen) h += `<div class="modrow omen">${glyph('i_omen')}<div><b>Знамение: ${esc(OMEN[v.omen].name)}</b><span>${esc(omenText(v.omen, v.v))}</span></div></div>`;
   if (v.mods && v.mods.q) {
     if (q) {
       const Q = QUEST[q.id], R = PERK[q.r];
@@ -5421,7 +5761,7 @@ function omenIntro(v, gid) {
   if (ks.length > 20) delete seen[ks[0]];
   store.set('omenSeen', seen);
   const o = OMEN[v.omen];
-  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">Знамение партии: ${esc(o.name)}</h2><p style="text-align:center">${esc(o.text)}</p><p class="muted" style="text-align:center">Действует на всех до конца партии. Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
+  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">Знамение партии: ${esc(o.name)}</h2><p style="text-align:center">${esc(omenText(v.omen, v.v))}</p><p class="muted" style="text-align:center">Действует на всех до конца партии. Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
   sfx('discover');
   if (!RM()) { const g = $('.omenbig', s.el); if (g) g.animate([{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'ease-out' }); }
   return true;
@@ -6069,7 +6409,9 @@ function fxlGone(x, prev) {
   fxRing(cx, cy, r.width * 1.8, col, 800, 5);
   fxBurst(cx, cy, col, 14, r.width * 1.3, 800);
   sfx('spell');
-  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, RM() ? 900 : 1500);
+  // заклинание на существо (правила версии 8): после показа — кольцо на выбранном существе
+  const ring = () => { const t = x.t != null && tavCard(x.t); if (t) { const c = ctr(t); fxRing(c.x, c.y, c.r.width * 1.5, col, 650, 4); } };
+  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, RM() ? 900 : 1500).then(ring);
   fxFloat(cx, cy - r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
   return sleep(600);
 }
@@ -7182,7 +7524,8 @@ function showRules(back) {
       <li>Карты «срабатывают <b>ещё раз</b>» складываются: каждая даёт ещё одно срабатывание, золотая («ещё 2 раза») — ещё два, Дар — ещё одно. Два Глашатая — Клич срабатывает 3 раза; золотое существо и два Глашатая — 1 + 1 + 2 = 4 раза.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
       <li>В каждой партии — пять мифологий из двенадцати (какие — видно при выборе героя и в меню партии) и нейтральные существа.</li>
-      <li>Иногда в витрине бывает <b>заклинание</b>: оно стоит своё число золотых и после покупки лежит в руке (занимает место, как существо). Примените его, когда захотите: перетащите из руки на стол или нажмите «Применить». Заклинания, которые срабатывают сами (Котёл изобилия и другие), показываются крупно — видно, какое сработало.</li>
+      <li>В витрине всегда есть одно <b>заклинание</b> (справа), новое — каждый ход: обновление витрины меняет только существ. Заклинание стоит своё число золотых и после покупки лежит в руке (занимает место, как существо). Примените его, когда захотите: перетащите из руки на стол или нажмите «Применить». Заклинания, которые срабатывают сами (Котёл изобилия и другие), показываются крупно — видно, какое сработало.</li>
+      <li>Заклинание со значком <b>прицела</b> действует на выбранное существо: перетащите его на это существо (подходящие светятся) или нажмите «Применить» и выберите. У каждой мифологии есть два своих заклинания — они бывают в витрине, только если мифология есть в партии; знак мифологии — в углу карточки.</li>
     </ul></div>
     <div class="panel"><h2>Экономика и находки</h2><ul>
       <li><b>Раскопки</b> — выберите одно из трёх существ, оно попадёт в руку. Бывают по уровню, по мифологии и золотые.</li>
@@ -7227,7 +7570,7 @@ function showRules(back) {
     </ul></div>
     <div class="panel"><h2>Мифологии</h2>${TRIBE_IDS.concat(['ne']).map((t) => `<p><b>${TRIBES[t].name}</b> — ${TRIBES[t].hint.toLowerCase()}.</p>`).join('')}<p class="muted">Существа одной мифологии усиливают друг друга, но смешивать можно свободно.</p></div>
     <div class="panel"><h2>Управление</h2><ul>
-      <li>Перетащите существо из витрины на стол — купить и выставить; в руку — только купить. Заклинание — в руку (купить) или на стол (купить и сразу применить); из руки на стол — применить.</li>
+      <li>Перетащите существо из витрины на стол — купить и выставить; в руку — только купить. Заклинание — в руку (купить) или на стол (купить и сразу применить); из руки на стол — применить. Заклинание с прицелом — прямо на нужное существо.</li>
       <li>Со стола обратно в витрину — продать. По столу — переставить.</li>
       <li>Нажмите на любое существо — откроется описание и кнопки.</li>
       <li>Слева — все участники: здоровье, броня (серый щиток) и уровень таверны. Красное кольцо — ваш следующий соперник. Нажмите на героя, чтобы увидеть его последний стол.</li>
@@ -7241,11 +7584,17 @@ function showCatalog(back, tab) {
   const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии']]);
   let body = '';
   if (tab === 'sp') {
-    body = '<p class="muted">Заклинания иногда появляются в витрине Купленное заклинание лежит в руке, пока вы его не примените. Нажмите, чтобы прочитать.</p>';
+    body = '<p class="muted">В витрине всегда есть одно заклинание, новое каждый ход. Купленное заклинание лежит в руке, пока вы его не примените. Значок прицела — заклинание на выбранное существо: перетащите его на существо. Нажмите, чтобы прочитать.</p>';
     for (let t = 1; t <= 6; t++) {
-      const list = SPELL_LIST.filter((c) => c.tier === t);
+      const list = SPELL_LIST.filter((c) => c.tier === t && !c.tr);
       if (list.length) body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${list.map((c, i) => cardHTML({ u: 950000 + i + t * 100, id: c.id, sp: 1 })).join('')}</div>`;
     }
+    // заклинания мифологий (правила версии 8) — бывают, только если мифология есть в партии
+    body += '<h3 class="serif" style="margin-top:18px">Заклинания мифологий</h3><p class="muted">По два у каждой мифологии. Бывают в витрине, только если мифология есть в партии.</p>';
+    TRIBE_IDS.forEach((tr, k) => {
+      const list = SPELL_LIST.filter((c) => c.tr === tr);
+      if (list.length) body += `<div class="tierh">${esc(TRIBES[tr].name)}</div><div class="catgrid">${list.map((c, i) => cardHTML({ u: 960000 + i + k * 10, id: c.id, sp: 1 })).join('')}</div>`;
+    });
   } else if (tab === 'heroes') {
     body = '<p class="muted">У каждого героя две силы — какую взять, выбираете вместе с героем в начале партии.</p>'
       + `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`
@@ -7260,6 +7609,8 @@ function showCatalog(back, tab) {
       const cards = CARD_LIST.filter((c) => c.tribe === tab && c.tier === t && !c.token);
       body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${cards.map((c, i) => cardHTML({ u: 900000 + i + t * 100, id: c.id, atk: c.atk, hp: c.hp, g: 0, kw: Object.fromEntries(c.kw.map((k) => [k, 1])), dr: [] })).join('')}</div>`;
     }
+    const sps = SPELL_LIST.filter((c) => c.tr === tab);
+    if (sps.length) body += `<div class="tierh">Заклинания</div><div class="catgrid">${sps.map((c, i) => cardHTML({ u: 970000 + i, id: c.id, sp: 1 })).join('')}</div>`;
   }
   const el = show('catalog', `<div class="page"><div class="wrap" style="max-width:900px">
     <div class="topbar">${BACK}<h1 class="serif">Существа и герои</h1></div>

@@ -132,6 +132,9 @@ function cardHTML(m, opts) {
     // заклинание: цена вместо атаки и здоровья
     return `<div class="card spell tr-sp${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
       + `<div class="art">${cardArt(c.id)}</div><div class="tier">${tierPips(c.tier)}</div>`
+      // заклинание мифологии (правила версии 8) — её знак в углу; на существо — значок цели
+      + (c.tr ? `<div class="trb tr-${c.tr}" title="${esc((TRIBES[c.tr] || {}).name || '')}">${glyph('t_' + c.tr)}</div>` : '')
+      + (c.tg ? `<div class="tgt" title="На выбранное существо">${glyph('i_target')}</div>` : '')
       + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
       + `<div class="scost">${c.cost}</div></div>`;
   }

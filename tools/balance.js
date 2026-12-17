@@ -1,11 +1,16 @@
 // Баланс: тысячи партий ботами, итоги по мифологиям, героям и существам.
-// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами и Знамениями] [--relics — с Реликвиями]
+// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами и Знамениями] [--relics — с Реликвиями] [--spells — по заклинаниям]
 // Мифология игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
 // «Топ-4» — доля игроков, занявших 1–4 место. Идеал — 50% у всех.
 const os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { load } = require('../tests/load');
 
+// какие заклинания применял игрок (за партию): обёртка над cast
+const SPW = new WeakMap();
+function hookSpells(E) {
+  for (const s of E.SPELL_LIST) { const f = s.cast; s.cast = function (R, t) { let set = SPW.get(R.P); if (!set) SPW.set(R.P, (set = new Set())); set.add(s.id); return f.call(this, R, t); }; }
+}
 function play(E, seed, mode, mods, relics) {
   const lv = (i) => (mode === 'strong' ? 3 : mode === 'medium' ? 2 : 1 + (i % 3));
   const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods || relics ? { q: mods ? 1 : 0, b: mods ? 1 : 0, o: mods ? 1 : 0, r: relics ? 1 : 0 } : null });
@@ -17,13 +22,14 @@ function play(E, seed, mode, mods, relics) {
     const cnt = {};
     for (const x of b) { const c = E.CARD[x.id]; if (c.token || c.tribe === 'ne') continue; cnt[c.tribe] = (cnt[c.tribe] || 0) + 1; }
     const tr = Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'none';
-    out.push({ place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round });
+    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round });
   }
   return out;
 }
 
 if (!isMainThread) {
   const E = load();
+  hookSpells(E);
   const res = [];
   for (let s = workerData.from; s < workerData.to; s++) res.push(...play(E, 90000 + s, workerData.mode, workerData.mods, workerData.relics));
   parentPort.postMessage(res);
@@ -69,6 +75,12 @@ if (!isMainThread) {
     console.log(fmt(agg((r) => r.hero), (k) => E.HERO[k].name));
     console.log('\nСилы героев (вторая — с «2»):');
     console.log(fmt(agg((r) => r.pk), (k) => E.HERO[k.replace(/2$/, '')].name + (k.endsWith('2') ? ' 2' : ' 1')));
+    if (process.argv.includes('--spells')) {
+      const o = {};
+      for (const r of all) for (const id of r.sp) { const a = (o[id] = o[id] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; }
+      console.log(`\nЗаклинания (применял за партию хотя бы раз; в среднем разных заклинаний у игрока — ${(all.reduce((t, r) => t + r.sp.length, 0) / all.length).toFixed(1)}):`);
+      console.log(fmt(o, (k) => E.SPELL[k].name + (E.SPELL[k].tr ? ' · ' + E.SPELL[k].tr : '')));
+    }
     if (relics) {
       const o = {};
       for (const r of all) for (const id of new Set(r.rel)) { const a = (o[id] = o[id] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; }

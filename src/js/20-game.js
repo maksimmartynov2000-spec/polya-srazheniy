@@ -6,10 +6,18 @@
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
 // версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
-const GAME_V = 7; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026); 6 — лимит покупок за ход;
+const GAME_V = 8; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026); 6 — лимит покупок за ход;
 // 7 (17.12.2026) — Шипы, Расщепление, Скрытность, Регенерация, Индия и Полинезия, вторая сила героя, Реликвии
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 const v7 = (G) => !G || G.v >= 7;
+// 8 (17.12.2026) — заклинания мифологий (по два на мифологию, только с ней в партии), заклинания на выбранное существо,
+// в витрине всегда место под одно заклинание
+const v8 = (G) => !G || G.v >= 8;
+// какие заклинания бывают у игрока: уровня его таверны и ниже; заклинания мифологий — с правил версии 8 и только
+// с этой мифологией в партии; rand — для случайного применения (без Белтайна, чтобы не зациклиться)
+function spellPool(G, P, rand) {
+  return SPELL_LIST.filter((x) => x.tier <= P.tier && (!x.tr || (v8(G) && (G.tribes || []).includes(x.tr))) && !(rand && x.noRand));
+}
 // ключ силы героя: id героя или id + '2', если выбрана вторая сила (правила версии 7)
 const pkey = (P) => (P && P.hero ? (P.pw ? P.hero + '2' : P.hero) : null);
 const powerOf = (hero, pw) => { const h = HERO[hero]; return h ? (pw && h.power2 ? h.power2 : h.power) : null; };
@@ -204,13 +212,13 @@ function recruitCtx(G, P, src) {
     // заклинание в витрину (уровня таверны и ниже) и бесплатное случайное заклинание
     addSpell() {
       if (P.shop.length >= SHOP_MAX) return;
-      const sp = r.pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
+      const sp = r.pick(spellPool(G, P));
       if (!sp) return;
       const it = { u: G.uid++, id: sp.id, sp: 1 };
       P.shop.push(it); P.flash.push(it.u); L({ t: it.u, k: 'card' });
     },
     castRandom() {
-      const sp = r.pick(SPELL_LIST.filter((x) => x.tier <= P.tier && !(x.can && x.can(P))));
+      const sp = r.pick(spellPool(G, P, true).filter((x) => !(x.can && x.can(P))));
       if (sp) { L({ k: 'spell', id: sp.id }); castSpell(G, P, sp.id, src); }
     },
     // принести в жертву своё существо со стола
@@ -228,14 +236,24 @@ function recruitCtx(G, P, src) {
 }
 // применить заклинание: Верховный друид — ещё раз; потом «после того как вы применили заклинание» и Дагда
 const SHOP_MAX = 8; // больше в витрину не кладут: Морриган, Шахерезада и карты Кельтов
-function castSpell(G, P, id, src) {
+// tg — выбранное существо (правила версии 8): нет или не подходит — случайное подходящее; повтор — на то же существо
+function castSpell(G, P, id, src, tg) {
   const sp = SPELL[id];
   const k = 1 + moreFrom(G, P.board, 'ce_archdruid');
+  let t = null;
+  if (sp.tg) {
+    const ok = P.board.filter((m) => sp.tg(P, m));
+    t = (tg != null && ok.find((m) => m.u === tg)) || (ok.length ? gameRng(G).pick(ok) : null);
+    // цель — в строку журнала «применено заклинание» (экран проведёт луч к существу)
+    const fl = P.fxl || [];
+    for (let i = fl.length - 1; t && i >= 0; i--) if (fl[i].k === 'spell' && fl[i].id === id && !fl[i].rep) { if (fl[i].t == null) fl[i].t = t.u; break; }
+  }
   for (let j = 0; j < k; j++) {
     if (j && sp.can && sp.can(P)) break;
+    if (j && sp.tg && !(t && P.board.includes(t) && sp.tg(P, t))) break;
     // повтор (Верховный друид) — отдельной строкой журнала: экран покажет каждое срабатывание
-    if (j) fxLog(P, { s: src, k: 'spell', id, rep: j });
-    sp.cast(recruitCtx(G, P, src));
+    if (j) fxLog(P, { s: src, k: 'spell', id, rep: j, ...(t ? { t: t.u } : {}) });
+    sp.cast(recruitCtx(G, P, src), t);
   }
   P.casts = (P.casts || 0) + 1;
   questEv(G, P, 'cast');
@@ -281,17 +299,30 @@ function runFx(G, P, m, key, extra) {
   else f(recruitCtx(G, P, m.u), m, m.g ? 2 : 1, extra);
 }
 
-function rollShop(G, P, full) {
-  if (full) { for (const m of P.shop) poolReturn(G, m); P.shop = []; }
+// turn — новый ход (не обновление): с правил версии 8 заклинания в витрине меняются только в начале хода,
+// обновление меняет одних существ (иначе каждое обновление приносило бы новое заклинание)
+function rollShop(G, P, full, turn) {
+  if (full) {
+    // остаются заклинания (место под заклинание и добавленные картами), но витрина — не больше SHOP_MAX вместе с новыми существами
+    const room = SHOP_MAX - (RULES.shopSize[P.tier] + (pkey(P) === 'hermes' ? 1 : 0) + (G.omen === 'o_wide' ? 1 : 0));
+    const keep = v8(G) && !turn ? P.shop.filter((m) => m.sp).slice(0, Math.max(1, room)) : [];
+    for (const m of P.shop) poolReturn(G, m);
+    P.shop = keep;
+  }
   const need = RULES.shopSize[P.tier] + (pkey(P) === 'hermes' ? 1 : 0) + (G.omen === 'o_wide' ? 1 : 0) - P.shop.filter((m) => !m.sp).length;
   if (need > 0) for (const id of poolDraw(G, P.tier, need)) {
     const m = mkMinion(G, id, 0);
     if (P.shopBuff) { m.atk += P.shopBuff.a; m.hp += P.shopBuff.h; }
     P.shop.push(m);
   }
-  // заклинание таверны — иногда, одно, справа
-  if (full && G.v >= 2 && ((pkey(P) === 'hermes' && G.v < 4) || G.omen === 'o_miracle' || gameRng(G).chance(RULES.spellChance))) {
-    const sp = gameRng(G).pick(SPELL_LIST.filter((x) => x.tier <= P.tier));
+  // заклинание таверны — справа: с правил версии 8 всегда одно, новое каждый ход (знамение «Время чудес» — два), раньше — иногда
+  if (full && v8(G)) {
+    if (turn) for (let j = G.omen === 'o_miracle' ? 2 : 1; j > 0; j--) {
+      const sp = gameRng(G).pick(spellPool(G, P));
+      if (sp) P.shop.push({ u: G.uid++, id: sp.id, sp: 1 });
+    }
+  } else if (full && G.v >= 2 && ((pkey(P) === 'hermes' && G.v < 4) || G.omen === 'o_miracle' || gameRng(G).chance(RULES.spellChance))) {
+    const sp = gameRng(G).pick(SPELL_LIST.filter((x) => x.tier <= P.tier && !x.tr));
     if (sp) P.shop.push({ u: G.uid++, id: sp.id, sp: 1 });
   }
   P.shop = P.shop.filter((m) => !m.sp).concat(P.shop.filter((m) => m.sp));
@@ -333,7 +364,7 @@ function powerState(G, P) {
   else if (k === 'maui' && P.hand.length >= RULES.maxHand) why = 'Рука полна';
   else if (k === 'jadeemperor2' && !P.board.some((m) => CARD[m.id].tribe === 'cn')) why = 'Нет существ Китая';
   else if (k === 'vishnu' && !P.board.some((m) => CARD[m.id].tribe === 'in' && CARD[m.id].tier < 6)) why = 'Нет существа Индии ниже 6-го уровня';
-  else if (k === 'dagda2' && !SPELL_LIST.some((x) => x.tier <= P.tier && !(x.can && x.can(P)))) why = 'Сейчас нечего применить';
+  else if (k === 'dagda2' && !spellPool(G, P, true).some((x) => !(x.can && x.can(P)))) why = 'Сейчас нечего применить';
   return { active: true, cost: pw.cost, can: !why, why };
 }
 
@@ -482,10 +513,10 @@ function startRound(G) {
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc++;
     P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
-    P.cheap = 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2; P.morphs = 0;
+    P.cheap = 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2; P.morphs = 0; P.nbb = 0;
     if (P.bank) { P.gold += P.bank; fxLog(P, { s: null, k: 'gold', n: P.bank }); P.bank = 0; }
     P.freeRef = (pkey(P) === 'odin' ? 1 : 0) + perkN(P, 'p_roll') + 2 * perkN(P, 'g_roll');
-    if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true);
+    if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true, true);
     P.frozen = false;
     const ms = moreFrom(G, P.board, 'ne_dawn');
     for (const m of P.board.slice()) runFxN(G, P, m, 'sot', ms, undefined, () => P.board.includes(m));
@@ -597,7 +628,7 @@ function act0(G, pid, a) {
         const m = P.shop.splice(i, 1)[0];
         P.gold -= cost; P.buys = (P.buys || 0) + 1;
         P.hand.push(m);
-        if (a.at != null || a.cast) { const r = act(G, pid, { t: 'play', u: m.u }); if (!r.ok) P.flash = [m.u]; return { ok: true, why: r.ok ? '' : r.why }; }
+        if (a.at != null || a.cast) { const r = act(G, pid, { t: 'play', u: m.u, tg: a.tg }); if (!r.ok) P.flash = [m.u]; return { ok: true, why: r.ok ? '' : r.why }; }
         P.flash.push(m.u);
         return { ok: true };
       }
@@ -617,6 +648,8 @@ function act0(G, pid, a) {
       P.gold -= cost; P.buys = (P.buys || 0) + 1;
       P.cheap = 0; P.bought = (P.bought || 0) + 1;
       P.hand.push(m);
+      // «Ворота Иштар»: следующее купленное существо получает +2/+2
+      if (P.nbb) { recruitCtx(G, P, 'hero').buff(m, P.nbb, P.nbb); P.nbb = 0; }
       questEv(G, P, 'buy');
       if (pkey(P) === 'enki' && P.bought === 1) recruitCtx(G, P, 'hero').buff(m, 0, 2);
       for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'bought', m);
@@ -649,8 +682,15 @@ function act0(G, pid, a) {
         P.hand.splice(i, 1);
         const why = sp.can ? sp.can(P) : '';
         if (why) { P.hand.splice(i, 0, m0); return no(why); }
+        // на выбранное существо (правила версии 8): цель должна подходить; без цели — случайная подходящая
+        let tg = null;
+        if (sp.tg && v8(G) && a.tg != null) {
+          const t = P.board.find((x) => x.u === a.tg);
+          if (!t || !sp.tg(P, t)) { P.hand.splice(i, 0, m0); return no(t ? 'Это существо не подходит' : 'Нет такого существа на столе'); }
+          tg = t.u;
+        }
         fxLog(P, { s: m0.u, k: 'spell', id: m0.id });
-        castSpell(G, P, m0.id, m0.u);
+        castSpell(G, P, m0.id, m0.u, tg);
         return { ok: true };
       }
       // Слияние: существо уходит в другое существо на столе — место не нужно

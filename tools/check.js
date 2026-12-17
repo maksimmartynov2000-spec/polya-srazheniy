@@ -524,6 +524,7 @@ async function spellsHand() {
     await until(page, () => App.screen === 'heroes');
     await page.click(HERO_BTN);
     await until(page, () => App.screen === 'game');
+    ok(await page.evaluate(() => App.view.me.shop.filter((x) => x.sp).length === 1 && !!document.querySelector('#zShop .card.spell')), `${nm}: в витрине с начала партии есть заклинание (правила версии 8)`);
     // заклинание в витрине; на столе — Котёл изобилия (заклинание в конце хода) и Пожиратель-гуль (поглощение в конце хода)
     await page.evaluate(() => {
       const G = App.ctrl.G, P = G.players[0];
@@ -550,6 +551,33 @@ async function spellsHand() {
     ok(await until(page, (a) => App.view.me.board[0].atk === a + 1 && !App.view.me.hand.some((x) => x.sp), a0, 2000), `${nm}: «Применить» — Пир сработал, заклинание ушло из руки`);
     await shot(page, `${nm}-spell-cast`);
     await sleep(1500);
+    // заклинание на существо (правила версии 8): из руки — перетащить на нужное существо; из витрины — «Купить и применить» → выбрать
+    await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hand = [{ u: G.uid++, id: 'sp_apple', sp: 1 }]; P.shop.push({ u: G.uid++, id: 'sp_ankh', sp: 1 }); App.update(); });
+    await sleep(500);
+    ok(await page.evaluate(() => { const c = document.querySelector('#zShop .card.spell[data-id="sp_ankh"]'); return !!c && !!c.querySelector('.trb') && !!c.querySelector('.tgt'); }), `${nm}: у заклинания мифологии — знак мифологии и прицел`);
+    {
+      const s0 = await page.evaluate(() => App.view.me.board.map((m) => m.atk + '/' + m.hp));
+      const fb = await page.evaluate(() => { const a = document.querySelector('#zHand .card.spell').getBoundingClientRect(), b = document.querySelectorAll('#zBoard .card')[2].getBoundingClientRect(); return [a.x + a.width / 2, a.y + a.height / 2, b.x + b.width / 2, b.y + b.height / 2]; });
+      await page.mouse.move(fb[0], fb[1]); await page.mouse.down();
+      await page.mouse.move(fb[0] + 5, fb[1] - 12, { steps: 3 });
+      await page.mouse.move(fb[2], fb[3], { steps: 10 });
+      const lit = await page.evaluate(() => !!document.querySelector('#zBoard .card.sp-tgt') && document.querySelectorAll('#zBoard .card.sp-ok').length === 2);
+      await shot(page, `${nm}-spell-aim`);
+      await page.mouse.up();
+      const r = await until(page, (s0) => { const me = App.view.me, b = me.board.map((m) => m.atk + '/' + m.hp); return !me.hand.some((x) => x.sp) && b[0] === s0[0] && b[1] === s0[1] && b[2] !== s0[2]; }, s0, 2000);
+      ok(lit && r, `${nm}: заклинание на существо перетаскиванием — цели светятся, сработало на выбранном`);
+      await sleep(2200);
+    }
+    {
+      const su2 = await page.evaluate(() => App.view.me.shop.find((x) => x.id === 'sp_ankh').u);
+      await page.evaluate((u) => cardTap('shop', u), su2);
+      await page.click('#aBuyCast');
+      ok(await until(page, () => document.querySelectorAll('#sheet .sp-pick .card').length === 3, null, 2000), `${nm}: «Купить и применить» — окно выбора существа`);
+      await shot(page, `${nm}-spell-pick`);
+      await page.evaluate(() => document.querySelectorAll('#sheet .sp-pick .card')[1].click());
+      ok(await until(page, () => App.view.me.board[1].kw.reborn && !App.view.me.board[0].kw.reborn, null, 2000), `${nm}: Анх — Возрождение выбранному существу`);
+      await sleep(1200);
+    }
     // лимит покупок: кончились — витрина тусклая, кнопки покупки неактивны
     await page.evaluate(() => { const P = App.ctrl.G.players[0]; P.buys = 99; App.update(); });
     await sleep(300);
@@ -567,6 +595,10 @@ async function spellsHand() {
     const eat = await lbl('Поглощает');
     if (eat) { await sleep(350); await shot(page, `${nm}-spell-eot2`); }
     ok(sp && eat, `${nm}: в конце хода видно, какое заклинание сработало и кого поглотили`);
+    if (nm === 'iphone15') {
+      await page.evaluate(() => { App.sheetKeep = false; closeSheet(); showCatalog(() => {}, 'sp'); });
+      ok(await until(page, () => document.querySelectorAll('.catgrid .card.spell').length === SPELL_LIST.length, null, 3000), `справочник: все заклинания (${await page.evaluate(() => SPELL_LIST.length)}), мифологий — со знаком`);
+    }
     ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
     await ctx.close();
   }
