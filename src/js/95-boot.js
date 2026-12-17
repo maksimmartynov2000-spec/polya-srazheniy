@@ -49,6 +49,8 @@
   }
   function updTick() {
     if (!updNew || updGoing) return;
+    // идёт заставка — обновимся, когда она закончится (после перезагрузки с ?v= заставки нет)
+    if (window.__SPLASH && window.__SPLASH.on) { window.__SPLASH.after(updTick); return; }
     const tried = updGet();
     const looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
     if (isBusy() || looping) updBar(true); else updGo();
@@ -106,10 +108,16 @@
   window.addEventListener('pagehide', () => { if (App.ctrl && App.ctrl.save) App.ctrl.save(); });
 
   applyTheme();
-  // рисунки карточек — заранее, в фоне (пока меню или первые секунды партии)
-  setTimeout(() => { try { preloadArt(); } catch (e) { /* не страшно */ } }, 300);
+  // рисунки карточек — заранее, в фоне (под заставкой, пока меню или первые секунды партии)
+  const art = new Promise((ok) => setTimeout(() => { let p = null; try { p = preloadArt(); } catch (e) { /* не страшно */ } ok(p); }, 300)).then((p) => p);
   // запоминаем, куда вернуться: незаконченная партия с ботами открывается сразу
   const solo = store.get('solo', null);
   if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
   else showMenu();
+  // заставка (src/splash.js) ждёт, пока игра запустилась и всё подготовлено под ней: рисунки раскодированы, шрифты готовы;
+  // что бы ни случилось — не дольше 20 с
+  if (window.__SPLASH && window.__SPLASH.load) {
+    const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => null) : null;
+    window.__SPLASH.load(Promise.race([Promise.all([art, fonts]), new Promise((ok) => setTimeout(ok, 20000))]));
+  }
 })();

@@ -76,6 +76,8 @@ App.update = function (res) {
   }
   if (App.eotBusy) return; // идёт показ «В конце хода» — бой покажем после него
   if (v.fight && v.fight.round > seenFight(c.gid)) {
+    // идёт заставка при запуске — бой и «В конце хода» покажем, когда она уйдёт (иначе они прошли бы под ней)
+    if (window.__SPLASH && window.__SPLASH.on) { window.__SPLASH.after(App.update); return; }
     const e = v.me.eot;
     if (e && e.round === v.fight.round && e.log && e.log.length && App.eotDone !== c.gid + ':' + e.round) { showEot(v); return; }
     showFight(v);

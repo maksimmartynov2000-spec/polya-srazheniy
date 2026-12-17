@@ -4,6 +4,7 @@
 src/page.html — каркас страницы с метками:
   /*@CSS@*/  — src/style.css
   /*@JS@*/   — src/js/*.js по алфавиту, всё в одной общей области
+  <!--@SPLASH@--> — заставка при запуске (node src/splash.js: разметка, стили и маленький скрипт; сцены — src/splash-scenes.js)
 
 Библиотеки QR-кодов (src/vendor/) не встраиваются: они нужны только для игры по Wi‑Fi,
 поэтому копируются рядом с index.html (vendor-qr.js, vendor-jsqr.js) и загружаются, когда понадобятся.
@@ -15,13 +16,14 @@ tools/stamp.py оставит её прежней и приложения у п�
         python3 tools/build.py --out=.work/x.html   — собрать в другой файл
 """
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 META = re.compile(r'(<meta name="app-build" content=")([^"]*)(">)')
-LIMIT_KB = 800
+LIMIT_KB = 900  # заставка (17.12.2026) добавила ~140 КБ: шесть сцен, настоящие карточки и портрет
 
 
 def read(p: Path) -> str:
@@ -36,11 +38,12 @@ def main() -> int:
     if '</script' in js.lower():
         print('В скрипте есть «</script» — так страницу собирать нельзя')
         return 2
-    for mark in ('/*@CSS@*/', '/*@JS@*/'):
+    for mark in ('/*@CSS@*/', '/*@JS@*/', '<!--@SPLASH@-->'):
         if page.count(mark) != 1:
             print(f'В src/page.html должна быть ровно одна метка {mark}')
             return 2
-    out = page.replace('/*@CSS@*/', css.rstrip()).replace('/*@JS@*/', js.rstrip())
+    splash = subprocess.run(['node', str(SRC / 'splash.js')], check=True, capture_output=True, text=True, encoding='utf-8').stdout
+    out = page.replace('/*@CSS@*/', css.rstrip()).replace('/*@JS@*/', js.rstrip()).replace('<!--@SPLASH@-->', splash.rstrip())
 
     target = ROOT / 'index.html'
     out_arg = [a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith('--out=')]

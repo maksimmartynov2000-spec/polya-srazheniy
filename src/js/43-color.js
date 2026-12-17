@@ -169,25 +169,31 @@ function artURL(id) {
   return u;
 }
 function cardArt(id) { const u = artURL(id); return u ? `<img class="gl cg ci" src="${u}" alt="" draggable="false" decoding="async">` : ''; }
-// заранее: все рисунки карточек и сцены мифологий — декодировать в фоне, по нескольку за раз, пока пользователь в меню
+// заранее: все рисунки карточек и сцены мифологий — декодировать в фоне, по нескольку за раз, пока идёт заставка или пользователь в меню.
+// Возвращает обещание «всё раскодировано» (его ждёт заставка, 95-boot); без requestIdleCallback (Safari) — кусочками по ~8 мс.
 const ART_WARM = [];
 function preloadArt() {
-  if (typeof Image !== 'function' || preloadArt.done) return;
-  preloadArt.done = true;
+  if (preloadArt.p) return preloadArt.p;
+  if (typeof Image !== 'function') return (preloadArt.p = Promise.resolve());
   const urls = Object.keys(SCENE).map((t) => sceneURL(t).slice(5, -2)).concat(Object.keys(CARD).map(artURL).filter(Boolean));
-  const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
+  const idle = window.requestIdleCallback || ((f) => setTimeout(() => { const t0 = Date.now(); f({ timeRemaining: () => Math.max(0, 8 - (Date.now() - t0)) }); }, 30));
+  const wait = [];
   let i = 0;
-  const step = (dl) => {
-    for (let k = 0; i < urls.length && (k < 4 || (dl && dl.timeRemaining() > 4)); k++, i++) {
-      const im = new Image();
-      im.decoding = 'async';
-      im.src = urls[i];
-      ART_WARM.push(im);
-      if (im.decode) im.decode().catch(() => {});
-    }
-    if (i < urls.length) idle(step, { timeout: 400 });
-  };
-  idle(step, { timeout: 400 });
+  preloadArt.p = new Promise((done) => {
+    const step = (dl) => {
+      for (let k = 0; i < urls.length && (k < 4 || (dl && dl.timeRemaining() > 4)); k++, i++) {
+        const im = new Image();
+        im.decoding = 'async';
+        im.src = urls[i];
+        ART_WARM.push(im);
+        if (im.decode) wait.push(im.decode().catch(() => {}));
+      }
+      if (i < urls.length) idle(step, { timeout: 400 });
+      else Promise.all(wait).then(done, done);
+    };
+    idle(step, { timeout: 400 });
+  });
+  return preloadArt.p;
 }
 
 // ---------- портреты героев ----------
