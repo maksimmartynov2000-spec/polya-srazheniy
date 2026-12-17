@@ -1,5 +1,5 @@
 // Проверка «Пантеона» в браузере (Playwright): вид на телефонах, планшетах и компьютере, светлая и тёмная тема;
-// партия целиком (нажатия и перетаскивание), сохранение, игра по сети (хозяин и гость), по Wi‑Fi (настоящий WebRTC
+// заставка (все сцены, касание, сама уходит, «Уменьшение движения»); партия целиком (нажатия и перетаскивание), сохранение, игра по сети (хозяин и гость), по Wi‑Fi (настоящий WebRTC
 // между двумя страницами, обмен кодами — текстом), самообновление, работа без интернета.
 // Запуск: node tools/check.js          — всё (около 3 минут)
 //         node tools/check.js quick    — только iPhone 15 боком и iPad Pro 11, без Wi‑Fi
@@ -802,12 +802,148 @@ async function selfUpdate() {
   await ctx.close();
 }
 
+// ───────── заставка: в автотестах (navigator.webdriver) её нет, пока в адресе нет ?splash= ─────────
+async function openSplash(w, h, q, extra) {
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true }, extra || {}));
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon/i.test(m.text())) errs.push('console: ' + m.text()); });
+  await page.goto(url + q);
+  return { ctx, page, errs };
+}
+// кадр заставки в момент t (мс): все анимации на паузе
+const splashAt = (page, t) => page.evaluate((t) => {
+  document.getAnimations().forEach((a) => { try { a.pause(); a.currentTime = t; } catch (e) { /* */ } });
+  const el = document.getElementById('splash');
+  if (el) el.classList.toggle('ready', t >= 7000);
+  document.getAnimations().forEach((a) => { if (a.transitionProperty) a.finish(); }); // «Коснитесь» — сразу в конечном виде
+}, t);
+
+async function splash() {
+  console.log('Заставка:');
+  // анимируются только transform и opacity (их ведёт видеокарта)
+  const css = (SRC.match(/<div id="splash"[\s\S]*?<\/script>/) ? SRC.slice(SRC.indexOf('<style>', SRC.indexOf('<body')), SRC.indexOf('<div id="splash"')) : '');
+  const bad = [];
+  let nkf = 0;
+  for (let i = css.indexOf('@keyframes'); i >= 0; i = css.indexOf('@keyframes', i + 1)) {
+    let j = css.indexOf('{', i), depth = 0, k = j;
+    for (; k < css.length; k++) { if (css[k] === '{') depth++; else if (css[k] === '}' && --depth === 0) break; }
+    const name = css.slice(i + 10, j).trim();
+    nkf++;
+    for (const m of css.slice(j + 1, k).matchAll(/([a-z-]+)\s*:/g)) if (!/^(transform|opacity|animation-timing-function)$/.test(m[1])) bad.push(name + ': ' + m[1]);
+  }
+  ok(nkf > 30 && !bad.length, `в ${nkf} анимациях заставки — только transform и opacity ${bad.join(', ')}`);
+
+  let r = await openSplash(393, 852, '');
+  await r.page.waitForFunction(() => typeof App !== 'undefined' && App.screen);
+  ok(await r.page.evaluate(() => !document.getElementById('splash') && window.__SPLASH.skip === 'auto' && !window.__SPLASH.on), 'в автотестах без ?splash= — заставки нет (прежние проверки не ждут)');
+  await r.ctx.close();
+  r = await openSplash(393, 852, '?v=2026-01-01');
+  await r.page.waitForFunction(() => typeof App !== 'undefined' && App.screen);
+  ok(await r.page.evaluate(() => !document.getElementById('splash') && window.__SPLASH.skip === 'upd'), 'перезагрузка от автообновления (?v=) — без заставки');
+  await r.ctx.close();
+
+  // все шесть сцен на разных экранах
+  const SIZES = QUICK ? [[393, 852], [852, 393]] : [[393, 852], [852, 393], [667, 375], [834, 1194], [1194, 834], [1512, 900]];
+  for (let k = 1; k <= 6; k++) {
+    const res = [];
+    for (const [w, h] of SIZES) {
+      const { ctx, page, errs } = await openSplash(w, h, `?splash=1&scene=${k}`);
+      await sleep(250);
+      await splashAt(page, 13000); // размеры — в конечном виде (название и «Коснитесь» появляются со сдвигом)
+      const v = await page.evaluate((k) => {
+        const el = document.getElementById('splash'), de = document.documentElement, S = window.__SPLASH;
+        const r = (s) => { const e = el.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+        const rgb = (c) => { const d = document.createElement('i'); d.style.color = c; document.body.appendChild(d); const x = getComputedStyle(d).color; d.remove(); return x; };
+        const base = rgb(de.style.getPropertyValue('--splbg').trim());
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const h1 = r('.spl-h1'), load = r('.spl-load'), tap = r('.spl-tap'), stage = r('.spl-stage');
+        const spans = [...el.querySelectorAll('.spl-steps span')];
+        return {
+          on: S.on && S.scene === k && el.getAttribute('data-sc') === String(k),
+          one: el.querySelectorAll('.spl-sc').length === 1 && el.querySelectorAll('.spl-steps').length === 1,
+          noX: de.scrollWidth <= innerWidth + 1 && document.body.scrollWidth <= innerWidth + 1,
+          // фон сцены — цвет или градиент, который кончается её цветом; под ним (и под полосой «Домой») — тот же цвет страницы
+          bottom: el.getBoundingClientRect().bottom >= innerHeight && getComputedStyle(de).backgroundColor === base && rgb(meta.content) === base
+            && (getComputedStyle(el).backgroundImage === 'none' ? getComputedStyle(el).backgroundColor === base : getComputedStyle(el).backgroundImage.endsWith(base + ' 100%)')),
+          fits: h1.top >= stage.bottom - 1 && load.top >= h1.bottom - 1 && load.bottom <= tap.top + 2 && tap.bottom <= innerHeight && h1.left >= 0 && h1.right <= innerWidth,
+          text: spans.length === 4 && spans.every((s) => s.scrollWidth <= innerWidth),
+        };
+      }, k);
+      res.push([`${w}×${h}`, v, errs]);
+      if ((w === 393 && h === 852) || (w === 1194 && h === 834) || (w === 852 && h === 393)) { await sleep(150); await shot(page, `splash-${k}-${w}x${h}`); }
+      await ctx.close();
+    }
+    const bad = (key) => res.filter((x) => !x[1][key]).map((x) => x[0]).join(', ');
+    ok(res.every((x) => x[1].on && x[1].one), `сцена ${k}: показана только она ${bad('on')} ${bad('one')}`);
+    ok(res.every((x) => x[1].noX), `сцена ${k}: нет прокрутки вбок ${bad('noX')}`);
+    ok(res.every((x) => x[1].bottom), `сцена ${k}: фон до самого низа экрана, цвет строки состояния — как у сцены ${bad('bottom')}`);
+    ok(res.every((x) => x[1].fits && x[1].text), `сцена ${k}: название, полоса, подписи и «Коснитесь» на экране, не наезжают ${bad('fits')} ${bad('text')}`);
+    ok(res.every((x) => !x[2].length), `сцена ${k}: без ошибок JS ${res.map((x) => x[2].join('; ')).join('')}`);
+  }
+
+  // сцена не повторяет прошлую
+  r = await openSplash(393, 852, '?splash=1');
+  const seen = [];
+  for (let i = 0; i < 10; i++) {
+    seen.push(await r.page.evaluate(() => window.__SPLASH.scene));
+    await r.page.reload();
+  }
+  ok(seen.every((x, i) => x >= 1 && x <= 6 && (!i || x !== seen[i - 1])) && new Set(seen).size >= 3, `сцена каждый раз случайная и не как в прошлый раз: ${seen.join(' ')}`);
+  await r.ctx.close();
+
+  // касание: до «Коснитесь, чтобы начать» — ничего; после — сразу игра, касание не проваливается в меню под заставкой
+  r = await openSplash(393, 852, '?splash=8000&scene=2');
+  let { page, errs } = r;
+  await page.waitForFunction(() => typeof App !== 'undefined' && App.screen === 'menu');
+  await sleep(300);
+  const box = await page.evaluate(() => { const b = document.getElementById('mNew').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+  await page.mouse.click(box.x, box.y);
+  await sleep(300);
+  ok(await page.evaluate(() => window.__SPLASH.on && !document.getElementById('splash').classList.contains('ready')), 'касание раньше времени — заставка остаётся');
+  ok(await page.evaluate(() => window.__SPLASH.booted), 'игра загрузилась под заставкой');
+  ok(await until(page, () => document.getElementById('splash').classList.contains('ready'), null, 9000), 'через 7 с — «Коснитесь, чтобы начать»');
+  ok(await page.isVisible('.spl-tap'), 'надпись видна');
+  await page.mouse.click(box.x, box.y);
+  ok(await page.evaluate(() => !window.__SPLASH.on && !document.documentElement.classList.contains('spl-on')), 'касание — заставка уходит сразу');
+  ok(await until(page, () => !document.getElementById('splash'), null, 2000), 'через долю секунды заставки нет в странице');
+  ok(await page.evaluate(() => App.screen === 'menu' && !document.getElementById('ngGo')), 'касание не нажало кнопку меню под заставкой');
+  ok(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content !== '#090C18'), 'цвет строки состояния вернулся к игре');
+  ok(!errs.length, `без ошибок JS ${errs.join('; ')}`);
+  await r.ctx.close();
+
+  // без касания — уходит сама (короткая заставка для проверки)
+  r = await openSplash(852, 393, '?splash=2500&scene=6');
+  ({ page, errs } = r);
+  ok(await page.evaluate(() => window.__SPLASH.on), 'короткая заставка показана');
+  ok(await until(page, () => !document.getElementById('splash') && typeof App !== 'undefined' && App.screen === 'menu', null, 8000), 'без касания — сама уходит в игру');
+  ok(!errs.length, `без ошибок JS ${errs.join('; ')}`);
+  await r.ctx.close();
+
+  // «Уменьшение движения» — без анимаций, сцена сразу готовая, последняя подпись видна
+  r = await openSplash(393, 852, '?splash=1&scene=4', { reducedMotion: 'reduce' });
+  ({ page, errs } = r);
+  await sleep(300);
+  const rm = await page.evaluate(() => {
+    const el = document.getElementById('splash');
+    const anims = document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#splash'));
+    const sp = [...el.querySelectorAll('.spl-steps span')].map((s) => getComputedStyle(s).opacity);
+    return { n: anims.length, sp: sp.join(','), h1: getComputedStyle(el.querySelector('.spl-h1')).opacity };
+  });
+  ok(rm.n === 0 && rm.sp === '0,0,0,1' && rm.h1 === '1', `«Уменьшение движения» — без анимаций, готовая сцена (анимаций ${rm.n}, подписи ${rm.sp})`);
+  await shot(page, 'splash-reduced');
+  ok(!errs.length, `без ошибок JS ${errs.join('; ')}`);
+  await r.ctx.close();
+}
+
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   url = `http://127.0.0.1:${server.address().port}/`;
   put('2026-01-01·aaaaaaaa');
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
+  await splash();
   await views();
   await wholeGame();
   await modules();
