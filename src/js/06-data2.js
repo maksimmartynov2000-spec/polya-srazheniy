@@ -99,7 +99,7 @@ CARD_LIST.push(
   { id: 'ne_dusk', name: 'Вечерний фонарщик', tribe: 'ne', tier: 4, atk: 3, hp: 6, text: 'Эффекты «<b>В конце хода</b>» ваших существ срабатывают ещё раз.', gtext: 'Эффекты «<b>В конце хода</b>» ваших существ срабатывают ещё 2 раза.' },
   { id: 'ne_djinn', name: 'Звездочёт', tribe: 'ne', tier: 4, atk: 4, hp: 4, text: '<b>Клич:</b> Раскопки: существо уровнем выше вашей таверны.',
     gtext: '<b>Клич:</b> дважды Раскопки: существо уровнем выше вашей таверны.',
-    fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tier: Math.min(6, R.P.tier + 1) }); } } },
+    fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tier: nextTier(R.G, R.P) }); } } },
   { id: 'ne_manticore', name: 'Мантикора', tribe: 'ne', tier: 5, atk: 4, hp: 6, text: '<b>В начале боя:</b> случайное ваше существо без Яда получает Яд.',
     gtext: '<b>В начале боя:</b> два случайных ваших существа без Яда получают Яд.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.poison)); if (t) { if (!i) C.trig(m); C.give(t, 'poison'); } } } } },
@@ -151,7 +151,7 @@ const needBoard = (P) => (P.board.length ? '' : 'Нужно существо н�
 const SPELL_LIST = [
   { id: 'sp_coin', name: 'Клад', tier: 1, cost: 1, text: 'В следующем ходу вы получаете 2 золотых.', cast(R) { R.bank(2); } },
   { id: 'sp_wind', name: 'Попутный ветер', tier: 1, cost: 1, text: 'Два следующих обновления витрины в этом ходу бесплатны.', cast(R) { R.freeRoll(2); } },
-  { id: 'sp_plan', name: 'Чертёж', tier: 1, cost: 1, text: 'Улучшение таверны дешевле на 2 золотых.', can: (P) => (P.tier >= 6 ? 'Таверна уже на высшем уровне' : ''), cast(R) { R.upDisc(2); } },
+  { id: 'sp_plan', name: 'Чертёж', tier: 1, cost: 1, text: 'Улучшение таверны дешевле на 2 золотых.', can: (P) => (P.tier >= (P.tmax || 6) ? 'Таверна уже на высшем уровне' : ''), cast(R) { R.upDisc(2); } },
   { id: 'sp_bless', name: 'Благословение', tier: 2, cost: 1, text: 'Случайное ваше существо получает +2/+2.', can: needBoard, cast(R) { R.buff(R.rand(R.P.board), 2, 2); } },
   { id: 'sp_omen', name: 'Вещий сон', tier: 2, cost: 3, text: 'Раскопки: существо уровня вашей таверны.', can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.discover({ tier: R.P.tier }); } },
   { id: 'sp_amulet', name: 'Оберег', tier: 3, cost: 2, text: 'Случайное ваше существо без Щита получает Щит.', can: (P) => (P.board.some((m) => !m.kw.shield) ? '' : 'Нет существа без Щита'), cast(R) { R.give(R.rand(R.P.board.filter((m) => !m.kw.shield)), 'shield'); } },
@@ -171,6 +171,6 @@ HERO_LIST.push(
   { id: 'xochiquetzal', name: 'Розамунда', title: 'ведьма цветов', tribe: 'az', armor: 11, power: { name: 'Цветочная дань', cost: 0, text: 'Приносит в жертву ваше крайнее левое существо, вы получаете 4 золотых.' } },
   { id: 'hermes', name: 'Бертран', title: 'рыцарь-торговец', tribe: 'gr', armor: 12, power: { name: 'Ярмарка', cost: null, text: 'В витрине на одно существо больше.' } },
   { id: 'freya', name: 'Астрид', title: 'дева-воительница', tribe: 'no', armor: 5, power: { name: 'Золотые слёзы', cost: 2, text: 'В следующем ходу вы получаете 3 золотых.' } },
-  { id: 'thoth', name: 'Отец Бенедикт', title: 'летописец ордена', tribe: 'eg', armor: 11, power: { name: 'Летопись', cost: null, text: 'Улучшение таверны стоит на 2 золотых больше, зато после него — Раскопки: существо прежнего уровня.' } },
+  { id: 'thoth', name: 'Отец Бенедикт', title: 'летописец ордена', tribe: 'eg', t7: true, armor: 11, power: { name: 'Летопись', cost: null, text: 'Улучшение таверны стоит на 2 золотых больше, зато после него — Раскопки: существо прежнего уровня.' } },
   { id: 'sadko', name: 'Лиор', title: 'эльфийский бард', tribe: 'sl', armor: 6, power: { name: 'Тайник', cost: null, text: 'Неистраченный золотой переходит в следующий ход.' } },
 );

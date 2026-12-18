@@ -65,14 +65,14 @@ Object.assign(GLYPH, {
   ne_briar: '<path d="M24 14c8 0 14 3 16 9l3 17h-5l-3-11-1 15h-7l-3-9-3 9h-7l-1-15-3 11H5l3-17c2-6 8-9 16-9z" class="fo"/><path d="M18 14c0-5 3-9 6-9s6 4 6 9z" class="fo"/><path d="M10 19l-5-4M7 29l-5-1M38 19l5-4M41 29l5-1M17 7l-4-3M31 7l4-3M24 5V1M16 24l4 3M32 24l-4 3M24 22v8"/><circle cx="21.5" cy="10" r="1.4" class="f"/><circle cx="26.5" cy="10" r="1.4" class="f"/>',
 
   // герои
-  h_vishnu: '<circle cx="24" cy="24" r="15" class="fo"/><circle cx="24" cy="24" r="5" class="f"/><path d="M24 9v30M9 24h30M13 13l22 22M35 13L13 35M24 3v3M24 42v3M3 24h3M42 24h3"/>',
-  h_durga: '<path d="M24 44V14M13 6c0 9 4 14 11 14s11-5 11-14M20 40h8"/><path d="M24 4l3 6h-6zM13 4l2 5h-4zM35 4l2 5h-4z" class="f"/><path d="M18 20c0 4 2 6 6 6s6-2 6-6" class="fo"/>',
+  h_vishnu: '<path d="M11 7l7 8h12l7-8 2 15c0 8-6 14-15 18-9-4-15-10-15-18z" class="fo"/><circle cx="19" cy="23" r="2" class="f"/><circle cx="29" cy="23" r="2" class="f"/><path d="M21 31h6l-3 4z" class="f"/>',
+  h_durga: '<circle cx="24" cy="24" r="11" class="fo"/><circle cx="24" cy="24" r="6"/><path d="M24 13V5M24 35v8M13 24H5M35 24h8M16 16l-5-5M32 32l5 5M32 16l5-5M16 32l-5 5"/>',
   h_maui: '<path d="M30 4v26c0 8-6 12-12 11s-8-8-4-12l5 4 0-6"/><path d="M27 4h6v4h-6z" class="f"/><circle cx="11" cy="11" r="5" class="fo"/><path d="M11 2v2M3 11h2M5 5l1.5 1.5M17 5l-1.5 1.5"/>',
-  h_pele: '<path d="M4 44l10-16h20l10 16z" class="fo"/><path d="M24 30c-6 0-9-4-8-9 1-4 4-6 5-10 2 3 2 5 2 7 2-3 4-6 4-11 4 4 7 9 6 14-1 5-4 9-9 9z" class="f"/><path d="M10 14l-3-3M38 14l3-3"/>',
+  h_pele: '<path d="M8 23l26-9 4 12-26 9z" class="fo"/><circle cx="17" cy="34" r="7" class="fo"/><circle cx="17" cy="34" r="2" class="f"/><path d="M38 20l5-2M8 43h20M40 8c2-2 4-2 6 0"/><circle cx="43" cy="12" r="1.8" class="f"/>',
 
   // фракции
-  t_in: '<path d="M24 38c-5-4-7-10-5-18 1-4 3-7 5-10 2 3 4 6 5 10 2 8 0 14-5 18zM24 38c-8 0-14-4-17-12 7-1 13 3 17 12zM24 38c8 0 14-4 17-12-7-1-13 3-17 12z"/><path d="M10 42h28"/>',
-  t_po: '<path d="M5 40c0-14 9-26 23-26 8 0 13 5 12 11-1 5-8 6-10 1 3 0 5-2 4-4s-5-2-7 0c-6 4-9 10-9 18M5 40h38"/>',
+  t_in: '<path d="M31 5a17 17 0 1 0 12 27A19 19 0 0 1 31 5z" class="fo"/><path d="M11 15l6 19M18 11l6 21M25 9l5 19"/>',
+  t_po: '<circle cx="24" cy="9" r="4"/><path d="M24 13v29M16 20h16M8 30c2 8 8 12 16 12s14-4 16-12M8 30l-3 4M8 30l4 1M40 30l3 4M40 30l-4 1"/>',
 
   // свойства боя (значки на карточке) и новые механики
   k_thorns: '<circle cx="24" cy="24" r="8" class="fo"/><path d="M20.9 14.5L24 4L27.1 14.5zM28.5 15.1L38.1 9.9L32.9 19.5zM33.5 20.9L44 24L33.5 27.1zM32.9 28.5L38.1 38.1L28.5 32.9zM27.1 33.5L24 44L20.9 33.5zM19.5 32.9L9.9 38.1L15.1 28.5zM14.5 27.1L4 24L14.5 20.9zM15.1 19.5L9.9 9.9L19.5 15.1z" class="f"/>',
@@ -123,39 +123,3 @@ Object.assign(PAL_ID, {
   ce_bramble: 'magic', ce_sidhe: 'night', cn_claygd: 'clay', cn_crane: 'crane', me_scorpman: 'bronze', me_lamassu: 'stone',
   pe_peri: 'pink', pe_manydiv: 'smoke', ne_bog: 'snake', ne_thief: 'thief', ne_spring: 'spirit', ne_briar: 'forest',
 });
-
-// ---------- портреты новых героев ----------
-// синяя кожа Вишну — своя; корона «мукут» (высокая золотая) — убор в heroArt (43-color)
-Object.assign(SKIN, { v: '#5B8FD4' });
-Object.assign(HERO_LOOK, {
-  vishnu: { skin: 'v', hair: 'blk', hs: 'long', cloth: '#E8B83A', hat: 'mukut', crest: '#2E8F8A' },
-  durga: { skin: 'o', hair: 'blk', hs: 'long', cloth: '#C0392B', hat: 'mukut' },
-  maui: { skin: 'b', hair: 'blk', hs: 'topknot', cloth: '#8A5A34', hat: 'collar' },
-  pele: { skin: 't', hair: 'red', hs: 'long', cloth: '#E8612C', hat: 'flowers' },
-});
-
-// ---------- сцены Оборотней и Пиратов (фон портретов героев, 120×96) ----------
-Object.assign(SCENE, {
-  in: '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4A0B4"/><stop offset="1" stop-color="#FFE3B0"/></linearGradient></defs>'
-    + '<rect width="120" height="96" fill="url(#s)"/><circle cx="28" cy="26" r="11" fill="#FFF1C2"/>'
-    + '<path d="M70 66V46c0-10 4-18 10-26 6 8 10 16 10 26v20z" fill="#D9763E"/><path d="M80 20v-6" stroke="#E0A526" stroke-width="1.6"/><circle cx="80" cy="13" r="1.8" fill="#E0A526"/>'
-    + '<path d="M74 66V50M80 66V46M86 66V50" stroke="#A8552A" stroke-width="1.4"/><path d="M58 66V54c0-5 2-9 6-12 4 3 6 7 6 12v12zM90 66V54c0-5 2-9 6-12 4 3 6 7 6 12v12z" fill="#E08A4E"/>'
-    + '<path d="M0 66h120v30H0z" fill="#3FA2B2"/><path d="M0 70c10-2 20 2 30 0s20-2 30 0 20 2 30 0 20-2 30 0" stroke="#9FDDE6" stroke-width="1.4" fill="none"/>'
-    + '<ellipse cx="22" cy="80" rx="12" ry="3.5" fill="#4E9A4A"/><ellipse cx="98" cy="86" rx="10" ry="3" fill="#4E9A4A"/>'
-    + '<path d="M22 78c-4-1-6-5-5-8 3 1 5 4 5 8zM22 78c4-1 6-5 5-8-3 1-5 4-5 8zM22 78c-2-3-2-7 0-10 2 3 2 7 0 10z" fill="#F7A8C4" stroke="#C95C8C" stroke-width=".6"/>'
-    + '<path d="M8 66c0-14 1-24 4-32M12 34c-5-4-10-3-12 0 5 0 9 1 12 0zM12 34c4-5 9-5 12-3-4 2-8 3-12 3zM12 34c-1-5 1-9 4-11 0 4-1 8-4 11z" stroke="#3E6B3A" stroke-width="1.6" fill="#4E8A42"/>',
-  po: '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6CCBEB"/><stop offset="1" stop-color="#FFF2C4"/></linearGradient></defs>'
-    + '<rect width="120" height="96" fill="url(#s)"/><circle cx="96" cy="20" r="10" fill="#FFF3B0"/>'
-    + '<path d="M44 62l16-26h8l16 26z" fill="#5E7F4E"/><path d="M60 36h8l-2-4h-4z" fill="#3E5A34"/><path d="M62 32c-2-6 0-10 2-14 2 4 4 8 2 14z" fill="#F2734A" opacity=".85"/><path d="M63 18c-1-4 1-7 4-9" stroke="#fff" stroke-width="2.5" fill="none" opacity=".6"/>'
-    + '<path d="M0 60h120v36H0z" fill="#1FA3B5"/><path d="M0 64c10-2 20 2 30 0s20-2 30 0 20 2 30 0 20-2 30 0" stroke="#A6E8F0" stroke-width="1.4" fill="none"/>'
-    + '<path d="M0 80c20-8 50-8 70 0s40 4 50 0v16H0z" fill="#F2DDA0"/>'
-    + '<path d="M98 82c-1-16 0-28-6-40" stroke="#7A5230" stroke-width="3" fill="none"/>'
-    + '<path d="M92 42c-6-4-14-3-18 2 6-1 12-1 18-2zM92 42c6-5 14-5 18 0-6 0-12 0-18 0zM92 42c-4-6-4-12 0-16 1 6 1 11 0 16zM92 42c-8 0-14 4-16 10 6-4 11-7 16-10zM92 42c8 1 13 5 15 11-5-4-10-7-15-11z" fill="#4E9A3A" stroke="#2F6A28" stroke-width=".8"/>'
-    + '<path d="M14 84c0-6 2-10 4-12 2 2 4 6 4 12z" fill="#8A5A34"/><path d="M16 76h4M16 79h4" stroke="#3B2412" stroke-width=".8"/>',
-});
-// фон портретов: стили сцен строятся в 43-color при запуске — дописать новые
-(function sceneStyles4() {
-  if (typeof document === 'undefined') return;
-  const st = document.getElementById('scenes');
-  if (st) st.textContent += ['in', 'po'].map((t) => `.hp-port.tr-${t} { background: ${sceneURL(t)} center / cover; }\n`).join('');
-})();

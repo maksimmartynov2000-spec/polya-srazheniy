@@ -24,7 +24,7 @@ const side = (board, tier, hero) => ({ board, tier: tier || 1, hero: hero || nul
 const fight = (a, b, seed, ta, tb, ha, hb) => runCombat(side(a, ta, ha), side(b, tb, hb), seed == null ? 1 : seed);
 const ev = (res, e) => res.log.filter((x) => x.e === e);
 // существа правил версии 7 (17.12.2026): Оборотни, Пираты и новые карты прежних фракций
-const V7 = new Set(E.CARD_LIST.filter((c) => ['in', 'po'].includes(c.tribe)).map((c) => c.id).concat(['gr_spartan', 'gr_asclepius', 'no_frost', 'no_eir', 'eg_scorpion', 'eg_physician',
+const V7 = new Set(E.CARD_LIST.filter((c) => ['in', 'po'].includes(c.tribe) && c.tier <= 6).map((c) => c.id).concat(['gr_spartan', 'gr_asclepius', 'no_frost', 'no_eir', 'eg_scorpion', 'eg_physician',
   'sl_znakharka', 'sl_volkh', 'jp_kamaitachi', 'jp_tsuchigumo', 'az_ocelot', 'az_xipe', 'ce_bramble', 'ce_sidhe', 'cn_claygd', 'cn_crane', 'me_scorpman', 'me_lamassu',
   'pe_peri', 'pe_manydiv', 'ne_bog', 'ne_thief', 'ne_spring', 'ne_briar']));
 
@@ -1006,7 +1006,7 @@ console.log('«Ещё раз» складываются:');
   eq(cry([['gr_bard', 1], ['gr_bard', 0]]), 4, 'Золотой и обычный Глашатай: 1 + 2 + 1 = 4 раза');
   eq(cry([['gr_bard', 0], ['gr_bard', 0]], { g: 1 }), 4, 'Золотой Плясун и два Глашатая: 1 + 1 (золотое) + 2 = 4 раза');
   eq(cry([['gr_hoplite', 0]], { g: 1 }), 2, 'Золотой Плясун без Глашатаев: 2 раза');
-  eq(cry([['gr_bard', 0]], { perks: ['g_cry'] }), 3, 'Дар «Лира героев» и Глашатай: 1 + 1 + 1 = 3 раза');
+  eq(cry([['gr_bard', 0]], { perks: ['g_cry'] }), 3, 'Дар «Лютня героев» и Глашатай: 1 + 1 + 1 = 3 раза');
   eq(cry([['gr_bard', 0], ['gr_bard', 0]], { v: 3 }), 2, 'Партия версии 3: два Глашатая не складываются (2 раза)');
 }
 {
@@ -1074,7 +1074,7 @@ console.log('«Ещё раз» складываются:');
 console.log('Маги, Гномы, Гильдия, Драконы:');
 {
   for (const t of ['ce', 'cn', 'me', 'pe']) {
-    const cs = E.CARD_LIST.filter((c) => c.tribe === t && !c.token);
+    const cs = E.CARD_LIST.filter((c) => c.tribe === t && !c.token && c.tier <= 6);
     const tiers = [1, 2, 3, 4, 5, 6].map((k) => cs.filter((c) => c.tier === k).length);
     ok(cs.length === 17 && tiers.every((k) => k >= 2), `${E.TRIBES[t].name}: 15 + 2 (версия 7) существ, на каждом уровне хотя бы два (${tiers})`);
     ok(E.HERO_LIST.filter((h) => h.tribe === t).length === 2, `${E.TRIBES[t].name}: два героя`);
@@ -1222,7 +1222,7 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   act(G, 0, { t: 'buy', u: P.shop.find((x) => !x.sp).u });
   eq(P.quest.n, 1, 'Подвиг: покупка засчитана');
   act(G, 0, { t: 'buy', u: P.shop.find((x) => !x.sp).u });
-  ok(P.quest.done && P.armor === ar + 12 && perkN(P, 'g_armor') === 1, 'Подвиг выполнен: награда — Доспех титана, +12 брони');
+  ok(P.quest.done && P.armor === ar + 12 && perkN(P, 'g_armor') === 1, 'Подвиг выполнен: награда — Доспех исполина, +12 брони');
   act(G, 0, { t: 'buy', u: P.shop.find((x) => !x.sp).u });
   eq(P.quest.n, 2, 'Выполненный Подвиг больше не считается');
   P.quest = { id: 'q_win', n: 0, need: 1, r: 'g_gold', done: 0 };
@@ -1231,7 +1231,7 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   ok(P.quest.done && perkN(P, 'g_gold') === 1, 'Подвиг «Выиграйте бой» — засчитан по итогам боя');
   const r0 = G.round;
   act(G, 0, { t: 'ready' }); resolveRound(G);
-  eq(P.maxGold, RULES.goldAt(G.round) + 2, 'Сундук царя: каждый ход +2 золотых');
+  eq(P.maxGold, RULES.goldAt(G.round) + 2, 'Сундук короля: каждый ход +2 золотых');
 }
 {
   const { G, P } = (() => { const G = newGame({ seed: 703, players: NAMES8(), tribes: E.TRIBE_IDS.slice(), mods: { b: 1 } }); const P = G.players[0]; act(G, 0, { t: 'hero', id: P.heroOpts[0] }); return { G, P }; })();
@@ -1267,12 +1267,12 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   const sat = put(G, P, 'gr_satyr', 0, P.hand);
   const h0 = h.atk;
   act(G, 0, { t: 'play', u: sat.u });
-  ok(h.atk > h0 && P.fxl.filter((f) => f.k === 'buff' && f.s === sat.u).length === 2, 'Лира героев: Клич дважды');
+  ok(h.atk > h0 && P.fxl.filter((f) => f.k === 'buff' && f.s === sat.u).length === 2, 'Лютня героев: Клич дважды');
   P.perks = [];
   const t0 = P.tier; grantPerk(G, P, 'g_tier');
   eq(P.tier, Math.min(6, t0 + 1), 'Лестница в небо: таверна на уровень выше');
   grantPerk(G, P, 'g_golden');
-  ok(P.disc && P.disc.every((m) => m.g), 'Золотое руно: Раскопки золотого');
+  ok(P.disc && P.disc.every((m) => m.g), 'Золотой кубок: Раскопки золотого');
   while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u });
   eq(poolTotal(G), pool0(G), 'Дары с Раскопками: пул сходится');
   // в бою
@@ -1334,7 +1334,7 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
 // каждое новое существо: выставить, продать, сыграть бой — без ошибок, пул сходится
 {
   let bad = 0;
-  const NEW = E.CARD_LIST.filter((c) => !V7.has(c.id) && (!c.token && ['jp', 'az', 'ne', 'ce', 'cn', 'me', 'pe'].includes(c.tribe) || ['gr_oracle', 'gr_midas', 'gr_talos', 'no_einherjar', 'no_mimir', 'no_dwarf', 'eg_thoth', 'eg_canopic', 'eg_khepri', 'sl_skazitel', 'sl_emelya', 'sl_sivka', 'gr_coach', 'no_herald'].includes(c.id)));
+  const NEW = E.CARD_LIST.filter((c) => !V7.has(c.id) && c.tier <= 6 && (!c.token && ['jp', 'az', 'ne', 'ce', 'cn', 'me', 'pe'].includes(c.tribe) || ['gr_oracle', 'gr_midas', 'gr_talos', 'no_einherjar', 'no_mimir', 'no_dwarf', 'eg_thoth', 'eg_canopic', 'eg_khepri', 'sl_skazitel', 'sl_emelya', 'sl_sivka', 'gr_coach', 'no_herald'].includes(c.id)));
   ok(NEW.length === 15 + 15 + 14 + 14 + 60, `Новых существ ${NEW.length} (Нежить 15, Ковен 15, нейтральные 14, старым 14, четыре новые фракции 60)`);
   for (const [i, c] of NEW.concat(E.CARD_LIST.filter((x) => V7.has(x.id) && !x.token)).entries()) {
     for (const g of [0, 1]) {
@@ -1727,6 +1727,158 @@ console.log('Правила версии 8: заклинания фракций,
     for (let j = 0; j < 200; j++) E.recruitCtx(G, P, 'hero').addSpell(), (P.shop = []);
     let tr = 0; for (let j = 0; j < 200; j++) { E.recruitCtx(G, P, 'hero').addSpell(); if (P.shop.some((x) => E.SPELL[x.id].tr)) tr++; P.shop = []; }
     eq(tr, 0, 'Партия версии 7: заклинаний фракций нет и в «добавить заклинание»');
+  }
+}
+// ---------- правила версии 9 (18.12.2026): 7-й уровень таверны ----------
+console.log('Правила версии 9: 7-й уровень таверны:');
+{
+  const T7 = E.POOL7_IDS;
+  ok(T7.length === 26 && T7.every((id) => CARD[id].tier === 7 && !CARD[id].token), '26 существ 7-го уровня');
+  for (const t of E.TRIBE_IDS.concat(['ne'])) ok(T7.filter((id) => CARD[id].tribe === t).length === 2, `${E.TRIBES[t].name}: два существа 7-го уровня`);
+  ok(E.GAME_V === 9, 'Новая партия — правила версии 9');
+  const at6 = (seed, hero, round) => {
+    const { G, P } = soloT(seed, hero);
+    P.tier = 6; G.round = round || 12; P.gold = 40; P.upDisc = 0;
+    return { G, P };
+  };
+  // без ключа 7-й уровень закрыт
+  {
+    const { G, P } = at6(901, 'odin');
+    eq([E.maxTier(G, P), E.upLock(G, P)], [6, 'Таверна уже на высшем уровне'], 'Без знамения, Дара и героя — высший уровень 6');
+    ok(!act(G, 0, { t: 'up' }).ok && P.tier === 6, 'Улучшить до 7-го нельзя');
+    ok(E.upCost(P, G) === 0, 'Цена улучшения на высшем уровне — 0 (кнопки нет)');
+  }
+  // герой с t7: до 10-го хода нельзя, потом можно
+  for (const h of ['hercules', 'athena', 'thoth']) ok(HERO[h].t7, `${HERO[h].name} открывает себе 7-й уровень`);
+  ok(HERO_LIST.filter((h) => h.t7).length === 3, 'Таких героев трое');
+  {
+    const { G, P } = at6(902, 'hercules', 9);
+    eq(E.maxTier(G, P), 7, 'Эдгар: высший уровень 7');
+    eq(E.upLock(G, P), '7-й уровень откроется с 10-го хода', 'На 9-м ходу 7-й уровень ещё закрыт');
+    ok(!act(G, 0, { t: 'up' }).ok, 'На 9-м ходу улучшить нельзя');
+    G.round = 10;
+    eq(E.upCost(P, G), RULES.upBase[7], 'Цена 7-го уровня — ' + RULES.upBase[7]);
+    ok(act(G, 0, { t: 'up' }).ok && P.tier === 7, 'С 10-го хода — 7-й уровень');
+    eq(E.upLock(G, P), 'Таверна уже на высшем уровне', 'Выше 7-го — нельзя');
+    // витрина 7-го уровня: бывают существа 7-го
+    let seen = 0;
+    for (let j = 0; j < 30; j++) { E.rollShop(G, P, true); seen += P.shop.filter((x) => !x.sp && CARD[x.id].tier === 7).length; }
+    ok(seen > 0, `В витрине 7-го уровня бывают существа 7-го уровня (${seen} за 30 обновлений)`);
+    eq(poolTotal(G), pool0(G), 'Пул сходится с витриной 7-го уровня');
+  }
+  // игрок без ключа никогда не видит 7-й уровень в витрине и Раскопках
+  {
+    const { G, P } = at6(903, 'odin');
+    let bad = 0;
+    for (let j = 0; j < 40; j++) { E.rollShop(G, P, true); bad += P.shop.filter((x) => !x.sp && CARD[x.id].tier === 7).length; }
+    E.discover(G, P, { tier: E.nextTier(G, P), why: 'gold' });
+    bad += P.disc.filter((x) => CARD[x.id].tier === 7).length;
+    eq(bad, 0, 'Без ключа: ни в витрине, ни в Раскопках «уровнем выше» нет 7-го уровня');
+  }
+  // золотое на 6-м уровне с открытым 7-м — Раскопки 7-го
+  {
+    const { G, P } = at6(904, 'athena');
+    P.board = []; P.hand = [];
+    for (let j = 0; j < 3; j++) put(G, P, 'ne_hydra', 0, P.hand);
+    E.checkTriple(G, P);
+    const gm = P.hand.find((x) => x.g);
+    ok(gm && act(G, 0, { t: 'play', u: gm.u, at: 0 }).ok, 'Золотая Гидра собрана и выставлена');
+    ok(P.disc && P.disc.length && P.disc.every((x) => CARD[x.id].tier === 7), 'Золотое на 6-м уровне при открытом 7-м — Раскопки 7-го уровня');
+  }
+  // знамение «Седьмая таверна» — для всех
+  {
+    const G = newGame({ seed: 905, players: NAMES8(), tribes: E.TRIBE_IDS.slice(), mods: { o: true }, omen: 'o_crown', autoHeroes: true });
+    ok(G.players.every((p) => E.maxTier(G, p) === 7), 'Знамение «Седьмая таверна»: 7-й уровень открыт всем');
+    ok(T7.every((id) => G.pool[id] === RULES.copies[7]), 'В пуле по ' + RULES.copies[7] + ' копий каждого существа 7-го уровня');
+  }
+  // Дар «Ключ от сокровищницы»: открывает и удешевляет; не предлагается, если уже открыт, и в партиях версии 8
+  {
+    const { G, P } = at6(906, 'odin');
+    E.grantPerk(G, P, 'g_t7');
+    eq([E.maxTier(G, P), E.upCost(P, G)], [7, RULES.upBase[7] - 2], 'Ключ от сокровищницы: 7-й уровень открыт, на 2 дешевле');
+    let offered = 0;
+    for (let j = 0; j < 60; j++) { E.offerBoons(G, P, 2); if (P.choice.opts.some((o) => o.id === 'g_t7')) offered++; }
+    eq(offered, 0, 'Ключ не предлагают, когда 7-й уровень уже открыт');
+    const b = at6(907, 'odin');
+    let k9 = 0, k8 = 0;
+    for (let j = 0; j < 80; j++) { E.offerBoons(b.G, b.P, 2); if (b.P.choice.opts.some((o) => o.id === 'g_t7')) k9++; }
+    b.G.v = 8;
+    for (let j = 0; j < 80; j++) { E.offerBoons(b.G, b.P, 2); E.offerQuests(b.G, b.P); if (b.P.choice.opts.some((o) => o.id === 'g_t7' || o.r === 'g_t7')) k8++; }
+    ok(k9 > 0 && k8 === 0, `Ключ предлагают в партии версии 9 (${k9} из 80) и никогда — в версии 8`);
+    eq(E.maxTier(b.G, Object.assign(b.P, { hero: 'athena' })), 6, 'Партия версии 8: и Изольда не открывает 7-й уровень');
+  }
+  // Перевоплощение: 6-й → 7-й, только если 7-й открыт
+  {
+    for (const [hero, want] of [['athena', 7], ['odin', 6]]) {
+      const { G, P } = at6(908, hero);
+      P.board = []; const w = put(G, P, 'in_shesha', 0);
+      const t0 = CARD[w.id].tier;
+      E.recruitCtx(G, P, 'hero').morph(w);
+      eq(CARD[w.id].tier, want === 7 && t0 === 6 ? 7 : t0, `Перевоплощение существа 6-го уровня при высшем ${want}`);
+    }
+  }
+  // существа: числа и эффекты
+  {
+    const { G, P } = at6(910, 'athena'); P.tier = 7;
+    P.board = []; P.hand = [];
+    const a = put(G, P, 'gr_hoplite', 0), b = put(G, P, 'no_berserk', 0);
+    const em = put(G, P, 'gr_emperor', 0, P.hand);
+    const a0 = [a.atk, a.hp], b0 = [b.atk, b.hp];
+    act(G, 0, { t: 'play', u: em.u, at: 2 });
+    eq([a.atk - a0[0], a.hp - a0[1], b.atk - b0[0], b.hp - b0[1]], [5, 5, 3, 3], 'Император: Рыцарям +5/+5, остальным +3/+3');
+  }
+  {
+    const s = fight([m('gr_slayer')], [m('gr_hoplite', { atk: 2, hp: 30 }), m('no_berserk', { atk: 9, hp: 8 })]);
+    ok(s.log.some((x) => x.e === 'hit' && x.d === 8), 'Победитель драконов: 8 урона самому сильному');
+    const d = fight([m('jp_deathrider')], [m('gr_hoplite', { atk: 0, hp: 50 })]);
+    eq(ev(d, 'sum').length, 3, 'Всадник смерти: три Скелета в начале боя');
+    ok(ev(d, 'sum').every((x) => x.m.atk === 2 && x.m.hp === 2), 'Скелеты Всадника — 2/2');
+    const g = fight([m('po_ghostship', { atk: 0, hp: 1 })], [m('gr_hoplite', { atk: 5, hp: 50 })]);
+    eq(ev(g, 'sum').filter((x) => x.m.id === 'tk_wave').length, 3, 'Корабль-призрак: три Волны');
+  }
+  {
+    const { G, P } = at6(911, 'athena'); P.tier = 7;
+    P.board = []; P.hand = [];
+    const l = put(G, P, 'gr_hoplite', 0); l.atk = 10; l.hp = 7;
+    const o = put(G, P, 'no_berserk', 0); const o0 = [o.atk, o.hp];
+    const dm = put(G, P, 'az_demon', 0, P.hand);
+    act(G, 0, { t: 'play', u: dm.u, at: 1 });
+    ok(!P.board.includes(l) && o.atk - o0[0] === 5 && o.hp - o0[1] === 4, 'Великий демон: жертва слева, другим — половина его чисел');
+  }
+  {
+    const { G, P } = at6(912, 'athena'); P.tier = 7;
+    P.board = [put(G, P, 'sl_queen', 0)];
+    const g0 = P.gold;
+    E.startRound(G);
+    ok(P.gold >= RULES.goldAt(G.round) + 2 && P.freeRef >= 1, 'Королева эльфов: +2 золотых и бесплатное обновление');
+  }
+  // каждое существо 7-го уровня (и золотое): выставить, бой, продать — без ошибок, пул сходится
+  {
+    let bad = 0;
+    for (const [i, id] of T7.entries()) for (const g of [0, 1]) {
+      try {
+        const { G, P } = at6(1200 + i * 2 + g, 'athena'); P.tier = 7;
+        P.board = []; P.hand = [];
+        for (const x of ['gr_hoplite', 'tk_hito', 'in_shesha']) put(G, P, x, 0);
+        const x = put(G, P, id, g, P.hand);
+        const r = act(G, 0, { t: 'play', u: x.u, at: 1 });
+        if (!r.ok) { bad++; console.log('  не выставить', id, r.err); }
+        while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u });
+        if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после', id, g); }
+        for (const p of G.players) p.ready = true;
+        resolveRound(G);
+        if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после боя', id, g); }
+        const y = P.board.find((z) => z.id === id);
+        if (y) { act(G, 0, { t: 'sell', u: y.u }); while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u }); }
+        if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после продажи', id, g); }
+      } catch (err) { bad++; console.log(id, err); }
+    }
+    eq(bad, 0, 'Каждое существо 7-го уровня (и золотое): Клич, бой, продажа — без ошибок, пул сходится');
+  }
+  // партия версии 8 доигрывается без 7-го уровня
+  {
+    const { G, P } = at6(913, 'athena'); G.v = 8;
+    eq([E.maxTier(G, P), E.upLock(G, P)], [6, 'Таверна уже на высшем уровне'], 'Партия версии 8: 7-го уровня нет');
   }
 }
 console.log('Партии ботами:');

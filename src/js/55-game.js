@@ -43,12 +43,13 @@ function showGame(v) {
   }).join('');
 
   const lay = App.lay && App.lay.key === innerWidth + 'x' + innerHeight + (pp ? 'p' : '') ? App.lay : null;
+  const topT = me.upMax || 6; // высший уровень таверны для меня: 6 или 7 (правила версии 9)
   const html = `<div class="game${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}${lay ? ' ' + lay.cls : ''}" id="game"${lay ? ` style="${lay.st}"` : ''}>
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
         <button type="button" class="tb" id="bMenu" aria-label="Меню">${ICON_MENU}</button>
-        <button type="button" class="tb tierb" id="bUp" ${me.tier >= 6 || me.gold < me.upCost || netWait ? 'disabled' : ''} title="Улучшить таверну">${glyph('i_up')}<span class="tnum">${me.tier}</span>${me.tier < 6 ? goldCost(me.upCost) : ''}</button>
+        <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${me.tier >= topT || me.upLock || me.gold < me.upCost || netWait ? 'disabled' : ''} title="${me.upLock && me.tier < topT ? esc(me.upLock) : 'Улучшить таверну'}">${glyph('i_up')}<span class="tnum">${me.tier}</span>${me.tier < topT ? goldCost(me.upCost) : ''}</button>
         <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
@@ -508,7 +509,7 @@ function heroInfo(id, mine, pw) {
   const P0 = powerOf(id, pw);
   const btn = ps && ps.active ? `<button class="btn" id="hUse" ${ps.can && !(me.ready && App.ctrl.kind !== 'solo') ? '' : 'disabled'}>Использовать · ${ps.cost}${glyph('i_gold')}</button>` : '';
   const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)}${GOLD_REP ? ' · броня ' + (h.armor || 0) : ''} · ${P0.cost == null ? 'действует сама' : 'раз в ход, ' + P0.cost + ' ' + plural(P0.cost, 'золотой', 'золотых', 'золотых')}</div>`
-    + `<p class="txt"><b>${esc(P0.name)}.</b> ${esc(P0.text)}</p>${ps && ps.active && !ps.can ? `<p class="hint">${esc(ps.why)}</p>` : ''}</div></div>`
+    + `<p class="txt"><b>${esc(P0.name)}.</b> ${esc(P0.text)}</p>${h.t7 && (!v || v.v >= 9) ? `<p class="txt">Открывает себе 7-й уровень таверны (с ${RULES.t7Round}-го хода).</p>` : ''}${ps && ps.active && !ps.can ? `<p class="hint">${esc(ps.why)}</p>` : ''}</div></div>`
     + `<div class="acts">${btn}<button class="btn sec" data-close>Закрыть</button></div>`);
   const b = $('#hUse');
   if (b) b.onclick = () => { s.close(); App.ctrl.act({ t: 'power' }); };

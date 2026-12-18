@@ -7,7 +7,9 @@ for (const c of CARD_LIST) { c.kw = c.kw || []; c.fx = c.fx || {}; CARD[c.id] = 
 for (const sp of SPELL_LIST) { Object.assign(sp, { spell: true, tribe: 'sp', atk: 0, hp: 0, kw: [], fx: {} }); CARD[sp.id] = sp; }
 const SPELL = {};
 for (const sp of SPELL_LIST) SPELL[sp.id] = sp;
+// в пуле и существа 7-го уровня (правила версии 9): у старых партий их нет в G.pool, а 7-й уровень открыт не всем
 const POOL_IDS = CARD_LIST.filter((c) => !c.token).map((c) => c.id);
+const POOL7_IDS = CARD_LIST.filter((c) => !c.token && c.tier === 7).map((c) => c.id);
 
 // есть ли у существа Посмертие (своё или полученное)
 function hasDr(m) { return !!(CARD[m.id].fx.dr || (m.dr && m.dr.length)); }

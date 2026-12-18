@@ -205,13 +205,14 @@ function perkValue(G, P, id) {
     case 'g_shield': return 8 + 2 * P.tier;
     case 'p_bless': return 0.9 * left;
     case 'p_sell': return 0.3 * left;
-    case 'p_up': return P.tier >= 6 ? 0 : 1.2 * (6 - P.tier);
+    case 'p_up': return P.tier >= maxTier(G, P) ? 0 : 1.2 * (maxTier(G, P) - P.tier);
     case 'p_armor': return 3;
     case 'g_armor': return 7;
     case 'p_find': return 4 + P.tier * 1.5;
     case 'p_tribe': return 4 + P.tier * 1.5;
     case 'g_golden': return 10 + P.tier * 3;
     case 'g_tier': return P.tier >= 6 ? 0 : 9;
+    case 'g_t7': return P.tier >= 5 ? 10 : 6;
     case 'p_war': return 0.8 * Math.max(4, n) + 2;
     case 'g_war': return 2.2 * Math.max(4, n) + 4;
     case 'g_eot': return 1.4 * Math.max(4, n) * Math.min(left, 6);
@@ -295,7 +296,7 @@ function spellValue0(G, P, sp) {
   switch (sp.id) {
     case 'sp_coin': return G.round <= 12 ? 5 : 2;
     case 'sp_wind': return 4;
-    case 'sp_plan': return P.tier < 6 && G.round >= 2 ? 6 : 0;
+    case 'sp_plan': return P.tier < (P.tmax || 6) && G.round >= 2 ? 6 : 0;
     case 'sp_bless': return n ? 5 : 0;
     case 'sp_omen': return 8 + P.tier * 1.5;
     case 'sp_amulet': return n ? 4 + Math.max(...P.board.map((m) => m.atk)) * 0.6 : 0;
@@ -377,7 +378,7 @@ function botTurn(G, P) {
   const go = (a) => act(G, P.pid, a).ok;
   // график улучшения таверны: у сильных раньше; напористый тянет, экономист спешит
   const lag = (P.botLag != null ? P.botLag : Math.round((1 - sk) * 3)) + (st === 'tempo' ? 1 : 0) - (st === 'eco' ? 1 : 0);
-  const curve = [0, 2, 5, 7, 9, 11].map((x, i) => (i ? Math.max(1, x + lag) : 0));
+  const curve = [0, 2, 5, 7, 9, 11, 11].map((x, i) => (i ? Math.max(1, x + lag) : 0));
   const mins = () => P.shop.filter((m) => !m.sp);
   const spells = () => P.shop.filter((m) => m.sp);
   const pickDisc = () => go({ t: 'pick', u: P.disc.slice().sort((a, b) => val(b) - val(a))[0].u });
@@ -388,8 +389,8 @@ function botTurn(G, P) {
   const low = () => P.hp + (P.armor || 0) <= 12;
 
   const wantUp = (late) => {
-    if (P.tier >= 6) return false;
-    const c = upCost(P);
+    if (upLock(G, P)) return false;
+    const c = upCost(P, G);
     if (c > P.gold) return false;
     if (c === 0) return true;
     if (sk < 0.3 && r.chance(0.5 * (0.3 - sk) / 0.3 + 0.2)) return false;

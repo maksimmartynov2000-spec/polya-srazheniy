@@ -1,6 +1,6 @@
 // ===================== МЕНЮ, ГЕРОИ, ИТОГИ, ПРАВИЛА, СПРАВОЧНИК, НАСТРОЙКИ =====================
 
-GLYPH.logo = '<path d="M5 17L24 6l19 11z" class="fo"/><path d="M7 17h34M10 21v15M17 21v15M24 21v15M31 21v15M38 21v15M6 39h36M4 43h40"/>';
+GLYPH.logo = '<path d="M8 36L5 14l10 8 9-14 9 14 10-8-3 22z" class="fo"/><path d="M8 36h32v6H8z"/><circle cx="24" cy="7" r="2" class="f"/><circle cx="5" cy="13" r="2" class="f"/><circle cx="43" cy="13" r="2" class="f"/><circle cx="24" cy="28" r="3" class="f"/>';
 
 function showMenu() {
   App.ctrl = null;
@@ -98,9 +98,9 @@ function showHeroPick(v) {
       const head = `${heroPortrait(id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`;
       if (two && h.power2) {
         return `<div class="hcard two">${head}<div class="pws">${[h.power, h.power2].map((P0, i) =>
-          `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b><small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div></div>`;
+          `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b><small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div>${t7Note(h, v.v)}</div>`;
       }
-      return `<button type="button" class="hcard" data-h="${id}">${head}<div class="pw"><b>${esc(h.power.name)}</b> · ${powerCost(h.power, true)}<br>${esc(h.power.text)}</div></button>`;
+      return `<button type="button" class="hcard" data-h="${id}">${head}<div class="pw"><b>${esc(h.power.name)}</b> · ${powerCost(h.power, true)}<br>${esc(h.power.text)}</div>${t7Note(h, v.v)}</button>`;
     }).join('')}</div>
     <p class="muted" style="margin-top:14px">${two ? 'Нажмите на силу, с которой хотите играть: у каждого героя их две. ' : ''}Брать можно любых существ. Фракция героя — для красоты, кроме героев, чья сила держится на своей фракции (Самоцвет Гномов, Перевоплощение Оборотней): они выпадают, только когда эта фракция есть в партии.</p>
   </div></div>`);
@@ -108,6 +108,9 @@ function showHeroPick(v) {
   $$('button.hcard', el).forEach((b) => b.addEventListener('click', () => App.ctrl.act({ t: 'hero', id: b.dataset.h })));
   $$('.pwb', el).forEach((b) => b.addEventListener('click', () => App.ctrl.act({ t: 'hero', id: b.dataset.h, pw: +b.dataset.pw })));
 }
+
+// герой открывает себе 7-й уровень таверны (правила версии 9)
+const t7Note = (h, gv) => (h.t7 && (gv == null || gv >= 9) ? `<div class="pw t7"><i>Открывает себе 7-й уровень таверны (с ${RULES.t7Round}-го хода).</i></div>` : '');
 
 function showWaitHeroes(v) {
   const left = v.players.filter((p) => !p.hero && !p.bot).map((p) => esc(p.name));
@@ -227,7 +230,7 @@ function showCatalog(back, tab) {
     body = '<p class="muted">У каждого героя две силы — какую взять, выбираете вместе с героем в начале партии.</p>'
       + `<div class="heroes">${HERO_LIST.map((h) => `<div class="hcard" style="cursor:default">${heroPortrait(h.id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`
       + [h.power, h.power2].filter(Boolean).map((P0) => `<div class="pw"><b>${esc(P0.name)}</b> · ${powerCost(P0)}<br>${esc(P0.text)}</div>`).join('')
-      + (h.needs ? `<div class="pw"><i>Выпадает, только когда в партии есть ${esc(TRIBES[h.needs].name)}.</i></div>` : '') + '</div>').join('')}</div>`;
+      + t7Note(h) + (h.needs ? `<div class="pw"><i>Выпадает, только когда в партии есть ${esc(TRIBES[h.needs].name)}.</i></div>` : '') + '</div>').join('')}</div>`;
   } else if (tab === 'rel') {
     body = `<p class="muted">Реликвии включаются в «Новой партии». На ${RELIC_ROUNDS.join(', ')}-м ходу — одна из трёх, бесплатно; вы надеваете её на существо, и она остаётся с ним до конца партии, в том числе в золотом. Числа растут с ходом: на ${RELIC_ROUNDS[1]}-м — вдвое, на ${RELIC_ROUNDS[2]}-м — втрое; свойства на поздних реликвиях дают ещё +2/+2 или +4/+4.</p>`
       + `<div class="chlist">${RELIC_LIST.map((x) => `<div class="modrow">${relicGlyph(x.id)}<div><b>${esc(x.name)}</b><span>${esc(relicText(x.id, 1))}</span></div></div>`).join('')}</div>`;
