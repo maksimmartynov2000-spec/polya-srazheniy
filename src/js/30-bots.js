@@ -1,7 +1,7 @@
 // ===================== БОТЫ =====================
 // Три уровня: 1 — лёгкий (покупает почти наугад, поздно улучшает таверну, не расставляет стол),
 // 2 — средний (оценивает существ, улучшает таверну по графику, собирает тройки),
-// 3 — сильный (считает без случайных ошибок, предпочитает главную мифологию стола, раньше улучшает таверну, чаще обновляет
+// 3 — сильный (считает без случайных ошибок, предпочитает главную фракцию стола, раньше улучшает таверну, чаще обновляет
 // и замораживает витрину, расставляет стол).
 // Все умеют новые механики (14.12.2026): заклинания таверны, Слияние, жертвы (кого и когда), Раскопки,
 // экономику (скидки, золото на следующий ход), призыв; средние и сильные считают их точнее.
@@ -10,9 +10,9 @@
 // у рейтинговых ботов умение задано пулом (66-rating.js). Умение плавно меняет число ошибок, график улучшения таверны,
 // сколько раз обновлять витрину, слежение за силой стола соперников; от 0,55 стол расставляется пробными боями
 // против следующего соперника (чем умнее, тем больше вариантов). Стиль — характер: напористый, экономист,
-// верный одной мифологии, охотник за тройками, уравновешенный.
+// верный одной фракции, охотник за тройками, уравновешенный.
 
-const BOT_STYLES = { bal: 'Уравновешенный', tempo: 'Напористый', eco: 'Экономист', tribe: 'Верный мифологии', triple: 'Охотник за тройками' };
+const BOT_STYLES = { bal: 'Уравновешенный', tempo: 'Напористый', eco: 'Экономист', tribe: 'Верный фракции', triple: 'Охотник за тройками' };
 const LVL_SK = { 1: 0.12, 2: 0.45, 3: 0.75 };
 function botProf(P) { return { sk: P.botSk != null ? P.botSk : (LVL_SK[P.bot] || 0.45), st: P.botStyle || 'bal' }; }
 // сила стола «на глаз»: атака и здоровье с поправкой на свойства
@@ -29,7 +29,7 @@ const BOT_NAMES = ['Ариадна', 'Сигурд', 'Нефертари', 'До
 
 const tribeOf = (m) => CARD[m.id].tribe;
 const fxOf = (m) => CARD[m.id].fx;
-// кто призывает существ и кто растёт от призыва (Япония и другие)
+// кто призывает существ и кто растёт от призыва (Нежить и другие)
 const SUMMONERS = ['jp_kodama', 'jp_kappa', 'jp_komainu', 'jp_kitsune', 'jp_zashiki', 'jp_nekomata', 'jp_tsukumo', 'jp_nue', 'jp_ryujin', 'jp_orochi',
   'no_draugr', 'no_troll', 'no_geri', 'no_jormungand', 'no_einherjar', 'gr_hydra'];
 const isSummoner = (m) => SUMMONERS.includes(m.id) || (m.dr || []).length > 0;
@@ -42,7 +42,7 @@ const KILL_LEFT = ['az_xolotl', 'az_tezcat'];
 const SAC_LEFT = ['az_novice', 'az_priest', 'az_tzitzimitl'];
 const DISCOVER = ['ne_carto', 'ne_djinn', 'gr_oracle', 'no_mimir', 'eg_thoth', 'sl_skazitel'];
 
-// главная мифология стола и руки (без нейтральных и призванных)
+// главная фракция стола и руки (без нейтральных и призванных)
 function botFocus(P) {
   const cnt = {};
   for (const m of P.board.concat(P.hand)) { const t = tribeOf(m); if (m.sp || t === 'ne' || CARD[m.id].token) continue; cnt[t] = (cnt[t] || 0) + (m.g ? 2 : 1); }
@@ -82,7 +82,7 @@ function goneValue(P, m) {
   return v * k;
 }
 
-// новые мифологии (15.12.2026): сколько даёт одно заклинание существам «после заклинания»
+// новые фракции (15.12.2026): сколько даёт одно заклинание существам «после заклинания»
 function castPay(P) {
   let v = pkey(P) === 'dagda' ? 2 : 0;
   const ce = P.board.filter((x) => tribeOf(x) === 'ce').length;
@@ -128,14 +128,14 @@ function botValue(G, P, m, inShop) {
   if (m.g) v += 4;
   v += (m.dr || []).length * 2;
   if (c.token) v -= 1;
-  // своя мифология на столе — плюс; сильный ещё и предпочитает главную мифологию стола
-  // (без штрафа за чужие: жёсткая «верность одной мифологии» проигрывала среднему боту — 14.12.2026)
+  // своя фракция на столе — плюс; сильный ещё и предпочитает главную фракцию стола
+  // (без штрафа за чужие: жёсткая «верность одной фракции» проигрывала среднему боту — 14.12.2026)
   const pf = botProf(P);
   const friends = P.board.filter((x) => x !== m && tribeOf(x) === c.tribe && c.tribe !== 'ne').length;
   v += friends * (pf.st === 'tribe' ? 1.5 : pf.sk >= 0.6 ? 1.0 : 0.8);
   if (pf.sk >= 0.6 && G.round >= 4 && c.tribe !== 'ne' && c.tribe === botFocus(P)) v += 2;
   if (pf.st === 'tribe' && G.round >= 3 && c.tribe !== 'ne' && c.tribe === botFocus(P)) v += 2.5;
-  // любимая мифология (рейтинговые боты): берёт её с первого хода, если она есть в партии
+  // любимая фракция (рейтинговые боты): берёт её с первого хода, если она есть в партии
   if (pf.st === 'tribe' && P.botFav && c.tribe === P.botFav && G.round < 3) v += 2.5;
   if (pf.st === 'tempo') v += (m.atk + m.hp) * 0.12;
   // карты «ещё раз» складываются (правила версии 4): вторая такая же ценна не меньше первой
@@ -168,7 +168,7 @@ function botValue(G, P, m, inShop) {
   if (fxOf(m).gone) v += 0.5 * goneValue(P, m) + 0.4 * sacPayoff(P);
   if (SAC_LEFT.includes(m.id)) v += 0.3 * sacPayoff(P) + (P.board.some((x) => CARD[x.id].token || fxOf(x).gone) ? 2 : 0);
   if (m.id === 'az_mictlan') v += 3 * P.board.filter((x) => fxOf(x).gone).length;
-  // Кельты: заклинания; Китай: Нефрит; Месопотамия: витрина и покупки; Персия: поглощение
+  // Маги: заклинания; Гномы: Самоцвет; Гильдия: витрина и покупки; Драконы: поглощение
   if (CAST_FANS.includes(m.id)) v += 1 + 0.8 * P.board.filter((x) => SPELL_MAKERS.includes(x.id)).length + (pkey(P) === 'morrigan' ? 1.5 : 0);
   if (SPELL_MAKERS.includes(m.id)) v += 1 + 0.5 * castPay(P);
   if (m.id === 'ce_hillgiant' && !inShop) v += 0; else if (m.id === 'ce_hillgiant') v += 2 * (P.casts || 0);
@@ -178,7 +178,7 @@ function botValue(G, P, m, inShop) {
   if (BUY_FANS.includes(m.id) && G.round <= 12) v += 2;
   if (EATERS[m.id]) { const sh = P.shop.filter((x) => !x.sp && x !== m); const avg = sh.length ? sh.reduce((a, x) => a + x.atk + x.hp, 0) / sh.length : 0; v += EATERS[m.id] * Math.min(avg, 4 + 2 * P.tier) * 0.3; }
   if (EAT_FANS.includes(m.id)) v += 1.2 * P.board.filter((x) => EATERS[x.id]).length;
-  // Индия: перевоплощения и те, кто от них растёт; Полинезия — по Приливу
+  // Оборотни: перевоплощения и те, кто от них растёт; Пираты — по Приливу
   if (c.morph && G.round <= 12) v += 2 + (6 - c.tier) * 0.5;
   if (MORPH_FANS[m.id]) v += MORPH_FANS[m.id] * (1 + P.board.filter((x) => CARD[x.id].morph).length);
   if (MORPH_MAKERS.includes(m.id)) v += 1.5 * P.board.filter((x) => x !== m && CARD[x.id].morph).length;
@@ -306,7 +306,7 @@ function spellValue0(G, P, sp) {
   }
   return spellValue8(G, P, sp);
 }
-// заклинания мифологий (правила версии 8): оценка — в тех же единицах (+1/+1 одному существу ≈ 2)
+// заклинания фракций (правила версии 8): оценка — в тех же единицах (+1/+1 одному существу ≈ 2)
 const cntB = (P, f) => P.board.filter(f).length;
 function spellValue8(G, P, sp) {
   const n = P.board.length, room = RULES.maxBoard - n, t = spellTarget(G, P, sp), tide = Math.max(1, (G && tideOf(G)) || 1);
@@ -340,7 +340,7 @@ function spellValue8(G, P, sp) {
   }
   return 0;
 }
-// цель заклинания на существо: усиления — на самое крупное (Руси — яблоко), жертва — на самое ненужное
+// цель заклинания на существо: усиления — на самое крупное (Эльфов — яблоко), жертва — на самое ненужное
 function spellTarget(G, P, sp) {
   if (!sp.tg) return null;
   const ok = P.board.filter((m) => sp.tg(P, m));
@@ -543,7 +543,7 @@ function botPowerOk(G, P) {
   return true;
 }
 
-// расстановка: сначала те, кто хорошо размениваются (Эгида, Возрождение, Посмертие, Ярость), в конце — кто растёт в бою;
+// расстановка: сначала те, кто хорошо размениваются (Щит, Возрождение, Посмертие, Ярость), в конце — кто растёт в бою;
 // «уничтожает существо слева» — правее самого слабого
 function botArrange(G, P) {
   const key = (m) => {

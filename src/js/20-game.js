@@ -5,16 +5,16 @@
 
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
-// версия партии: 1 — до новых мифологий (продолжается по старым правилам), 2 — сейчас
+// версия партии: 1 — до новых фракций (продолжается по старым правилам), 2 — сейчас
 const GAME_V = 8; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026); 6 — лимит покупок за ход;
-// 7 (17.12.2026) — Шипы, Расщепление, Скрытность, Регенерация, Индия и Полинезия, вторая сила героя, Реликвии
+// 7 (17.12.2026) — Шипы, Расщепление, Скрытность, Регенерация, Оборотни и Пираты, вторая сила героя, Реликвии
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 const v7 = (G) => !G || G.v >= 7;
-// 8 (17.12.2026) — заклинания мифологий (по два на мифологию, только с ней в партии), заклинания на выбранное существо,
+// 8 (17.12.2026) — заклинания фракций (по два на фракцию, только с ней в партии), заклинания на выбранное существо,
 // в витрине всегда место под одно заклинание
 const v8 = (G) => !G || G.v >= 8;
-// какие заклинания бывают у игрока: уровня его таверны и ниже; заклинания мифологий — с правил версии 8 и только
-// с этой мифологией в партии; rand — для случайного применения (без Белтайна, чтобы не зациклиться)
+// какие заклинания бывают у игрока: уровня его таверны и ниже; заклинания фракций — с правил версии 8 и только
+// с этой фракцией в партии; rand — для случайного применения (без Белтайна, чтобы не зациклиться)
 function spellPool(G, P, rand) {
   return SPELL_LIST.filter((x) => x.tier <= P.tier && (!x.tr || (v8(G) && (G.tribes || []).includes(x.tr))) && !(rand && x.noRand));
 }
@@ -24,7 +24,7 @@ const powerOf = (hero, pw) => { const h = HERO[hero]; return h ? (pw && h.power2
 
 function newGame(opts) {
   const seed = (opts.seed == null ? newSeed() : opts.seed) >>> 0;
-  // v2 (14.12.2026): пять мифологий из шести + нейтральные, заклинания в витрине
+  // v2 (14.12.2026): пять фракций из шести + нейтральные, заклинания в витрине
   const G = { v: GAME_V, rs: seed, seed, round: 0, phase: 'heroes', players: [], pool: {}, uid: 1, ghost: null, pairs: [], fights: [], boards: {}, deadOrder: [] };
   const r = gameRng(G);
   // модуль «Подвиги, Дары, Знамения»: переключатели и знамение партии
@@ -47,7 +47,7 @@ function newGame(opts) {
     });
   });
   // герои: живым игрокам — выбор, ботам — случайный из оставшихся.
-  // Герой, чья сила держится на мифологии (needs: Нефрит — Китай), выпадает, только если она есть в партии.
+  // Герой, чья сила держится на фракции (needs: Самоцвет — Гномы), выпадает, только если она есть в партии.
   const ids = r.shuffle(HERO_LIST.filter((h) => !h.needs || G.tribes.includes(h.needs)).map((h) => h.id));
   const humans = G.players.filter((p) => !p.bot);
   const per = humans.length <= 3 ? 3 : 2;
@@ -164,7 +164,7 @@ function recruitCtx(G, P, src) {
       for (const x of P.board.slice()) if (x !== t && P.board.includes(x)) runFx(G, P, x, 'sumR', t);
       return t;
     },
-    // Перевоплощение (Индия): существо Индии становится случайным существом Индии на уровень выше из пула;
+    // Перевоплощение (Оборотни): существо Оборотней становится случайным существом Оборотней на уровень выше из пула;
     // усиления (сверх чисел карты), свойства от других карт, Посмертия, реликвии и золото остаются
     morph(m) {
       if (!m || !P.board.includes(m)) return null;
@@ -187,7 +187,7 @@ function recruitCtx(G, P, src) {
       for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'morph', m);
       return m;
     },
-    // Нефрит: k раз по силе вашего Нефрита
+    // Самоцвет: k раз по силе вашего Самоцвета
     jade(t, k) { if (!t) return; const j = jadeOf(P); R.buff(t, j.a * (k || 1), j.h * (k || 1)); },
     jadeUp(a, h) { const j = jadeOf(P); P.jade = { a: j.a + a, h: j.h + h }; L({ k: 'jade', a, h }); },
     // витрина: сейчас (shopNow) или навсегда (shopBuff — и будущие существа витрины)
@@ -235,7 +235,7 @@ function recruitCtx(G, P, src) {
   return R;
 }
 // применить заклинание: Верховный друид — ещё раз; потом «после того как вы применили заклинание» и Дагда
-const SHOP_MAX = 8; // больше в витрину не кладут: Морриган, Шахерезада и карты Кельтов
+const SHOP_MAX = 8; // больше в витрину не кладут: Морриган, Шахерезада и карты Магов
 // tg — выбранное существо (правила версии 8): нет или не подходит — случайное подходящее; повтор — на то же существо
 function castSpell(G, P, id, src, tg) {
   const sp = SPELL[id];
@@ -353,7 +353,7 @@ function powerState(G, P) {
   else if (P.gold < pw.cost) why = 'Не хватает золота';
   else if (NEED_BOARD.includes(k) && !P.board.length) why = 'Нужно существо на столе';
   else if (NEED_HAND.includes(k) && P.hand.length >= RULES.maxHand) why = 'Рука полна';
-  else if (k === 'ra' && !P.board.some((m) => !m.kw.shield)) why = 'Нет существа без Эгиды';
+  else if (k === 'ra' && !P.board.some((m) => !m.kw.shield)) why = 'Нет существа без Щита';
   else if (k === 'anubis2' && !P.board.some((m) => !m.kw.reborn)) why = 'Нет существа без Возрождения';
   else if (k === 'durga' && !P.board.some((m) => !m.kw.thorns)) why = 'Нет существа без Шипов';
   else if (k === 'amaterasu' && P.board.length >= RULES.maxBoard) why = 'На столе нет места';
@@ -362,8 +362,8 @@ function powerState(G, P) {
   else if (k === 'rostam' && !mins.length) why = 'В витрине нет существ';
   else if ((k === 'gilgamesh2' || k === 'maui') && !mins.length) why = 'В витрине нет существ';
   else if (k === 'maui' && P.hand.length >= RULES.maxHand) why = 'Рука полна';
-  else if (k === 'jadeemperor2' && !P.board.some((m) => CARD[m.id].tribe === 'cn')) why = 'Нет существ Китая';
-  else if (k === 'vishnu' && !P.board.some((m) => CARD[m.id].tribe === 'in' && CARD[m.id].tier < 6)) why = 'Нет существа Индии ниже 6-го уровня';
+  else if (k === 'jadeemperor2' && !P.board.some((m) => CARD[m.id].tribe === 'cn')) why = 'Нет существ Гномов';
+  else if (k === 'vishnu' && !P.board.some((m) => CARD[m.id].tribe === 'in' && CARD[m.id].tier < 6)) why = 'Нет существа Оборотней ниже 6-го уровня';
   else if (k === 'dagda2' && !spellPool(G, P, true).some((x) => !(x.can && x.can(P)))) why = 'Сейчас нечего применить';
   return { active: true, cost: pw.cost, can: !why, why };
 }
@@ -398,7 +398,7 @@ function checkTriple(G, P) {
 }
 
 // ---------- модуль: Дары, Подвиги, Знамения ----------
-// главная мифология стола и руки (для Тотема)
+// главная фракция стола и руки (для Тотема)
 function mainTribe(P) {
   const cnt = {};
   for (const m of P.board.concat(P.hand)) { if (m.sp) continue; const t = CARD[m.id].tribe; if (t !== 'ne' && !CARD[m.id].token) cnt[t] = (cnt[t] || 0) + 1; }
@@ -897,7 +897,7 @@ function resolveRound(G) {
     for (const m of p.board.concat(p.hand, p.shop, p.disc || [])) poolReturn(G, m);
     G.ghost = { name: p.name, hero: p.hero, tier: p.tier, board: p.board.map(snap) };
     if (v7(G)) G.ghost.pw = pkey(p);
-    // v4: у призрака остаются его Нефрит и Дары (Знамения через Дары тоже)
+    // v4: у призрака остаются его Самоцвет и Дары (Знамения через Дары тоже)
     if (stackRep(G)) { G.ghost.jade = jadeOf(p); G.ghost.perk = perkSide(G, p); }
     p.shop = []; p.hand = []; p.board = []; p.disc = null; p.discQ = [];
     G.deadOrder.push(p.pid);

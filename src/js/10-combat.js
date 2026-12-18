@@ -25,7 +25,7 @@ function runCombat(sideA, sideB, seed) {
   const pk = (s) => sides[s].pw || sides[s].hero;
   const has = (m, key) => !m.nofx && CARD[m.id].fx[key];
   const log = [];
-  const q = []; // отложенные срабатывания: «получив урон», «потеряло Эгиду»
+  const q = []; // отложенные срабатывания: «получив урон», «потеряло Щит»
   let uid = 1000000;
 
   const onBoard = (s) => B[s].filter((m) => !m.dead);   // стоят на столе (в том числе уже смертельно раненные)
@@ -45,11 +45,11 @@ function runCombat(sideA, sideB, seed) {
       const s = t.s;
       q.push(() => { for (const f of C.alive(s)) if (has(f, 'healed')) { C.trig(f); fx(f, 'healed', t); } });
     },
-    // Прилив этой стороны (Полинезия)
+    // Прилив этой стороны (Пираты)
     tide: (s) => sides[s].tide || 1,
     // живые соседи существа на его стороне
     near(m) { const a = C.alive(m.s); const i = a.indexOf(m); return i < 0 ? [] : [a[i - 1], a[i + 1]].filter(Boolean); },
-    // Нефрит в бою — по силе Нефрита этой стороны
+    // Самоцвет в бою — по силе Самоцвета этой стороны
     jade(s, t, k) { if (!t) return; const j = sides[s].jade || { a: 1, h: 1 }; C.buff(t, j.a * (k || 1), j.h * (k || 1)); },
     setAtk(m, v) { m.atk = v; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
     give(m, k) { if (m.kw[k]) return; m.kw[k] = 1; log.push({ e: 'kw', u: m.u, k, v: 1 }); },
@@ -62,7 +62,7 @@ function runCombat(sideA, sideB, seed) {
     zapAll(src, s, amt) { for (const t of C.alive(s)) C.dmg(src, t, amt); },
     // живое существо слева от m (на его стороне)
     left(m) { const a = C.alive(m.s); const i = a.indexOf(m); return i > 0 ? a[i - 1] : null; },
-    // уничтожить своё существо (Шолотль, Тескатлипока): Эгида не спасает
+    // уничтожить своё существо (Шолотль, Тескатлипока): Щит не спасает
     kill(src, t) {
       if (!t || !live(t)) return;
       log.push({ e: 'zap', f: src.u, s: src.s, t: t.u });
@@ -148,7 +148,7 @@ function runCombat(sideA, sideB, seed) {
           for (const x of d.dr) if (EXTRA_DR[x]) EXTRA_DR[x].run(C, s, d);
         }
         for (const f of C.alive(s)) if (has(f, 'friendDie')) { C.trig(f); fx(f, 'friendDie', d); }
-        // Идзанами: первое погибшее существо призывает Огонёк по уровню таверны
+        // Идзанами: первое погибшее существо призывает Скелета по уровню таверны
         if (pk(s) === 'izanami' && !iz[s]) {
           iz[s] = 1;
           const lv = sides[s].tier || 1;
@@ -232,7 +232,7 @@ function runCombat(sideA, sideB, seed) {
     if (h === 'pele' && en.length) { log.push({ e: 'hero', s }); for (const t of r.shuffle(en.slice()).slice(0, 2)) C.dmg(null, t, 2, s); settle(s); }
     if (h === 'durga2') { const t = top(my, (x) => -x.hp); if (t) { log.push({ e: 'hero', s }); C.buff(t, 2, 2); if (!t.kw.stealth) C.give(t, 'stealth'); } }
   }
-  // Дары игрока (модуль): Эгида крайним левым, прибавка всем
+  // Дары игрока (модуль): Щит крайним левым, прибавка всем
   for (const s of [turn, 1 - turn]) {
     const pk = sides[s].perk;
     if (!pk || !(pk.sh || pk.a || pk.h)) continue;

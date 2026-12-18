@@ -1,8 +1,8 @@
-// ===================== РИСУНКИ: Кельты, Китай, Месопотамия, Персия (15.12.2026) =====================
+// ===================== РИСУНКИ: Маги, Гномы, Гильдия, Драконы (15.12.2026) =====================
 // Тот же стиль, что в 40-art и 41-art2: медальон 48×48, линии цвета слоновой кости; f — заливка, fo — полупрозрачная.
 
 Object.assign(GLYPH, {
-  // Кельты
+  // Маги
   ce_sprite: '<ellipse cx="14" cy="18" rx="9" ry="5" transform="rotate(-30 14 18)" class="fo"/><ellipse cx="34" cy="18" rx="9" ry="5" transform="rotate(30 34 18)" class="fo"/><circle cx="24" cy="15" r="4" class="f"/><path d="M24 19v14M24 24l-6 4M24 24l6 4M24 33l-4 9M24 33l4 9"/>',
   ce_novice: '<path d="M14 42l4-22h12l4 22z" class="fo"/><circle cx="24" cy="14" r="6"/><path d="M36 8v34M33 8c0-3 6-3 6 0M30 26l6-2"/><path d="M36 4l1.5 3 3 .5-2 2 .5 3-3-1.5-3 1.5.5-3-2-2 3-.5z" class="f"/>',
   ce_hound: '<path d="M8 22l6-10 6 6h12l6-4 2 12-6 6v10H16V32l-8-4z" class="fo"/><circle cx="20" cy="24" r="1.6" class="f"/><path d="M8 28h6M30 22l4 2"/>',
@@ -19,7 +19,7 @@ Object.assign(GLYPH, {
   ce_cauldron: '<path d="M8 20h32c0 12-6 20-16 20S8 32 8 20z" class="fo"/><path d="M6 20h36M12 40l-2 4M36 40l2 4M16 14c0-4 4-4 4-8M24 14c0-4 4-4 4-8M32 14c0-4 4-4 4-8"/>',
   ce_horned: '<circle cx="24" cy="24" r="9" class="fo"/><path d="M18 17c-4-4-6-10-4-14M30 17c4-4 6-10 4-14M14 8l-6-2M34 8l6-2M12 12H6M36 12h6M21 23h1M26 23h1M21 28h6M24 33v11M18 44h12"/>',
 
-  // Китай
+  // Гномы
   cn_carp: '<path d="M6 24c8-10 20-10 28 0-8 10-20 10-28 0z" class="fo"/><path d="M34 24l10-8v16z" class="f"/><circle cx="13" cy="22" r="1.6" class="f"/><path d="M18 18v12M24 18v12M10 10c2 2 2 4 0 6"/>',
   cn_monk: '<circle cx="24" cy="12" r="6" class="fo"/><path d="M12 42c0-12 5-20 12-20s12 8 12 20z" class="fo"/><path d="M18 30l6 4 6-4M24 34v8"/><circle cx="24" cy="28" r="2" class="f"/>',
   cn_lion: '<circle cx="24" cy="22" r="14" class="fo"/><path d="M16 18h4M28 18h4M18 28c4 4 8 4 12 0M10 12l4 4M38 12l-4 4M24 6v4"/><circle cx="24" cy="23" r="2" class="f"/><path d="M14 38l-2 6M34 38l2 6"/>',
@@ -36,7 +36,7 @@ Object.assign(GLYPH, {
   cn_guardian: '<path d="M24 4l14 6v12c0 10-6 18-14 22-8-4-14-12-14-22V10z" class="fo"/><circle cx="24" cy="22" r="6" class="f"/><path d="M24 10v6M24 28v8"/>',
   cn_nian: '<path d="M8 14l8 6h16l8-6v16c0 8-8 12-16 12S8 38 8 30z" class="fo"/><path d="M16 26l4 2M32 26l-4 2M18 34l2-3 2 3 2-3 2 3 2-3 2 3M8 14l-2-8M40 14l2-8"/>',
 
-  // Месопотамия
+  // Гильдия
   me_potter: '<path d="M16 10h16l-2 6c6 4 8 10 6 18-2 6-6 8-12 8s-10-2-12-8c-2-8 0-14 6-18z" class="fo"/><path d="M14 26h20M16 32h16"/>',
   me_bull: '<path d="M12 40V22c0-6 4-10 12-10s12 4 12 10v18z" class="fo"/><path d="M12 22c-4-2-6-8-4-12M36 22c4-2 6-8 4-12M18 22h1M29 22h1M18 32h12M14 40l-2 4M34 40l2 4M4 18l8 4M44 18l-8 4"/>',
   me_caravan: '<path d="M8 28c2-8 8-10 12-6l4-6c4-2 8 2 8 6l6 2 2 6-6 2v10h-4v-8H14v8h-4V30z" class="fo"/><path d="M4 44h40"/>',
@@ -53,7 +53,7 @@ Object.assign(GLYPH, {
   me_tiamat: '<path d="M6 36c4-12 10-18 18-18s14 6 18 18c-6-4-12-4-18 0-6-4-12-4-18 0z" class="fo"/><path d="M14 22c-4-6-4-12 0-16M24 18V6M34 22c4-6 4-12 0-16"/><circle cx="14" cy="6" r="2" class="f"/><circle cx="24" cy="5" r="2" class="f"/><circle cx="34" cy="6" r="2" class="f"/>',
   me_victor: '<circle cx="24" cy="10" r="5" class="fo"/><path d="M24 15v14M24 20l-10-8M24 20l10-8M24 29l-6 14M24 29l6 14M8 8l4-4M40 8l-4-4"/><path d="M4 44c8-4 32-4 40 0" class="fo"/>',
 
-  // Персия
+  // Драконы
   pe_imp: '<path d="M14 20c0-6 4-10 10-10s10 4 10 10v8c0 6-4 10-10 10s-10-4-10-10z" class="fo"/><path d="M16 12l-4-8M32 12l4-8M19 22h2M27 22h2M20 30c2-2 6-2 8 0"/>',
   pe_light: '<circle cx="24" cy="14" r="6" class="fo"/><path d="M14 42l4-20h12l4 20z" class="fo"/><path d="M24 2v4M12 6l3 3M36 6l-3 3M6 14h4M38 14h4"/>',
   pe_lion: '<circle cx="24" cy="24" r="16" class="fo"/><circle cx="24" cy="24" r="8"/><path d="M21 22h1M26 22h1M22 27h4M24 4v4M24 40v4M4 24h4M40 24h4"/>',
@@ -80,33 +80,12 @@ Object.assign(GLYPH, {
   h_rostam: '<path d="M14 16c0-6 4-10 10-10s10 4 10 10v6H14z" class="fo"/><path d="M12 42l2-20h20l2 20M20 30h8M24 22v8M38 8l4 30"/><circle cx="38" cy="8" r="3" class="f"/>',
   h_scheherazade: '<path d="M8 36c6-4 10-4 16 0 6-4 10-4 16 0V14c-6-4-10-4-16 0-6-4-10-4-16 0z" class="fo"/><path d="M24 14v22M36 6a6 6 0 1 0 4 10 8 8 0 0 1-4-10z"/>',
 
-  // значки мифологий
+  // значки фракций
   t_ce: '<path d="M24 24c0-6 6-8 8-4s-2 10-8 10-12-6-10-14 12-12 18-8M24 24c-4 2-4 8 0 10M8 40c4 2 8 2 10 0"/>',
   t_cn: '<circle cx="24" cy="24" r="16" class="fo"/><path d="M24 8a8 8 0 0 1 0 16 8 8 0 0 0 0 16"/><circle cx="24" cy="16" r="2" class="f"/><circle cx="24" cy="32" r="2"/>',
   t_me: '<path d="M6 42h36M10 42V30h28v12M16 30V20h16v10M22 20v-8h4v8"/><path d="M8 8l4 4M40 8l-4 4" />',
   t_pe: '<path d="M24 4c6 8 10 14 10 22a10 10 0 0 1-20 0c0-8 4-14 10-22z" class="fo"/><path d="M10 44h28M24 20v14"/>',
 });
 
-Object.assign(SHORT_NAME, {
-  ce_bard: 'Бард', ce_selkie: 'Тюлень', ce_shoemaker: 'Башмачник', ce_mourner: 'Плакальщ.', ce_hillgiant: 'Великан',
-  ce_archdruid: 'Друид', ce_hero: 'Воин', ce_cauldron: 'Котёл', ce_horned: 'Рогатый', ce_novice: 'Ученик',
-  ce_kelpie: 'Конь', ce_runes: 'Руны', ce_crow: 'Ворон', ce_sprite: 'Фея', ce_hound: 'Волкодав',
-  cn_carp: 'Карп', cn_monk: 'Монах', cn_lion: 'Лев', cn_carver: 'Резчик', cn_qilin: 'Цилинь', cn_monkey: 'Обезьяна',
-  cn_terracotta: 'Терракота', cn_fenghuang: 'Фэнхуан', cn_scholar: 'Учёный', cn_turtle: 'Черепаха', cn_tiger: 'Тигр',
-  cn_azure: 'Дракон', cn_king: 'Царь', cn_guardian: 'Страж', cn_nian: 'Нянь',
-  me_potter: 'Гончар', me_bull: 'Бык', me_caravan: 'Караван', me_master: 'Мастер', me_storm: 'Буря', me_wild: 'Дикарь',
-  me_priest: 'Жрец', me_scorpion: 'Скорпион', me_wind: 'Демон', me_cedar: 'Страж', me_gate: 'Змей', me_builder: 'Строитель',
-  me_lion: 'Лев', me_tiamat: 'Мать', me_victor: 'Победитель',
-  pe_imp: 'Дэв', pe_light: 'Дева', pe_lion: 'Лев', pe_horse: 'Конь', pe_carpet: 'Ковёр', pe_glutton: 'Обжора',
-  pe_ghoul: 'Гуль', pe_chick: 'Птенец', pe_cupbearer: 'Виночерп.', pe_serpent: 'Змеецарь', pe_keeper: 'Огонь',
-  pe_whitediv: 'Белый дэв', pe_knight: 'Витязь', pe_simurgh: 'Птица', pe_mountain: 'Гора',
-});
 
 // Короткие имена на карточке — у всех разные (15.12.2026: было «Дракон» и «Дракон», «Жрец» ×3, «Лев» ×4…).
-// Не длиннее, чем помещается на карточку iPhone SE боком (около 9 букв, шрифт 12 px). Полное имя — в окне карты.
-Object.assign(SHORT_NAME, {
-  gr_nymph: 'Наяда', pe_light: 'Дева света', ce_hillgiant: 'Холмовой', eg_priest: 'Жрец Ра', me_priest: 'Звездочёт',
-  cn_guardian: 'Хранитель', me_cedar: 'Дух кедра', eg_sphinx: 'Сфинкс', cn_lion: 'Лев-танец', me_lion: 'Лев богини', pe_lion: 'Лев солнца',
-  tk_orochi: 'Змееглав', jp_tengu: 'Отшельник', me_wind: 'Ветряной', ne_manticore: 'Лев-жало', cn_azure: 'Лазурный',
-  cn_king: 'Сунь Укун', sl_sivka: 'Чудо-конь', ce_kelpie: 'Конь-вода',
-});

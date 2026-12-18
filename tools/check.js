@@ -1,4 +1,4 @@
-// Проверка «Пантеона» в браузере (Playwright): вид на телефонах, планшетах и компьютере, светлая и тёмная тема;
+// Проверка «Престола» в браузере (Playwright): вид на телефонах, планшетах и компьютере, светлая и тёмная тема;
 // заставка (все сцены, касание, сама уходит, «Уменьшение движения»); партия целиком (нажатия и перетаскивание), сохранение, игра по сети (хозяин и гость), по Wi‑Fi (настоящий WebRTC
 // между двумя страницами, обмен кодами — текстом), самообновление, работа без интернета.
 // Запуск: node tools/check.js          — всё (около 3 минут)
@@ -146,7 +146,7 @@ async function views() {
       await until(page, () => App.screen === 'heroes');
       await shot(page, `${name}-${scheme}-3heroes`);
       await layout(page, L + ' герои');
-      ok(await page.evaluate(() => { const t = [...document.querySelectorAll('.ptribes .ptr')]; return t.length === 6 && t.every((e) => { const b = e.querySelector('b'); return b.scrollWidth <= b.clientWidth + 1; }); }), `${L}: мифологии партии (5 + нейтральные) видны до начала`);
+      ok(await page.evaluate(() => { const t = [...document.querySelectorAll('.ptribes .ptr')]; return t.length === 6 && t.every((e) => { const b = e.querySelector('b'); return b.scrollWidth <= b.clientWidth + 1; }); }), `${L}: фракции партии (5 + нейтральные) видны до начала`);
       ok(await page.evaluate(() => document.querySelectorAll('.hcard .pwb').length === 2 * App.view.me.heroOpts.length), `${L}: у каждого героя две силы на выбор`);
       await page.click('.hcard .pwb[data-pw="1"]');
       await until(page, () => App.screen === 'game');
@@ -181,7 +181,7 @@ async function views() {
       await sleep(900);
       await shot(page, `${name}-${scheme}-6disc`);
       await layout(page, L + ' Раскопки');
-      ok(await page.evaluate(() => /Раскопки: существо Японии/.test(document.querySelector('.sheet h2, h2').textContent)), `${L}: заголовок Раскопок`);
+      ok(await page.evaluate(() => /Раскопки: существо Нежити/.test(document.querySelector('.sheet h2, h2').textContent)), `${L}: заголовок Раскопок`);
       // свернуть: окна нет, стол виден, «К выбору» вместо «В бой» возвращает окно
       await page.click('#dMin');
       await sleep(300);
@@ -352,7 +352,7 @@ async function wholeGame() {
     const r = await page.evaluate(() => ({ gold: App.view.me.gold, sp: App.view.me.shop.some((x) => x.sp), atk: App.view.me.board.map((m) => m.atk).join() }));
     ok(r.gold === 2 && !r.sp && r.atk !== a0, `заклинание перетаскиванием: сработало (${a0} → ${r.atk}), −3 золотых`);
   }
-  // «В конце хода»: Муза усиливает существо Эллады — перед боем показ эффектов, потом бой
+  // «В конце хода»: Муза усиливает существо Рыцарей — перед боем показ эффектов, потом бой
   await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = [mkMinion(G, 'gr_muse', 0), mkMinion(G, 'gr_hoplite', 0)]; App.update(); });
   await sleep(200);
   await page.evaluate(() => App.ctrl.act({ t: 'ready' }));
@@ -542,7 +542,7 @@ async function spellsHand() {
     ok(await until(page, (u) => App.view.me.hand.some((x) => x.u === u) && !!document.querySelector(`#zHand .card.spell[data-u="${u}"]`), su, 2000), `${nm}: заклинание лежит в руке`);
     ok(await page.evaluate(() => { const b = document.querySelector('#bBuys'), me = App.view.me; return !!b && b.textContent === `${me.buyMax - me.buys}/${me.buyMax}` && me.buys === 1; }), `${nm}: счётчик покупок под золотом: заклинание — тоже покупка`);
     ok(await page.evaluate(() => { const s = {}; for (const id of Object.keys(CARD)) { const n = SHORT_NAME[id] || CARD[id].name; if (s[n]) return false; s[n] = 1; } return true; }), `${nm}: короткие имена на карточках не повторяются`);
-    ok(await page.evaluate(() => [...document.querySelectorAll('#zBoard .card')].every((el) => el.querySelector('.trb') && getComputedStyle(el).borderTopColor !== getComputedStyle(document.querySelector('#zBoard')).color)), `${nm}: у карточек — рамка и знак мифологии`);
+    ok(await page.evaluate(() => [...document.querySelectorAll('#zBoard .card')].every((el) => el.querySelector('.trb') && getComputedStyle(el).borderTopColor !== getComputedStyle(document.querySelector('#zBoard')).color)), `${nm}: у карточек — рамка и знак фракции`);
     await sleep(500); await shot(page, `${nm}-spell-hand`);
     const a0 = await page.evaluate(() => App.view.me.board[0].atk);
     await page.evaluate((u) => cardTap('hand', u), su);
@@ -554,7 +554,7 @@ async function spellsHand() {
     // заклинание на существо (правила версии 8): из руки — перетащить на нужное существо; из витрины — «Купить и применить» → выбрать
     await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hand = [{ u: G.uid++, id: 'sp_apple', sp: 1 }]; P.shop.push({ u: G.uid++, id: 'sp_ankh', sp: 1 }); App.update(); });
     await sleep(500);
-    ok(await page.evaluate(() => { const c = document.querySelector('#zShop .card.spell[data-id="sp_ankh"]'); return !!c && !!c.querySelector('.trb') && !!c.querySelector('.tgt'); }), `${nm}: у заклинания мифологии — знак мифологии и прицел`);
+    ok(await page.evaluate(() => { const c = document.querySelector('#zShop .card.spell[data-id="sp_ankh"]'); return !!c && !!c.querySelector('.trb') && !!c.querySelector('.tgt'); }), `${nm}: у заклинания фракции — знак фракции и прицел`);
     {
       const s0 = await page.evaluate(() => App.view.me.board.map((m) => m.atk + '/' + m.hp));
       const fb = await page.evaluate(() => { const a = document.querySelector('#zHand .card.spell').getBoundingClientRect(), b = document.querySelectorAll('#zBoard .card')[2].getBoundingClientRect(); return [a.x + a.width / 2, a.y + a.height / 2, b.x + b.width / 2, b.y + b.height / 2]; });
@@ -597,7 +597,7 @@ async function spellsHand() {
     ok(sp && eat, `${nm}: в конце хода видно, какое заклинание сработало и кого поглотили`);
     if (nm === 'iphone15') {
       await page.evaluate(() => { App.sheetKeep = false; closeSheet(); showCatalog(() => {}, 'sp'); });
-      ok(await until(page, () => document.querySelectorAll('.catgrid .card.spell').length === SPELL_LIST.length, null, 3000), `справочник: все заклинания (${await page.evaluate(() => SPELL_LIST.length)}), мифологий — со знаком`);
+      ok(await until(page, () => document.querySelectorAll('.catgrid .card.spell').length === SPELL_LIST.length, null, 3000), `справочник: все заклинания (${await page.evaluate(() => SPELL_LIST.length)}), фракций — со знаком`);
     }
     ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
     await ctx.close();

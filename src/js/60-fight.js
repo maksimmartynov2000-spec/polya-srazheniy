@@ -310,10 +310,10 @@ async function stepFight(e) {
       if (c && !FX.skip) {
         const [g, col] = KW_FX[e.k] || ['k_fx', '#FFD66B'];
         if (!e.v && e.k === 'shield') {
-          // Эгида лопается: золотое кольцо и осколки
+          // Щит лопается: золотое кольцо и осколки
           fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(255,214,102,.95)', fms(230), 6);
           fxBurst(c.x, c.y, '#FFE07A', 18, c.r.width * 1.1, fms(230));
-          floatText(el, 'Эгида', 'gold');
+          floatText(el, 'Щит', 'gold');
         } else if (e.v) {
           fxBadge(c.x, c.y, g, col, fms(260));
           fxRing(c.x, c.y, c.r.width * 1.3, col, fms(220), 4);

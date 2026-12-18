@@ -1,6 +1,6 @@
-// Баланс: тысячи партий ботами, итоги по мифологиям, героям и существам.
+// Баланс: тысячи партий ботами, итоги по фракциям, героям и существам.
 // Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами и Знамениями] [--relics — с Реликвиями] [--spells — по заклинаниям]
-// Мифология игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
+// Фракция игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
 // «Топ-4» — доля игроков, занявших 1–4 место. Идеал — 50% у всех.
 const os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
@@ -65,12 +65,12 @@ if (!isMainThread) {
       return `  ${String(name(k)).padEnd(18)} ${String(a.n).padStart(6)}  топ-4 ${(100 * a.top4 / a.n).toFixed(1).padStart(5)}%  победы ${(100 * a.win / a.n).toFixed(1).padStart(5)}%  место ${(a.place / a.n).toFixed(2)}`;
     }).join('\n');
     console.log(`${N} партий, боты: ${mode}, ${((Date.now() - t0) / 1000).toFixed(1)} с; ходов в среднем ${(all.reduce((s, r) => s + r.round, 0) / all.length).toFixed(1)}`);
-    console.log('\nМифологии (по последнему столу):');
-    console.log(fmt(agg((r) => r.tribe), (k) => (E.TRIBES[k] ? E.TRIBES[k].name : 'без мифологии')));
-    // мифология в партии — как часто игроки её берут
+    console.log('\nФракции (по последнему столу):');
+    console.log(fmt(agg((r) => r.tribe), (k) => (E.TRIBES[k] ? E.TRIBES[k].name : 'без фракции')));
+    // фракция в партии — как часто игроки её берут
     const pick = {}, present = {};
     for (const r of all) { for (const t of r.tribes) present[t] = (present[t] || 0) + 1; if (r.tribe !== 'none') pick[r.tribe] = (pick[r.tribe] || 0) + 1; }
-    console.log('\nКак часто берут мифологию, когда она в партии: ' + E.TRIBE_IDS.map((t) => `${E.TRIBES[t].name} ${(100 * (pick[t] || 0) / (present[t] || 1)).toFixed(0)}%`).join(', '));
+    console.log('\nКак часто берут фракцию, когда она в партии: ' + E.TRIBE_IDS.map((t) => `${E.TRIBES[t].name} ${(100 * (pick[t] || 0) / (present[t] || 1)).toFixed(0)}%`).join(', '));
     console.log('\nГерои:');
     console.log(fmt(agg((r) => r.hero), (k) => E.HERO[k].name));
     console.log('\nСилы героев (вторая — с «2»):');

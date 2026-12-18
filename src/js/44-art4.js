@@ -1,9 +1,9 @@
-// ===================== РИСУНКИ: Индия, Полинезия, новые свойства, реликвии (17.12.2026) =====================
+// ===================== РИСУНКИ: Оборотни, Пираты, новые свойства, реликвии (17.12.2026) =====================
 // Тот же стиль, что в 40-art, 41-art2, 42-art3: знак 48×48, линии; f — заливка (акцент), fo — тело.
 // На карточке знак становится «наклейкой» (artURL в 43-color): белая кайма, тело цветом краски, тёмный контур.
 
 Object.assign(GLYPH, {
-  // Индия: Перевоплощение
+  // Оборотни: Перевоплощение
   in_matsya: '<path d="M12 24c6-8 18-11 27-6l6 5-6 5c-9 5-21 3-27-4z" class="fo"/><path d="M12 24L4 15c2 6 2 12 0 18z" class="fo"/><path d="M37 18l3-8M31 19c2 3 2 7 0 10M20 21c2 2 2 5 0 7M25 20c2 2 2 6 0 8M6 42c4-3 8 3 12 0s8 3 12 0 8 3 12 0"/><circle cx="37" cy="22" r="1.7" class="f"/>',
   in_vanara: '<path d="M6 44c1-8 6-12 13-12s12 4 13 12z" class="fo"/><circle cx="8" cy="17" r="4" class="fo"/><circle cx="30" cy="17" r="4" class="fo"/><circle cx="19" cy="17" r="10" class="fo"/><path d="M12 17c0-5 3-7 7-4 4-3 7-1 7 4 0 6-3 10-7 10s-7-4-7-10zM16 17h1M21 17h1M17 22c1 1 3 1 4 0M35 44l6-26"/><circle cx="42" cy="13" r="5" class="f"/>',
   in_apsara: '<circle cx="24" cy="10" r="4.5" class="fo"/><path d="M15 38l9-16 9 16c-6 2-12 2-18 0z" class="fo"/><path d="M24 15v8M24 18c-5-1-8-4-9-9M24 18c5 1 9 0 12-4M20 38l-2 6M28 38l5 4M6 30c6-6 12-8 18-8s12 0 18-6M21 5l3-3 3 3"/><circle cx="14" cy="7" r="2.4" class="f"/>',
@@ -20,7 +20,7 @@ Object.assign(GLYPH, {
   in_shesha: '<path d="M6 40c0-4 8-6 18-6s18 2 18 6-8 5-18 5-18-1-18-5z" class="fo"/><path d="M9 29l10 7M16 24l5 10M24 22v12M32 24l-5 10M39 29l-10 7"/><path d="M8 12c-4 0-5 4-5 8 0 3 2 6 5 8 3-2 5-5 5-8 0-4-1-8-5-8zM40 12c-4 0-5 4-5 8 0 3 2 6 5 8 3-2 5-5 5-8 0-4-1-8-5-8z" class="fo"/><path d="M16 6c-4 0-6 4-6 9 0 4 3 7 6 9 3-2 6-5 6-9 0-5-2-9-6-9zM32 6c-4 0-6 4-6 9 0 4 3 7 6 9 3-2 6-5 6-9 0-5-2-9-6-9z" class="fo"/><path d="M24 2c-5 0-7 5-7 10 0 5 3 8 7 10 4-2 7-5 7-10 0-5-2-10-7-10z" class="fo"/><circle cx="21.5" cy="9" r="1.4" class="f"/><circle cx="26.5" cy="9" r="1.4" class="f"/><circle cx="14" cy="12" r="1.2" class="f"/><circle cx="18" cy="12" r="1.2" class="f"/><circle cx="30" cy="12" r="1.2" class="f"/><circle cx="34" cy="12" r="1.2" class="f"/><circle cx="6.5" cy="17" r="1" class="f"/><circle cx="9.5" cy="17" r="1" class="f"/><circle cx="38.5" cy="17" r="1" class="f"/><circle cx="41.5" cy="17" r="1" class="f"/>',
   in_kalki: '<path d="M30 42c0-10-2-18-8-24l2-8-6 5c-6 1-10 6-12 12l4 3 6-3 2 15z" class="fo"/><path d="M24 10c2-4 5-6 9-6M28 22c3 2 5 6 5 10M25 26c2 2 3 5 3 8"/><circle cx="17" cy="18" r="1.4" class="f"/><path d="M40 4v24M36 28h8M40 28v6"/><path d="M38 6l2-4 2 4v20h-4z" class="f"/>',
 
-  // Полинезия: Прилив
+  // Пираты: Прилив
   po_crab: '<path d="M10 30c0-6 6-10 14-10s14 4 14 10-6 8-14 8-14-2-14-8z" class="fo"/><path d="M12 14c-5-1-7-6-4-10l3 4 3-3c2 4 1 8-2 9zM36 14c5-1 7-6 4-10l-3 4-3-3c-2 4-1 8 2 9z" class="fo"/><path d="M14 22l-2-8M34 22l2-8M20 21v-5M28 21v-5M10 31l-6 2M11 35l-5 5M38 31l6 2M37 35l5 5M19 31c3 2 7 2 10 0"/><circle cx="20" cy="15" r="2" class="f"/><circle cx="28" cy="15" r="2" class="f"/>',
   po_menehune: '<path d="M15 44v-9c0-4 3-6 7-6s7 2 7 6v9z" class="fo"/><circle cx="22" cy="18" r="9" class="fo"/><path d="M13 13c-1-4 1-7 4-8 0 3 1 5 3 6M20 10c0-4 2-6 5-7 0 3 0 6-2 8M26 11c2-3 5-4 8-3-1 3-3 5-6 5M18 18h1M25 18h1M19 22c2 2 4 2 6 0M29 33l9-6"/><path d="M34 21l7 4-3 5-6-3z" class="f"/>',
   po_mako: '<path d="M6 26c8-8 22-10 33-5l6 5-6 4c-11 5-25 3-33-4z" class="fo"/><path d="M8 26L2 17c2 4 3 6 6 9-3 3-4 5-6 9z" class="fo"/><path d="M20 19l4-10 6 11" class="fo"/><path d="M24 31l-3 6 7-4M30 22v7M33 22v7M38 28h4"/><circle cx="37" cy="24" r="1.6" class="f"/>',
@@ -38,7 +38,7 @@ Object.assign(GLYPH, {
   po_whale: '<path d="M4 30c0-8 7-13 17-13 9 0 15 5 18 11l4-6 3 1-3 8 4 5-4 1-5-4c-4 6-11 8-19 8C10 41 4 37 4 30z" class="fo"/><path d="M8 33c6 3 14 3 20 1M11 37h12M17 17c-1-4 0-7 2-9M17 17c-3-3-6-4-9-3M17 17c3-3 6-4 9-3"/><circle cx="12" cy="27" r="1.6" class="f"/>',
   tk_wave: '<path d="M4 40c0-16 10-30 26-30 8 0 13 6 11 13-2 5-9 5-11 0 4 1 6-2 5-5-1-2-4-3-6-2-10 2-16 12-16 24z" class="fo"/><path d="M4 44h40M16 40c0-8 3-14 8-16"/><circle cx="38" cy="36" r="2" class="f"/><circle cx="32" cy="38" r="1.4" class="f"/>',
 
-  // прежние мифологии: новые существа
+  // прежние фракции: новые существа
   gr_spartan: '<path d="M8 13c4-9 22-9 26 0l-3 2c-4-6-16-6-20 0z" class="f"/><path d="M11 22c0-7 4-11 10-11s10 4 10 11v13l-5 4v-9h-10v9l-5-4z" class="fo"/><path d="M15 21h12M21 21v8"/><circle cx="36" cy="34" r="10" class="fo"/><path d="M32 38l4-8 4 8"/>',
   gr_asclepius: '<path d="M24 4v40M20 44h8"/><path d="M24 12c-6 0-7 5-2 7l4 1c5 2 4 7-2 7s-7 5-2 7l4 1c4 1 4 5 0 6" stroke-width="3"/><path d="M24 12c3-4 8-5 10-2-2 2-6 3-10 2z" class="f"/>',
   no_frost: '<path d="M11 24c0-11 6-17 13-17s13 6 13 17z" class="fo"/><path d="M11 24l3 15 3-9 3 13 4-13 4 13 3-13 3 9 3-15z" class="fo"/><path d="M14 9l-4-6M34 9l4-6M15 16l6 2M33 16l-6 2M24 7V2M24 19v4M20 27h8"/><circle cx="18" cy="20" r="1.8" class="f"/><circle cx="30" cy="20" r="1.8" class="f"/>',
@@ -70,7 +70,7 @@ Object.assign(GLYPH, {
   h_maui: '<path d="M30 4v26c0 8-6 12-12 11s-8-8-4-12l5 4 0-6"/><path d="M27 4h6v4h-6z" class="f"/><circle cx="11" cy="11" r="5" class="fo"/><path d="M11 2v2M3 11h2M5 5l1.5 1.5M17 5l-1.5 1.5"/>',
   h_pele: '<path d="M4 44l10-16h20l10 16z" class="fo"/><path d="M24 30c-6 0-9-4-8-9 1-4 4-6 5-10 2 3 2 5 2 7 2-3 4-6 4-11 4 4 7 9 6 14-1 5-4 9-9 9z" class="f"/><path d="M10 14l-3-3M38 14l3-3"/>',
 
-  // мифологии
+  // фракции
   t_in: '<path d="M24 38c-5-4-7-10-5-18 1-4 3-7 5-10 2 3 4 6 5 10 2 8 0 14-5 18zM24 38c-8 0-14-4-17-12 7-1 13 3 17 12zM24 38c8 0 14-4 17-12-7-1-13 3-17 12z"/><path d="M10 42h28"/>',
   t_po: '<path d="M5 40c0-14 9-26 23-26 8 0 13 5 12 11-1 5-8 6-10 1 3 0 5-2 4-4s-5-2-7 0c-6 4-9 10-9 18M5 40h38"/>',
 
@@ -102,22 +102,8 @@ Object.assign(GLYPH, {
   rl_ring: '<circle cx="24" cy="31" r="12"/><circle cx="24" cy="31" r="8" class="fo"/><path d="M17 13l7-9 7 9-7 7z" class="f"/><path d="M17 13h14"/>',
 });
 
-// короткие имена для маленькой карточки (полные — в подробностях); у всех карт — разные
-Object.assign(SHORT_NAME, {
-  in_matsya: 'Рыба', in_vanara: 'Обезьянка', in_apsara: 'Плясунья', in_kurma: 'Опора', in_yaksha: 'Кладовик',
-  in_rakshasa: 'Оборотень', in_narasimha: 'Лев-воин', in_airavata: 'Слон', in_yogi: 'Йог', in_vamana: 'Малютка',
-  in_parashu: 'Секирщик', in_rama: 'Царевич', in_shesha: 'Шеша', in_kalki: 'Белый конь',
-  po_crab: 'Краб', po_menehune: 'Человечек', po_honu: 'Черепашка', po_hee: 'Осьминог', po_iwa: 'Фрегат',
-  po_taniwha: 'Водозмей', po_waka: 'Лодка', po_moo: 'Ящер', po_hina: 'Дева луны', po_mano: 'Акула', po_tiki: 'Идол',
-  po_volcano: 'Вулкан', po_kanaloa: 'Глубинный', po_whale: 'Кит',
-  gr_spartan: 'Спартанец', gr_asclepius: 'Эскулап', no_frost: 'Морозный', no_eir: 'Травница', eg_scorpion: 'Жалохвост',
-  eg_physician: 'Лекарка', sl_volkh: 'Волхв', jp_kamaitachi: 'Ласка', jp_tsuchigumo: 'Паук', az_ocelot: 'Оцелот',
-  az_xipe: 'Сеятель', ce_bramble: 'Терновник', ce_sidhe: 'Дивный', cn_claygd: 'Глиняный', cn_crane: 'Журавль',
-  me_scorpman: 'Страж гор', me_lamassu: 'Крылобык', pe_manydiv: 'Многолик',
-  ne_bog: 'Болотник', ne_thief: 'Вор', ne_spring: 'Родник', ne_briar: 'Шипастый',
-});
 
-// краски: Индия — шафран на малиновом, Полинезия — лагуна на лаймовом
+// краски: Оборотни — шафран на малиновом, Пираты — лагуна на лаймовом
 Object.assign(PAL, {
   saffron: ['#E8862A', '#FFD48A', '#2F6FB8'], lagoon: ['#1E96B4', '#A6E8F0', '#F2734A'], spartan: ['#B86E2E', '#E9A866', '#C0392B'],
   spotted: ['#C9862E', '#F6D9A0', '#3B2412'], maize: ['#C0392B', '#F6A07A', '#F2C84A'], crane: ['#8C98A8', '#FFFFFF', '#D9342B'],
@@ -148,7 +134,7 @@ Object.assign(HERO_LOOK, {
   pele: { skin: 't', hair: 'red', hs: 'long', cloth: '#E8612C', hat: 'flowers' },
 });
 
-// ---------- сцены Индии и Полинезии (фон портретов героев, 120×96) ----------
+// ---------- сцены Оборотней и Пиратов (фон портретов героев, 120×96) ----------
 Object.assign(SCENE, {
   in: '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4A0B4"/><stop offset="1" stop-color="#FFE3B0"/></linearGradient></defs>'
     + '<rect width="120" height="96" fill="url(#s)"/><circle cx="28" cy="26" r="11" fill="#FFF1C2"/>'

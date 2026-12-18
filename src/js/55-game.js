@@ -6,7 +6,7 @@
 
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
-// Нефрит показываем, когда он есть в игре у этого игрока: карты Китая, герой Китая или уже усиленный Нефрит
+// Самоцвет показываем, когда он есть в игре у этого игрока: карты Гномов, герой Гномов или уже усиленный Самоцвет
 const showJade = (me) => !!me.jade && ((me.jade.a + me.jade.h > 2) || me.hero === 'nuwa' || me.hero === 'jadeemperor' || me.board.concat(me.hand).some((m) => CARD[m.id] && CARD[m.id].tribe === 'cn'));
 
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
@@ -60,7 +60,7 @@ function showGame(v) {
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
       <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
-      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Нефрита">Нефрит ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
+      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Самоцвета">Самоцвет ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
     </div>
@@ -535,7 +535,7 @@ function gameMenu() {
   const solo = c.kind === 'solo';
   const tr = (App.view && App.view.tribes) || [];
   const om = App.view && App.view.omen ? OMEN[App.view.omen] : null;
-  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Мифологии этой партии: ${tr.map(tribeName).join(', ')} и нейтральные.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(omenText(App.view.omen, App.view.v))}</p>` : ''}<div class="mbtns">`
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Фракции этой партии: ${tr.map(tribeName).join(', ')} и наёмники.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(omenText(App.view.omen, App.view.v))}</p>` : ''}<div class="mbtns">`
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')

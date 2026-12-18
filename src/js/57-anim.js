@@ -24,7 +24,7 @@ function fxRun(d, frames, opts) {
   return a;
 }
 
-// всплывающее число или слово: «−3», «+2/+2», «Эгида»
+// всплывающее число или слово: «−3», «+2/+2», «Щит»
 function fxFloat(x, y, text, cls, ms) {
   const d = fxEl('dmg ' + (cls || ''), x, y);
   d.textContent = text;
@@ -88,7 +88,7 @@ function fxGlow(el, color, ms) {
     { transform: 'translate(-50%, -50%) scale(1.02)', opacity: 0 },
   ], { duration: ms || 700, easing: 'ease-out' });
 }
-// у каждого вида эффекта — свой цвет и значок снаряда: усиление, свойство, золото, призыв, Нефрит, поглощение, заклинание
+// у каждого вида эффекта — свой цвет и значок снаряда: усиление, свойство, золото, призыв, Самоцвет, поглощение, заклинание
 function fxKind(x) {
   switch (x.k) {
     case 'buff': return { c: '#4FCB6E', icon: 'i_up' };
@@ -492,7 +492,7 @@ function heroFx(hero, el, label) {
 }
 
 // ---------- журнал «кто кого усилил» в таверне ----------
-const KW_NAME = { taunt: 'Провокация', shield: 'Эгида', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость', thorns: 'Шипы', split: 'Расщепление', stealth: 'Скрытность', regen: 'Регенерация' };
+const KW_NAME = { taunt: 'Провокация', shield: 'Щит', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость', thorns: 'Шипы', split: 'Расщепление', stealth: 'Скрытность', regen: 'Регенерация' };
 function tavCard(u) { return u == null ? null : $(`#game .zone .card[data-u="${u}"]`); }
 function fxlSource(me, s, prev) {
   if (s === 'hero') { const b = $('#bPow'); return b ? ctr(b) : null; }
@@ -544,7 +544,7 @@ function fxlHit(x, el, opt) {
     fxFloat(c.x, c.y + 24, PERK[x.id] ? PERK[x.id].name : 'Дар', 'coin', 1500);
     sfx('coin');
   } else if (x.k === 'jade' && c) {
-    fxFloat(c.x, c.y + 14, `Нефрит +${x.a}/+${x.h}`, 'buf', 1300);
+    fxFloat(c.x, c.y + 14, `Самоцвет +${x.a}/+${x.h}`, 'buf', 1300);
     fxBurst(c.x, c.y, 'rgba(120,220,160,.95)', 10, 40, 600);
     sfx('buff');
   } else if (x.k === 'eat' && c) {

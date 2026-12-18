@@ -4,12 +4,17 @@
 
 const BOT_STYLE_HINT = {
   bal: 'играет ровно', tempo: 'давит столом с первых ходов', eco: 'копит золото и рано улучшает таверну',
-  tribe: 'собирает одну мифологию', triple: 'охотится за тройками и золотыми',
+  tribe: 'собирает одну фракцию', triple: 'охотится за тройками и золотыми',
 };
 function ratingState() { return Object.assign({ r: RATING_START, n: 0, best: RATING_START, hist: [] }, store.get('rating', {})); }
 function ratingPool() {
   let p = store.get('rbots', null);
   if (!Array.isArray(p) || p.length < 8) { p = makeBotPool(); store.set('rbots', p); }
+  // имена — из кода (с 18.12.2026 средневековые), рейтинги и число партий — сохранённые
+  const fresh = makeBotPool();
+  let ch = false;
+  for (const b of p) { const f = fresh[b.id]; if (f && b.name !== f.name) { b.name = f.name; ch = true; } }
+  if (ch) store.set('rbots', p);
   return p;
 }
 const leagueTag = (r) => `<span class="lg lg-${leagueOf(r).id}">${leagueOf(r).name}</span>`;
