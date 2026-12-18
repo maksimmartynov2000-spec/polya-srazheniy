@@ -1,5 +1,5 @@
 // Сцены заставки (17.12.2026): шесть сцен из мира игры, у каждой — маленькая история из четырёх «тактов» под четыре подписи
-// (0–3,75 с, 3,75–7,5, 7,5–11,25, 11,25–15). Общие у всех — рамка, «Таверна мифов», название (5,6 с), полоса загрузки,
+// (0–3,75 с, 3,75–7,5, 7,5–11,25, 11,25–15). Общие у всех — рамка, «Таверна двенадцати фракций», название (5,6 с), полоса загрузки,
 // «Коснитесь, чтобы начать» (src/splash.js).
 // Правила:
 //   • анимируются только transform и opacity — их ведёт видеокарта (у элементов внутри SVG анимаций нет: двигаются обёртки-div);
@@ -127,7 +127,7 @@ ${burst(0, Y + CW * 0.64 - 11, 46, 11.6)}`,
     };
   })();
 
-  // ───────────── 2. Бой: столы сходятся, Эгида держит удар, ответ насмерть, Возрождение, удар по герою ─────────────
+  // ───────────── 2. Бой: столы сходятся, Щит держит удар, ответ насмерть, Возрождение, удар по герою ─────────────
   const s2 = (() => {
     const CW = 21, H1 = CW * 1.28, YE = 21, YY = 57.5, X = [-36, -10.5, 15];
     const cx = (i) => X[i] + CW / 2;
@@ -138,7 +138,7 @@ ${burst(0, Y + CW * 0.64 - 11, 46, 11.6)}`,
     const shards = Array.from({ length: 7 }, (_, i) => `<i style="--r:${i * 51 + 10}deg"></i>`).join('');
     return {
       name: 'Бой',
-      steps: ['Столы сошлись — бой начался', 'Эгида держит удар — ответ насмерть', 'Павший встаёт снова: Возрождение', 'Удар по герою!'],
+      steps: ['Столы сошлись — бой начался', 'Щит держит удар — ответ насмерть', 'Павший встаёт снова: Возрождение', 'Удар по герою!'],
       base: '#090C18',
       bg: 'radial-gradient(120% 90% at 50% 45%, #26335E 0%, #151B33 55%, #090C18 100%)',
       css: `
@@ -213,15 +213,15 @@ ${burst(0, 9, 30, 11.75, '#FFE9A6')}${dmg(0, 22, '−5', 11.8)}`,
     };
   })();
 
-  // ───────────── 3. Эллада: закат над морем, тучи над Олимпом, молния зажигает огонь у храма, ночь ─────────────
+  // ───────────── 3. Замок: закат над морем, тучи над горами, молния зажигает сигнальный огонь у замка, ночь ─────────────
   const s3 = (() => {
     const wave = (c, o) => svgURL('0 0 24 4', `<path d="M0 2.4c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0 4 1.6 6 0" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width=".55"/>`);
     const cloud = (id, c1, c2) => sv('0 0 40 16', `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>`
       + `<path d="M3 15c-3 0-3.6-4.4-.4-5.4C2 6.4 5.4 4.8 8 6.4 9.2 2.6 13.6 1.2 16.6 3.6 19-.4 25.4-.2 27.4 4.4c3-1.4 6.6.6 6.6 4 3.4-.4 6 2 5.4 4.6-.4 1.4-1.6 2-3 2z" fill="url(#${id})"/>`
       + '<path d="M8 6.4c1 .4 1.8 1.2 2.2 2.2M16.6 3.6c.8.8 1.2 1.8 1.2 2.8M27.4 4.4c.6.6.9 1.4.9 2.2" stroke="#C9A6C9" stroke-opacity=".55" stroke-width=".5" fill="none"/>', 'xMidYMid meet');
     return {
-      name: 'Эллада',
-      steps: ['Солнце садится над морем', 'Над Олимпом сгущаются тучи', 'Молния зажигает огонь храма', 'Эллада ждёт своих героев'],
+      name: 'Замок',
+      steps: ['Солнце садится над морем', 'Над горами сгущаются тучи', 'Молния зажигает сигнальный огонь', 'Замок ждёт своих героев'],
       base: '#0A1030',
       bg: '#0A1030',
       css: `
@@ -251,6 +251,7 @@ ${burst(0, 9, 30, 11.75, '#FFE9A6')}${dmg(0, 22, '−5', 11.8)}`,
 @keyframes s3Flash { 0% { opacity: 0; } 10% { opacity: .5; } 30% { opacity: .08; } 40% { opacity: .32; } 100% { opacity: 0; } }
 .s3-fire { animation: s3Ign .4s cubic-bezier(.2,.9,.3,1.4) 8.2s both; transform-origin: 50% 100%; }
 @keyframes s3Ign { from { opacity: 0; transform: scale(0); } }
+.s3-lit { animation: splFadeIn 1s ease 8.6s both; }
 .s3-tg { border-radius: 50%; background: radial-gradient(closest-side, rgba(255,160,70,.5), rgba(255,160,70,0)); animation: splFadeIn .8s ease 8.2s both, splPulse 2.4s ease-in-out 9s infinite; }
 .s3-night { ${up(64)}; background: linear-gradient(180deg, rgba(6,8,30,.82) 0%, rgba(6,8,30,.6) calc(100% - var(--u) * 40), rgba(6,8,30,.15) 100%); animation: splFadeIn 2.6s ease 11.2s both; }
 .s3-nsea { ${down(64)}; background: rgba(4,6,22,.45); animation: splFadeIn 2.6s ease 11.2s both; }
@@ -279,10 +280,14 @@ ${burst(0, 9, 30, 11.75, '#FFE9A6')}${dmg(0, 22, '−5', 11.8)}`,
 <div class="a" style="${at(19, 49, 230, 66)}">${sv('0 0 230 66', '<defs><linearGradient id="sp3r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B87080"/><stop offset=".28" stop-color="#7A4462"/><stop offset=".8" stop-color="#2A1834"/></linearGradient></defs>'
         + '<path d="M1 66L0 52 3 40 1 30 4 18 2 9 7 4 9 2.6h36l14 1.4 22-.8 29 .8 30-.6 40 .8 50-.4V66z" fill="url(#sp3r)"/><path d="M7 4L9 2.6h36l14 1.4 22-.8 29 .8 30-.6 40 .8 50-.4" stroke="#F2B89A" stroke-width=".7" fill="none" opacity=".8"/>'
         + '<path d="M4 18l6 3M1 30l7 2M3 40l6 1" stroke="#2A1834" stroke-width=".6" opacity=".6"/>')}</div>
-<div class="a" style="${at(28, 32, 32, 20)}">${sv('0 0 32 20', '<path d="M0 20h32v-2.6H0zM1.4 17.4h29.2V16H1.4z" fill="#E9D2BC"/><path d="M0 18.6h32" stroke="#B98A84" stroke-width=".4"/>'
-        + '<g fill="#F7E8D2"><rect x="3.2" y="7.2" width="2" height="8.8"/><rect x="8.1" y="7.2" width="2" height="8.8"/><rect x="13" y="7.2" width="2" height="8.8"/><rect x="17.9" y="7.2" width="2" height="8.8"/><rect x="22.8" y="7.2" width="2" height="8.8"/><rect x="27.7" y="7.2" width="2" height="8.8"/></g>'
-        + '<g fill="#C9A090" opacity=".7"><rect x="4.5" y="7.2" width=".7" height="8.8"/><rect x="9.4" y="7.2" width=".7" height="8.8"/><rect x="14.3" y="7.2" width=".7" height="8.8"/><rect x="19.2" y="7.2" width=".7" height="8.8"/><rect x="24.1" y="7.2" width=".7" height="8.8"/><rect x="29" y="7.2" width=".7" height="8.8"/></g>'
-        + '<path d="M1.6 5.6h28.8v1.6H1.6z" fill="#EFDCC4"/><path d="M1 5.6L16 .6l15 5z" fill="#F7E6CE" stroke="#C99A8A" stroke-width=".35"/><path d="M5 5L16 1.6 27 5z" fill="#E8CDB4"/>')}</div>
+<div class="a" style="${at(28, 28, 32, 24)}">${sv('0 0 32 24', '<path d="M3 24V12.6h26V24z" fill="#D9BFA8"/>'
+        + '<g fill="#D9BFA8"><rect x="7.4" y="11" width="1.6" height="1.8"/><rect x="10.2" y="11" width="1.6" height="1.8"/><rect x="20.2" y="11" width="1.6" height="1.8"/><rect x="23" y="11" width="1.6" height="1.8"/></g>'
+        + '<path d="M0 24V8h7v16zM25 24V8h7v16z" fill="#E9D2BC"/><g fill="#E9D2BC"><rect x="0" y="6.4" width="1.8" height="1.8"/><rect x="2.6" y="6.4" width="1.8" height="1.8"/><rect x="5.2" y="6.4" width="1.8" height="1.8"/><rect x="25" y="6.4" width="1.8" height="1.8"/><rect x="27.6" y="6.4" width="1.8" height="1.8"/><rect x="30.2" y="6.4" width="1.8" height="1.8"/></g>'
+        + '<path d="M12 24V5h8v19z" fill="#F2DEC6"/><g fill="#F2DEC6"><rect x="12" y="3.4" width="1.7" height="1.8"/><rect x="14.1" y="3.4" width="1.7" height="1.8"/><rect x="16.2" y="3.4" width="1.7" height="1.8"/><rect x="18.3" y="3.4" width="1.7" height="1.8"/></g>'
+        + '<g fill="#C9A090" opacity=".55"><rect x="5.6" y="8" width="1.4" height="16"/><rect x="30.6" y="8" width="1.4" height="16"/><rect x="18.6" y="5" width="1.4" height="19"/></g>'
+        + '<path d="M16 3.4V.3" stroke="#6B4220" stroke-width=".4"/><path d="M16 .3h4l-1.2 1 1.2 1h-4z" fill="#C0392B"/><path d="M13.6 24v-4a2.4 2.4 0 0 1 4.8 0v4z" fill="#4A2A3A"/>'
+        + '<g fill="#3A2238"><rect x="2.8" y="11" width="1.2" height="2.4" rx=".6"/><rect x="28" y="11" width="1.2" height="2.4" rx=".6"/><rect x="15.4" y="9" width="1.2" height="2.6" rx=".6"/><rect x="8.4" y="16" width="1.2" height="2.2" rx=".6"/><rect x="22.4" y="16" width="1.2" height="2.2" rx=".6"/></g>')}</div>
+<div class="a s3-lit" style="${at(28, 28, 32, 24)}">${sv('0 0 32 24', '<g fill="#FFC86A"><rect x="2.8" y="11" width="1.2" height="2.4" rx=".6"/><rect x="28" y="11" width="1.2" height="2.4" rx=".6"/><rect x="15.4" y="9" width="1.2" height="2.6" rx=".6"/><rect x="8.4" y="16" width="1.2" height="2.2" rx=".6"/><rect x="22.4" y="16" width="1.2" height="2.2" rx=".6"/></g>')}</div>
 <div class="a" style="${at(20.5, 43, 6, 9)}">${sv('0 0 6 9', '<path d="M3 3v6M3 3.4L.8 9M3 3.4L5.2 9" stroke="#8A5A2B" stroke-width=".55"/><path d="M.4 1.4h5.2L4.6 3.6H1.4z" fill="#B8823A" stroke="#6B4220" stroke-width=".3"/>')}</div>
 ${flame('s3-fire', 23.5, 44.6, 3.6, 6, 8.2)}
 <div class="a s3-bolt" style="${at(-40, 8, 64, 36)}">${sv('0 0 64 36', '<path d="M2 1L10 7 7 9 18 14 15 16 28 20 25 22 40 26 37 28 52 31 49 32 63.5 35" fill="none" stroke="#C8CCFF" stroke-opacity=".5" stroke-width="2.4" stroke-linejoin="round"/><path d="M2 1L10 7 7 9 18 14 15 16 28 20 25 22 40 26 37 28 52 31 49 32 63.5 35" fill="none" stroke="#FFFFFF" stroke-width=".8" stroke-linejoin="round"/>')}</div>
@@ -294,14 +299,14 @@ ${stars('s3-st', 30, -210, 210, -60, 12, 0, (x, y) => x > -92 && x < 2 && y > -1
     };
   })();
 
-  // ───────────── 4. Асгард: сияние над фьордом, драккар входит в гавань, руны пробуждаются, ворон на камне ─────────────
+  // ───────────── 4. Север: сияние над фьордом, драккар входит в гавань, руны пробуждаются, ворон на камне ─────────────
   const s4 = (() => {
     const ribbon = (id, c, o, d) => sv('0 0 220 40', `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset=".35" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`
       + `<filter id="${id}f" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><path d="${d}" fill="url(#${id}g)" filter="url(#${id}f)"/>`);
     const RUNES = ['M3 1v8M3 1.6l4 1.8M3 4.2l4 1.8', 'M5 1v8M5 4L2 1M5 4l3-3', 'M5 1v8M5 1L2 4M5 1l3 3', 'M5 1l3 3-3 3-3-3zM5 7L2 9.6M5 7l3 2.6'];
     const runes = RUNES.map((d, i) => `<div class="a s4-rn" style="${at(32.6, 41.5 + i * 5, 5.6, 5.6)};--d:${f(7.8 + i * 0.35)}s">${sv('0 0 10 10', `<path d="${d}" fill="none" stroke="#9FF6FF" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`)}</div>`).join('');
     return {
-      name: 'Асгард',
+      name: 'Север',
       steps: ['Над фьордом разгорается сияние', 'Драккар входит в гавань', 'Руны пробуждаются', 'Ворон приносит весть'],
       base: '#050D18',
       bg: '#050D18',
@@ -359,21 +364,21 @@ ${runes}
     };
   })();
 
-  // ───────────── 5. Солнце и луна: ладья Ра над пирамидами → ночь у Фудзи, луна, сакура, огоньки у ворот ─────────────
+  // ───────────── 5. Сумерки: солнце над полями и мельницей → ночь у горы, луна, листопад, блуждающие огни у склепа ─────────────
   const s5 = (() => {
-    const petals = Array.from({ length: 14 }, (_, i) => {
+    const leaves = Array.from({ length: 14 }, (_, i) => {
       const x = f(-45 + rnd() * 110), y = f(-14 + rnd() * 26), s = f(1.3 + rnd() * 1.1);
       return `<i class="a s5-pt" style="${at(x, y, s, s * 0.7)};--d:${f(6.8 + i * 0.55)}s;--t:${f(6 + rnd() * 3)}s;--dx:${f(-20 - rnd() * 30)};--rt:${Math.round(240 + rnd() * 360)}deg"></i>`;
     }).join('');
     const WISP = [[-44, 47, -60, -30], [-36, 45, 60, -20], [-40.5, 40.5, 10, -60], [-42, 56, -70, 20], [-34, 57, 70, 30]];
     const wisps = WISP.map(([x, y, fx, fy], i) => `<div class="a s5-ws" style="${at(x - 1.6, y - 2.4, 3.2, 4.8)};--d:${f(11.3 + i * 0.32)}s;--fx:${fx};--fy:${fy}"><div><div class="wh"></div><div class="wf"></div></div></div>`).join('');
     return {
-      name: 'Солнце и луна',
-      steps: ['Ладья Ра плывёт по небу', 'Солнце уходит за пирамиды', 'Над Фудзи восходит луна', 'Огоньки собираются у ворот'],
+      name: 'Сумерки',
+      steps: ['Солнце катится над полями', 'День уходит за холмы', 'Над горой восходит луна', 'Блуждающие огни собираются у склепа'],
       base: '#0B0B22',
       bg: '#0B0B22',
       css: `
-.s5-eg { position: absolute; inset: 0; opacity: 0; animation: s5Out 1.6s ease 6.8s both; }
+.s5-day { position: absolute; inset: 0; opacity: 0; animation: s5Out 1.6s ease 6.8s both; }
 @keyframes s5Out { from { opacity: 1; } }
 .s5-esky { ${up(66)}; background: linear-gradient(180deg, #3E5AA0 0%, #7F86C0 calc(100% - var(--u) * 62), #EFA56A calc(100% - var(--u) * 24), #FBD78F 100%); }
 .s5-dusk { ${up(66)}; background: linear-gradient(180deg, rgba(40,26,90,.7) 0%, rgba(150,60,90,.45) calc(100% - var(--u) * 20), rgba(230,110,70,.3) 100%); animation: splFadeIn 2.2s ease 4.8s both; }
@@ -383,9 +388,9 @@ ${runes}
 @keyframes s5Y { 0% { transform: translateY(calc(var(--u) * 42)); animation-timing-function: cubic-bezier(.3,.6,.6,1); } 48% { transform: translateY(0); animation-timing-function: cubic-bezier(.4,0,.7,.4); } 100% { transform: translateY(calc(var(--u) * 56)); } }
 .s5-by .g { position: absolute; left: 50%; top: 36%; width: calc(var(--u) * 34); height: calc(var(--u) * 34); margin: calc(var(--u) * -17) 0 0 calc(var(--u) * -17); border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255,226,140,.65), rgba(255,200,110,0)); }
-.s5-dune { ${down(60)}; background: linear-gradient(180deg, #E8BF78 0%, #D9A660 calc(var(--u) * 8), #B98244 calc(var(--u) * 20), #7A5236 calc(var(--u) * 32), #2E1E28 calc(var(--u) * 46)); }
-.s5-nile { ${mid(70, 75.5)}; background: linear-gradient(180deg, #4E86B8, #2F5F90); box-shadow: 0 -1px 0 rgba(255,240,200,.5); }
-.s5-jp { position: absolute; inset: 0; animation: splFadeIn 1.6s ease 6.8s both; }
+.s5-field { ${down(60)}; background: linear-gradient(180deg, #C9C46E 0%, #A8B25A calc(var(--u) * 8), #7E9448 calc(var(--u) * 20), #4E5A36 calc(var(--u) * 32), #22202A calc(var(--u) * 46)); }
+.s5-river { ${mid(70, 75.5)}; background: linear-gradient(180deg, #4E86B8, #2F5F90); box-shadow: 0 -1px 0 rgba(255,240,200,.5); }
+.s5-night { position: absolute; inset: 0; animation: splFadeIn 1.6s ease 6.8s both; }
 .s5-jsky { ${up(66)}; background: linear-gradient(180deg, #070B24 0%, #151A45 calc(100% - var(--u) * 55), #3B2C64 calc(100% - var(--u) * 22), #6B4570 100%); }
 .s5-st { border-radius: 50%; background: #FFF6E8; box-shadow: 0 0 calc(var(--u) * 1) rgba(255,240,220,.8); animation: splTw var(--t) ease-in-out var(--d) infinite; }
 .s5-moon { animation: s5Moon 3.2s cubic-bezier(.2,.7,.3,1) 7.4s both; }
@@ -397,7 +402,7 @@ ${runes}
 @keyframes s5Mist { to { transform: translateX(calc(var(--u) * 14)); } }
 .s5-br { transform-origin: calc(var(--u) * 72) 30%; animation: s5Sway 6s ease-in-out infinite alternate; }
 @keyframes s5Sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
-.s5-pt { border-radius: 60% 10% 60% 10%; background: linear-gradient(135deg, #FCD9E4, #F29BB8); opacity: 0; animation: s5Fall var(--t) linear var(--d) infinite; }
+.s5-pt { border-radius: 60% 10% 60% 10%; background: linear-gradient(135deg, #F7C06A, #C8562A); opacity: 0; animation: s5Fall var(--t) linear var(--d) infinite; }
 @keyframes s5Fall { 0% { opacity: 0; transform: none; } 10% { opacity: .95; } 85% { opacity: .9; } 100% { opacity: 0; transform: translate(calc(var(--u) * var(--dx)), calc(var(--u) * 85)) rotate(var(--rt)); } }
 .s5-ws { animation: s5Wisp 2.2s cubic-bezier(.3,.6,.3,1) var(--d) both; }
 @keyframes s5Wisp { from { opacity: 0; transform: translate(calc(var(--u) * var(--fx)), calc(var(--u) * var(--fy))) scale(.4); } }
@@ -405,19 +410,20 @@ ${runes}
 .s5-ws .wh { position: absolute; inset: -110%; border-radius: 50%; background: radial-gradient(closest-side, rgba(140,220,255,.55), rgba(140,220,255,0)); animation: splHalo 1.6s ease-in-out infinite alternate; }
 .s5-ws .wf { position: absolute; inset: 0; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; transform-origin: 50% 90%;
   background: radial-gradient(circle at 50% 70%, #FFFFFF 0%, #CFF4FF 35%, #6FD0FF 65%, rgba(80,170,255,0) 74%); animation: splFlick 1.1s ease-in-out infinite alternate; }`,
-      html: `<div class="s5-eg"><div class="a s5-esky"></div>
+      html: `<div class="s5-day"><div class="a s5-esky"></div>
 <div class="a s5-bx" style="${at(-11, 6, 22, 14)}"><div class="s5-by"><div class="g"></div>${sv('0 0 22 14', '<defs><radialGradient id="sp5s" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".6" stop-color="#FFB43A"/><stop offset="1" stop-color="#E0661A"/></radialGradient></defs>'
         + '<circle cx="11" cy="5" r="4.3" fill="url(#sp5s)"/><path d="M11 .2v-.8M15.4 1.6l.6-.6M6.6 1.6L6 1" stroke="#FFE08A" stroke-width=".5" stroke-linecap="round"/>'
-        + '<path d="M1.2 9.2C5 12.8 17 12.8 20.8 9.2 17.6 10.6 4.4 10.6 1.2 9.2z" fill="#8A5422" stroke="#4A2A10" stroke-width=".3"/><path d="M1.2 9.2C.4 7.4.9 5.8 2.4 5.4M20.8 9.2c.8-1.8.3-3.4-1.2-3.8" fill="none" stroke="#8A5422" stroke-width="1" stroke-linecap="round"/>'
-        + '<path d="M7 10.4h8" stroke="#D9A63A" stroke-width=".5"/>', 'xMidYMid meet')}</div></div>
-<div class="a" style="${at(-62, 28, 102, 38)}">${sv('0 0 102 38', '<path d="M2 38L20 18l18 20z" fill="#E3B46A"/><path d="M20 18l18 20H26z" fill="#B07A3C"/><path d="M22 38L46 4l26 34z" fill="#EBC07A"/><path d="M46 4l26 34H50z" fill="#B98242"/>'
-        + '<path d="M64 38l18-24 18 24z" fill="#DFAE66"/><path d="M82 14l18 24H86z" fill="#A87238"/><path d="M46 4l-1.4 2h2.8z" fill="#FFF0B0"/>')}</div>
-<div class="a s5-dune"></div><div class="a s5-nile"></div>
-<div class="a" style="${at(-78, 44, 22, 28)}">${sv('0 0 22 28', '<path d="M7 28c.4-8 1-14 3-20M16 28c0-6 .4-10 1.6-14" stroke="#5A3A1A" stroke-width="1.2" fill="none"/>'
-        + '<path d="M10 8C6 5 2 6 0 8c3-.4 6 0 10 0zM10 8c2-4 6-6 10-5-3 1-6 3-10 5zM10 8C8 4 8 1 9 0c1 3 1.4 5 1 8zM10 8c3-1 7 0 9 3-3-1-6-2-9-3z" fill="#3E6B32"/>'
-        + '<path d="M17.6 14c-2-2-5-2-7 0 2.4-.4 4.6 0 7 0zm0 0c1.6-2.6 4-3.4 4.4-3-1.4 1-3 2-4.4 3z" fill="#4C7A3A"/>')}</div>
+        + '<path d="M2 10.6c1-.8 2-.6 2.6.4.6-1 1.6-1.2 2.6-.4M15 12c.8-.6 1.6-.5 2 .3.5-.8 1.3-.9 2-.3" fill="none" stroke="#4A3050" stroke-width=".45" stroke-linecap="round"/>', 'xMidYMid meet')}</div></div>
+<div class="a" style="${at(-62, 28, 102, 38)}">${sv('0 0 102 38', '<path d="M0 38c8-12 22-18 36-15s22 7 32 2c12-6 24-4 34 13z" fill="#8FB25E"/><path d="M0 38c14-8 30-11 46-7s40 6 56 7z" fill="#7FA352"/>'
+        + '<path d="M70 24l1.8-12h4.4L78 24z" fill="#EADCC0" stroke="#8A6A44" stroke-width=".4"/><path d="M71 12.6l3-3 3 3z" fill="#A0522D"/><path d="M73 24v-3.4a1 1 0 0 1 2 0V24z" fill="#5A3A20"/>'
+        + '<g stroke="#6A4A2A" stroke-width=".9" stroke-linecap="round"><path d="M74 10.4L66 5M74 10.4l5.6-8M74 10.4l8 5.6M74 10.4l-5.6 8"/></g><circle cx="74" cy="10.4" r=".9" fill="#6A4A2A"/>'
+        + '<path d="M22 31h9v-5.4h-9z" fill="#F2E2C2"/><path d="M21 25.8l5.5-4.4 5.5 4.4z" fill="#B5452E"/><path d="M33 32h7v-4.4h-7z" fill="#EAD6B2"/><path d="M32.2 27.8l4.3-3.6 4.3 3.6z" fill="#8A3A2A"/>'
+        + '<path d="M25 31v-2.4h1.6V31z" fill="#5A3A20"/><path d="M28 27.4h1.4v1.4H28zM35 29h1.2v1.2H35z" fill="#F2C86A"/>')}</div>
+<div class="a s5-field"></div><div class="a s5-river"></div>
+<div class="a" style="${at(-78, 44, 22, 28)}">${sv('0 0 22 28', '<path d="M10 28c.4-6 .2-10-.6-14h3.2c-.8 4-1 8-.6 14z" fill="#5A3A1A"/><path d="M10.4 17c-2-1-3.4-2.6-4-4.4M11.8 16c1.6-.8 3-2.2 3.6-4" stroke="#5A3A1A" stroke-width=".9" fill="none"/>'
+        + '<path d="M11 15C4 16 0 12 1.6 8 1 4 5 1 9 2.4 11-.6 16 0 17.6 3c4-.2 5.6 4.4 3.6 7.6.6 3.6-4 5.6-10.2 4.4z" fill="#4C7A3A"/><path d="M5 7c2-2 5-2.4 7-1M13 4.6c2 .2 4 1.6 4.6 3.6" stroke="#6C9A4A" stroke-width=".7" fill="none"/>')}</div>
 <div class="a s5-dusk"></div></div>
-<div class="s5-jp"><div class="a s5-jsky"></div>
+<div class="s5-night"><div class="a s5-jsky"></div>
 ${stars('s5-st', 34, -210, 210, -62, 40, 7)}
 <div class="a s5-moon" style="${at(17, 10, 15, 15)}"><div class="g"></div><div class="d"></div></div>
 <div class="a" style="${at(-56, 20, 100, 46)}">${sv('0 0 100 46', '<defs><linearGradient id="sp5f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#36407A"/><stop offset="1" stop-color="#181C44"/></linearGradient></defs>'
@@ -425,22 +431,22 @@ ${stars('s5-st', 34, -210, 210, -62, 40, 7)}
         + '<path d="M44 4h12c4 2 7 6 10 10l-4-1-3 3-4-3-4 3-4-3-4 3-4-3-4 2c3-5 6-9 9-11z" fill="#E6ECFF"/><path d="M50 4h6c4 2 7 6 10 10l-4-1-3 3-4-3-2 1.4z" fill="#B9C4EC"/>')}</div>
 <div class="a s5-ground"></div>
 <div class="a s5-mist" style="${at(-90, 56, 120, 14)}"></div>
-<div class="a" style="${at(-56, 30, 32, 42)}">${sv('0 0 32 42', '<path d="M6.6 9.4h3.2l.4 32.6H6.2zM22.2 9.4h3.2l.4 32.6h-4z" fill="#C4302B"/><path d="M8.8 9.4h1l.4 32.6h-1.2zM24.4 9.4h1l.4 32.6h-1.2z" fill="#8F1F1A"/>'
-        + '<path d="M3 14h26v2.4H3z" fill="#C4302B"/><path d="M3 15.8h26v.6H3z" fill="#8F1F1A"/><path d="M14.6 9.4h2.8V14h-2.8z" fill="#C4302B"/>'
-        + '<path d="M2 7.2h28v2.4H2z" fill="#C4302B"/><path d="M0 4.4C8 6.4 24 6.4 32 4.4l-1 3.2C24 9 8 9 1 7.6z" fill="#1D1414"/><path d="M1 7.6C8 9 24 9 31 7.6" stroke="#E8C0C0" stroke-width=".3" fill="none" opacity=".6"/>')}</div>
+<div class="a" style="${at(-56, 30, 32, 42)}">${sv('0 0 32 42', '<path d="M3 42V14h26v28z" fill="#4A4664"/><path d="M1 15C1 7 8 2 16 2s15 5 15 13z" fill="#5C5878"/><path d="M1 15h30v2.2H1z" fill="#3A3654"/>'
+        + '<path d="M16 2V-3M13.6-.6h4.8" stroke="#8A86A6" stroke-width="1.3"/><path d="M10 42V24a6 6 0 0 1 12 0v18z" fill="#12101E"/><path d="M16 18v24M10 30h12" stroke="#2A2640" stroke-width=".6"/>'
+        + '<path d="M3 42V17h3v25zM26 42V17h3v25z" fill="#5C5878"/><path d="M6 22h4M6 29h4M6 36h4M22 22h4M22 29h4M22 36h4" stroke="#3A3654" stroke-width=".5"/>')}</div>
 <div class="a s5-br" style="${at(20, -20, 200, 40)}">${sv('0 0 200 40', '<path d="M200 0C150 1 104 3 72 6C60 6 48 10 38 16 30 20 22 22 12 22M48 11c-4 5-6 10-6 16M30 19c-2 4-6 7-10 8" stroke="#3A2228" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
-        + '<g fill="#F6B3C8"><circle cx="14" cy="21" r="2.6"/><circle cx="20" cy="27" r="2.4"/><circle cx="26" cy="19" r="2.6"/><circle cx="34" cy="17" r="2.2"/><circle cx="42" cy="26" r="2.6"/><circle cx="44" cy="13" r="2.4"/><circle cx="52" cy="9" r="2.6"/><circle cx="60" cy="7" r="2.2"/><circle cx="41" cy="20" r="2"/></g>'
-        + '<g fill="#FBD6E2"><circle cx="15" cy="20" r="1.4"/><circle cx="27" cy="18" r="1.4"/><circle cx="45" cy="12" r="1.3"/><circle cx="53" cy="8" r="1.4"/><circle cx="43" cy="25" r="1.3"/></g>'
-        + '<g fill="#E98AA8"><circle cx="18" cy="24" r="1.4"/><circle cx="31" cy="21" r="1.2"/><circle cx="48" cy="15" r="1.3"/><circle cx="57" cy="10" r="1.2"/></g>')}</div>
-${petals}
+        + '<g fill="#D9813A"><circle cx="14" cy="21" r="2.6"/><circle cx="20" cy="27" r="2.4"/><circle cx="26" cy="19" r="2.6"/><circle cx="34" cy="17" r="2.2"/><circle cx="42" cy="26" r="2.6"/><circle cx="44" cy="13" r="2.4"/><circle cx="52" cy="9" r="2.6"/><circle cx="60" cy="7" r="2.2"/><circle cx="41" cy="20" r="2"/></g>'
+        + '<g fill="#F2B45A"><circle cx="15" cy="20" r="1.4"/><circle cx="27" cy="18" r="1.4"/><circle cx="45" cy="12" r="1.3"/><circle cx="53" cy="8" r="1.4"/><circle cx="43" cy="25" r="1.3"/></g>'
+        + '<g fill="#B5452E"><circle cx="18" cy="24" r="1.4"/><circle cx="31" cy="21" r="1.2"/><circle cx="48" cy="15" r="1.3"/><circle cx="57" cy="10" r="1.2"/></g>')}</div>
+${leaves}
 ${wisps}</div>`,
     };
   })();
 
-  // ───────────── 6. Раскладка: двенадцать карт мифологий в кольцо, знаки сходятся в Пантеон, пять из двенадцати ─────────────
+  // ───────────── 6. Раскладка: двенадцать карт фракций в кольцо, знаки сходятся к короне, пять из двенадцати ─────────────
   const s6 = (() => {
     const IDS = ['gr_pegasus', 'no_valkyrie', 'eg_sphinx', 'sl_firebird', 'jp_kitsune', 'az_quetzal', 'ce_selkie', 'cn_fenghuang', 'me_lamassu', 'pe_simurgh', 'in_garuda', 'po_whale'];
-    const LIT = [0, 3, 5, 8, 10]; // пять мифологий «этой партии»
+    const LIT = [0, 3, 5, 8, 10]; // пять фракций «этой партии»
     const R = 37, CW = 15;
     const items = IDS.map((id, i) => {
       const tr = id.slice(0, 2), a = i * 30, lit = LIT.indexOf(i);
@@ -452,7 +458,7 @@ ${wisps}</div>`,
     const ticks = Array.from({ length: 36 }, (_, i) => { const t = i * Math.PI / 18; return `<circle cx="${f(52 + 50 * Math.sin(t))}" cy="${f(52 - 50 * Math.cos(t))}" r="${i % 3 ? 0.35 : 0.7}" fill="#E8C374"/>`; }).join('');
     return {
       name: 'Раскладка',
-      steps: ['Двенадцать мифологий за одним столом', 'Знаки сходятся в Пантеон', 'В каждой партии — пять из двенадцати', 'Чья мифология возьмёт верх?'],
+      steps: ['Двенадцать фракций за одним столом', 'Знаки сходятся к короне', 'В каждой партии — пять из двенадцати', 'Чья фракция возьмёт престол?'],
       base: '#070A15',
       bg: 'radial-gradient(110% 90% at 50% 46%, #1E2A52 0%, #111832 55%, #070A15 100%)',
       css: `

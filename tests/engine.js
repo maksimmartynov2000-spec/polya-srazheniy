@@ -23,8 +23,8 @@ function m(id, o) {
 const side = (board, tier, hero) => ({ board, tier: tier || 1, hero: hero || null });
 const fight = (a, b, seed, ta, tb, ha, hb) => runCombat(side(a, ta, ha), side(b, tb, hb), seed == null ? 1 : seed);
 const ev = (res, e) => res.log.filter((x) => x.e === e);
-// существа правил версии 7 (17.12.2026): Индия, Полинезия и новые карты прежних мифологий
-const V7 = new Set(E.CARD_LIST.filter((c) => ['in', 'po'].includes(c.tribe)).map((c) => c.id).concat(['gr_spartan', 'gr_asclepius', 'no_frost', 'no_eir', 'eg_scorpion', 'eg_physician',
+// существа правил версии 7 (17.12.2026): Оборотни, Пираты и новые карты прежних фракций
+const V7 = new Set(E.CARD_LIST.filter((c) => ['in', 'po'].includes(c.tribe) && c.tier <= 6).map((c) => c.id).concat(['gr_spartan', 'gr_asclepius', 'no_frost', 'no_eir', 'eg_scorpion', 'eg_physician',
   'sl_znakharka', 'sl_volkh', 'jp_kamaitachi', 'jp_tsuchigumo', 'az_ocelot', 'az_xipe', 'ce_bramble', 'ce_sidhe', 'cn_claygd', 'cn_crane', 'me_scorpman', 'me_lamassu',
   'pe_peri', 'pe_manydiv', 'ne_bog', 'ne_thief', 'ne_spring', 'ne_briar']));
 
@@ -52,8 +52,8 @@ for (let s = 1; s <= 30; s++) {
 {
   const a = m('eg_ushabti', { atk: 1, hp: 1 });
   const r = fight([a], [m('gr_hoplite', { atk: 5, hp: 1, kw: {} })], 2);
-  eq(r.w, 0, 'Эгида поглощает удар 5, существо с 1 здоровьем побеждает');
-  ok(ev(r, 'kw').some((e) => e.u === a.u && e.k === 'shield' && e.v === 0), 'Эгида исчезает после удара');
+  eq(r.w, 0, 'Щит поглощает удар 5, существо с 1 здоровьем побеждает');
+  ok(ev(r, 'kw').some((e) => e.u === a.u && e.k === 'shield' && e.v === 0), 'Щит исчезает после удара');
 }
 {
   const r = fight([m('gr_medusa', { hp: 30 })], [m('gr_hoplite', { atk: 1, hp: 100, kw: {} })]);
@@ -62,8 +62,8 @@ for (let s = 1; s <= 30; s++) {
 {
   const a = m('eg_ushabti', { atk: 1, hp: 3 });
   const r = fight([m('gr_medusa', { hp: 30 })], [a]);
-  eq(r.w, 0, 'Яд против Эгиды: Эгида снимается, второй удар добивает');
-  ok(ev(r, 'att').length >= 2, 'Яд против Эгиды: понадобилось две атаки');
+  eq(r.w, 0, 'Яд против Щита: Щит снимается, второй удар добивает');
+  ok(ev(r, 'att').length >= 2, 'Яд против Щита: понадобилось две атаки');
 }
 {
   const r = fight([m('eg_scarab', { atk: 2, hp: 3 })], [m('gr_hoplite', { atk: 3, hp: 3, kw: {} })], 5);
@@ -74,7 +74,7 @@ for (let s = 1; s <= 30; s++) {
   const d = m('no_draugr');
   const r = fight([d, m('gr_hoplite', { atk: 0, hp: 50, kw: {} })], [m('gr_hoplite', { atk: 9, hp: 99, kw: {} })], 3);
   const s = ev(r, 'sum')[0];
-  ok(s && s.m.id === 'tk_skel' && s.i === 0, 'Посмертие: Костяной воин встаёт на место погибшего (слева)');
+  ok(s && s.m.id === 'tk_skel' && s.i === 0, 'Посмертие: Призрачный воин встаёт на место погибшего (слева)');
 }
 {
   const r = fight([m('no_sleipnir', { atk: 1, hp: 50 })], [m('gr_hoplite', { atk: 0, hp: 50, kw: {} })], 1);
@@ -118,7 +118,7 @@ for (let s = 1; s <= 30; s++) {
 {
   const t = m('eg_ushabti', { atk: 0, hp: 99 });
   const r = fight([m('eg_apep', { atk: 0, hp: 99 })], [t], 1);
-  ok(ev(r, 'kw').some((e) => e.u === t.u && e.k === 'shield' && e.v === 0), 'Апоп: снимает Эгиду в начале боя');
+  ok(ev(r, 'kw').some((e) => e.u === t.u && e.k === 'shield' && e.v === 0), 'Апоп: снимает Щит в начале боя');
   const t2 = m('eg_mummy', { atk: 0, hp: 99 });
   const r2 = fight([m('eg_apep', { atk: 0, hp: 99, g: 1 })], [t2], 1);
   ok(ev(r2, 'kw').some((e) => e.u === t2.u && e.k === 'reborn' && e.v === 0), 'Золотой Апоп: снимает и Возрождение');
@@ -126,12 +126,12 @@ for (let s = 1; s <= 30; s++) {
 {
   const c = m('eg_cat');
   const r = fight([m('eg_ushabti', { atk: 1, hp: 50 }), c], [m('gr_hoplite', { atk: 1, hp: 50, kw: {} })], 1);
-  ok(ev(r, 'buf').some((b) => b.u === c.u && b.atk === CARD.eg_cat.atk + 1 && b.hp === CARD.eg_cat.hp + 1), 'Кошка Бастет: союзник потерял Эгиду → +1/+1');
+  ok(ev(r, 'buf').some((b) => b.u === c.u && b.atk === CARD.eg_cat.atk + 1 && b.hp === CARD.eg_cat.hp + 1), 'Кошка Бастет: союзник потерял Щит → +1/+1');
   const h = m('eg_horus');
   const r2 = fight([m('eg_ushabti', { atk: 1, hp: 50 }), h], [m('gr_hoplite', { atk: 1, hp: 50, kw: {} })], 1);
-  ok(ev(r2, 'buf').some((b) => b.u === h.u && b.atk === CARD.eg_horus.atk + 2), 'Сокол Гора: союзник потерял Эгиду → +2/+2');
+  ok(ev(r2, 'buf').some((b) => b.u === h.u && b.atk === CARD.eg_horus.atk + 2), 'Сокол Гора: союзник потерял Щит → +2/+2');
   const r3 = fight([m('eg_ushabti', { atk: 0, hp: 50 }), m('eg_uraeus', { atk: 0, hp: 50 })], [m('gr_hoplite', { atk: 1, hp: 2, kw: {} })], 1);
-  eq(r3.w, 0, 'Урей: союзник потерял Эгиду → 2 урона врагу');
+  eq(r3.w, 0, 'Урей: союзник потерял Щит → 2 урона врагу');
 }
 {
   const b = m('no_berserk', { hp: 50 });
@@ -148,7 +148,7 @@ for (let s = 1; s <= 30; s++) {
   const r = fight([m('no_ratatosk', { atk: 1, hp: 1 }), m('gr_hoplite', { atk: 0, hp: 50, kw: {} })], [m('gr_hoplite', { atk: 1, hp: 50, kw: {} })], 1);
   ok(ev(r, 'buf').some((b) => b.atk === 1 && b.hp >= 50), 'Рататоск: Посмертие даёт союзнику +1/+1');
   const r2 = fight([m('no_valkyrie', { atk: 1, hp: 1 }), m('gr_hoplite', { atk: 0, hp: 50, kw: {} })], [m('gr_hoplite', { atk: 1, hp: 50, kw: {} })], 1);
-  ok(ev(r2, 'kw').some((e) => e.k === 'shield' && e.v === 1), 'Валькирия: Посмертие даёт Эгиду');
+  ok(ev(r2, 'kw').some((e) => e.k === 'shield' && e.v === 1), 'Валькирия: Посмертие даёт Щит');
   const r3 = fight([m('no_troll', { atk: 1, hp: 1 })], [m('gr_hoplite', { atk: 1, hp: 50, kw: {} })], 1);
   ok(ev(r3, 'sum').some((s) => s.m.id === 'tk_ice' && s.m.kw.taunt), 'Ледяной тролль: Льдинка с Провокацией');
   const r4 = fight([m('no_firegiant', { atk: 0, hp: 1 }), m('gr_hoplite', { atk: 0, hp: 50, kw: {} })], [m('gr_hoplite', { atk: 1, hp: 4, kw: {} })], 1);
@@ -162,7 +162,7 @@ for (let s = 1; s <= 30; s++) {
 }
 {
   const r = fight([m('eg_bennu', { atk: 1, hp: 1, kw: { reborn: 1 } })], [m('gr_hoplite', { atk: 2, hp: 50, kw: {} })], 1);
-  ok(ev(r, 'sum').some((s) => s.reborn && s.m.kw.shield), 'Бенну: возрождается с Эгидой');
+  ok(ev(r, 'sum').some((s) => s.reborn && s.m.kw.shield), 'Бенну: возрождается со Щитом');
   const r2 = fight([m('sl_koschei', { atk: 1, hp: 3 })], [m('gr_hoplite', { atk: 5, hp: 50, kw: {} })], 1);
   ok(ev(r2, 'sum').some((s) => s.reborn && s.m.hp === CARD.sl_koschei.hp), 'Кощей: возрождается с полным здоровьем');
 }
@@ -226,7 +226,7 @@ const poolTotal = (G) => {
   }
   return n;
 };
-// в пуле партии — только пять её мифологий и нейтральные
+// в пуле партии — только пять её фракций и нейтральные
 const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes.includes(CARD[id].tribe)).reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
 {
   const { G, P } = solo(11);
@@ -281,9 +281,9 @@ const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes
   const put = (id, o) => { const x = E.mkMinion(G, id, o && o.g); G.pool[id]--; P.hand.push(x); act(G, 0, { t: 'play', u: x.u }); return x; };
   const n = put('gr_nymph');
   put('gr_hoplite');
-  eq([n.atk, n.hp], [CARD.gr_nymph.atk + 1, CARD.gr_nymph.hp + 1], 'Нимфа: после розыгрыша существа Эллады +1/+1');
+  eq([n.atk, n.hp], [CARD.gr_nymph.atk + 1, CARD.gr_nymph.hp + 1], 'Нимфа: после розыгрыша существа Рыцарей +1/+1');
   const a = put('gr_athlete');
-  eq([a.atk, a.hp], [CARD.gr_athlete.atk + 2, CARD.gr_athlete.hp + 2], 'Атлет: +1/+1 за каждое другое существо Эллады (2)');
+  eq([a.atk, a.hp], [CARD.gr_athlete.atk + 2, CARD.gr_athlete.hp + 2], 'Атлет: +1/+1 за каждое другое существо Рыцарей (2)');
   P.board = []; P.hand = [];
   const l = put('sl_kolobok'), b = put('gr_bard');
   const h1 = put('gr_hoplite'); P.board.splice(P.board.indexOf(h1), 1); P.board.unshift(h1);
@@ -304,7 +304,7 @@ const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes
   act(G, 0, { t: 'ready' }); resolveRound(G);
   ok(k.atk >= 3 && k.hp >= 3, 'Колобок +1/+1 и Русалка +1/+1 соседям (Колобок 3/3)');
   ok(l.hp >= CARD.sl_leshy.hp + 1 + 1, 'Леший +1 к здоровью и сосед Русалки');
-  ok(ho.atk === CARD.gr_hoplite.atk + 2 && ho.hp === CARD.gr_hoplite.hp + 2, 'Муза: другое существо Эллады +2/+2');
+  ok(ho.atk === CARD.gr_hoplite.atk + 2 && ho.hp === CARD.gr_hoplite.hp + 2, 'Муза: другое существо Рыцарей +2/+2');
 }
 // журнал «В конце хода»: стол до + кто кого усилил; если проиграть журнал на старом столе, выйдет стол перед боем
 {
@@ -353,7 +353,7 @@ const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes
   const { G, P } = solo(19);
   P.gold = 10; P.board = [E.mkMinion(G, 'gr_hoplite', 0)]; G.pool.gr_hoplite--;
   P.hero = 'ra'; act(G, 0, { t: 'power' });
-  ok(P.board[0].kw.shield && P.gold === 8, 'Ра: Эгида за 2 золотых');
+  ok(P.board[0].kw.shield && P.gold === 8, 'Ра: Щит за 2 золотых');
   ok(!act(G, 0, { t: 'power' }).ok, 'Сила героя — раз в ход');
   P.used = false; P.hero = 'hel'; act(G, 0, { t: 'power' });
   ok(P.board[0].dr.includes('shade'), 'Хель: Посмертие «Тень»');
@@ -382,9 +382,9 @@ const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes
   const j = E.mkMinion(G, 'no_jarl', 0); G.pool.no_jarl--; P.hand.push(j); act(G, 0, { t: 'play', u: j.u });
   ok(h.atk === CARD.gr_hoplite.atk + 2 && h.hp === CARD.gr_hoplite.hp + 2, 'Ярл: существа с Посмертием +2/+2');
   const pr = E.mkMinion(G, 'eg_priest', 0); G.pool.eg_priest--; P.hand.push(pr); act(G, 0, { t: 'play', u: pr.u });
-  ok(P.board.filter((x) => x.kw.shield).length === 1, 'Жрец Ра: Эгида союзнику');
+  ok(P.board.filter((x) => x.kw.shield).length === 1, 'Жрец Ра: Щит союзнику');
   const ph = E.mkMinion(G, 'eg_sphinx', 0); G.pool.eg_sphinx--; P.hand.push(ph); act(G, 0, { t: 'play', u: ph.u });
-  ok(pr.atk === 4 && pr.kw.taunt, 'Сфинкс: существо Египта +2/+2 и Провокация');
+  ok(pr.atk === 4 && pr.kw.taunt, 'Сфинкс: существо Ордена +2/+2 и Провокация');
   const ti = E.mkMinion(G, 'gr_titan', 0); G.pool.gr_titan--; P.hand.push(ti); act(G, 0, { t: 'play', u: ti.u });
   ok(pr.atk === 6, 'Титан: другие существа +2/+2');
   P.board = P.board.slice(0, 6);
@@ -422,12 +422,12 @@ const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes
   ok(checked > 50 && good === checked, `выбывший видит свой последний бой (${good} из ${checked})`);
 }
 
-console.log('Новые мифологии и механики:');
+console.log('Новые фракции и механики:');
 // --- бой: призыв ---
 {
   const k = m('jp_kappa'), t = m('jp_tanuki');
   const r = fight([k, t], [m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], 3);
-  ok(ev(r, 'sum').some((e) => e.m.id === 'tk_hito'), 'Каппа: в начале боя призывает Огонёк');
+  ok(ev(r, 'sum').some((e) => e.m.id === 'tk_hito'), 'Каппа: в начале боя призывает Скелет');
   ok(ev(r, 'buf').some((e) => e.u === t.u && e.atk === 4 && e.hp === 4), 'Тануки: растёт, когда призывают существо');
 }
 {
@@ -446,19 +446,19 @@ console.log('Новые мифологии и механики:');
 }
 {
   const r1 = fight([m('jp_nekomata', { atk: 1, hp: 1 })], [m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], 6);
-  eq(ev(r1, 'sum').filter((e) => e.m.id === 'tk_hito').length, 2, 'Нэкомата: Посмертие — два Огонька');
+  eq(ev(r1, 'sum').filter((e) => e.m.id === 'tk_hito').length, 2, 'Нэкомата: Посмертие — два Скелета');
   const r2 = fight([m('jp_nue', { atk: 1, hp: 1 })], [m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], 6);
-  eq(ev(r2, 'sum').filter((e) => e.m.id === 'tk_hito').length, 3, 'Нуэ: Посмертие — три Огонька');
+  eq(ev(r2, 'sum').filter((e) => e.m.id === 'tk_hito').length, 3, 'Нуэ: Посмертие — три Скелета');
   const r3 = fight([m('jp_orochi', { atk: 1, hp: 1 })], [m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], 6);
   eq(ev(r3, 'sum').filter((e) => e.m.id === 'tk_orochi').length, 3, 'Ороти: Посмертие — три Головы');
   const r5 = fight([m('jp_kitsune', { hp: 20 })], [m('gr_hoplite', { atk: 1, hp: 99, kw: {} })], 6);
-  ok(ev(r5, 'sum').some((e) => e.m.id === 'tk_hito'), 'Кицунэ: получив урон, призывает Огонёк');
+  ok(ev(r5, 'sum').some((e) => e.m.id === 'tk_hito'), 'Кицунэ: получив урон, призывает Скелет');
 }
-// --- бой: Ацтеки, нейтральные, герои ---
+// --- бой: Ковен, нейтральные, герои ---
 {
   const l = m('eg_ushabti', { atk: 4, hp: 5 }), x = m('az_xolotl');
   const r = fight([l, x], [m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], 7);
-  ok(ev(r, 'die').some((e) => e.u === l.u), 'Шолотль: уничтожает существо слева (Эгида не спасает)');
+  ok(ev(r, 'die').some((e) => e.u === l.u), 'Шолотль: уничтожает существо слева (Щит не спасает)');
   ok(ev(r, 'buf').some((e) => e.u === x.u && e.atk === 8 && e.hp === 9), 'Шолотль: получает его атаку и здоровье');
   const d = m('no_draugr'), x2 = m('az_xolotl');
   const r2 = fight([d, x2], [m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], 7);
@@ -474,7 +474,7 @@ console.log('Новые мифологии и механики:');
   const me = m('gr_hoplite', { atk: 1, hp: 1, kw: {} });
   const r2 = fight([me, m('gr_hoplite', { atk: 1, hp: 1, kw: {} })], [m('gr_hoplite', { atk: 1, hp: 99, kw: {} })], 8, 4, 1, 'izanami');
   const iz = ev(r2, 'sum').filter((e) => e.m.id === 'tk_hito');
-  ok(iz.length === 1 && ev(r2, 'buf').some((e) => e.u === iz[0].m.u && e.atk === 4 && e.hp === 4), 'Идзанами: первое погибшее — Огонёк 4/4 при таверне 4 (один раз)');
+  ok(iz.length === 1 && ev(r2, 'buf').some((e) => e.u === iz[0].m.u && e.atk === 4 && e.hp === 4), 'Идзанами: первое погибшее — Скелет 4/4 при таверне 4 (один раз)');
 }
 {
   const t = m('gr_hoplite', { atk: 1, hp: 99, kw: {} });
@@ -497,11 +497,11 @@ function soloT(seed, hero) {
 }
 {
   const G = newGame({ seed: 31, players: NAMES8() });
-  ok(G.v === E.GAME_V && E.TRIBE_IDS.length === 12 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять мифологий из двенадцати');
-  ok(POOL_IDS.every((id) => (CARD[id].tribe !== 'ne' && !G.tribes.includes(CARD[id].tribe) ? !(id in G.pool) : G.pool[id] > 0)), 'Пул: только пять мифологий партии и нейтральные');
+  ok(G.v === E.GAME_V && E.TRIBE_IDS.length === 12 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять фракций из двенадцати');
+  ok(POOL_IDS.every((id) => (CARD[id].tribe !== 'ne' && !G.tribes.includes(CARD[id].tribe) ? !(id in G.pool) : G.pool[id] > 0)), 'Пул: только пять фракций партии и нейтральные');
   const seen = new Set();
   for (let s = 0; s < 60; s++) seen.add(newGame({ seed: 100 + s, players: NAMES8() }).tribes.join());
-  ok(seen.size >= 6, 'Состав мифологий меняется от партии к партии');
+  ok(seen.size >= 6, 'Состав фракций меняется от партии к партии');
 }
 {
   const { G, P } = soloT(32);
@@ -509,20 +509,20 @@ function soloT(seed, hero) {
   const k = put(G, P, 'jp_kodama', 0, P.hand);
   act(G, 0, { t: 'play', u: k.u });
   const tok = P.board.find((x) => x.id === 'tk_hito');
-  ok(tok && P.board.indexOf(tok) === P.board.indexOf(P.board.find((x) => x.id === 'jp_kodama')) + 1, 'Кодама: Огонёк справа от себя');
-  ok(tok && tok.atk === 3 && tn.atk === 4 && tg.atk === 4, 'Таверна: Тэнгу усиливает Огонёк (+2/+2), Тануки растёт');
+  ok(tok && P.board.indexOf(tok) === P.board.indexOf(P.board.find((x) => x.id === 'jp_kodama')) + 1, 'Кодама: Скелет справа от себя');
+  ok(tok && tok.atk === 3 && tn.atk === 4 && tg.atk === 4, 'Таверна: Тэнгу усиливает Скелет (+2/+2), Тануки растёт');
   const z = put(G, P, 'jp_zashiki', 0);
   for (const p of G.players) p.ready = true;
   const n0 = P.board.length;
   resolveRound(G);
-  ok(P.board.length === n0 + 1 && P.board.filter((x) => x.id === 'tk_hito').length === 2, 'Дзасики-вараси: в конце хода призывает Огонёк');
+  ok(P.board.length === n0 + 1 && P.board.filter((x) => x.id === 'tk_hito').length === 2, 'Дзасики-вараси: в конце хода призывает Скелет');
   ok(P.eot && P.eot.log.some((x) => x.k === 'sum'), 'Призыв в конце хода попадает в показ «В конце хода»');
   ok(z && true, '');
   const ry = put(G, P, 'jp_ryujin', 0);
   P.board = [ry];
   for (const p of G.players) p.ready = true;
   resolveRound(G);
-  eq(P.board.filter((x) => x.id === 'tk_hito').length, 2, 'Рюдзин: в конце хода — два Огонька');
+  ok(P.board.filter((x) => x.id === 'tk_hito').length === 3 || P.hand.some((x) => x.id === 'tk_hito' && x.g), 'Лич: в конце хода — три Скелета (или уже золотой Скелет в руке)');
 }
 {
   const { G, P } = soloT(33);
@@ -555,7 +555,7 @@ function soloT(seed, hero) {
   eq(P.bank, 4, 'Почтека с Миктлантекутли: +4 золотых на следующий ход');
   const ja = put(G, P, 'az_jaguar', 0), az2 = put(G, P, 'az_eagle', 0), hp0 = az2.hp;
   act(G, 0, { t: 'sell', u: ja.u });
-  ok(az2.hp >= hp0 + 2 + 1, 'Воин-ягуар: Жертва — существа Ацтеков +1/+1 (дважды)');
+  ok(az2.hp >= hp0 + 2 + 1, 'Воин-ягуар: Жертва — существа Ковена +1/+1 (дважды)');
   const co = put(G, P, 'az_coatlicue', 0), h1 = a.hp;
   act(G, 0, { t: 'sell', u: co.u });
   ok(a.hp >= h1 + 4, 'Коатликуэ: Жертва — ваши существа +2/+2');
@@ -571,7 +571,7 @@ function soloT(seed, hero) {
   for (const id of ['gr_satyr', 'no_draugr', 'eg_scarab', 'sl_domovoy', 'jp_kodama', 'az_eagle']) put(G, P, id, 0);
   const ta = put(G, P, 'gr_talos', 0, P.hand);
   ok(act(G, 0, { t: 'play', u: ta.u, onto: h.u }).ok, 'Слияние: можно и при полном столе');
-  ok(h.atk === 2 + 3 && h.hp === 3 + 4 && h.kw.shield && P.board.length === 7 && !P.hand.includes(ta), 'Талос: отдаёт атаку, здоровье и Эгиду');
+  ok(h.atk === 2 + 3 && h.hp === 3 + 4 && h.kw.shield && P.board.length === 7 && !P.hand.includes(ta), 'Талос: отдаёт атаку, здоровье и Щит');
   const ei = put(G, P, 'no_einherjar', 1, P.hand);
   act(G, 0, { t: 'play', u: ei.u, onto: h.u });
   ok(h.dr.filter((x) => x === 'skel').length === 2, 'Золотой Эйнхерий: Посмертие переходит дважды');
@@ -590,11 +590,11 @@ function soloT(seed, hero) {
   t1.atk += 2; t1.hp += 1;
   const n0 = poolTotal(G);
   ok(act(G, 0, { t: 'ready' }).ok, 'Готов к бою');
-  // в конце хода Дзасики призывает третий Огонёк — в бой идут все три, тройка собирается в начале следующего хода
+  // в конце хода Дзасики призывает третий Скелет — в бой идут все три, тройка собирается в начале следующего хода
   resolveRound(G);
   const gt = P.hand.find((x) => x.id === 'tk_hito' && x.g);
-  ok(gt && !P.board.some((x) => x.id === 'tk_hito') && P.board.includes(z), 'Три Огонька → золотой Огонёк в руке');
-  ok(gt && gt.atk === 2 + 2 && gt.hp === 2 + 1, 'Золотой Огонёк 2/2 сохраняет усиления частей');
+  ok(gt && !P.board.some((x) => x.id === 'tk_hito') && P.board.includes(z), 'Три Скелета → золотой Скелет в руке');
+  ok(gt && gt.atk === 2 + 2 && gt.hp === 2 + 1, 'Золотой Скелет 2/2 сохраняет усиления частей');
   eq(poolTotal(G), n0, 'Тройка жетонов не трогает пул');
   act(G, 0, { t: 'play', u: gt.u });
   ok(P.disc && P.disc.length === 3 && P.disc.every((x) => CARD[x.id].tier === Math.min(6, P.tier + 1)), 'Золотой жетон на столе → выбор существа уровнем выше');
@@ -605,7 +605,7 @@ function soloT(seed, hero) {
   P.board = []; P.hand = [];
   put(G, P, 'tk_hito', 0); put(G, P, 'tk_hito', 0);
   const k = put(G, P, 'jp_kodama', 0, P.hand);
-  ok(act(G, 0, { t: 'play', u: k.u }).ok && P.hand.some((x) => x.id === 'tk_hito' && x.g) && !P.board.some((x) => x.id === 'tk_hito'), 'Клич Кодамы призвал третий Огонёк → золотой в руке');
+  ok(act(G, 0, { t: 'play', u: k.u }).ok && P.hand.some((x) => x.id === 'tk_hito' && x.g) && !P.board.some((x) => x.id === 'tk_hito'), 'Клич Кодамы призвал третий Скелет → золотой в руке');
   P.board = P.board.filter((x) => x.id !== 'jp_kodama'); P.hand = [];
   for (let i = 0; i < 3; i++) put(G, P, 'tk_inu', 0);
   for (let i = 0; i < RULES.maxHand; i++) put(G, P, 'gr_satyr', 1, P.hand);
@@ -625,7 +625,7 @@ function soloT(seed, hero) {
   P.board = []; P.hand = []; P.tier = 3;
   const o = put(G, P, 'gr_oracle', 0, P.hand);
   act(G, 0, { t: 'play', u: o.u });
-  ok(P.disc && P.disc.length === 3 && new Set(P.disc.map((x) => x.id)).size === 3 && P.disc.every((x) => CARD[x.id].tribe === 'gr' && CARD[x.id].tier <= 3), 'Оракул: три разных существа Эллады не выше уровня таверны');
+  ok(P.disc && P.disc.length === 3 && new Set(P.disc.map((x) => x.id)).size === 3 && P.disc.every((x) => CARD[x.id].tribe === 'gr' && CARD[x.id].tier <= 3), 'Оракул: три разных существа Рыцарей не выше уровня таверны');
   ok(!act(G, 0, { t: 'roll' }).ok, 'Пока идут Раскопки, другие действия ждут');
   act(G, 0, { t: 'pick', u: P.disc[1].u });
   ok(!P.disc && P.hand.length === 1, 'Раскопки: выбранное — в руку');
@@ -686,7 +686,7 @@ function soloT(seed, hero) {
   let sp7 = 0, my7 = 0;
   const P7 = G7.players[0]; act(G7, 0, { t: 'hero', id: P7.heroOpts[0] }); P7.tier = 6;
   for (let i = 0; i < 300; i++) { P7.gold = 5; act(G7, 0, { t: 'roll' }); sp7 += P7.shop.filter((x) => x.sp).length; my7 += P7.shop.filter((x) => x.sp && E.SPELL[x.id].tr).length; }
-  ok(sp7 > 300 * 0.2 && sp7 < 300 * 0.5 && my7 === 0, `Партия версии 7: заклинание примерно в трети обновлений, без заклинаний мифологий (${sp7} из 300, мифологий ${my7})`);
+  ok(sp7 > 300 * 0.2 && sp7 < 300 * 0.5 && my7 === 0, `Партия версии 7: заклинание примерно в трети обновлений, без заклинаний фракций (${sp7} из 300, фракций ${my7})`);
 }
 {
   // правила версии 6: покупок за ход не больше RULES.buys(ход) — существа и заклинания вместе
@@ -767,7 +767,7 @@ function soloT(seed, hero) {
   ok(P.gold === g0 - 2 && P.bank === 3, 'Фрейя: 2 золотых сейчас — 3 в следующем ходу');
   P.hero = 'amaterasu'; P.used = false; P.board = [];
   act(G, 0, { t: 'power' });
-  ok(P.board.length === 1 && P.board[0].id === 'tk_hito' && P.board[0].atk === P.tier && P.board[0].hp === P.tier, 'Аматэрасу: Огонёк на стол, атака и здоровье — уровень таверны');
+  ok(P.board.length === 1 && P.board[0].id === 'tk_hito' && P.board[0].atk === P.tier && P.board[0].hp === P.tier, 'Аматэрасу: Скелет на стол, атака и здоровье — уровень таверны');
   P.hero = 'tonatiuh'; P.used = false;
   const l = P.board[0], rt = put(G, P, 'gr_hoplite', 0), ra = rt.atk + l.atk, rh = rt.hp + l.hp;
   act(G, 0, { t: 'power' });
@@ -797,7 +797,7 @@ function soloT(seed, hero) {
   let sp = 0, fresh = 0;
   for (let i = 0; i < 100; i++) { P.gold = 5; act(G, 0, { t: 'roll' }); sp += P.shop.filter((x) => x.sp).length; fresh += P.shop.filter((x) => !['gr', 'no', 'eg', 'sl'].includes(CARD[x.id].tribe)).length; }
   eq([sp, fresh], [0, 0], 'Партия прежней версии: без заклинаний и новых существ');
-  ok(viewFor(G, 0).tribes.length === 4, 'Партия прежней версии: в ней четыре мифологии');
+  ok(viewFor(G, 0).tribes.length === 4, 'Партия прежней версии: в ней четыре фракции');
 }
 // ===== правила версии 3 (15.12.2026) =====
 {
@@ -805,7 +805,7 @@ function soloT(seed, hero) {
   // золотая змея: получив урон, призывает две обычные Головы, а не одну золотую
   const r = runCombat(sideR([m('gr_hydra', { g: 1, hp: 99, atk: 1 })]), sideR([m('gr_hoplite', { atk: 1, hp: 99, kw: {} })]), 1);
   const heads = ev(r, 'sum').filter((x) => x.m.id === 'tk_head');
-  ok(heads.length >= 2 && heads.every((x) => !x.m.g && x.m.atk === 3), 'Золотое (правила 3): Голова змеи призывается ещё раз — две обычные 3/3');
+  ok(heads.length >= 2 && heads.every((x) => !x.m.g && x.m.atk === 3), 'Золотое (правила 3): Ополченец призывается ещё раз — две обычные 3/3');
   // по старым правилам — одна золотая
   const r0 = runCombat(side([m('gr_hydra', { g: 1, hp: 99, atk: 1 })]), side([m('gr_hoplite', { atk: 1, hp: 99, kw: {} })]), 1);
   ok(ev(r0, 'sum').some((x) => x.m.id === 'tk_head' && x.m.g), 'Старая партия: золотая змея призывает золотую Голову');
@@ -817,12 +817,12 @@ function soloT(seed, hero) {
   eq(cardText('gr_bard', true), CARD.gr_bard.gtext, 'Глашатай золотой: «ещё 2 раза»');
 }
 {
-  // таверна: золотой дух дерева призывает два обычных Огонька
+  // таверна: золотой дух дерева призывает два обычных Скелета
   const { G, P } = soloT(41);
   P.board = []; P.hand = [];
   const k = put(G, P, 'jp_kodama', 1, P.hand);
   act(G, 0, { t: 'play', u: k.u });
-  eq(P.board.filter((x) => x.id === 'tk_hito' && !x.g).length, 2, 'Золотой дух дерева: Клич ещё раз — два Огонька');
+  eq(P.board.filter((x) => x.id === 'tk_hito' && !x.g).length, 2, 'Золотой дух дерева: Клич ещё раз — два Скелета');
 }
 {
   // броня и ограничение урона
@@ -867,14 +867,14 @@ function soloT(seed, hero) {
   const sat = put(G, P, 'gr_satyr', 0, P.hand);
   const h0 = h.atk;
   act(G, 0, { t: 'play', u: sat.u });
-  ok(h.atk >= h0 + 1 && c.atk >= CARD.gr_coach.atk + 1, 'Олимпийский наставник: после Клича существа Эллады +1/+1');
+  ok(h.atk >= h0 + 1 && c.atk >= CARD.gr_coach.atk + 1, 'Коронаийский наставник: после Клича существа Рыцарей +1/+1');
   const r = fight([m('no_herald', { hp: 99, atk: 0 }), m('no_draugr', { atk: 0, hp: 1 })], [m('gr_hoplite', { atk: 1, hp: 99, kw: {} })], 3);
   ok(ev(r, 'buf').some((b) => b.atk === 1 && b.hp === 100), 'Вестник Вальгаллы: погибло существо с Посмертием — ваши +1/+1');
 }
 
 
 // ---------- карты «ещё раз» складываются (правила версии 4) ----------
-console.log('Герои Нефрита — только с Китаем:');
+console.log('Герои Самоцвета — только с Гномами:');
 {
   let without = 0, bad = 0, withCn = 0, seen = 0;
   for (let sd = 1; sd <= 300; sd++) {
@@ -883,18 +883,18 @@ console.log('Герои Нефрита — только с Китаем:');
     const jade = got.filter((id) => HERO[id].needs === 'cn').length;
     if (G.tribes.includes('cn')) { withCn++; seen += jade; } else { without++; bad += jade; }
   }
-  ok(without > 50 && bad === 0, `Партии без Китая (${without}): Нюйва и Нефритовый император не выпадают`);
-  ok(withCn > 50 && seen > 0, `Партии с Китаем (${withCn}): герои Нефрита выпадают (${seen})`);
+  ok(without > 50 && bad === 0, `Партии без Гномов (${without}): Нюйва и Самоцветный император не выпадают`);
+  ok(withCn > 50 && seen > 0, `Партии с Гномами (${withCn}): герои Самоцвета выпадают (${seen})`);
 }
 console.log('Рейтинг:');
 {
-  eq([0, 899, 900, 1100, 1299, 1300, 1500, 1700, 2400].map((r) => E.leagueOf(r).name), ['Бронза', 'Бронза', 'Серебро', 'Золото', 'Золото', 'Платина', 'Алмаз', 'Олимп', 'Олимп'], 'Лиги по рейтингу');
+  eq([0, 899, 900, 1100, 1299, 1300, 1500, 1700, 2400].map((r) => E.leagueOf(r).name), ['Бронза', 'Бронза', 'Серебро', 'Золото', 'Золото', 'Платина', 'Алмаз', 'Корона', 'Корона'], 'Лиги по рейтингу');
   const pool = E.makeBotPool();
   eq(pool.length, 48, 'Пул: 48 ботов');
   eq(new Set(pool.map((b) => b.name)).size, 48, 'Пул: имена не повторяются');
   eq(JSON.stringify(E.makeBotPool()) === JSON.stringify(pool), true, 'Пул одинаковый на всех устройствах');
   ok(pool.every((b) => E.BOT_STYLES[b.st] && b.sk > 0 && b.sk <= 1), 'Пул: у каждого стиль и сила');
-  ok(pool[0].r < 700 && pool[47].r > 1700, 'Пул: от Бронзы до Олимпа');
+  ok(pool[0].r < 700 && pool[47].r > 1700, 'Пул: от Бронзы до Короны');
   const flat = [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000];
   const pl = [1, 2, 3, 4, 5, 6, 7, 8];
   eq(pl.map((_, i) => E.eloDelta(flat, pl, i, 80)), [40, 29, 17, 6, -6, -17, -29, -40], 'Равные рейтинги: 1-е +40 … 8-е −40');
@@ -1006,7 +1006,7 @@ console.log('«Ещё раз» складываются:');
   eq(cry([['gr_bard', 1], ['gr_bard', 0]]), 4, 'Золотой и обычный Глашатай: 1 + 2 + 1 = 4 раза');
   eq(cry([['gr_bard', 0], ['gr_bard', 0]], { g: 1 }), 4, 'Золотой Плясун и два Глашатая: 1 + 1 (золотое) + 2 = 4 раза');
   eq(cry([['gr_hoplite', 0]], { g: 1 }), 2, 'Золотой Плясун без Глашатаев: 2 раза');
-  eq(cry([['gr_bard', 0]], { perks: ['g_cry'] }), 3, 'Дар «Лира героев» и Глашатай: 1 + 1 + 1 = 3 раза');
+  eq(cry([['gr_bard', 0]], { perks: ['g_cry'] }), 3, 'Дар «Лютня героев» и Глашатай: 1 + 1 + 1 = 3 раза');
   eq(cry([['gr_bard', 0], ['gr_bard', 0]], { v: 3 }), 2, 'Партия версии 3: два Глашатая не складываются (2 раза)');
 }
 {
@@ -1070,39 +1070,39 @@ console.log('«Ещё раз» складываются:');
   eq(skels([m('no_draugr'), m('no_norns', { atk: 0, hp: 999, g: 1 })], { sh: 0, a: 0, h: 0, dr: 1 }, true), 4, 'Золотые Пряхи и «Нить судьбы»: 1 + 2 + 1 = 4 раза');
 }
 
-// ---------- Кельты, Китай, Месопотамия, Персия ----------
-console.log('Кельты, Китай, Месопотамия, Персия:');
+// ---------- Маги, Гномы, Гильдия, Драконы ----------
+console.log('Маги, Гномы, Гильдия, Драконы:');
 {
   for (const t of ['ce', 'cn', 'me', 'pe']) {
-    const cs = E.CARD_LIST.filter((c) => c.tribe === t && !c.token);
+    const cs = E.CARD_LIST.filter((c) => c.tribe === t && !c.token && c.tier <= 6);
     const tiers = [1, 2, 3, 4, 5, 6].map((k) => cs.filter((c) => c.tier === k).length);
     ok(cs.length === 17 && tiers.every((k) => k >= 2), `${E.TRIBES[t].name}: 15 + 2 (версия 7) существ, на каждом уровне хотя бы два (${tiers})`);
     ok(E.HERO_LIST.filter((h) => h.tribe === t).length === 2, `${E.TRIBES[t].name}: два героя`);
   }
-  // Нефрит
+  // Самоцвет
   let { G, P } = soloT(901);
   P.board = []; P.hand = [];
   const a = put(G, P, 'gr_hoplite', 0);
   const lion = put(G, P, 'cn_lion', 0, P.hand);
   act(G, 0, { t: 'play', u: lion.u });
-  eq([lion.atk, lion.hp], [CARD.cn_lion.atk + 1, CARD.cn_lion.hp + 1], 'Танцующий лев: Нефрит 1/1 себе');
+  eq([lion.atk, lion.hp], [CARD.cn_lion.atk + 1, CARD.cn_lion.hp + 1], 'Танцующий лев: Самоцвет 1/1 себе');
   const king = put(G, P, 'cn_king', 0, P.hand);
   act(G, 0, { t: 'play', u: king.u });
-  eq([P.jade.a, P.jade.h], [2, 2], 'Царь обезьян: Нефрит навсегда 2/2');
+  eq([P.jade.a, P.jade.h], [2, 2], 'Царь обезьян: Самоцвет навсегда 2/2');
   const l2 = put(G, P, 'cn_lion', 0, P.hand);
   act(G, 0, { t: 'play', u: l2.u });
-  eq([l2.atk, l2.hp], [CARD.cn_lion.atk + 2, CARD.cn_lion.hp + 2], 'После Царя обезьян Нефрит даёт +2/+2');
+  eq([l2.atk, l2.hp], [CARD.cn_lion.atk + 2, CARD.cn_lion.hp + 2], 'После Царя обезьян Самоцвет даёт +2/+2');
   const gk = put(G, P, 'cn_king', 1, P.hand);
   act(G, 0, { t: 'play', u: gk.u });
-  eq([P.jade.a, P.jade.h], [4, 4], 'Золотой Царь обезьян: Нефрит растёт ещё раз (+1/+1 дважды)');
+  eq([P.jade.a, P.jade.h], [4, 4], 'Золотой Царь обезьян: Самоцвет растёт ещё раз (+1/+1 дважды)');
   const r = fight([m('cn_nian', { atk: 1, hp: 1 }), m('gr_hoplite', { atk: 0, hp: 50 })], [m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], 2);
-  ok(ev(r, 'buf').some((b) => b.atk === 3), 'Новогодний зверь в бою: три Нефрита 1/1 по умолчанию');
+  ok(ev(r, 'buf').some((b) => b.atk === 3), 'Новогодний зверь в бою: три Самоцвета 1/1 по умолчанию');
   const sideJ = (b, j) => ({ board: b, tier: 1, hero: null, rep: true, jade: j });
   const r2 = runCombat(sideJ([m('cn_nian', { atk: 1, hp: 1 }), m('gr_hoplite', { atk: 0, hp: 50 })], { a: 2, h: 3 }), sideJ([m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], { a: 1, h: 1 }), 2);
-  ok(ev(r2, 'buf').some((b) => b.atk === 6), 'Новогодний зверь в бою: по силе Нефрита стороны (2/3 × 3)');
+  ok(ev(r2, 'buf').some((b) => b.atk === 6), 'Новогодний зверь в бою: по силе Самоцвета стороны (2/3 × 3)');
 }
 {
-  // Месопотамия: витрина навсегда
+  // Гильдия: витрина навсегда
   const { G, P } = soloT(902);
   P.board = []; P.hand = [];
   const before = P.shop.map((x) => x.atk + x.hp);
@@ -1119,10 +1119,10 @@ console.log('Кельты, Китай, Месопотамия, Персия:');
   const storm = put(G, P, 'me_storm', 0), s0 = storm.atk;
   act(G, 0, { t: 'roll' });
   ok(storm.atk === s0 + 1, 'Птица-буря: после обновления +1/+1');
-  eq(poolTotal(G), pool0(G), 'Месопотамия: пул сходится');
+  eq(poolTotal(G), pool0(G), 'Гильдия: пул сходится');
 }
 {
-  // Персия: поглощение
+  // Драконы: поглощение
   const { G, P } = soloT(903);
   P.board = []; P.hand = [];
   const light = put(G, P, 'pe_light', 0), l0 = light.atk;
@@ -1145,7 +1145,7 @@ console.log('Кельты, Китай, Месопотамия, Персия:');
   ok(mt.atk > CARD.pe_mountain.atk, 'Пожиратель гор: поглотил существа витрины');
 }
 {
-  // Кельты: заклинания
+  // Маги: заклинания
   const { G, P } = soloT(904);
   P.board = []; P.hand = [];
   const fairy = put(G, P, 'ce_sprite', 0), bard = put(G, P, 'ce_bard', 0);
@@ -1169,7 +1169,7 @@ console.log('Кельты, Китай, Месопотамия, Персия:');
   // герои
   let { G, P } = soloT(905, 'jadeemperor');
   P.used = false; act(G, 0, { t: 'power' });
-  eq([P.jade.a, P.jade.h], [2, 2], 'Нефритовый император: Нефрит +1/+1');
+  eq([P.jade.a, P.jade.h], [2, 2], 'Самоцветный император: Самоцвет +1/+1');
   ({ G, P } = soloT(906, 'gilgamesh'));
   const s0 = P.shop.filter((x) => !x.sp).map((x) => x.atk);
   P.used = false; act(G, 0, { t: 'power' });
@@ -1222,7 +1222,7 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   act(G, 0, { t: 'buy', u: P.shop.find((x) => !x.sp).u });
   eq(P.quest.n, 1, 'Подвиг: покупка засчитана');
   act(G, 0, { t: 'buy', u: P.shop.find((x) => !x.sp).u });
-  ok(P.quest.done && P.armor === ar + 12 && perkN(P, 'g_armor') === 1, 'Подвиг выполнен: награда — Доспех титана, +12 брони');
+  ok(P.quest.done && P.armor === ar + 12 && perkN(P, 'g_armor') === 1, 'Подвиг выполнен: награда — Доспех исполина, +12 брони');
   act(G, 0, { t: 'buy', u: P.shop.find((x) => !x.sp).u });
   eq(P.quest.n, 2, 'Выполненный Подвиг больше не считается');
   P.quest = { id: 'q_win', n: 0, need: 1, r: 'g_gold', done: 0 };
@@ -1231,7 +1231,7 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   ok(P.quest.done && perkN(P, 'g_gold') === 1, 'Подвиг «Выиграйте бой» — засчитан по итогам боя');
   const r0 = G.round;
   act(G, 0, { t: 'ready' }); resolveRound(G);
-  eq(P.maxGold, RULES.goldAt(G.round) + 2, 'Сундук царя: каждый ход +2 золотых');
+  eq(P.maxGold, RULES.goldAt(G.round) + 2, 'Сундук короля: каждый ход +2 золотых');
 }
 {
   const { G, P } = (() => { const G = newGame({ seed: 703, players: NAMES8(), tribes: E.TRIBE_IDS.slice(), mods: { b: 1 } }); const P = G.players[0]; act(G, 0, { t: 'hero', id: P.heroOpts[0] }); return { G, P }; })();
@@ -1267,12 +1267,12 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   const sat = put(G, P, 'gr_satyr', 0, P.hand);
   const h0 = h.atk;
   act(G, 0, { t: 'play', u: sat.u });
-  ok(h.atk > h0 && P.fxl.filter((f) => f.k === 'buff' && f.s === sat.u).length === 2, 'Лира героев: Клич дважды');
+  ok(h.atk > h0 && P.fxl.filter((f) => f.k === 'buff' && f.s === sat.u).length === 2, 'Лютня героев: Клич дважды');
   P.perks = [];
   const t0 = P.tier; grantPerk(G, P, 'g_tier');
   eq(P.tier, Math.min(6, t0 + 1), 'Лестница в небо: таверна на уровень выше');
   grantPerk(G, P, 'g_golden');
-  ok(P.disc && P.disc.every((m) => m.g), 'Золотое руно: Раскопки золотого');
+  ok(P.disc && P.disc.every((m) => m.g), 'Золотой кубок: Раскопки золотого');
   while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u });
   eq(poolTotal(G), pool0(G), 'Дары с Раскопками: пул сходится');
   // в бою
@@ -1280,7 +1280,7 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   const r = runCombat(sideP([m('gr_hoplite', { kw: {} }), m('gr_hoplite', { kw: {} }), m('gr_hoplite', { kw: {} })], { sh: 2, a: 2, h: 1 }), sideP([m('gr_hoplite', { kw: {} })], null), 5);
   const init = ev(r, 'init')[0];
   const kws = ev(r, 'kw').filter((k) => k.k === 'shield' && k.v === 1);
-  ok(ev(r, 'perk').length === 1 && kws.length === 2 && kws[0].u === init.b[0][0].u && kws[1].u === init.b[0][1].u, 'Небесный щит: Эгида двум крайним левым');
+  ok(ev(r, 'perk').length === 1 && kws.length === 2 && kws[0].u === init.b[0][0].u && kws[1].u === init.b[0][1].u, 'Небесный щит: Щит двум крайним левым');
   ok(ev(r, 'buf').filter((b) => b.atk === CARD.gr_hoplite.atk + 2).length === 3, 'Знамя войны: всем +2/+1 в начале боя');
   const rd = runCombat(sideP([m('no_draugr', { atk: 1, hp: 1 })], { dr: true }), sideP([m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], null), 2);
   const rd0 = runCombat(sideP([m('no_draugr', { atk: 1, hp: 1 })], null), sideP([m('gr_hoplite', { atk: 5, hp: 99, kw: {} })], null), 2);
@@ -1307,6 +1307,13 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   act(G, 0, { t: 'ready' }); resolveRound(G);
   ok(!o2 || P.hp < 30 - 5, 'Кровавая луна: урон не ограничен');
   ok(E.OMEN_LIST.every((o) => !o.perk || E.PERK[o.perk]), 'У знамений — существующие Дары');
+  // правила версии 9: средневековые знамения дают всем великий Дар
+  for (const [id, pk] of [['o_tourney', 'g_war'], ['o_siege', 'g_shield'], ['o_ballad', 'g_cry'], ['o_souls', 'g_dr'], ['o_harvest', 'g_eot']]) {
+    G = omen(id);
+    ok(G.players.every((p) => perkN(p, pk) === 1), `${E.OMEN[id].name}: у всех Дар «${E.PERK[pk].name}»`);
+  }
+  G = omen('o_harvest');
+  { const Q = G.players[0]; Q.board = [E.mkMinion(G, 'gr_hoplite', 0)]; const a0 = Q.board[0].atk, h0 = Q.board[0].hp; act(G, 0, { t: 'ready' }); resolveRound(G); const x = Q.board.find((y) => y.id === 'gr_hoplite'); ok(!x || (x.atk >= a0 + 1 && x.hp >= h0 + 1), 'Праздник урожая: +1/+1 в конце хода'); }
 }
 {
   // партии ботов со всеми модулями: ничего не ломается, по зерну повторяется
@@ -1334,8 +1341,8 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
 // каждое новое существо: выставить, продать, сыграть бой — без ошибок, пул сходится
 {
   let bad = 0;
-  const NEW = E.CARD_LIST.filter((c) => !V7.has(c.id) && (!c.token && ['jp', 'az', 'ne', 'ce', 'cn', 'me', 'pe'].includes(c.tribe) || ['gr_oracle', 'gr_midas', 'gr_talos', 'no_einherjar', 'no_mimir', 'no_dwarf', 'eg_thoth', 'eg_canopic', 'eg_khepri', 'sl_skazitel', 'sl_emelya', 'sl_sivka', 'gr_coach', 'no_herald'].includes(c.id)));
-  ok(NEW.length === 15 + 15 + 14 + 14 + 60, `Новых существ ${NEW.length} (Япония 15, Ацтеки 15, нейтральные 14, старым 14, четыре новые мифологии 60)`);
+  const NEW = E.CARD_LIST.filter((c) => !V7.has(c.id) && c.tier <= 6 && (!c.token && ['jp', 'az', 'ne', 'ce', 'cn', 'me', 'pe'].includes(c.tribe) || ['gr_oracle', 'gr_midas', 'gr_talos', 'no_einherjar', 'no_mimir', 'no_dwarf', 'eg_thoth', 'eg_canopic', 'eg_khepri', 'sl_skazitel', 'sl_emelya', 'sl_sivka', 'gr_coach', 'no_herald'].includes(c.id)));
+  ok(NEW.length === 15 + 15 + 14 + 14 + 60, `Новых существ ${NEW.length} (Нежить 15, Ковен 15, нейтральные 14, старым 14, четыре новые фракции 60)`);
   for (const [i, c] of NEW.concat(E.CARD_LIST.filter((x) => V7.has(x.id) && !x.token)).entries()) {
     for (const g of [0, 1]) {
       try {
@@ -1366,7 +1373,7 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
 }
 
 // ---------- правила версии 7 (17.12.2026) ----------
-console.log('Правила версии 7: Шипы, Расщепление, Скрытность, Регенерация, Индия, Полинезия, Реликвии, вторые силы:');
+console.log('Правила версии 7: Шипы, Расщепление, Скрытность, Регенерация, Оборотни, Пираты, Реликвии, вторые силы:');
 {
   const sd = (board, o) => Object.assign({ board, tier: 1, hero: null, rep: true, stack: true }, o || {});
   // Шипы: атакующий получает 2 урона за уровень таверны хозяина шипов
@@ -1381,7 +1388,7 @@ console.log('Правила версии 7: Шипы, Расщепление, С
     const a = m('eg_ushabti', { atk: 1, hp: 3 });
     const r = runCombat(sd([a]), sd([m('gr_spartan', { atk: 0, hp: 50 })], { tier: 1 }), 1);
     const lost = r.log.findIndex((e) => e.e === 'kw' && e.u === a.u && e.k === 'shield' && e.v === 0), hit2 = r.log.findIndex((e) => e.e === 'hit' && e.u === a.u && e.d === 2);
-    ok(lost >= 0 && hit2 > lost, 'Шипы без ответного удара: первым снимают Эгиду, вторым — урон');
+    ok(lost >= 0 && hit2 > lost, 'Шипы без ответного удара: первым снимают Щит, вторым — урон');
   }
   // Скрытность
   for (let sdn = 1; sdn <= 6; sdn++) {
@@ -1442,7 +1449,7 @@ console.log('Правила версии 7: Шипы, Расщепление, С
     const h = ev(r, 'heal').find((e) => e.u === g.u);
     ok(h && ev(r, 'buf').some((e) => e.u === g.u && r.log.indexOf(e) > r.log.indexOf(h)), 'Дух источника: вылеченное существо получает +1/+1');
   }
-  // Полинезия: Прилив
+  // Пираты: Прилив
   eq([1, 2, 3, 4, 5, 6, 7, 8, 9].map((rd) => E.tideAt(rd)), [1, 2, 3, 2, 1, 2, 3, 2, 1], 'Прилив по ходам: 1, 2, 3, 2, 1…');
   {
     const c = m('po_crab');
@@ -1463,7 +1470,7 @@ console.log('Правила версии 7: Шипы, Расщепление, С
     E.resolveRound(G);
     ok(h.hp === before + 3, 'Морская черепаха в конце хода при Приливе 3: +3 к здоровью');
   }
-  // Индия: Перевоплощение
+  // Оборотни: Перевоплощение
   {
     const { G, P } = soloT(7002);
     P.board = []; P.hand = [];
@@ -1473,7 +1480,7 @@ console.log('Правила версии 7: Шипы, Расщепление, С
     for (const p of G.players) p.ready = true;
     E.resolveRound(G);
     const c = CARD[f.id];
-    ok(c.tribe === 'in' && c.tier === 2 && f.atk === c.atk + 2 && f.hp === c.hp + 1, 'Перевоплощение: в начале хода — существо Индии уровня 2, усиления остаются');
+    ok(c.tribe === 'in' && c.tier === 2 && f.atk === c.atk + 2 && f.hp === c.hp + 1, 'Перевоплощение: в начале хода — существо Оборотней уровня 2, усиления остаются');
     ok(v.atk >= CARD.in_vanara.atk + 1, 'Обезьяна-воин растёт после перевоплощения');
     ok(P.morphs >= 1 && P.morphAll >= 1, 'Перевоплощения считаются');
     eq(poolTotal(G), pool0(G), 'Пул сходится после перевоплощения');
@@ -1485,11 +1492,11 @@ console.log('Правила версии 7: Шипы, Расщепление, С
     const a = put(G, P, 'in_narasimha', 0);
     const x = put(G, P, 'in_apsara', 0, P.hand);
     act(G, 0, { t: 'play', u: x.u, at: 1 });
-    ok(CARD[a.id].tier === 4 && CARD[a.id].tribe === 'in', 'Небесная танцовщица: существо Индии слева перевоплощается');
+    ok(CARD[a.id].tier === 4 && CARD[a.id].tribe === 'in', 'Небесная танцовщица: существо Оборотней слева перевоплощается');
     const t6 = put(G, P, 'in_kalki', 0);
     const r = E.recruitCtx(G, P, 0);
     ok(r.morph(t6) === null && t6.id === 'in_kalki', 'Существо 6-го уровня не перевоплощается');
-    ok(r.morph(put(G, P, 'gr_hoplite', 0)) === null, 'Существо не из Индии не перевоплощается');
+    ok(r.morph(put(G, P, 'gr_hoplite', 0)) === null, 'Существо не из Оборотней не перевоплощается');
   }
   // Реликвии
   {
@@ -1581,20 +1588,20 @@ console.log('Правила версии 7: Шипы, Расщепление, С
   }
 }
 
-console.log('Правила версии 8: заклинания мифологий, цель, место в витрине:');
+console.log('Правила версии 8: заклинания фракций, цель, место в витрине:');
 {
   const NEW = E.SPELL_LIST.filter((s) => s.tr);
-  eq(NEW.length, 24, 'Заклинаний мифологий — 24');
-  ok(E.TRIBE_IDS.every((t) => NEW.filter((s) => s.tr === t).length === 2), 'У каждой из 12 мифологий — по два заклинания');
+  eq(NEW.length, 24, 'Заклинаний фракций — 24');
+  ok(E.TRIBE_IDS.every((t) => NEW.filter((s) => s.tr === t).length === 2), 'У каждой из 12 фракций — по два заклинания');
   ok(NEW.every((s) => s.tier >= 1 && s.tier <= 6 && s.cost >= 1 && s.text && s.name), 'У каждого есть уровень, цена, имя и текст');
-  // набор заклинаний партии: только мифологии партии; в партии версии 7 — только прежние
+  // набор заклинаний партии: только фракции партии; в партии версии 7 — только прежние
   {
     const G = newGame({ seed: 81, players: NAMES8(), tribes: ['gr', 'no', 'eg', 'sl', 'jp'] });
     const P = G.players[0]; act(G, 0, { t: 'hero', id: P.heroOpts[0] }); P.tier = 6;
     const got = new Set();
     for (let i = 0; i < 400; i++) { E.rollShop(G, P, true, true); for (const x of P.shop) if (x.sp) got.add(x.id); }
-    ok([...got].every((id) => !E.SPELL[id].tr || ['gr', 'no', 'eg', 'sl', 'jp'].includes(E.SPELL[id].tr)), 'В витрине — только заклинания мифологий партии');
-    ok(['sp_hymn', 'sp_rune', 'sp_ankh', 'sp_apple', 'sp_cranes'].every((id) => got.has(id)), 'Заклинания мифологий партии выпадают');
+    ok([...got].every((id) => !E.SPELL[id].tr || ['gr', 'no', 'eg', 'sl', 'jp'].includes(E.SPELL[id].tr)), 'В витрине — только заклинания фракций партии');
+    ok(['sp_hymn', 'sp_rune', 'sp_ankh', 'sp_apple', 'sp_cranes'].every((id) => got.has(id)), 'Заклинания фракций партии выпадают');
     // обновление меняет только существ: заклинание остаётся до нового хода
     const sp0 = P.shop.filter((x) => x.sp).map((x) => x.u).join();
     P.gold = 5; act(G, 0, { t: 'roll' });
@@ -1616,11 +1623,11 @@ console.log('Правила версии 8: заклинания мифолог�
   }
   {
     const { G, P } = fresh(); const a = put(G, P, 'gr_hoplite', 0), b = put(G, P, 'eg_scarab', 0);
-    castIn(G, P, 'sp_olympia'); ok(a.atk === 4 && a.hp === 5 && b.atk === 3, 'Олимпийский огонь: +2/+2 только Элладе');
+    castIn(G, P, 'sp_olympia'); ok(a.atk === 4 && a.hp === 5 && b.atk === 3, 'Коронаийский огонь: +2/+2 только Рыцарям');
   }
   {
     const { G, P } = fresh(); const a = put(G, P, 'gr_hoplite', 0);
-    castIn(G, P, 'sp_rune', a.u); ok((a.dr || []).includes('skel'), 'Руна смерти: Посмертие «Костяной воин»');
+    castIn(G, P, 'sp_rune', a.u); ok((a.dr || []).includes('skel'), 'Руна смерти: Посмертие «Призрачный воин»');
     const b = put(G, P, 'pe_lion', 0);
     castIn(G, P, 'sp_valhalla'); ok(a.atk === 4 && a.hp === 5 && b.atk === 3, 'Пир в Вальхалле: +2/+2 существам с Посмертием');
   }
@@ -1629,12 +1636,12 @@ console.log('Правила версии 8: заклинания мифолог�
     castIn(G, P, 'sp_ankh', a.u); ok(a.kw.reborn && !c.kw.reborn, 'Анх: Возрождение выбранному');
     ok(!castIn(G, P, 'sp_ankh', a.u).ok, 'Анх: на существо с Возрождением нельзя');
     P.hand = [];
-    castIn(G, P, 'sp_barque'); ok(b.kw.shield && b.atk === 4 && b.hp === 2 && !a.kw.shield, 'Ладья вечности: Египту Эгида и +1/+1');
+    castIn(G, P, 'sp_barque'); ok(b.kw.shield && b.atk === 4 && b.hp === 2 && !a.kw.shield, 'Ладья вечности: Ордену Щит и +1/+1');
   }
   {
     const { G, P } = fresh(); const a = put(G, P, 'sl_kolobok', 0), b = put(G, P, 'gr_hoplite', 0);
     castIn(G, P, 'sp_apple', a.u); castIn(G, P, 'sp_apple', b.u);
-    ok(a.atk === 3 && a.hp === 4 && b.atk === 3 && b.hp === 5, 'Молодильное яблоко: Руси +2/+3, остальным +1/+2');
+    ok(a.atk === 3 && a.hp === 4 && b.atk === 3 && b.hp === 5, 'Молодильное яблоко: Эльфов +2/+3, остальным +1/+2');
   }
   {
     const { G, P } = fresh(); const a = put(G, P, 'gr_muse', 0), b = put(G, P, 'gr_hoplite', 0);
@@ -1643,10 +1650,10 @@ console.log('Правила версии 8: заклинания мифолог�
   }
   {
     const { G, P } = fresh(); put(G, P, 'jp_kappa', 0);
-    castIn(G, P, 'sp_cranes'); eq(P.board.filter((x) => x.id === 'tk_hito').length, 2, 'Бумажные журавли: два Огонька');
+    castIn(G, P, 'sp_cranes'); eq(P.board.filter((x) => x.id === 'tk_hito').length, 2, 'Бумажные журавли: два Скелета');
     castIn(G, P, 'sp_parade');
-    // пять Огоньков — тройка: золотой Огонёк уходит в руку
-    ok(P.fxl.filter((e) => e.k === 'sum').length === 3 && P.hand.some((x) => x.id === 'tk_hito' && x.g) && P.board.filter((x) => x.id === 'tk_hito').every((x) => x.atk >= 2), 'Шествие духов: три Огонька, +1/+1 Японии (и тройка из Огоньков)');
+    // пять Скелетов — тройка: золотой Скелет уходит в руку
+    ok(P.fxl.filter((e) => e.k === 'sum').length === 3 && P.hand.some((x) => x.id === 'tk_hito' && x.g) && P.board.filter((x) => x.id === 'tk_hito').every((x) => x.atk >= 2), 'Шествие духов: три Скелета, +1/+1 Нежити (и тройка из Скелетов)');
     while (P.board.length < 7) put(G, P, 'gr_hoplite', 0);
     P.hand = []; ok(!castIn(G, P, 'sp_cranes').ok, 'Бумажные журавли: на полном столе нельзя');
   }
@@ -1655,7 +1662,7 @@ console.log('Правила версии 8: заклинания мифолог�
     ok(castIn(G, P, 'sp_knife', a.u).ok && P.bank === 2 && P.board.includes(a), 'Ритуальный нож: Жертва сработала, существо осталось');
     const b = put(G, P, 'gr_hoplite', 0), c = put(G, P, 'az_jaguar', 0);
     castIn(G, P, 'sp_altar', a.u);
-    ok(!P.board.includes(a) && P.bank === 4 && b.atk === 3 && b.hp === 4 && c.atk >= 5, 'Обсидиановый алтарь: жертва (и её Жертва), остальным +1/+1, Ацтекам +2/+2');
+    ok(!P.board.includes(a) && P.bank === 4 && b.atk === 3 && b.hp === 4 && c.atk >= 5, 'Обсидиановый алтарь: жертва (и её Жертва), остальным +1/+1, Ковену +2/+2');
   }
   {
     const { G, P } = fresh(); put(G, P, 'gr_hoplite', 0);
@@ -1665,8 +1672,8 @@ console.log('Правила версии 8: заклинания мифолог�
   }
   {
     const { G, P } = fresh(); const a = put(G, P, 'gr_hoplite', 0), b = put(G, P, 'pe_lion', 0);
-    castIn(G, P, 'sp_pendant', a.u); ok(a.atk === 3 && a.hp === 4, 'Нефритовая подвеска: Нефрит (+1/+1) выбранному');
-    castIn(G, P, 'sp_mandate'); ok(P.jade.a === 2 && a.atk === 5 && b.atk === 5, 'Мандат Неба: Нефрит сильнее и двум существам');
+    castIn(G, P, 'sp_pendant', a.u); ok(a.atk === 3 && a.hp === 4, 'Самоцветная подвеска: Самоцвет (+1/+1) выбранному');
+    castIn(G, P, 'sp_mandate'); ok(P.jade.a === 2 && a.atk === 5 && b.atk === 5, 'Мандат Неба: Самоцвет сильнее и двум существам');
   }
   {
     const { G, P } = fresh(); E.rollShop(G, P, true);
@@ -1680,12 +1687,12 @@ console.log('Правила версии 8: заклинания мифолог�
     const { G, P } = fresh(); E.rollShop(G, P, true); const a = put(G, P, 'pe_imp', 0), b = put(G, P, 'pe_lion', 0);
     const s0 = P.shop.filter((x) => !x.sp).length;
     castIn(G, P, 'sp_lamp', a.u); ok(P.shop.filter((x) => !x.sp).length === s0 - 1 && a.hp > 2, 'Волшебная лампа: выбранное поглотило существо витрины');
-    castIn(G, P, 'sp_jamshid'); ok(P.shop.filter((x) => !x.sp).length === s0 - 3, 'Пир Джамшида: каждое существо Персии поглотило');
+    castIn(G, P, 'sp_jamshid'); ok(P.shop.filter((x) => !x.sp).length === s0 - 3, 'Пир Джамшида: каждое существо Драконов поглотило');
     P.shop = P.shop.filter((x) => x.sp); P.hand = []; ok(!castIn(G, P, 'sp_lamp', a.u).ok, 'Волшебная лампа: без существ в витрине нельзя');
   }
   {
     const { G, P } = fresh(); const a = put(G, P, 'in_matsya', 0), b = put(G, P, 'in_kalki', 0), c = put(G, P, 'gr_hoplite', 0);
-    ok(!castIn(G, P, 'sp_samsara', c.u).ok, 'Круг перерождений: не на существо другой мифологии'); P.hand = [];
+    ok(!castIn(G, P, 'sp_samsara', c.u).ok, 'Круг перерождений: не на существо другой фракции'); P.hand = [];
     castIn(G, P, 'sp_samsara', a.u); ok(CARD[a.id].tier === 2 && CARD[a.id].tribe === 'in', 'Круг перерождений: перевоплощение на уровень выше');
     castIn(G, P, 'sp_shiva'); ok(CARD[a.id].tier === 3 && b.atk === 11 && b.hp === 11, 'Танец Шивы: перевоплощение, 6-му уровню +3/+3');
   }
@@ -1693,7 +1700,7 @@ console.log('Правила версии 8: заклинания мифолог�
     const { G, P } = fresh(); const a = put(G, P, 'po_crab', 0), b = put(G, P, 'gr_hoplite', 0); const k = Math.max(1, E.tideOf(G));
     const a0 = a.atk, b0 = b.atk;
     castIn(G, P, 'sp_conch', b.u); ok(b.atk === b0 + k, `Раковина-трубач: +${k}/+${k} (Прилив)`);
-    castIn(G, P, 'sp_wave'); ok(a.atk === a0 + k && b.atk === b0 + k, 'Великая волна: +Прилив только Полинезии');
+    castIn(G, P, 'sp_wave'); ok(a.atk === a0 + k && b.atk === b0 + k, 'Великая волна: +Прилив только Пиратов');
   }
   // цель: из витрины на существо, без цели — случайная подходящая, повтор Верховного друида — на ту же
   {
@@ -1721,12 +1728,164 @@ console.log('Правила версии 8: заклинания мифолог�
     }
     eq(bad, 0, 'Все заклинания в случайных состояниях и случайно применённые — без ошибок');
   }
-  // партия версии 7 не видит заклинаний мифологий даже при Котле и Омеле
+  // партия версии 7 не видит заклинаний фракций даже при Котле и Омеле
   {
     const { G, P } = fresh(); G.v = 7; P.shop = [];
     for (let j = 0; j < 200; j++) E.recruitCtx(G, P, 'hero').addSpell(), (P.shop = []);
     let tr = 0; for (let j = 0; j < 200; j++) { E.recruitCtx(G, P, 'hero').addSpell(); if (P.shop.some((x) => E.SPELL[x.id].tr)) tr++; P.shop = []; }
-    eq(tr, 0, 'Партия версии 7: заклинаний мифологий нет и в «добавить заклинание»');
+    eq(tr, 0, 'Партия версии 7: заклинаний фракций нет и в «добавить заклинание»');
+  }
+}
+// ---------- правила версии 9 (18.12.2026): 7-й уровень таверны ----------
+console.log('Правила версии 9: 7-й уровень таверны:');
+{
+  const T7 = E.POOL7_IDS;
+  ok(T7.length === 26 && T7.every((id) => CARD[id].tier === 7 && !CARD[id].token), '26 существ 7-го уровня');
+  for (const t of E.TRIBE_IDS.concat(['ne'])) ok(T7.filter((id) => CARD[id].tribe === t).length === 2, `${E.TRIBES[t].name}: два существа 7-го уровня`);
+  ok(E.GAME_V === 9, 'Новая партия — правила версии 9');
+  const at6 = (seed, hero, round) => {
+    const { G, P } = soloT(seed, hero);
+    P.tier = 6; G.round = round || 12; P.gold = 40; P.upDisc = 0;
+    return { G, P };
+  };
+  // без ключа 7-й уровень закрыт
+  {
+    const { G, P } = at6(901, 'odin');
+    eq([E.maxTier(G, P), E.upLock(G, P)], [6, 'Таверна уже на высшем уровне'], 'Без знамения, Дара и героя — высший уровень 6');
+    ok(!act(G, 0, { t: 'up' }).ok && P.tier === 6, 'Улучшить до 7-го нельзя');
+    ok(E.upCost(P, G) === 0, 'Цена улучшения на высшем уровне — 0 (кнопки нет)');
+  }
+  // герой с t7: до 10-го хода нельзя, потом можно
+  for (const h of ['hercules', 'athena', 'thoth']) ok(HERO[h].t7, `${HERO[h].name} открывает себе 7-й уровень`);
+  ok(HERO_LIST.filter((h) => h.t7).length === 3, 'Таких героев трое');
+  {
+    const { G, P } = at6(902, 'hercules', 9);
+    eq(E.maxTier(G, P), 7, 'Эдгар: высший уровень 7');
+    eq(E.upLock(G, P), '7-й уровень откроется с 10-го хода', 'На 9-м ходу 7-й уровень ещё закрыт');
+    ok(!act(G, 0, { t: 'up' }).ok, 'На 9-м ходу улучшить нельзя');
+    G.round = 10;
+    eq(E.upCost(P, G), RULES.upBase[7], 'Цена 7-го уровня — ' + RULES.upBase[7]);
+    ok(act(G, 0, { t: 'up' }).ok && P.tier === 7, 'С 10-го хода — 7-й уровень');
+    eq(E.upLock(G, P), 'Таверна уже на высшем уровне', 'Выше 7-го — нельзя');
+    // витрина 7-го уровня: бывают существа 7-го
+    let seen = 0;
+    for (let j = 0; j < 30; j++) { E.rollShop(G, P, true); seen += P.shop.filter((x) => !x.sp && CARD[x.id].tier === 7).length; }
+    ok(seen > 0, `В витрине 7-го уровня бывают существа 7-го уровня (${seen} за 30 обновлений)`);
+    eq(poolTotal(G), pool0(G), 'Пул сходится с витриной 7-го уровня');
+  }
+  // игрок без ключа никогда не видит 7-й уровень в витрине и Раскопках
+  {
+    const { G, P } = at6(903, 'odin');
+    let bad = 0;
+    for (let j = 0; j < 40; j++) { E.rollShop(G, P, true); bad += P.shop.filter((x) => !x.sp && CARD[x.id].tier === 7).length; }
+    E.discover(G, P, { tier: E.nextTier(G, P), why: 'gold' });
+    bad += P.disc.filter((x) => CARD[x.id].tier === 7).length;
+    eq(bad, 0, 'Без ключа: ни в витрине, ни в Раскопках «уровнем выше» нет 7-го уровня');
+  }
+  // золотое на 6-м уровне с открытым 7-м — Раскопки 7-го
+  {
+    const { G, P } = at6(904, 'athena');
+    P.board = []; P.hand = [];
+    for (let j = 0; j < 3; j++) put(G, P, 'ne_hydra', 0, P.hand);
+    E.checkTriple(G, P);
+    const gm = P.hand.find((x) => x.g);
+    ok(gm && act(G, 0, { t: 'play', u: gm.u, at: 0 }).ok, 'Золотая Гидра собрана и выставлена');
+    ok(P.disc && P.disc.length && P.disc.every((x) => CARD[x.id].tier === 7), 'Золотое на 6-м уровне при открытом 7-м — Раскопки 7-го уровня');
+  }
+  // знамение «Седьмая таверна» — для всех
+  {
+    const G = newGame({ seed: 905, players: NAMES8(), tribes: E.TRIBE_IDS.slice(), mods: { o: true }, omen: 'o_crown', autoHeroes: true });
+    ok(G.players.every((p) => E.maxTier(G, p) === 7), 'Знамение «Седьмая таверна»: 7-й уровень открыт всем');
+    ok(T7.every((id) => G.pool[id] === RULES.copies[7]), 'В пуле по ' + RULES.copies[7] + ' копий каждого существа 7-го уровня');
+  }
+  // Дар «Ключ от сокровищницы»: открывает и удешевляет; не предлагается, если уже открыт, и в партиях версии 8
+  {
+    const { G, P } = at6(906, 'odin');
+    E.grantPerk(G, P, 'g_t7');
+    eq([E.maxTier(G, P), E.upCost(P, G)], [7, RULES.upBase[7] - 2], 'Ключ от сокровищницы: 7-й уровень открыт, на 2 дешевле');
+    let offered = 0;
+    for (let j = 0; j < 60; j++) { E.offerBoons(G, P, 2); if (P.choice.opts.some((o) => o.id === 'g_t7')) offered++; }
+    eq(offered, 0, 'Ключ не предлагают, когда 7-й уровень уже открыт');
+    const b = at6(907, 'odin');
+    let k9 = 0, k8 = 0;
+    for (let j = 0; j < 80; j++) { E.offerBoons(b.G, b.P, 2); if (b.P.choice.opts.some((o) => o.id === 'g_t7')) k9++; }
+    b.G.v = 8;
+    for (let j = 0; j < 80; j++) { E.offerBoons(b.G, b.P, 2); E.offerQuests(b.G, b.P); if (b.P.choice.opts.some((o) => o.id === 'g_t7' || o.r === 'g_t7')) k8++; }
+    ok(k9 > 0 && k8 === 0, `Ключ предлагают в партии версии 9 (${k9} из 80) и никогда — в версии 8`);
+    eq(E.maxTier(b.G, Object.assign(b.P, { hero: 'athena' })), 6, 'Партия версии 8: и Изольда не открывает 7-й уровень');
+  }
+  // Перевоплощение: 6-й → 7-й, только если 7-й открыт
+  {
+    for (const [hero, want] of [['athena', 7], ['odin', 6]]) {
+      const { G, P } = at6(908, hero);
+      P.board = []; const w = put(G, P, 'in_shesha', 0);
+      const t0 = CARD[w.id].tier;
+      E.recruitCtx(G, P, 'hero').morph(w);
+      eq(CARD[w.id].tier, want === 7 && t0 === 6 ? 7 : t0, `Перевоплощение существа 6-го уровня при высшем ${want}`);
+    }
+  }
+  // существа: числа и эффекты
+  {
+    const { G, P } = at6(910, 'athena'); P.tier = 7;
+    P.board = []; P.hand = [];
+    const a = put(G, P, 'gr_hoplite', 0), b = put(G, P, 'no_berserk', 0);
+    const em = put(G, P, 'gr_emperor', 0, P.hand);
+    const a0 = [a.atk, a.hp], b0 = [b.atk, b.hp];
+    act(G, 0, { t: 'play', u: em.u, at: 2 });
+    eq([a.atk - a0[0], a.hp - a0[1], b.atk - b0[0], b.hp - b0[1]], [5, 5, 3, 3], 'Император: Рыцарям +5/+5, остальным +3/+3');
+  }
+  {
+    const s = fight([m('gr_slayer')], [m('gr_hoplite', { atk: 2, hp: 30 }), m('no_berserk', { atk: 9, hp: 8 })]);
+    ok(s.log.some((x) => x.e === 'hit' && x.d === 8), 'Победитель драконов: 8 урона самому сильному');
+    const d = fight([m('jp_deathrider')], [m('gr_hoplite', { atk: 0, hp: 50 })]);
+    eq(ev(d, 'sum').length, 3, 'Всадник смерти: три Скелета в начале боя');
+    ok(ev(d, 'sum').every((x) => x.m.atk === 2 && x.m.hp === 2), 'Скелеты Всадника — 2/2');
+    const g = fight([m('po_ghostship', { atk: 0, hp: 1 })], [m('gr_hoplite', { atk: 5, hp: 50 })]);
+    eq(ev(g, 'sum').filter((x) => x.m.id === 'tk_wave').length, 3, 'Корабль-призрак: три Волны');
+  }
+  {
+    const { G, P } = at6(911, 'athena'); P.tier = 7;
+    P.board = []; P.hand = [];
+    const l = put(G, P, 'gr_hoplite', 0); l.atk = 10; l.hp = 7;
+    const o = put(G, P, 'no_berserk', 0); const o0 = [o.atk, o.hp];
+    const dm = put(G, P, 'az_demon', 0, P.hand);
+    act(G, 0, { t: 'play', u: dm.u, at: 1 });
+    ok(!P.board.includes(l) && o.atk - o0[0] === 5 && o.hp - o0[1] === 4, 'Великий демон: жертва слева, другим — половина его чисел');
+  }
+  {
+    const { G, P } = at6(912, 'athena'); P.tier = 7;
+    P.board = [put(G, P, 'sl_queen', 0)];
+    const g0 = P.gold;
+    E.startRound(G);
+    ok(P.gold >= RULES.goldAt(G.round) + 2 && P.freeRef >= 1, 'Королева эльфов: +2 золотых и бесплатное обновление');
+  }
+  // каждое существо 7-го уровня (и золотое): выставить, бой, продать — без ошибок, пул сходится
+  {
+    let bad = 0;
+    for (const [i, id] of T7.entries()) for (const g of [0, 1]) {
+      try {
+        const { G, P } = at6(1200 + i * 2 + g, 'athena'); P.tier = 7;
+        P.board = []; P.hand = [];
+        for (const x of ['gr_hoplite', 'tk_hito', 'in_shesha']) put(G, P, x, 0);
+        const x = put(G, P, id, g, P.hand);
+        const r = act(G, 0, { t: 'play', u: x.u, at: 1 });
+        if (!r.ok) { bad++; console.log('  не выставить', id, r.err); }
+        while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u });
+        if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после', id, g); }
+        for (const p of G.players) p.ready = true;
+        resolveRound(G);
+        if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после боя', id, g); }
+        const y = P.board.find((z) => z.id === id);
+        if (y) { act(G, 0, { t: 'sell', u: y.u }); while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u }); }
+        if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после продажи', id, g); }
+      } catch (err) { bad++; console.log(id, err); }
+    }
+    eq(bad, 0, 'Каждое существо 7-го уровня (и золотое): Клич, бой, продажа — без ошибок, пул сходится');
+  }
+  // партия версии 8 доигрывается без 7-го уровня
+  {
+    const { G, P } = at6(913, 'athena'); G.v = 8;
+    eq([E.maxTier(G, P), E.upLock(G, P)], [6, 'Таверна уже на высшем уровне'], 'Партия версии 8: 7-го уровня нет');
   }
 }
 console.log('Партии ботами:');
@@ -1771,7 +1930,7 @@ eq(bad, 0, `${N} партий: золото ≥ 0, стол ≤ 7, рука ≤ 
 const pct = (o) => Object.keys(o).sort((x, y) => o[y] - o[x]).map((k) => `${k} ${Math.round((100 * o[k]) / N)}%`).join(', ');
 console.log(`  ходов в партии: в среднем ${(rounds / N).toFixed(1)}, самое большее ${maxR}; ${Date.now() - t0} мс`);
 console.log('  победы по уровню бота: ' + pct(Object.fromEntries(Object.entries(won).map(([k, v]) => [E.BOT_LEVELS[k], v]))));
-console.log('  победы по мифологии: ' + pct(Object.fromEntries(Object.entries(tribes).map(([k, v]) => [E.TRIBES[k].name, v]))));
+console.log('  победы по фракции: ' + pct(Object.fromEntries(Object.entries(tribes).map(([k, v]) => [E.TRIBES[k].name, v]))));
 console.log('  победы по герою: ' + pct(Object.fromEntries(Object.entries(heroes).map(([k, v]) => [HERO[k].name, v]))));
 
 console.log(fails ? `\nНе прошли: ${fails} (прошли ${passed})` : `\nВсё прошло: ${passed} проверок`);

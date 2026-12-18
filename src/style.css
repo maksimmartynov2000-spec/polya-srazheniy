@@ -1,4 +1,4 @@
-/* ===================== Пантеон: оформление =====================
+/* ===================== Престол: оформление =====================
    Светлая тема — тёплый мрамор и бронза, тёмная — ночное небо и золото.
    Цвета — только через переменные; тёмная тема задана дважды (по системе и по выбору) — менять оба места. */
 :root {
@@ -19,19 +19,19 @@
   --card: #FFFBF2;
   --card-line: #CDBB98;
   --shadow: 0 1px 2px rgba(60, 40, 10, .10), 0 6px 18px rgba(60, 40, 10, .10);
-  /* цвета мифологий — яркие (стиль карт D «Цветная карта», 17.12.2026) */
+  /* цвета фракций — яркие (стиль карт D «Цветная карта», 17.12.2026) */
   --gr: #2F8FE0; --gr2: #1C5FA8;
   --no: #26B0C4; --no2: #167585;
   --eg: #F2AE2E; --eg2: #C27A12;
-  --sl: #E2473F; --sl2: #A82822;
+  --sl: #2DB463; --sl2: #1A7A40;
   --jp: #A05BE0; --jp2: #6B33A8;
-  --az: #2DB463; --az2: #1A7A40;
+  --az: #8DBE2B; --az2: #57801A;
   --ce: #13A98C; --ce2: #0B7360;
-  --cn: #F0583A; --cn2: #B5321C;
-  --me: #D98A3D; --me2: #9E5A1E;
-  --pe: #4568E6; --pe2: #2A44A8;
-  --in: #D9407A; --in2: #9A1F4F;
-  --po: #8DBE2B; --po2: #57801A;
+  --cn: #E8862E; --cn2: #A8561A;
+  --me: #D9407A; --me2: #9A1F4F;
+  --pe: #E2473F; --pe2: #A82822;
+  --in: #9A6B3E; --in2: #634222;
+  --po: #4568E6; --po2: #2A44A8;
   --ne: #8B93A3; --ne2: #5B6272;
   --sp: #D14FA6; --sp2: #8E2A70;
   --ivory: #F7EFDC;
@@ -220,7 +220,7 @@ input { -webkit-user-select: text; user-select: text; }
   border: 2px solid var(--card-line);
   box-shadow: var(--shadow);
   touch-action: none; cursor: pointer;
-  /* стиль D «Цветная карта» (17.12.2026): вся карточка — цвета мифологии, существо-наклейка на круге света, имя белым */
+  /* стиль D «Цветная карта» (17.12.2026): вся карточка — цвета фракции, существо-наклейка на круге света, имя белым */
   border-color: color-mix(in srgb, var(--tc2) 70%, #000);
   border-width: 2px;
   background: linear-gradient(170deg, var(--tc) 0%, var(--tc2) 100%);
@@ -291,7 +291,7 @@ input { -webkit-user-select: text; user-select: text; }
 .card .hp { right: calc(var(--cw, 90px) * -.04); background: #A8352F; }
 .card .st.up { color: #CFFFD9; }
 .card .st.down { color: #FFD0C8; }
-/* знак мифологии — медальон внизу, между атакой и здоровьем */
+/* знак фракции — медальон внизу, между атакой и здоровьем */
 .card .trb {
   position: absolute; left: 50%; bottom: calc(var(--cw, 90px) * -.06); transform: translateX(-50%);
   width: max(16px, calc(var(--cw, 90px) * .24)); height: max(16px, calc(var(--cw, 90px) * .24));
@@ -303,6 +303,8 @@ input { -webkit-user-select: text; user-select: text; }
 .card .tier { position: absolute; top: calc(var(--cw, 90px) * -.07); left: 50%; transform: translateX(-50%); }
 .pips { display: inline-flex; gap: 2px; background: var(--card); border: 1px solid var(--card-line); border-radius: 8px; padding: 2px 4px; }
 .pips i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold2); display: block; }
+.pips.p7 { gap: 1.5px; padding: 2px 3px; border-color: var(--gold2); box-shadow: 0 0 0 1px var(--gold2) inset; }
+.pips.p7 i { width: 4px; height: 4px; background: #E2473F; }
 .card .kws { position: absolute; right: 9%; top: 13%; display: flex; flex-direction: column; gap: 2px; }
 .card .kws .gl { width: max(14px, calc(var(--cw, 90px) * .17)); height: max(14px, calc(var(--cw, 90px) * .17)); color: #fff; background: rgba(0, 0, 0, .28); border-radius: 50%; padding: 2px; stroke-width: 3; }
 .card.taunt { border-width: max(3px, calc(var(--cw, 90px) * .035)); box-shadow: var(--shadow), 0 0 0 3px rgba(120, 124, 134, .8); border-radius: calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .38) calc(var(--cw, 90px) * .38); }
@@ -619,7 +621,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 @media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold .art::after, .lbi.opp .hp-port { animation: none !important; } }
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
 
-/* Нефрит и «витрина навсегда» — в подписи зоны (15.12.2026) */
+/* Самоцвет и «витрина навсегда» — в подписи зоны (15.12.2026) */
 .lbl .lbx { font-weight: 800; color: color-mix(in srgb, var(--me) 70%, var(--text)); margin-left: 4px; }
 .lbl .lbx.jd { color: color-mix(in srgb, var(--cn) 70%, var(--text)); }
 
@@ -733,8 +735,8 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .pwb small { font-size: 13px; color: var(--muted); }
 .pwb span { font-size: 15px; line-height: 1.3; }
 
-/* ===== правила версии 8: заклинания мифологий и заклинания на существо ===== */
-/* знак мифологии — в правом верхнем углу (внизу у заклинания цена), значок цели — в левом нижнем */
+/* ===== правила версии 8: заклинания фракций и заклинания на существо ===== */
+/* знак фракции — в правом верхнем углу (внизу у заклинания цена), значок цели — в левом нижнем */
 .card.spell .trb { left: auto; right: -6%; top: -5%; bottom: auto; transform: none; }
 .card.spell .tgt {
   position: absolute; left: -5%; bottom: -5%; width: max(16px, calc(var(--cw, 90px) * .24)); height: max(16px, calc(var(--cw, 90px) * .24));

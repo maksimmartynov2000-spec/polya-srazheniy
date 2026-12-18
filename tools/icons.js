@@ -1,7 +1,7 @@
 // Рисует значки приложения из одного SVG: icon-512.png, icon-192.png, apple-touch-icon.png
 // и icon-maskable-512.png (рисунок в «безопасной зоне» — Android обрезает такой значок кругом).
 // Запуск: node tools/icons.js   (нужен Playwright). Значки лежат в репозитории; перерисовывать — только если меняется рисунок.
-// Рисунок: ночное небо, золотой храм (тот же, что на главном экране игры), четыре звезды — четыре мифологии.
+// Рисунок: ночное небо, золотая корона (та же, что на главном экране игры), звёзды.
 const { chromium } = require('playwright');
 const path = require('path');
 
@@ -16,8 +16,10 @@ const svg = (scale) => `
   <g transform="translate(256 256) scale(${scale}) translate(-256 -256)">
     <g fill="#F4D58A" opacity=".85"><circle cx="104" cy="112" r="7"/><circle cx="408" cy="112" r="7"/><circle cx="72" cy="214" r="5"/><circle cx="440" cy="214" r="5"/></g>
     <g transform="translate(256 268) scale(7.4) translate(-24 -24)" fill="none" stroke="url(#au)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M5 17L24 6l19 11z" fill="#C9973C" fill-opacity=".35"/>
-      <path d="M7 17h34M10 21v15M17 21v15M24 21v15M31 21v15M38 21v15M6 39h36M4 43h40"/>
+      <path d="M8 36L5 14l10 8 9-14 9 14 10-8-3 22z" fill="#C9973C" fill-opacity=".35"/>
+      <path d="M8 36h32v6H8z"/>
+      <g fill="url(#au)" stroke="none"><circle cx="24" cy="7" r="2.2"/><circle cx="5" cy="13" r="2.2"/><circle cx="43" cy="13" r="2.2"/></g>
+      <circle cx="24" cy="28" r="3.2" fill="#E2473F" stroke="none"/><circle cx="14" cy="29" r="2" fill="#2F8FE0" stroke="none"/><circle cx="34" cy="29" r="2" fill="#2DB463" stroke="none"/>
     </g>
   </g>
 </svg>`;
