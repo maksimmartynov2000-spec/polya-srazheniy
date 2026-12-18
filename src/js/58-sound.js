@@ -3,7 +3,7 @@
 // Включаются первым касанием (так требуют браузеры). На iPhone звук подчиняется переключателю «Без звука»
 // (тип сессии «ambient»: не прерывает музыку и подкасты). Выключить — «Настройки → Звук».
 
-const SND = { ctx: null, out: null, noise: null, last: {} };
+const SND = { ctx: null, out: null, noise: null, last: {}, ks: {} };
 
 function sndCtx() {
   if (SND.ctx) return SND.ctx;
@@ -74,8 +74,58 @@ function hiss(dur, o) {
 }
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12); // номер ноты MIDI → частота
 
+// рог: пила через фильтр, который «раскрывается» в начале ноты, и лёгкое вибрато
+function brass(f, dur, o) {
+  o = o || {};
+  const ctx = SND.ctx, t0 = ctx.currentTime + (o.at || 0);
+  const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(f * 0.97, t0);
+  osc.frequency.exponentialRampToValueAtTime(f, t0 + 0.06);
+  const lfo = ctx.createOscillator(), lg = ctx.createGain();
+  lfo.frequency.value = 5.2; lg.gain.value = f * 0.006;
+  lfo.connect(lg); lg.connect(osc.frequency);
+  flt.type = 'lowpass'; flt.Q.value = 1.2;
+  flt.frequency.setValueAtTime(f * 1.2, t0);
+  flt.frequency.exponentialRampToValueAtTime(f * (o.open || 4), t0 + 0.08);
+  flt.frequency.exponentialRampToValueAtTime(f * 2, t0 + dur);
+  const v = o.vol == null ? 0.12 : o.vol;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + 0.05);
+  g.gain.setValueAtTime(v * 0.85, t0 + dur * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(flt); flt.connect(g); g.connect(SND.out);
+  osc.start(t0); lfo.start(t0); osc.stop(t0 + dur + 0.02); lfo.stop(t0 + dur + 0.02);
+}
+// лютня: щипок струны (алгоритм Карплуса — Стронга), буфер считается один раз на ноту
+function lute(n, o) {
+  o = o || {};
+  const ctx = SND.ctx, t0 = ctx.currentTime + (o.at || 0);
+  let buf = SND.ks[n];
+  if (!buf) {
+    const sr = ctx.sampleRate, len = Math.floor(sr * 1.4), p = Math.max(2, Math.round(sr / NOTE(n)));
+    buf = ctx.createBuffer(1, len, sr);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < p; i++) d[i] = Math.random() * 2 - 1;
+    for (let i = p; i < len; i++) d[i] = 0.497 * (d[i - p] + d[i - p + 1]);
+    SND.ks[n] = buf;
+  }
+  const src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = buf;
+  flt.type = 'lowpass'; flt.frequency.value = 3200;
+  g.gain.value = o.vol == null ? 0.32 : o.vol;
+  src.connect(flt); flt.connect(g); g.connect(SND.out);
+  src.start(t0);
+}
+// звон металла: несколько негармоничных обертонов с быстрым спадом
+function clang(f, dur, o) {
+  o = o || {};
+  [1, 2.76, 5.4, 8.9].forEach((k, i) => tone(f * k, dur / (1 + i * 0.5), { vol: (o.vol || 0.1) / (1 + i * 0.6), at: o.at }));
+  hiss(0.05, { ft: 'highpass', f: 4000, vol: (o.vol || 0.1) * 1.2, at: o.at });
+}
+
 const SFX = {
-  coin() { tone(1568, 0.09, { type: 'triangle', vol: 0.22 }); tone(2093, 0.22, { type: 'triangle', vol: 0.2, at: 0.06 }); },
+  coin() { clang(1900, 0.22, { vol: 0.07 }); clang(2350, 0.3, { vol: 0.055, at: 0.07 }); },
   spend() { tone(1175, 0.08, { type: 'triangle', vol: 0.18 }); tone(880, 0.16, { type: 'triangle', vol: 0.16, at: 0.05 }); },
   sell() { [1319, 1568, 2093].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.18, at: i * 0.05 })); hiss(0.25, { f: 5000, q: 2, vol: 0.05, at: 0.05 }); },
   roll() { for (let i = 0; i < 4; i++) hiss(0.07, { f: 1800 + i * 500, q: 3, vol: 0.2, at: i * 0.05 }); tone(660, 0.12, { type: 'triangle', vol: 0.08, at: 0.2, f2: 990 }); },
@@ -93,9 +143,11 @@ const SFX = {
   raven() { for (let i = 0; i < 2; i++) { tone(700, 0.12, { type: 'sawtooth', f2: 380, vol: 0.05, at: i * 0.16 }); hiss(0.1, { f: 1400, q: 4, vol: 0.06, at: i * 0.16 }); } },
   sun() { [67, 71, 74, 79].forEach((n) => tone(NOTE(n), 0.8, { vol: 0.05, att: 0.08 })); },
   dark() { tone(110, 0.6, { type: 'sawtooth', f2: 55, vol: 0.06 }); hiss(0.6, { f: 300, q: 1, vol: 0.12 }); },
-  whoosh() { hiss(0.22, { f: 500, f2: 2600, q: 1.2, vol: 0.2 }); },
+  whoosh() { hiss(0.22, { f: 600, f2: 3000, q: 1.2, vol: 0.22 }); },
+  // рог в начале боя
+  horn() { brass(NOTE(55), 0.32, { vol: 0.15 }); brass(NOTE(62), 0.28, { vol: 0.15, at: 0.3 }); brass(NOTE(67), 0.9, { vol: 0.18, at: 0.56, open: 5 }); },
   wind() { hiss(0.4, { f: 300, f2: 3000, q: 0.8, vol: 0.22 }); hiss(0.3, { f: 600, f2: 4000, q: 1, vol: 0.12, at: 0.12 }); },
-  hit() { tone(140, 0.14, { f2: 55, vol: 0.45 }); hiss(0.09, { f: 1500, q: 0.8, vol: 0.25 }); },
+  hit() { tone(140, 0.14, { f2: 55, vol: 0.4 }); hiss(0.07, { f: 1500, q: 0.8, vol: 0.2 }); clang(620 + Math.random() * 180, 0.32, { vol: 0.09 }); },
   shield() { hiss(0.4, { ft: 'highpass', f: 3000, vol: 0.18 }); [2349, 2793, 3520].forEach((f, i) => tone(f, 0.25, { vol: 0.07, at: i * 0.03 })); },
   poison() { for (let i = 0; i < 3; i++) tone(500 - i * 60, 0.1, { f2: 900, vol: 0.09, at: i * 0.07 }); },
   die() { hiss(0.45, { ft: 'lowpass', f: 1800, f2: 200, vol: 0.3 }); tone(220, 0.3, { type: 'triangle', f2: 70, vol: 0.12 }); },
@@ -109,8 +161,11 @@ const SFX = {
   sleep() { tone(NOTE(79), 0.35, { vol: 0.08, att: 0.05 }); tone(NOTE(74), 0.5, { vol: 0.08, at: 0.2, att: 0.05 }); },
   thunder() { hiss(0.08, { ft: 'highpass', f: 2500, vol: 0.35 }); hiss(0.9, { ft: 'lowpass', f: 900, f2: 120, vol: 0.4, at: 0.05 }); tone(60, 0.7, { f2: 35, vol: 0.3, at: 0.04 }); },
   boom() { tone(95, 0.55, { f2: 38, vol: 0.55 }); hiss(0.4, { ft: 'lowpass', f: 1200, f2: 150, vol: 0.35 }); },
-  win() { [72, 76, 79, 84].forEach((n, i) => tone(NOTE(n), i === 3 ? 0.8 : 0.2, { type: 'triangle', vol: 0.13, at: i * 0.11 })); },
-  lose() { [67, 63, 60].forEach((n, i) => tone(NOTE(n), i === 2 ? 0.8 : 0.25, { type: 'triangle', vol: 0.12, at: i * 0.16 })); },
+  win() { [62, 66, 69, 74, 69, 74, 78].forEach((n, i) => lute(n, { at: i * 0.11, vol: i === 6 ? 0.4 : 0.3 })); lute(50, { at: 0.66, vol: 0.28 }); },
+  lose() { [69, 65, 64, 62].forEach((n, i) => lute(n, { at: i * 0.2, vol: 0.3 })); lute(50, { at: 0.6, vol: 0.26 }); },
+  // лютня на итогах партии: мажор — первые четыре места, минор — остальные
+  feast() { [62, 66, 69, 74, 73, 71, 69, 66, 67, 69, 74].forEach((n, i) => lute(n, { at: i * 0.15 + (i > 7 ? 0.1 : 0), vol: 0.3 })); [50, 55, 57, 50].forEach((n, i) => lute(n, { at: i * 0.45, vol: 0.24 })); },
+  dirge() { [69, 67, 65, 64, 62, 64, 65, 62].forEach((n, i) => lute(n, { at: i * 0.2, vol: 0.28 })); [50, 46, 45, 50].forEach((n, i) => lute(n, { at: i * 0.4, vol: 0.22 })); },
   out() { [55, 51, 48, 43].forEach((n, i) => tone(NOTE(n), 0.4, { type: 'sawtooth', vol: 0.04, at: i * 0.12 })); },
   tick() { tone(1200, 0.03, { type: 'square', vol: 0.03 }); },
   // новые фракции и механики

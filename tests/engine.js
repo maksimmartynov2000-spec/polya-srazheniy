@@ -522,7 +522,7 @@ function soloT(seed, hero) {
   P.board = [ry];
   for (const p of G.players) p.ready = true;
   resolveRound(G);
-  eq(P.board.filter((x) => x.id === 'tk_hito').length, 2, 'Рюдзин: в конце хода — два Скелета');
+  ok(P.board.filter((x) => x.id === 'tk_hito').length === 3 || P.hand.some((x) => x.id === 'tk_hito' && x.g), 'Лич: в конце хода — три Скелета (или уже золотой Скелет в руке)');
 }
 {
   const { G, P } = soloT(33);
@@ -1307,6 +1307,13 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   act(G, 0, { t: 'ready' }); resolveRound(G);
   ok(!o2 || P.hp < 30 - 5, 'Кровавая луна: урон не ограничен');
   ok(E.OMEN_LIST.every((o) => !o.perk || E.PERK[o.perk]), 'У знамений — существующие Дары');
+  // правила версии 9: средневековые знамения дают всем великий Дар
+  for (const [id, pk] of [['o_tourney', 'g_war'], ['o_siege', 'g_shield'], ['o_ballad', 'g_cry'], ['o_souls', 'g_dr'], ['o_harvest', 'g_eot']]) {
+    G = omen(id);
+    ok(G.players.every((p) => perkN(p, pk) === 1), `${E.OMEN[id].name}: у всех Дар «${E.PERK[pk].name}»`);
+  }
+  G = omen('o_harvest');
+  { const Q = G.players[0]; Q.board = [E.mkMinion(G, 'gr_hoplite', 0)]; const a0 = Q.board[0].atk, h0 = Q.board[0].hp; act(G, 0, { t: 'ready' }); resolveRound(G); const x = Q.board.find((y) => y.id === 'gr_hoplite'); ok(!x || (x.atk >= a0 + 1 && x.hp >= h0 + 1), 'Праздник урожая: +1/+1 в конце хода'); }
 }
 {
   // партии ботов со всеми модулями: ничего не ломается, по зерну повторяется

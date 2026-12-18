@@ -131,6 +131,8 @@ function showEnd(v) {
     <div class="panel"><div class="standings">${list.map((p) => `<div class="stand${p.pid === me.pid ? ' me' : ''}"><span class="pl">${p.place || '·'}</span>${heroPortrait(p.hero)}<span class="nmx"><b>${esc(p.name)}</b><span>${HERO[p.hero] ? esc(HERO[p.hero].name) : ''}${p.alive ? ' · здоровье ' + p.hp : ''}${p.bot ? (p.rating != null ? ' · ' + p.rating : ' · бот') : ''}</span></span></div>`).join('')}</div></div>
     <div class="mbtns">${c.kind === 'solo' ? `<button class="btn" id="eNew">${c.G.rated ? 'Ещё рейтинговая' : 'Новая партия'}</button>` : ''}<button class="btn sec" id="eMenu">В меню</button></div>
   </div></div>`);
+  // лютня на итогах — один раз за партию
+  if (me.place && App.endSnd !== c.gid) { App.endSnd = c.gid; setTimeout(() => sfx(me.place <= 4 ? 'feast' : 'dirge'), 350); }
   if ($('#eNew')) $('#eNew').onclick = () => { const rated = c.G && c.G.rated; App.ctrl = null; if (rated) startRated(); else startSolo(); };
   $('#eMenu').onclick = () => {
     if (c.kind === 'host' && !over) { confirmSheet('Партия ещё идёт', 'Вы ведёте эту партию: если выйти, остальные будут ждать вас. Вернуться можно из меню.', 'Выйти', () => { c.leave(); showMenu(); }); return; }
@@ -148,6 +150,7 @@ function showRules(back) {
       <li>Золото: 3 в первый ход, потом на 1 больше (до 10). Каждый ход — снова полное.</li>
       <li>Существо стоит 3, продажа приносит 1, обновить витрину — 1, заморозить — бесплатно (витрина останется на следующий ход).</li>
       <li>Улучшение таверны открывает существ следующего уровня и увеличивает витрину. Каждый ход, пока не улучшаете, оно дешевеет на 1.</li>
+      <li><b>7-й уровень таверны</b> открыт не всегда: всем — со знамением «Седьмая таверна», себе — с Даром «Ключ от сокровищницы» (бывает и наградой Подвига) или у героев Эдгар, Изольда и Отец Бенедикт. Улучшить до 7-го можно с ${RULES.t7Round}-го хода, стоит ${RULES.upBase[7]}. Там — по два могучих существа у каждой фракции и у наёмников. Золотое существо на 6-м уровне тогда даёт Раскопки 7-го, а Оборотни 6-го уровня перевоплощаются в 7-й.</li>
       <li><b>Покупок за ход</b> — не больше, чем показано под золотом (существа и заклинания вместе): 4 в первый ход, дальше всё больше — 5, 5, 6, 7, 8, 9, 11, 12, 14, 16, 19, с 13-го хода 20. Так ни одна связка не даёт бесконечных покупок за один ход.</li>
       <li>Цвет рамки и знак внизу карточки — фракция существа.</li>
       <li>На столе до 7 существ, в руке до 10. Купленное попадает в руку — выставьте его на стол.</li>
@@ -236,9 +239,9 @@ function showCatalog(back, tab) {
       + `<div class="chlist">${RELIC_LIST.map((x) => `<div class="modrow">${relicGlyph(x.id)}<div><b>${esc(x.name)}</b><span>${esc(relicText(x.id, 1))}</span></div></div>`).join('')}</div>`;
   } else {
     body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять фракций из двенадцати.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
-    for (let t = 1; t <= 6; t++) {
+    for (let t = 1; t <= 7; t++) {
       const cards = CARD_LIST.filter((c) => c.tribe === tab && c.tier === t && !c.token);
-      body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${cards.map((c, i) => cardHTML({ u: 900000 + i + t * 100, id: c.id, atk: c.atk, hp: c.hp, g: 0, kw: Object.fromEntries(c.kw.map((k) => [k, 1])), dr: [] })).join('')}</div>`;
+      body += `<div class="tierh">Уровень ${t}${t === 7 ? ' — открыт не всегда: знамение «Седьмая таверна», Дар «Ключ от сокровищницы» или герой' : ''}</div><div class="catgrid">${cards.map((c, i) => cardHTML({ u: 900000 + i + t * 100, id: c.id, atk: c.atk, hp: c.hp, g: 0, kw: Object.fromEntries(c.kw.map((k) => [k, 1])), dr: [] })).join('')}</div>`;
     }
     const sps = SPELL_LIST.filter((c) => c.tr === tab);
     if (sps.length) body += `<div class="tierh">Заклинания</div><div class="catgrid">${sps.map((c, i) => cardHTML({ u: 970000 + i, id: c.id, sp: 1 })).join('')}</div>`;

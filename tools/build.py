@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 META = re.compile(r'(<meta name="app-build" content=")([^"]*)(">)')
-LIMIT_KB = 900  # заставка (17.12.2026) добавила ~140 КБ: шесть сцен, настоящие карточки и портрет
+LIMIT_KB = 1000  # заставка (17.12.2026) добавила ~140 КБ; средневековье (18.12.2026) — ~270 новых рисунков и 26 существ 7-го уровня (~940 КБ, сжатая ~260 КБ)
 
 
 def read(p: Path) -> str:

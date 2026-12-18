@@ -105,7 +105,7 @@ CARD_LIST.push(
   { id: 'gr_spartan', name: 'Колючий стражник', tribe: 'gr', tier: 1, atk: 2, hp: 2, kw: ['thorns'], text: '' },
   { id: 'gr_asclepius', name: 'Полевой хирург', tribe: 'gr', tier: 4, atk: 4, hp: 5, text: '<b>В начале боя:</b> два случайных ваших существа без Регенерации получают Регенерацию.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < 2 * n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.regen)); if (t) { if (!i) C.trig(m); C.give(t, 'regen'); } } } } },
-  { id: 'no_frost', name: 'Морозный великан', tribe: 'no', tier: 3, atk: 4, hp: 4, kw: ['split'], text: '' },
+  { id: 'no_frost', name: 'Морозный великан', tribe: 'no', tier: 3, atk: 5, hp: 5, kw: ['split'], text: '' },
   { id: 'no_eir', name: 'Северная травница', tribe: 'no', tier: 2, atk: 2, hp: 4, text: '<b>Посмертие:</b> ваши существа восстанавливают всё здоровье.',
     fx: { dr(C, s) { for (const t of C.alive(s)) C.heal(t, 9999); } } },
   { id: 'eg_scorpion', name: 'Пустынный скорпион', tribe: 'eg', tier: 3, atk: 2, hp: 3, kw: ['poison', 'stealth'], text: '' },

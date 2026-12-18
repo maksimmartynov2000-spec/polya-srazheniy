@@ -303,6 +303,8 @@ input { -webkit-user-select: text; user-select: text; }
 .card .tier { position: absolute; top: calc(var(--cw, 90px) * -.07); left: 50%; transform: translateX(-50%); }
 .pips { display: inline-flex; gap: 2px; background: var(--card); border: 1px solid var(--card-line); border-radius: 8px; padding: 2px 4px; }
 .pips i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold2); display: block; }
+.pips.p7 { gap: 1.5px; padding: 2px 3px; border-color: var(--gold2); box-shadow: 0 0 0 1px var(--gold2) inset; }
+.pips.p7 i { width: 4px; height: 4px; background: #E2473F; }
 .card .kws { position: absolute; right: 9%; top: 13%; display: flex; flex-direction: column; gap: 2px; }
 .card .kws .gl { width: max(14px, calc(var(--cw, 90px) * .17)); height: max(14px, calc(var(--cw, 90px) * .17)); color: #fff; background: rgba(0, 0, 0, .28); border-radius: 50%; padding: 2px; stroke-width: 3; }
 .card.taunt { border-width: max(3px, calc(var(--cw, 90px) * .035)); box-shadow: var(--shadow), 0 0 0 3px rgba(120, 124, 134, .8); border-radius: calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .13) calc(var(--cw, 90px) * .38) calc(var(--cw, 90px) * .38); }

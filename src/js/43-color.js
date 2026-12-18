@@ -80,18 +80,11 @@ const PAL_RULES = [
 const TRIBE_PAL = { gr: 'bronze', no: 'ice', eg: 'sand', sl: 'red', jp: 'pink', az: 'teal', ce: 'forest', cn: 'jade', me: 'clay', pe: 'teal', ne: 'trade', sp: 'magic' };
 // где имя подсказывает плохо — вручную
 const PAL_ID = {
-  gr_hoplite: 'bronze', gr_titan: 'stone', gr_cyclops: 'brown', gr_chimera: 'fire', gr_medusa: 'snake', gr_midas: 'gold', gr_coach: 'warrior', gr_head: 'snake',
-  no_jormungand: 'sea', no_fenrir: 'wolf', no_mimir: 'spirit', no_dwarf: 'bronze', no_svartalf: 'brown', no_ratatosk: 'red', no_skel: 'bone', no_shade: 'dark', no_draugr: 'dark',
-  eg_scarab: 'teal', eg_khepri: 'gold', eg_apep: 'dark', eg_uraeus: 'gold', eg_barque: 'sun', eg_ushabti: 'teal', eg_canopic: 'clay', eg_isis: 'maiden', eg_bennu: 'water',
-  sl_kolobok: 'gold', sl_domovoy: 'brown', sl_bannik: 'clay', sl_gorynych: 'snake', sl_koschei: 'bone', sl_firebird: 'fire', sl_bayun: 'night', sl_vodyanoy: 'water', sl_emelya: 'red',
-  jp_kitsune: 'fire', jp_tanuki: 'brown', jp_kappa: 'forest', jp_tsukumo: 'red', jp_raiju: 'storm', jp_nue: 'night', jp_ryujin: 'sea', jp_umibozu: 'sea', jp_kirin: 'gold', jp_komainu: 'stone', jp_inu: 'stone', jp_hito: 'spirit', jp_zashiki: 'pink',
-  az_quetzal: 'teal', az_tzitzimitl: 'dark', az_xolotl: 'night', az_ahuizotl: 'water', az_eagle: 'bird', az_jaguar: 'sand', az_mictlan: 'bone', az_coatlicue: 'snake', az_pochteca: 'trade',
-  ce_selkie: 'sea', ce_kelpie: 'water', ce_cauldron: 'bronze', ce_runes: 'stone', ce_horned: 'forest', ce_mourner: 'spirit', ce_hound: 'wolf',
-  cn_carp: 'gold', cn_lion: 'red', cn_azure: 'sea', cn_nian: 'red', cn_fenghuang: 'fire', cn_turtle: 'night', cn_king: 'gold', cn_qilin: 'jade',
-  me_tiamat: 'sea', me_bull: 'bronze', me_gate: 'snake', me_scorpion: 'brown', me_wind: 'storm', me_cedar: 'forest', me_storm: 'storm',
-  pe_carpet: 'red', pe_whitediv: 'white', pe_simurgh: 'bird', pe_light: 'sun', pe_keeper: 'fire', pe_cupbearer: 'gold', pe_horse: 'horse', pe_knight: 'warrior',
-  ne_egg: 'linen', ne_dragon: 'fire', ne_kraken: 'sea', ne_djinn: 'spirit', ne_manticore: 'red', ne_norns: 'maiden', ne_dusk: 'night',
-  sp_venom: 'snake', sp_wind: 'storm', sp_coin: 'gold', sp_relic: 'gold', sp_feast: 'red', sp_amulet: 'teal', sp_horn: 'bronze', sp_omen: 'night', sp_plan: 'trade', sp_bless: 'sun',
+  gr_head: 'snake',
+  no_skel: 'bone', no_shade: 'dark',
+  jp_inu: 'stone', jp_hito: 'spirit',
+  ne_norns: 'maiden',
+  sp_venom: 'snake', sp_wind: 'storm', sp_coin: 'gold', sp_relic: 'gold', sp_feast: 'red', sp_horn: 'bronze', sp_omen: 'night', sp_plan: 'trade', sp_bless: 'sun',
 };
 const INK = '#2A1B10';
 function cardPal(id) {

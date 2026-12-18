@@ -517,6 +517,7 @@ async function heroStrike(F) {
 }
 
 async function runFight(F) {
+  if (!F.skip && F.i === 0) sfx('horn');
   await W8(260);
   const log = F.f.log;
   for (; F.i < log.length; F.i++) {

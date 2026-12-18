@@ -230,9 +230,9 @@ const allCss = (css + common + SCENES.map((sc) => sc.css).join('')
   + [...ART].map(([u, c]) => `\n#splash .${c} { background-image: url("${u}"); }`).join(''))
   .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*/g, ' ').trim();
 const html = `<style>${allCss}</style>
-<div id="splash" role="img" aria-label="Пантеон — загрузка"><div class="spl-vig"></div><div class="spl-in">
+<div id="splash" role="img" aria-label="Престол — загрузка"><div class="spl-vig"></div><div class="spl-in">
 <div class="spl-stage">${SCENES.map((sc, k) => `<div class="spl-sc s${k + 1}" data-sc="${k + 1}">${sc.html.replace(/\n\s*/g, '')}<i class="spl-fd"></i></div>`).join('\n')}</div>
-<div class="spl-ttl"><div class="spl-eb">Таверна мифов</div><h1 class="spl-h1"><b>Пантеон</b><i></i></h1><div class="spl-rule"></div></div>
+<div class="spl-ttl"><div class="spl-eb">Таверна двенадцати фракций</div><h1 class="spl-h1"><b>Престол</b><i></i></h1><div class="spl-rule"></div></div>
 <div class="spl-load"><div class="spl-bar"><i></i></div>${SCENES.map((sc, k) => steps(sc).replace('<div class="spl-steps">', `<div class="spl-steps" data-sc="${k + 1}">`)).join('')}</div>
 </div><div class="spl-tap">Коснитесь, чтобы начать</div></div>
 <script>(${control.toString()})(${JSON.stringify(cfg)});</script>

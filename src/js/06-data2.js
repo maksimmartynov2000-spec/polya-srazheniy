@@ -32,8 +32,8 @@ CARD_LIST.push(
     fx: { sum(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 3 * n); } } },
   { id: 'jp_nue', name: 'Костяной колосс', tribe: 'jp', tier: 4, atk: 6, hp: 6, text: '<b>Посмертие:</b> призывает трёх Скелетов {2}/{2}.',
     fx: { dr(C, s, m, n) { for (const t of C.summonFor(s, m, 'tk_hito', n > 1, 3)) C.buff(t, n, n); } } },
-  { id: 'jp_ryujin', name: 'Лич', tribe: 'jp', tier: 5, atk: 7, hp: 8, text: '<b>В конце хода:</b> призывает двух Скелетов {1}/{1}.',
-    fx: { eot(R, m, n) { R.summon('tk_hito', n > 1, m); R.summon('tk_hito', n > 1, m); } } },
+  { id: 'jp_ryujin', name: 'Лич', tribe: 'jp', tier: 5, atk: 7, hp: 8, text: '<b>В конце хода:</b> призывает трёх Скелетов {1}/{1}.',
+    fx: { eot(R, m, n) { for (let i = 0; i < 3; i++) R.summon('tk_hito', n > 1, m); } } },
   { id: 'jp_umibozu', name: 'Повелитель нежити', tribe: 'jp', tier: 5, atk: 7, hp: 9, text: 'Когда вы призываете другое существо, ваши существа Нежити получают +{1}/+{1}.',
     fx: { sumR(R, m, n) { for (const t of R.P.board) if (CARD[t.id].tribe === 'jp') R.buff(t, n, n); }, sum(C, s, m, n) { for (const t of C.alive(s)) if (CARD[t.id].tribe === 'jp') C.buff(t, n, n); } } },
   { id: 'jp_orochi', name: 'Драколич', tribe: 'jp', tier: 6, atk: 7, hp: 8, text: '<b>Посмертие:</b> призывает трёх Зомби {3}/{3}.',
@@ -163,7 +163,7 @@ const SPELL_LIST = [
 
 // ---------- новые герои ----------
 HERO_LIST.push(
-  { id: 'amaterasu', name: 'Мортимер', title: 'некромант', tribe: 'jp', armor: 9, power: { name: 'Зов из могилы', cost: 1, text: 'Призывает на ваш стол Скелета с атакой и здоровьем, равными уровню вашей таверны.' } },
+  { id: 'amaterasu', name: 'Мортимер', title: 'некромант', tribe: 'jp', armor: 12, power: { name: 'Зов из могилы', cost: 1, text: 'Призывает на ваш стол Скелета с атакой и здоровьем, равными уровню вашей таверны.' } },
   { id: 'susanoo', name: 'Вальдрик', title: 'рыцарь-призрак', tribe: 'jp', armor: 7, power: { name: 'Вой ветра', cost: null, text: 'В начале боя наносит 1 урон трём случайным существам противника.' } },
   { id: 'izanami', name: 'Изабо', title: 'королева призраков', tribe: 'jp', armor: 7, power: { name: 'Неупокоенные', cost: null, text: 'Когда в бою погибает первое ваше существо, призывает Скелета с атакой и здоровьем, равными уровню вашей таверны.' } },
   { id: 'tonatiuh', name: 'Гризельда', title: 'верховная ведьма', tribe: 'az', armor: 8, power: { name: 'Кровавый обряд', cost: 1, text: 'Приносит в жертву ваше крайнее левое существо, крайнее правое получает его атаку и здоровье.' } },
@@ -172,5 +172,5 @@ HERO_LIST.push(
   { id: 'hermes', name: 'Бертран', title: 'рыцарь-торговец', tribe: 'gr', armor: 12, power: { name: 'Ярмарка', cost: null, text: 'В витрине на одно существо больше.' } },
   { id: 'freya', name: 'Астрид', title: 'дева-воительница', tribe: 'no', armor: 5, power: { name: 'Золотые слёзы', cost: 2, text: 'В следующем ходу вы получаете 3 золотых.' } },
   { id: 'thoth', name: 'Отец Бенедикт', title: 'летописец ордена', tribe: 'eg', t7: true, armor: 11, power: { name: 'Летопись', cost: null, text: 'Улучшение таверны стоит на 2 золотых больше, зато после него — Раскопки: существо прежнего уровня.' } },
-  { id: 'sadko', name: 'Лиор', title: 'эльфийский бард', tribe: 'sl', armor: 6, power: { name: 'Тайник', cost: null, text: 'Неистраченный золотой переходит в следующий ход.' } },
+  { id: 'sadko', name: 'Лиор', title: 'эльфийский бард', tribe: 'sl', armor: 8, power: { name: 'Тайник', cost: null, text: 'Неистраченный золотой переходит в следующий ход.' } },
 );
