@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-19·57e79fff">
+<meta name="app-build" content="2026-12-19·3b748a1d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -792,11 +792,15 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .zone.board .card.sp-no { opacity: .55; }
 
 /* ---------- правила версии 12 (19.12.2026): Каменная кожа, вещи, Добыча ---------- */
-.card.stn::after { content: ''; position: absolute; inset: 2px; border-radius: inherit; pointer-events: none; border: 2px solid rgba(176, 166, 150, .95); box-shadow: inset 0 0 0 1px rgba(60, 54, 46, .45), 0 0 0 1px rgba(60, 54, 46, .35); }
+/* Каменная кожа — внешнее кольцо цвета камня (как у Провокации и Шипов): не заходит на рисунок, имя и числа */
+.card.stn { box-shadow: var(--shadow), 0 0 0 2px rgba(60, 54, 46, .6), 0 0 0 4px rgba(184, 174, 156, .98); }
+.card.taunt.stn { box-shadow: var(--shadow), 0 0 0 3px rgba(120, 124, 134, .8), 0 0 0 4px rgba(60, 54, 46, .6), 0 0 0 6px rgba(184, 174, 156, .98); }
+.card.thn.stn { box-shadow: var(--shadow), 0 0 0 2px rgba(150, 70, 40, .75), 0 0 0 3px rgba(60, 54, 46, .6), 0 0 0 5px rgba(184, 174, 156, .98); }
+.card.taunt.thn.stn { box-shadow: var(--shadow), 0 0 0 3px rgba(120, 124, 134, .8), 0 0 0 5px rgba(150, 70, 40, .75), 0 0 0 6px rgba(60, 54, 46, .6), 0 0 0 8px rgba(184, 174, 156, .98); }
 .card .eqb { position: absolute; left: 9%; top: 13%; width: max(16px, calc(var(--cw, 90px) * .2)); height: max(16px, calc(var(--cw, 90px) * .2)); border-radius: 50%; background: linear-gradient(#F2C79A, #B8692E); box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .4); display: flex; align-items: center; justify-content: center; }
 .card .rlc + .eqb { top: 36%; }
 .card .eqb .gl { width: 74%; height: 74%; color: #4A2A10; stroke-width: 3.4; }
-.card .eqb b { position: absolute; right: -35%; bottom: -30%; font-size: max(10px, calc(var(--cw, 90px) * .11)); line-height: 1; padding: 1px 3px; border-radius: 6px; background: #4A2A10; color: #F2C79A; }
+.card .eqb b { position: absolute; right: -35%; bottom: -30%; font-size: max(12px, calc(var(--cw, 90px) * .12)); line-height: 1; padding: 1px 3px; font-weight: 800; border-radius: 6px; background: #4A2A10; color: #F2C79A; }
 .card.item { border-color: var(--me); }
 .card.item .trb { background: var(--me); }
 .card .ibon { position: absolute; bottom: calc(var(--cw, 90px) * -.07); left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 9px; white-space: nowrap;
@@ -3465,6 +3469,7 @@ function relicHost(P, x) {
   return list.reduce((b, m) => (b && b.atk + b.hp >= m.atk + m.hp ? b : m), null);
 }
 function autoRelics(G, P) {
+  if (!P.bot) return; // человек надевает реликвию сам: она ждёт в P.relq сколько угодно ходов (решение от 19.12.2026)
   while (P.relq && P.relq.length && P.board.length) attachRelic(G, P, relicHost(P, P.relq[0]), P.relq.shift());
 }
 // выбор: i — номер варианта, −1 — пропустить (только Дар)
@@ -6872,8 +6877,11 @@ function gameSheets(v) {
   const chMin = !!(me.choice && !(me.disc && me.disc.length) && App.choiceMin === choiceKey(v));
   if (me.disc && me.disc.length && !discMin) showDiscover(me.disc, me.discT);
   else if (me.choice && !chMin && !netWait) showChoice(v);
-  else if ((me.relq || []).length && me.board.length && !netWait && !sheetOpen() && App.relMin !== relicKey(v)) relicSheet(v);
-  else if (v.omen && !sheetOpen()) omenIntro(v, c.gid);
+  else {
+    // знамение (показывается один раз) — раньше ждущей реликвии: реликвия может ждать сколько угодно ходов
+    if (v.omen && !sheetOpen()) omenIntro(v, c.gid);
+    if ((me.relq || []).length && me.board.length && !netWait && !sheetOpen() && App.relMin !== relicKey(v)) relicSheet(v);
+  }
 }
 
 // размеры карточек под экран
@@ -7533,7 +7541,7 @@ function relicSheet(v) {
   const busy = me.ready && App.ctrl.kind !== 'solo';
   const cards = busy ? '' : me.board.map((m) => cardHTML(m)).join('');
   const s = openSheet(`<div class="modrow rlhead">${relicGlyph(x.id)}<div><b>${esc(R.name)}</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`
-    + `<p class="muted">${me.board.length ? 'На кого надеть? Реликвия останется с существом до конца партии, в том числе в золотом.' : 'Выставьте существо на стол — потом наденьте реликвию.'} Если не успеете, перед боем она сама наденется на самое сильное существо.</p>`
+    + `<p class="muted">${me.board.length ? 'На кого надеть? Реликвия останется с существом до конца партии, в том числе в золотом.' : 'Выставьте существо на стол — потом наденьте реликвию.'} Реликвия подождёт: наденьте её, когда захотите, хоть через несколько ходов.</p>`
     + (cards ? `<div class="mini merge-pick rlb" style="--cw:min(96px,22vw)">${cards}</div>` : '')
     + '<div class="acts"><button class="btn sec" id="rlLater">Позже</button></div>', { modal: true });
   $('#rlLater').onclick = () => { App.relMin = relicKey(App.view); s.close(); App.update(); };
@@ -9527,7 +9535,7 @@ function showRules(back) {
       <li><b>Знамения</b> — особое правило для всех (например, «Изобилие»: в витрине на одно существо больше; «Перемирие»: урон героям вдвое меньше). Первое — на всю партию с начала, второе добавляется на ${OMEN2_ROUND}-м ходу. Показываются в начале партии, на ${OMEN2_ROUND}-м ходу и в меню.</li>
       <li><b>Реликвии</b> — на ${RELIC_ROUNDS.join(', ')}-м ходу каждый выбирает одну из трёх, бесплатно, и надевает на существо на столе: меч, щит, плащ тени, перо феникса… Реликвия остаётся с существом до конца партии, в том числе в золотом. Поздние реликвии сильнее. Список — в «Существах и героях».</li>
       <li>Чужие Дары, Подвиг и реликвии видно, если нажать на героя соперника.</li>
-      <li>Не выбрали и нажали «В бой» — Подвиг и Реликвия берутся первые, Дар пропускается. Ненадетая реликвия сама надевается на самое сильное существо.</li>
+      <li>Не выбрали и нажали «В бой» — Подвиг и Реликвия берутся первые, Дар пропускается. Ненадетая реликвия сама не надевается — ждёт, пока вы её наденете, хоть несколько ходов.</li>
     </ul></div>
     <div class="panel"><h2>Бой</h2><ul>
       <li>Первым атакует тот, у кого больше существ (при равенстве — случайно). Дальше стороны атакуют по очереди, существа — слева направо.</li>

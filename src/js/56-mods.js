@@ -171,7 +171,7 @@ function relicSheet(v) {
   const busy = me.ready && App.ctrl.kind !== 'solo';
   const cards = busy ? '' : me.board.map((m) => cardHTML(m)).join('');
   const s = openSheet(`<div class="modrow rlhead">${relicGlyph(x.id)}<div><b>${esc(R.name)}</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`
-    + `<p class="muted">${me.board.length ? 'На кого надеть? Реликвия останется с существом до конца партии, в том числе в золотом.' : 'Выставьте существо на стол — потом наденьте реликвию.'} Если не успеете, перед боем она сама наденется на самое сильное существо.</p>`
+    + `<p class="muted">${me.board.length ? 'На кого надеть? Реликвия останется с существом до конца партии, в том числе в золотом.' : 'Выставьте существо на стол — потом наденьте реликвию.'} Реликвия подождёт: наденьте её, когда захотите, хоть через несколько ходов.</p>`
     + (cards ? `<div class="mini merge-pick rlb" style="--cw:min(96px,22vw)">${cards}</div>` : '')
     + '<div class="acts"><button class="btn sec" id="rlLater">Позже</button></div>', { modal: true });
   $('#rlLater').onclick = () => { App.relMin = relicKey(App.view); s.close(); App.update(); };

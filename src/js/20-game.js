@@ -603,6 +603,7 @@ function relicHost(P, x) {
   return list.reduce((b, m) => (b && b.atk + b.hp >= m.atk + m.hp ? b : m), null);
 }
 function autoRelics(G, P) {
+  if (!P.bot) return; // человек надевает реликвию сам: она ждёт в P.relq сколько угодно ходов (решение от 19.12.2026)
   while (P.relq && P.relq.length && P.board.length) attachRelic(G, P, relicHost(P, P.relq[0]), P.relq.shift());
 }
 // выбор: i — номер варианта, −1 — пропустить (только Дар)
