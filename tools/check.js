@@ -225,7 +225,7 @@ async function views() {
         if (tab === 'az' || tab === 'sp') await shot(page, `${name}-${scheme}-10catalog-${tab}`);
         await layout(page, L + ' существа: ' + tab);
       }
-      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !GLYPH[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !GLYPH['h_' + h.id]).map((h) => h.id)));
+      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !GLYPH[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !GLYPH['h_' + (h.look || h.id)] && !HERO_LOOK[h.look || h.id]).map((h) => h.id)));
       ok(!noArt.length, `${L}: у каждой карты и героя есть рисунок ${noArt.join(', ')}`);
       await page.evaluate(() => showSettings(showMenu));
       await shot(page, `${name}-${scheme}-11settings`);
@@ -500,7 +500,11 @@ async function modules() {
     await page.evaluate(() => closeSheet());
     // 8-й ход — второе знамение
     await page.evaluate(() => { const G = App.ctrl.G; while (G.round < 8) { G.players[0].hp = 99; if (G.players[0].choice) takeChoice(G, G.players[0], -1); act(G, 0, { t: 'ready' }); resolveRound(G); } G.players[0].hp = 99; closeSheet(); App.update(); });
-    ok(await until(page, () => !!App.view.omen2 && /Второе знамение/.test((document.querySelector('#sheet') || {}).textContent || ''), null, 4000), `${nm}: 8-й ход — второе знамение показано`);
+    // окно знамения открывается после «Ход N» и эффектов начала хода (App.sotWait) — ждём дольше
+    const t8 = Date.now();
+    const om2 = await until(page, () => !!App.view.omen2 && /Второе знамение/.test((document.querySelector('#sheet') || {}).textContent || ''), null, 12000);
+    const om2s = om2 ? '' : await page.evaluate(() => JSON.stringify({ wait: App.sotWait, sheet: !!document.querySelector('#sheet'), omen2: App.view.omen2, round: App.view.round }));
+    ok(om2, `${nm}: 8-й ход — второе знамение показано (${((Date.now() - t8) / 1000).toFixed(1)} с) ${om2s}`);
     await sleep(700); await shot(page, `${nm}-mods-omen2`);
     await page.evaluate(() => closeSheet());
     // бой с Дарами — до конца без ошибок
@@ -608,7 +612,7 @@ async function spellsHand() {
     ok(sp && eat, `${nm}: в конце хода видно, какое заклинание сработало и кого поглотили`);
     if (nm === 'iphone15') {
       await page.evaluate(() => { App.sheetKeep = false; closeSheet(); showCatalog(() => {}, 'sp'); });
-      ok(await until(page, () => document.querySelectorAll('.catgrid .card.spell').length === SPELL_LIST.length, null, 3000), `справочник: все заклинания (${await page.evaluate(() => SPELL_LIST.length)}), фракций — со знаком`);
+      ok(await until(page, () => document.querySelectorAll('.catgrid .card.spell').length === SPELL_LIST.filter((c) => !c.gone && !c.item).length, null, 3000), `справочник: все заклинания (${await page.evaluate(() => SPELL_LIST.filter((c) => !c.gone && !c.item).length)}), фракций — со знаком`);
     }
     ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
     await ctx.close();

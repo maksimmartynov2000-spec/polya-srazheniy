@@ -45,13 +45,13 @@ const PERK_LIST = [
     fx: { sacr(R, n) { R.buff(R.rand(R.P.board.filter((x) => CARD[x.id].tribe === 'az')), 2 * n, 2 * n); } } },
   { id: 'f_ce1', lv: 1, cost: 2, v: 11, tr: 'ce', name: 'Свиток мага', text: 'В начале чётного хода в витрине появляется ещё одно заклинание.',
     fx: { sot(R, n) { if (R.G.round % 2) return; for (let j = 0; j < n; j++) R.addSpell(); } } },
-  { id: 'f_cn1', lv: 1, cost: 3, v: 11, tr: 'cn', name: 'Самородок', text: 'В конце хода даёт Самоцвет случайному вашему существу Гномов.',
+  { id: 'f_cn1', lv: 1, cost: 3, v: 11, gone: 12, tr: 'cn', name: 'Самородок', text: 'В конце хода даёт Самоцвет случайному вашему существу Гномов.',
     fx: { eot(R, n) { R.jade(R.rand(R.P.board.filter((x) => CARD[x.id].tribe === 'cn')), n); } } },
-  { id: 'f_me1', lv: 1, cost: 2, v: 11, tr: 'me', name: 'Гильдейская печать', text: 'Купленное вами существо получает +1/+1.',
+  { id: 'f_me1', lv: 1, cost: 2, v: 11, gone: 12, tr: 'me', name: 'Гильдейская печать', text: 'Купленное вами существо получает +1/+1.',
     fx: { bought(R, n, m) { R.buff(m, n, n); } } },
   { id: 'f_pe1', lv: 1, cost: 1, v: 11, tr: 'pe', name: 'Драконий голод', text: 'В начале хода случайное ваше существо Драконов поглощает случайное существо из витрины.',
     fx: { sot(R, n) { for (let j = 0; j < n; j++) R.consume(R.rand(R.P.board.filter((x) => CARD[x.id].tribe === 'pe'))); } } },
-  { id: 'f_in1', lv: 1, cost: 3, v: 11, tr: 'in', name: 'Полнолуние', text: 'В начале чётного хода случайное ваше существо Оборотней перевоплощается.',
+  { id: 'f_in1', lv: 1, cost: 3, v: 11, gone: 12, tr: 'in', name: 'Полнолуние', text: 'В начале чётного хода случайное ваше существо Оборотней перевоплощается.',
     fx: { sot(R, n) { if (R.G.round % 2) return; for (let j = 0; j < n; j++) R.morph(R.rand(R.P.board.filter((x) => CARD[x.id].tribe === 'in' && CARD[x.id].tier < maxTier(R.G, R.P)))); } } },
   { id: 'f_po1', lv: 1, cost: 2, v: 11, tr: 'po', name: 'Морской волк', text: 'В начале хода ваш Прилив +1.',
     fx: { sot(R, n) { R.tideUp(n); } } },
@@ -63,12 +63,22 @@ const PERK_LIST = [
     fx: { sum(R, n, t) { R.buff(t, n, n); } } },
   { id: 'f_az2', lv: 2, cost: 2, v: 11, tr: 'az', name: 'Шабаш', text: 'Эффекты «Жертва» ваших существ срабатывают ещё раз.' },
   { id: 'f_ce2', lv: 2, cost: 5, v: 11, tr: 'ce', name: 'Магическая академия', text: 'Ваши заклинания срабатывают ещё раз.' },
-  { id: 'f_cn2', lv: 2, cost: 4, v: 11, tr: 'cn', name: 'Сердце горы', text: 'Сразу: ваш Самоцвет навсегда даёт на +2/+2 больше.' },
-  { id: 'f_me2', lv: 2, cost: 4, v: 11, tr: 'me', name: 'Ярмарка мастеров', text: 'В начале хода существа в витрине навсегда получают +1/+1.',
+  { id: 'f_cn2', lv: 2, cost: 4, v: 11, gone: 12, tr: 'cn', name: 'Сердце горы', text: 'Сразу: ваш Самоцвет навсегда даёт на +2/+2 больше.' },
+  { id: 'f_me2', lv: 2, cost: 4, v: 11, gone: 12, tr: 'me', name: 'Ярмарка мастеров', text: 'В начале хода существа в витрине навсегда получают +1/+1.',
     fx: { sot(R, n) { R.shopBuff(n, n); } } },
   { id: 'f_pe2', lv: 2, cost: 2, v: 11, tr: 'pe', name: 'Драконья кровь', text: 'Поглощая существо, ваши существа получают его атаку и здоровье целиком, а не половину.' },
-  { id: 'f_in2', lv: 2, cost: 3, v: 11, tr: 'in', name: 'Зов стаи', text: 'После того как ваше существо перевоплотилось, ваши существа Оборотней получают +1/+1.',
+  { id: 'f_in2', lv: 2, cost: 3, v: 11, gone: 12, tr: 'in', name: 'Зов стаи', text: 'После того как ваше существо перевоплотилось, ваши существа Оборотней получают +1/+1.',
     fx: { morph(R, n) { for (const x of R.P.board) if (CARD[x.id].tribe === 'in') R.buff(x, n, n); } } },
+  // правила версии 12 (19.12.2026): новые Дары Оборотней (Охота), Гильдии (вещи), Гномов (Каменная кожа)
+  { id: 'f2_in1', lv: 1, cost: 2, v: 12, tr: 'in', name: 'Свежий след', text: 'В начале хода случайное ваше существо Оборотней без Охоты получает Охоту, а если Охота уже у всех — одно из них получает +1/+1.',
+    fx: { sot(R, n) { for (let j = 0; j < n; j++) { const l = R.P.board.filter((x) => CARD[x.id].tribe === 'in'); const t = R.rand(l.filter((x) => !x.kw.hunt)); if (t) R.give(t, 'hunt'); else R.buff(R.rand(l), 1, 1); } } } },
+  { id: 'f2_me1', lv: 1, cost: 2, v: 12, tr: 'me', name: 'Подмастерье', text: 'В начале чётного хода выковывает в вашу руку случайную вещь.',
+    fx: { sot(R, n) { if (R.G.round % 2) return; for (let j = 0; j < n; j++) R.forgeRand(); } } },
+  { id: 'f2_cn1', lv: 1, cost: 3, v: 12, tr: 'cn', name: 'Рунный резец', text: 'В конце чётного хода случайное ваше существо без Каменной кожи получает Каменную кожу.',
+    fx: { eot(R, n) { if (R.G.round % 2) return; for (let j = 0; j < n; j++) R.give(R.rand(R.P.board.filter((x) => !x.kw.stone)), 'stone'); } } },
+  { id: 'f2_in2', lv: 2, cost: 4, v: 12, tr: 'in', name: 'Вечная охота', text: 'Охота ваших существ даёт на +1/+1 больше.' },
+  { id: 'f2_me2', lv: 2, cost: 3, v: 12, tr: 'me', name: 'Клеймо гильдии', text: 'Существо, на которое вы надеваете вещь, получает ещё +2/+2.' },
+  { id: 'f2_cn2', lv: 2, cost: 4, v: 12, tr: 'cn', name: 'Недра', text: 'В начале боя ваши существа с Каменной кожей получают +2/+2.' },
   { id: 'f_po2', lv: 2, cost: 3, v: 11, tr: 'po', name: 'Буря', text: 'Когда ваш Прилив меняется, ваши существа Пиратов получают +1/+1.',
     fx: { tide(R, n) { for (const x of R.P.board) if (CARD[x.id].tribe === 'po') R.buff(x, n, n); } } },
 ];
@@ -77,7 +87,7 @@ const PERK = Object.fromEntries(PERK_LIST.map((p) => [p.id, p]));
 const PERK_FX = {};
 for (const p of PERK_LIST) for (const k of Object.keys(p.fx || {})) (PERK_FX[k] = PERK_FX[k] || []).push(p);
 // Дар фракции для этого уровня (или null)
-const tribePerk = (tr, lv) => PERK_LIST.find((p) => p.tr === tr && p.lv === lv) || null;
+const tribePerk = (tr, lv, G) => PERK_LIST.find((p) => p.tr === tr && p.lv === lv && (!G || inV(G, p))) || null;
 
 // задача: ev — что считается; n — сколько нужно.
 // Правила версии 11 (19.12.2026): у задачи сложность d — 1 лёгкая (награда — малый Дар), 2 средняя (великий Дар),
@@ -85,7 +95,7 @@ const tribePerk = (tr, lv) => PERK_LIST.find((p) => p.tr === tr && p.lv === lv) 
 // только если у игрока 2 существа этой фракции и больше. n0 — сколько было нужно до версии 11 (old — задача прежних правил).
 // ev из QUEST_MAX — состояние («закончите ход с…», «доведите до…»): берётся наибольшее, а не сумма.
 const QUEST_GOLD = 4;
-const QUEST_MAX = ['tribe', 'full', 'tier', 'big', 'power', 'jade', 'tide', 'streak', 'shopb'];
+const QUEST_MAX = ['tribe', 'full', 'tier', 'big', 'power', 'jade', 'tide', 'streak', 'shopb', 'stone'];
 const QUEST_LIST = [
   // лёгкие
   { id: 'q_buy', d: 1, old: 1, n0: 12, name: 'Щедрый наниматель', text: 'Купите {n} существ.', n: 8, ev: 'buy' },
@@ -111,11 +121,15 @@ const QUEST_LIST = [
   { id: 'q_sum', d: 2, tr: 'jp', name: 'Повелитель костей', text: 'Призовите {n} существ (в таверне и в бою).', n: 12, ev: 'sum' },
   { id: 'q_sac', d: 2, tr: 'az', name: 'Тёмный обряд', text: 'Принесите в жертву {n} существа (продажа не считается).', n: 2, ev: 'sac' },
   { id: 'q_cast6', d: 2, tr: 'ce', name: 'Архимаг', text: 'Примените {n} заклинаний.', n: 8, ev: 'cast' },
-  { id: 'q_jade', d: 2, tr: 'cn', name: 'Мастер камня', text: 'Сделайте так, чтобы Самоцвет давал не меньше +{n}/+{n}.', n: 3, ev: 'jade' },
-  { id: 'q_shopb', d: 2, tr: 'me', name: 'Хозяин рынка', text: 'Сделайте так, чтобы существа в витрине навсегда получали не меньше +{n} к атаке.', n: 5, ev: 'shopb' },
+  { id: 'q_jade', d: 2, gone: 12, tr: 'cn', name: 'Мастер камня', text: 'Сделайте так, чтобы Самоцвет давал не меньше +{n}/+{n}.', n: 3, ev: 'jade' },
+  { id: 'q_shopb', d: 2, gone: 12, tr: 'me', name: 'Хозяин рынка', text: 'Сделайте так, чтобы существа в витрине навсегда получали не меньше +{n} к атаке.', n: 5, ev: 'shopb' },
   { id: 'q_eat', d: 2, tr: 'pe', name: 'Ненасытный', text: 'Поглотите {n} существ из витрины.', n: 6, ev: 'eat' },
-  { id: 'q_morph', d: 2, tr: 'in', name: 'Многоликий', text: 'Ваши существа должны перевоплотиться {n} раза.', n: 4, ev: 'morph' },
+  { id: 'q_morph', d: 2, gone: 12, tr: 'in', name: 'Многоликий', text: 'Ваши существа должны перевоплотиться {n} раза.', n: 4, ev: 'morph' },
   { id: 'q_tide', d: 2, tr: 'po', name: 'Большая вода', text: 'Поднимите ваш Прилив до {n}.', n: 5, ev: 'tide' },
+  // правила версии 12
+  { id: 'q_hunt', d: 2, v: 12, tr: 'in', name: 'Большая охота', text: 'Наберите {n} Добычи.', n: 10, ev: 'hunt' },
+  { id: 'q_equip', d: 2, v: 12, tr: 'me', name: 'Заказ короля', text: 'Наденьте {n} вещей.', n: 7, ev: 'equip' },
+  { id: 'q_stone', d: 2, v: 12, tr: 'cn', name: 'Каменная стена', text: 'Закончите ход с {n} существами с Каменной кожей на столе.', n: 5, ev: 'stone' },
   // трудные
   { id: 'q_gold3', d: 3, name: 'Золотая казна', text: 'Соберите {n} золотых существа.', n: 2, ev: 'triple' },
   { id: 'q_streak', d: 3, name: 'Непобедимый', text: 'Выиграйте {n} боя подряд.', n: 3, ev: 'streak' },

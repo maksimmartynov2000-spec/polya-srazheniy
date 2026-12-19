@@ -104,7 +104,7 @@ const CARD_LIST = [
   { id: 'gr_chimera', name: 'Чёрный рыцарь', tribe: 'gr', tier: 6, atk: 6, hp: 6, kw: ['wind', 'poison'], text: '' },
 
   // ---------- СЕВЕРЯНЕ ----------
-  { id: 'no_ratatosk', name: 'Белка-вестница', tribe: 'no', tier: 1, atk: 2, hp: 2, text: '<b>Посмертие:</b> случайное ваше существо получает +{1}/+{1}.',
+  { id: 'no_ratatosk', name: 'Белка-вестница', tribe: 'no', tier: 1, atk: 2, hp: 3, text: '<b>Посмертие:</b> случайное ваше существо получает +{1}/+{1}.',
     fx: { dr(C, s, m, n) { const t = C.rand(C.alive(s)); if (t) C.buff(t, n, n); } } },
   { id: 'no_draugr', name: 'Мертвец-воин', tribe: 'no', tier: 1, atk: 2, hp: 3, text: '<b>Посмертие:</b> призывает Призрачного воина {2}/{2}.',
     fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_skel', n > 1); } } },
@@ -124,8 +124,8 @@ const CARD_LIST = [
     fx: { friendDie(C, s, m, n, d) { if (hasDr(d)) C.buff(m, 2 * n, 2 * n); } } },
   { id: 'no_jarl', name: 'Северный ярл', tribe: 'no', tier: 3, atk: 4, hp: 4, text: '<b>Клич:</b> ваши существа с Посмертием получают +{2}/+{2}.',
     fx: { play(R, m, n) { for (const t of R.P.board.filter(hasDr)) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'no_sleipnir', name: 'Снежный скакун', tribe: 'no', tier: 4, atk: 6, hp: 7, kw: ['wind'], text: '' },
-  { id: 'no_firegiant', name: 'Огненный великан', tribe: 'no', tier: 4, atk: 5, hp: 6, text: '<b>Посмертие:</b> наносит {4} урона случайному существу противника.',
+  { id: 'no_sleipnir', name: 'Снежный скакун', tribe: 'no', tier: 4, atk: 7, hp: 8, kw: ['wind'], text: '' },
+  { id: 'no_firegiant', name: 'Огненный великан', tribe: 'no', tier: 4, atk: 5, hp: 7, text: '<b>Посмертие:</b> наносит {4} урона случайному существу противника.',
     fx: { dr(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 4 * n); } } },
   { id: 'no_norns', name: 'Пряхи судьбы', tribe: 'ne', tier: 5, atk: 5, hp: 7, text: '<b>Посмертия</b> ваших существ срабатывают ещё раз.', gtext: '<b>Посмертия</b> ваших существ срабатывают ещё 2 раза.' },
   { id: 'no_herald', name: 'Вестник павших', tribe: 'no', tier: 5, atk: 4, hp: 7, text: 'Когда погибает другое ваше существо с <b>Посмертием</b>, ваши существа получают +{1}/+{1}.',
@@ -218,8 +218,8 @@ const HERO_LIST = [
   { id: 'thor', name: 'Бьёрн', title: 'кузнец грома', tribe: 'no', armor: 10, power: { name: 'Гром', cost: null, text: 'В начале боя наносит 3 урона случайному существу противника.' } },
   { id: 'hel', name: 'Сигрун', title: 'королева мёртвых', tribe: 'no', armor: 11, power: { name: 'Царство мёртвых', cost: 1, text: 'Случайное ваше существо получает «Посмертие: призывает Тень 1/1».' } },
   { id: 'ra', name: 'Аврелий', title: 'солнечный паладин', tribe: 'eg', armor: 6, power: { name: 'Солнечный щит', cost: 2, text: 'Случайное ваше существо без Щита получает Щит.' } },
-  { id: 'anubis', name: 'Брат Ансельм', title: 'хранитель душ', tribe: 'eg', armor: 9, power: { name: 'Десятина', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
+  { id: 'anubis', name: 'Брат Ансельм', title: 'хранитель душ', tribe: 'eg', armor: 10, power: { name: 'Десятина', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
   { id: 'isis', name: 'Сестра Беатрис', title: 'целительница ордена', tribe: 'eg', armor: 7, power: { name: 'Ангельские крылья', cost: null, text: 'В начале боя случайное ваше существо без Возрождения получает Возрождение.' } },
   { id: 'babayaga', name: 'Аэлин', title: 'хозяйка чащи', tribe: 'sl', armor: 11, power: { name: 'Дары леса', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
-  { id: 'veles', name: 'Тандор', title: 'владыка зверей', tribe: 'sl', armor: 7, power: { name: 'Изобилие', cost: null, text: 'Когда витрина заполняется заново, случайное существо в ней получает +1/+1.' } },
+  { id: 'veles', name: 'Тандор', title: 'владыка зверей', tribe: 'sl', armor: 9, power: { name: 'Изобилие', cost: null, text: 'Когда витрина заполняется заново, случайное существо в ней получает +1/+1.' } },
 ];

@@ -42,7 +42,7 @@ CARD_LIST.push(
     fx: { sumR(R, m, n) { for (const x of R.P.board) R.buff(x, n, n); }, sum(C, s, m, n) { for (const x of C.alive(s)) C.buff(x, n, n); } } },
 
   // ---------- КОВЕН: жертвы ради силы и золота ----------
-  { id: 'az_eagle', name: 'Ведьмин ворон', tribe: 'az', tier: 1, atk: 2, hp: 2, text: 'После вашей жертвы получает +{1}/+{1}.',
+  { id: 'az_eagle', name: 'Ведьмин ворон', tribe: 'az', tier: 1, atk: 2, hp: 3, text: 'После вашей жертвы получает +{1}/+{1}.',
     fx: { sacr(R, m, n) { R.buff(m, n, n); } } },
   { id: 'az_ahuizotl', name: 'Чёрный кот', tribe: 'az', tier: 1, atk: 2, hp: 2, text: '<b>Жертва:</b> случайное ваше существо получает +{2}/+{2}.',
     fx: { gone(R, m, n) { const t = R.rand(R.others(m)); if (t) R.buff(t, 2 * n, 2 * n); } } },
@@ -164,8 +164,8 @@ HERO_LIST.push(
   { id: 'amaterasu', name: 'Мортимер', title: 'некромант', tribe: 'jp', armor: 12, power: { name: 'Зов из могилы', cost: 1, text: 'Призывает на ваш стол Скелета с атакой и здоровьем, равными уровню вашей таверны.' } },
   { id: 'susanoo', name: 'Вальдрик', title: 'рыцарь-призрак', tribe: 'jp', armor: 7, power: { name: 'Вой ветра', cost: null, text: 'В начале боя наносит 1 урон трём случайным существам противника.' } },
   { id: 'izanami', name: 'Изабо', title: 'королева призраков', tribe: 'jp', armor: 7, power: { name: 'Неупокоенные', cost: null, text: 'Когда в бою погибает первое ваше существо, призывает Скелета с атакой и здоровьем, равными уровню вашей таверны.' } },
-  { id: 'tonatiuh', name: 'Гризельда', title: 'верховная ведьма', tribe: 'az', armor: 8, power: { name: 'Кровавый обряд', cost: 1, text: 'Приносит в жертву ваше крайнее левое существо, крайнее правое получает его атаку и здоровье.' } },
-  { id: 'tlaloc', name: 'Агата', title: 'ведьма дождя', tribe: 'az', armor: 6, power: { name: 'Ливень', cost: null, text: 'После вашей жертвы случайное ваше существо получает +2/+1.' } },
+  { id: 'tonatiuh', name: 'Гризельда', title: 'верховная ведьма', tribe: 'az', armor: 9, power: { name: 'Кровавый обряд', cost: 1, text: 'Приносит в жертву ваше крайнее левое существо, крайнее правое получает его атаку и здоровье.' } },
+  { id: 'tlaloc', name: 'Агата', title: 'ведьма дождя', tribe: 'az', armor: 8, power: { name: 'Ливень', cost: null, text: 'После вашей жертвы случайное ваше существо получает +2/+1.' } },
   { id: 'xochiquetzal', name: 'Розамунда', title: 'ведьма цветов', tribe: 'az', armor: 11, power: { name: 'Цветочная дань', cost: 0, text: 'Приносит в жертву ваше крайнее левое существо, вы получаете 4 золотых.' } },
   { id: 'hermes', name: 'Бертран', title: 'рыцарь-торговец', tribe: 'gr', armor: 12, power: { name: 'Ярмарка', cost: null, text: 'В витрине на одно существо больше.' } },
   { id: 'freya', name: 'Астрид', title: 'дева-воительница', tribe: 'no', armor: 5, power: { name: 'Золотые слёзы', cost: 2, text: 'В следующем ходу вы получаете 3 золотых.' } },
