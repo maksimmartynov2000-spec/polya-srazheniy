@@ -35,6 +35,19 @@ function fxFloat(x, y, text, cls, ms) {
     { transform: 'translate(-50%, -160%) scale(.95)', opacity: 0 },
   ], { duration: ms || 1100, easing: 'ease-out' });
 }
+// «Ход N» крупно посередине в начале хода (решение владельца от 19.12.2026), без звука; номер хода всё время виден на кнопке меню
+function fxTurn(n, rm) {
+  const t = $('#tav'), r = t ? t.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+  const d = fxEl('turnb', r.left + r.width / 2, r.top + r.height * 0.42);
+  d.textContent = 'Ход ' + n;
+  const c = 'translate(-50%, -50%)';
+  return fxRun(d, rm ? [{ transform: c, opacity: 0 }, { transform: c, opacity: 1, offset: 0.2 }, { transform: c, opacity: 1, offset: 0.75 }, { transform: c, opacity: 0 }] : [
+    { transform: c + ' scale(.7)', opacity: 0 },
+    { transform: c + ' scale(1.06)', opacity: 1, offset: 0.2 },
+    { transform: c + ' scale(1)', opacity: 1, offset: 0.7 },
+    { transform: 'translate(-50%, -60%) scale(1)', opacity: 0 },
+  ], { duration: rm ? 1000 : 1400, easing: 'ease-out' });
+}
 // расходящееся кольцо
 function fxRing(x, y, size, color, ms, width) {
   const d = fxEl('ring', x, y);
@@ -204,7 +217,7 @@ function animateTable(prev, v) {
   const els = $$('#game .zone .card');
   // новый ход (или первый показ): витрина выкладывается по одной
   if (!prev || prev.round !== v.round || prev.other) {
-    if (prev && prev.round !== v.round) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); }
+    if (prev && prev.round !== v.round) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm); }
     playFxl(me, null, rm ? 300 : 950); // «В начале хода» и сила героя — после того, как выложится витрина
     return;
   }

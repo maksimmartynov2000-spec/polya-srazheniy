@@ -496,6 +496,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 #fxl > .dmg.coin { color: #FFE9A0; text-shadow: 0 0 4px #7A5200, 0 2px 0 #7A5200; font-size: 22px; }
 #fxl > .dmg.spend { color: #FFF; text-shadow: 0 0 4px #6B4A10, 0 2px 0 #6B4A10; font-size: 20px; }
 #fxl > .dmg.big { font-size: 44px; }
+#fxl > .turnb { padding: 10px 30px; border-radius: 20px; background: rgba(30, 22, 8, .82); color: #FFE7A3; font: 700 32px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; box-shadow: 0 0 40px rgba(255, 200, 80, .55); white-space: nowrap; }
 /* слой эффектов */
 #fxl { position: fixed; inset: 0; pointer-events: none; z-index: 65; overflow: hidden; }
 #fxl > * { position: fixed; pointer-events: none; }
@@ -729,6 +730,14 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .card .rlc .gl { width: 74%; height: 74%; color: #5A3A00; stroke-width: 3.4; }
 .card .rlc b { position: absolute; right: -35%; bottom: -30%; font-size: max(10px, calc(var(--cw, 90px) * .11)); line-height: 1; padding: 1px 3px; border-radius: 6px; background: #5A3A00; color: #FFE38A; }
 .lbl .lbx.td { color: color-mix(in srgb, var(--po) 70%, var(--text)); }
+/* Прилив — пять делений-волн (19.12.2026): закрашенные — сколько сейчас */
+.lbl .tdp { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: middle; }
+.lbl .tdp > i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--po) 75%, var(--text)); box-sizing: border-box; }
+.lbl .tdp > i.on { background: var(--po); border-color: var(--po); }
+/* номер хода на кнопке меню (19.12.2026) */
+.tb.mnb { flex-direction: column; justify-content: center; gap: 0; padding: 2px 8px; }
+.tb.mnb .gl { width: 20px; height: 20px; }
+.tb.mnb .rnd { font-size: 12px; line-height: 1.05; font-weight: 800; color: var(--text); }
 .modrow.due > .gl { color: var(--gold); }
 .modrow.rlhead { border-top: 0; }
 .modrow.rlhead > .gl { color: var(--gold); width: 44px; height: 44px; flex-basis: 44px; }

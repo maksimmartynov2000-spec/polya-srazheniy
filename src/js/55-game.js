@@ -4,6 +4,8 @@
 // Ряды: витрина, ваш стол, рука. Существо можно перетащить (купить, выставить, переставить, продать)
 // или нажать на него — откроется окно с описанием и кнопками.
 
+// Прилив (правила версии 10): пять делений-волн, закрашено столько, сколько сейчас (решение владельца от 19.12.2026 — без «2/5»)
+const tidePips = (n) => `<i class="tdp">${Array.from({ length: TIDE_MAX }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</i>`;
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
 // Самоцвет показываем, когда он есть в игре у этого игрока: карты Гномов, герой Гномов или уже усиленный Самоцвет
@@ -48,7 +50,7 @@ function showGame(v) {
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
-        <button type="button" class="tb" id="bMenu" aria-label="Меню">${ICON_MENU}</button>
+        <button type="button" class="tb mnb" id="bMenu" aria-label="Меню, ход ${v.round}">${ICON_MENU}<small class="rnd">ход ${v.round}</small></button>
         <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${me.tier >= topT || me.upLock || me.gold < me.upCost || netWait ? 'disabled' : ''} title="${me.upLock && me.tier < topT ? esc(me.upLock) : 'Улучшить таверну'}">${glyph('i_up')}<span class="tnum">${me.tier}</span>${me.tier < topT ? goldCost(me.upCost) : ''}</button>
         <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
@@ -60,7 +62,7 @@ function showGame(v) {
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${v.tide10 ? ((v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${TIDE_MAX}">Прилив ${v.tide}/${TIDE_MAX}</b>` : '') : v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${v.tide10 ? ((v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${TIDE_MAX}" aria-label="Прилив ${v.tide} из ${TIDE_MAX}">Прилив${tidePips(v.tide)}</b>` : '') : v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Самоцвета">Самоцвет ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
