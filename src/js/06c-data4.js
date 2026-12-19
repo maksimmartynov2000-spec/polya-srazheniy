@@ -3,7 +3,8 @@
 // Новые свойства боя: Шипы, Расщепление, Скрытность, Регенерация; лечение («восстанавливает здоровье» — не выше,
 // чем было в начале боя вместе с усилениями). Новые срабатывания: в бою healed (ваше существо восстановило здоровье;
 // extra — оно), afterAtt (после своей атаки, если выжило); в таверне morph (ваше существо перевоплотилось; extra — оно).
-// Оборотни — Перевоплощение (R.morph), Пираты — Прилив (tideOf: 1, 2, 3, 2, 1… по ходам, у всех одинаковый).
+// Оборотни — Перевоплощение (R.morph), Пираты — Прилив (до правил версии 10 — tideOf: 1, 2, 3, 2, 1… по ходам, у всех одинаковый;
+// с версии 10 — у каждого свой, 0–5: tideFor, tideMove, R.tideUp, R.ebb).
 
 Object.assign(KW, {
   thorns: { name: 'Шипы', text: 'Кто атакует это существо, сам получает 2 урона за каждый уровень вашей таверны.' },
@@ -15,13 +16,14 @@ KW_IDS.push('thorns', 'split', 'stealth', 'regen');
 
 Object.assign(TRIBES, {
   in: { name: 'Оборотни', of: 'Оборотней', hint: 'Перевоплощение: существа превращаются в более сильных' },
-  po: { name: 'Пираты', of: 'Пиратов', hint: 'Прилив: сила растёт и спадает по ходам' },
+  po: { name: 'Пираты', of: 'Пиратов', hint: 'Прилив: поднимите его — бой сильнее, или тратьте Отливом' },
 });
 TRIBE_IDS.push('in', 'po');
 
 TERMS.push(
   ['Перевоплощение', 'В начале хода существо превращается в случайное существо Оборотней на уровень выше. Усиления, свойства от других карт и реликвии остаются.', 'перевоплощ'],
-  ['Прилив', 'Вода в партии поднимается и спадает: 1, 2, 3, 2, 1, 2, 3… — каждый ход на ступень, у всех одинаково. «Поднимается» — сейчас выше, чем в прошлом ходу, «спадает» — ниже. Сейчас — рядом с номером хода.', 'прилив'],
+  ['Прилив', 'У каждого игрока свой Прилив — от 0 до 5, в начале партии 1. Сам по ходам не меняется: его поднимают карты Пиратов («ваш Прилив +1»), а карты с Отливом тратят. Многие Пираты в бою тем сильнее, чем выше Прилив. Ваш Прилив — над витриной. (В партиях, начатых до 19.12.2026, Прилив общий: 1, 2, 3, 2, 1… по ходам.)', 'прилив'],
+  ['Отлив', '«Отлив 2» — ваш Прилив опускается на 2, и срабатывает то, что написано дальше. Если Прилива меньше 2, ничего не происходит. Когда Прилив спадает, срабатывают «Когда ваш Прилив спадает…».', 'отлив'],
   ['Восстанавливает здоровье', 'Здоровье растёт, но не выше, чем было в начале боя вместе со всеми усилениями.', 'восстанав'],
 );
 
@@ -30,6 +32,19 @@ const TIDE = [1, 2, 3, 2];
 const tideAt = (round) => TIDE[(Math.max(1, round) - 1) % 4];
 const tideOf = (G) => tideAt(G.round);
 const tideDir = (G) => (G.round <= 1 ? 0 : Math.sign(tideAt(G.round) - tideAt(G.round - 1)));
+// правила версии 10: Прилив у каждого свой — 0…TIDE_MAX, сам не меняется; поднимают и опускают (Отлив) карты Пиратов
+const TIDE_MAX = 5, TIDE_START = 1;
+function tideFor(G, P) { return v10(G) ? (P && P.tide) || 0 : tideOf(G); }
+// поднять (d > 0) или опустить (d < 0) Прилив игрока; потом «Когда ваш Прилив поднимается / спадает» (обработчик tide, d — на сколько)
+function tideMove(G, P, d, src) {
+  if (!v10(G) || !P || !d) return 0;
+  const t0 = P.tide || 0, t1 = Math.max(0, Math.min(TIDE_MAX, t0 + d));
+  if (t1 === t0) return 0;
+  P.tide = t1;
+  fxLog(P, { s: src == null ? null : src, k: 'tide', n: t1 - t0, v: t1 });
+  for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'tide', t1 - t0);
+  return t1 - t0;
+}
 const morphy = (x) => !!CARD[x.id].morph;
 // Посмертие от второй силы Идзанами (правила версии 7)
 EXTRA_DR.hito2 = { text: 'призывает два Скелета 1/1', run: (C, s, m) => C.summonFor(s, m, 'tk_hito', 0, 2) };
@@ -57,7 +72,7 @@ CARD_LIST.push(
     fx: { sot(R, m) { const t = R.rand(R.others(m, morphy)); if (t) R.morph(t); } } },
   { id: 'in_vamana', name: 'Матёрый оборотень', tribe: 'in', tier: 4, atk: 2, hp: 6, text: '<b>Клич:</b> получает +{1}/+{1} за каждое перевоплощение ваших существ за партию.',
     fx: { play(R, m, n) { const k = R.P.morphAll || 0; if (k) R.buff(m, k * n, k * n); } } },
-  { id: 'in_parashu', name: 'Рысь-оборотень', tribe: 'in', tier: 4, atk: 6, hp: 5, morph: true, text: '<b>Перевоплощение.</b>',
+  { id: 'in_parashu', name: 'Рысь-оборотень', tribe: 'in', tier: 4, atk: 6, hp: 6, morph: true, text: '<b>Перевоплощение.</b>',
     fx: { sot(R, m) { R.morph(m); } } },
   { id: 'in_garuda', name: 'Ночной охотник', tribe: 'in', tier: 5, atk: 5, hp: 6, text: 'После того как ваше существо перевоплотилось, ваши существа Оборотней получают +{1}/+{1}.',
     fx: { morph(R, m, n) { for (const t of R.P.board) if (CARD[t.id].tribe === 'in') R.buff(t, n, n); } } },
@@ -69,57 +84,59 @@ CARD_LIST.push(
     fx: { play(R, m) { for (const t of R.others(m, morphy)) R.morph(t); } } },
 
   // ---------- ПИРАТЫ: Прилив ----------
-  { id: 'po_crab', name: 'Береговой краб', tribe: 'po', tier: 1, atk: 1, hp: 3, kw: ['taunt'], text: '<b>В начале боя:</b> получает +{1} к здоровью за каждый уровень Прилива.',
-    fx: { soc(C, s, m, n) { C.trig(m); C.buff(m, 0, n * C.tide(s)); } } },
-  { id: 'po_menehune', name: 'Юнга', tribe: 'po', tier: 1, atk: 2, hp: 2, text: '<b>В конце хода:</b> если Прилив спадает, получает +{1}/+{1}.',
-    fx: { eot(R, m, n) { if (R.tideDir < 0) R.buff(m, n, n); } } },
-  { id: 'po_mako', name: 'Акулёнок', tribe: 'po', tier: 1, atk: 2, hp: 1, text: '<b>В начале боя:</b> получает +{1} к атаке за каждый уровень Прилива.',
-    fx: { soc(C, s, m, n) { C.trig(m); C.buff(m, n * C.tide(s), 0); } } },
-  { id: 'po_honu', name: 'Морская черепаха', tribe: 'po', tier: 2, atk: 1, hp: 4, text: '<b>В конце хода:</b> получает +{1} к здоровью за каждый уровень Прилива.',
-    fx: { eot(R, m, n) { R.buff(m, 0, n * R.tide); } } },
-  { id: 'po_hee', name: 'Боцман', tribe: 'po', tier: 2, atk: 3, hp: 3, text: '<b>Клич:</b> другое случайное ваше существо получает +{1}/+{1} за каждый уровень Прилива.',
-    fx: { play(R, m, n) { const t = R.rand(R.others(m)); if (t) R.buff(t, n * R.tide, n * R.tide); } } },
-  { id: 'po_iwa', name: 'Попугай', tribe: 'po', tier: 2, atk: 3, hp: 2, text: '<b>В начале хода:</b> если Прилив поднимается, вы получаете 1 золотой.',
-    gtext3: '<b>В начале хода:</b> если Прилив поднимается, вы получаете 2 золотых.',
-    fx: { sot(R) { if (R.tideDir > 0) R.gold(1); } } },
-  { id: 'po_taniwha', name: 'Пушкарь', tribe: 'po', tier: 3, atk: 3, hp: 4, text: '<b>В начале боя:</b> наносит случайному существу противника {2} урона за каждый уровень Прилива.',
-    fx: { soc(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 2 * n * C.tide(s)); } } },
-  { id: 'po_waka', name: 'Абордажная шлюпка', tribe: 'po', tier: 3, atk: 2, hp: 5, kw: ['taunt'], text: '<b>В конце хода:</b> если Прилив поднимается, другие ваши существа Пиратов получают +{1}/+{1}.',
-    fx: { eot(R, m, n) { if (R.tideDir > 0) for (const t of R.others(m, isTr('po'))) R.buff(t, n, n); } } },
-  { id: 'po_moo', name: 'Корабельный кок', tribe: 'po', tier: 3, atk: 3, hp: 5, kw: ['regen'], text: '<b>В конце хода:</b> если Прилив спадает, получает +{1}/+{1}.',
-    fx: { eot(R, m, n) { if (R.tideDir < 0) R.buff(m, n, n); } } },
-  { id: 'po_hina', name: 'Сирена', tribe: 'po', tier: 4, atk: 3, hp: 6, text: '<b>В конце хода:</b> если Прилив спадает, ваши существа Пиратов получают +{1}/+{1}.',
-    fx: { eot(R, m, n) { if (R.tideDir < 0) for (const t of R.P.board) if (CARD[t.id].tribe === 'po') R.buff(t, n, n); } } },
-  { id: 'po_mano', name: 'Акула-людоед', tribe: 'po', tier: 4, atk: 4, hp: 6, text: '<b>В начале боя:</b> получает +{2} к атаке за каждый уровень Прилива.',
-    fx: { soc(C, s, m, n) { C.trig(m); C.buff(m, 2 * n * C.tide(s), 0); } } },
-  { id: 'po_tiki', name: 'Капитан', tribe: 'po', tier: 5, atk: 4, hp: 8, kw: ['taunt'], text: '<b>В начале боя:</b> ваши существа получают +{1}/+{1} за каждый уровень Прилива.',
-    fx: { soc(C, s, m, n) { C.trig(m); const k = n * C.tide(s); for (const t of C.alive(s)) C.buff(t, k, k); } } },
-  { id: 'po_volcano', name: 'Пиратский фрегат', tribe: 'po', tier: 5, atk: 6, hp: 6, text: '<b>В начале боя:</b> наносит всем существам противника {2} урона при Приливе 1, {1} — при 2 и 3.',
-    fx: { soc(C, s, m, n) { C.trig(m); C.zapAll(m, 1 - s, n * (C.tide(s) === 1 ? 2 : 1)); } } },
-  { id: 'po_kanaloa', name: 'Адмирал', tribe: 'po', tier: 6, atk: 7, hp: 8, text: '<b>В начале боя:</b> ваши существа Пиратов получают +{2}/+{2} за каждый уровень Прилива.',
-    fx: { soc(C, s, m, n) { C.trig(m); const k = 2 * n * C.tide(s); for (const t of C.alive(s)) if (CARD[t.id].tribe === 'po') C.buff(t, k, k); } } },
-  { id: 'po_whale', name: 'Белый кит', tribe: 'po', tier: 6, atk: 6, hp: 10, kw: ['taunt'], text: '<b>Посмертие:</b> призывает Волну {3}/{3} за каждый уровень Прилива.',
+  // правила версии 10: Прилив у каждого свой (0–5). Три пути: «большая вода» — держать Прилив высоким (бой растёт от него);
+  // «Отлив» — тратить Прилив на рост навсегда и золото; поднимают его Юнга, Боцман, Шлюпка, Раковина, Корабль-призрак
+  { id: 'po_crab', name: 'Береговой краб', tribe: 'po', tier: 1, atk: 1, hp: 3, kw: ['taunt'], text: '<b>В начале боя:</b> получает +{1}/+{1} за каждый уровень вашего Прилива.',
+    fx: { soc(C, s, m, n) { const k = n * C.tide(s); if (!k) return; C.trig(m); C.buff(m, k, k); } } },
+  { id: 'po_menehune', name: 'Юнга', tribe: 'po', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> ваш Прилив +{1}.',
+    fx: { play(R, m, n) { R.tideUp(n); } } },
+  { id: 'po_mako', name: 'Акулёнок', tribe: 'po', tier: 1, atk: 2, hp: 2, text: 'Когда ваш Прилив поднимается, получает +{1}/+{1} за каждую ступень.',
+    fx: { tide(R, m, n, d) { if (d > 0) R.buff(m, n * d, n * d); } } },
+  { id: 'po_honu', name: 'Морская черепаха', tribe: 'po', tier: 2, atk: 1, hp: 4, kw: ['taunt'], text: 'Когда ваш Прилив спадает, получает +{1}/+{2} за каждую ступень.',
+    fx: { tide(R, m, n, d) { if (d < 0) R.buff(m, -d * n, -2 * d * n); } } },
+  { id: 'po_hee', name: 'Боцман', tribe: 'po', tier: 2, atk: 3, hp: 3, text: '<b>Клич:</b> ваш Прилив +1, затем другое случайное ваше существо получает +{1}/+{1} за каждый уровень Прилива.',
+    fx: { play(R, m, n) { R.tideUp(1); const t = R.rand(R.others(m)), k = n * R.tide; if (t && k) R.buff(t, k, k); } } },
+  { id: 'po_iwa', name: 'Попугай', tribe: 'po', tier: 2, atk: 3, hp: 2, text: 'Когда ваш Прилив спадает, вы получаете {1} золотой.',
+    fx: { tide(R, m, n, d) { if (d < 0) R.gold(n); } } },
+  { id: 'po_taniwha', name: 'Пушкарь', tribe: 'po', tier: 3, atk: 3, hp: 4, text: '<b>В начале боя:</b> наносит случайному существу противника {2} урона за каждый уровень вашего Прилива.',
+    fx: { soc(C, s, m, n) { const k = C.tide(s); const t = k && C.rand(C.alive(1 - s)); if (t) { C.trig(m); C.dmg(m, t, 2 * n * k); } } } },
+  { id: 'po_waka', name: 'Абордажная шлюпка', tribe: 'po', tier: 3, atk: 2, hp: 5, kw: ['taunt'], text: '<b>В конце хода:</b> ваш Прилив +{2}.',
+    fx: { eot(R, m, n) { R.tideUp(2 * n); } } },
+  { id: 'po_moo', name: 'Корабельный кок', tribe: 'po', tier: 3, atk: 3, hp: 5, kw: ['regen'], text: '<b>Клич:</b> <b>Отлив 2</b> — получает +{3}/+{3}.',
+    fx: { play(R, m, n) { if (R.tide >= 2 && R.ebb(2)) R.buff(m, 3 * n, 3 * n); } } },
+  { id: 'po_hina', name: 'Сирена', tribe: 'po', tier: 4, atk: 3, hp: 6, text: '<b>В конце хода:</b> <b>Отлив 2</b> — ваши существа Пиратов получают +{1}/+{1}.',
+    fx: { eot(R, m, n) { if (R.tide >= 2 && R.ebb(2)) for (const t of R.P.board) if (CARD[t.id].tribe === 'po') R.buff(t, n, n); } } },
+  { id: 'po_mano', name: 'Акула-людоед', tribe: 'po', tier: 4, atk: 4, hp: 6, text: '<b>В начале боя:</b> получает +{2} к атаке за каждый уровень вашего Прилива, а при Приливе 5 — и <b>Ярость</b>.',
+    fx: { soc(C, s, m, n) { const k = C.tide(s); if (!k) return; C.trig(m); C.buff(m, 2 * n * k, 0); if (k >= TIDE_MAX) C.give(m, 'wind'); } } },
+  { id: 'po_tiki', name: 'Капитан', tribe: 'po', tier: 5, atk: 4, hp: 7, kw: ['taunt'], text: '<b>В начале боя:</b> ваши существа Пиратов получают +{1}/+{1} за каждый уровень вашего Прилива.',
+    fx: { soc(C, s, m, n) { const k = n * C.tide(s); if (!k) return; C.trig(m); for (const t of C.alive(s)) if (CARD[t.id].tribe === 'po') C.buff(t, k, k); } } },
+  { id: 'po_volcano', name: 'Пиратский фрегат', tribe: 'po', tier: 5, atk: 6, hp: 6, text: '<b>В начале боя:</b> наносит всем существам противника {1} урона, а при Приливе 4 и выше — {2}.',
+    fx: { soc(C, s, m, n) { C.trig(m); C.zapAll(m, 1 - s, n * (C.tide(s) >= 4 ? 2 : 1)); } } },
+  { id: 'po_kanaloa', name: 'Адмирал', tribe: 'po', tier: 6, atk: 7, hp: 8, text: '<b>В начале боя:</b> при Приливе 4 и выше ваши существа получают +{3}/+{3}.',
+    fx: { soc(C, s, m, n) { if (C.tide(s) < 4) return; C.trig(m); for (const t of C.alive(s)) C.buff(t, 3 * n, 3 * n); } } },
+  { id: 'po_whale', name: 'Белый кит', tribe: 'po', tier: 6, atk: 6, hp: 10, kw: ['taunt'], text: '<b>Посмертие:</b> призывает Волну с атакой и здоровьем {3} за каждый уровень вашего Прилива (не меньше {3}/{3}).',
     fx: { dr(C, s, m, n) { const k = C.tide(s); for (const t of C.summonFor(s, m, 'tk_wave', n > 1)) if (k > 1) C.buff(t, 3 * (k - 1) * n, 3 * (k - 1) * n); } } },
 
   // ---------- новые существа прежних фракций: новые свойства и лечение ----------
-  { id: 'gr_spartan', name: 'Колючий стражник', tribe: 'gr', tier: 1, atk: 2, hp: 2, kw: ['thorns'], text: '' },
+  { id: 'gr_spartan', name: 'Колючий стражник', tribe: 'gr', tier: 1, atk: 2, hp: 3, kw: ['thorns'], text: '<b>Клич:</b> другое случайное ваше существо с Провокацией без Шипов получает Шипы.',
+    fx: { play(R, m) { R.give(R.rand(R.others(m, (x) => x.kw.taunt && !x.kw.thorns)), 'thorns'); } } },
   { id: 'gr_asclepius', name: 'Полевой хирург', tribe: 'gr', tier: 4, atk: 4, hp: 5, text: '<b>В начале боя:</b> два случайных ваших существа без Регенерации получают Регенерацию.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < 2 * n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.regen)); if (t) { if (!i) C.trig(m); C.give(t, 'regen'); } } } } },
   { id: 'no_frost', name: 'Морозный великан', tribe: 'no', tier: 3, atk: 5, hp: 5, kw: ['split'], text: '' },
-  { id: 'no_eir', name: 'Северная травница', tribe: 'no', tier: 2, atk: 2, hp: 4, text: '<b>Посмертие:</b> ваши существа восстанавливают всё здоровье.',
-    fx: { dr(C, s) { for (const t of C.alive(s)) C.heal(t, 9999); } } },
+  { id: 'no_eir', name: 'Северная травница', tribe: 'no', tier: 2, atk: 2, hp: 4, text: '<b>Посмертие:</b> ваши существа с Посмертием получают +{1}/+{1}.',
+    fx: { dr(C, s, m, n) { for (const t of C.alive(s)) if (hasDr(t)) C.buff(t, n, n); } } },
   { id: 'eg_scorpion', name: 'Пустынный скорпион', tribe: 'eg', tier: 3, atk: 2, hp: 3, kw: ['poison', 'stealth'], text: '' },
-  { id: 'eg_physician', name: 'Сестра милосердия', tribe: 'eg', tier: 4, atk: 4, hp: 6, text: 'После своей атаки ваши существа восстанавливают {2} здоровья.',
-    fx: { afterAtt(C, s, m, n) { for (const t of C.alive(s)) C.heal(t, 2 * n); } } },
+  { id: 'eg_physician', name: 'Сестра милосердия', tribe: 'eg', tier: 4, atk: 4, hp: 7, text: 'После своей атаки ваши существа восстанавливают {3} здоровья.',
+    fx: { afterAtt(C, s, m, n) { for (const t of C.alive(s)) C.heal(t, 3 * n); } } },
   { id: 'sl_znakharka', name: 'Знахарка', tribe: 'sl', tier: 3, atk: 2, hp: 5, text: '<b>В начале боя:</b> соседние существа получают Регенерацию.',
     fx: { soc(C, s, m) { const nb = C.near(m).filter((x) => !x.kw.regen); if (nb.length) { C.trig(m); for (const t of nb) C.give(t, 'regen'); } } } },
   { id: 'sl_volkh', name: 'Эльф-невидимка', tribe: 'sl', tier: 4, atk: 3, hp: 4, kw: ['stealth'], text: '<b>В конце хода:</b> получает +{1}/+{1}.',
     fx: { eot(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'jp_kamaitachi', name: 'Блуждающий призрак', tribe: 'jp', tier: 2, atk: 3, hp: 2, kw: ['stealth'], text: 'После того как вы призвали существо, получает +{1}/+{1}.',
+  { id: 'jp_kamaitachi', name: 'Блуждающий призрак', tribe: 'jp', tier: 2, atk: 3, hp: 3, kw: ['stealth'], text: 'После того как вы призвали существо, получает +{1}/+{1}.',
     fx: { sumR(R, m, n, t) { if (t !== m) R.buff(m, n, n); }, sum(C, s, m, n, t) { if (t !== m && live(m)) C.buff(m, n, n); } } },
   { id: 'jp_tsuchigumo', name: 'Могильный паук', tribe: 'jp', tier: 4, atk: 5, hp: 6, kw: ['split'], text: '' },
-  { id: 'az_ocelot', name: 'Сова-сипуха', tribe: 'az', tier: 2, atk: 2, hp: 2, kw: ['stealth'], text: '<b>Жертва:</b> случайное ваше существо без Скрытности получает Скрытность.',
-    fx: { gone(R, m, n) { for (let i = 0; i < n; i++) { const t = R.rand(R.others(m, (x) => !x.kw.stealth)); if (t) R.give(t, 'stealth'); } } } },
+  { id: 'az_ocelot', name: 'Сова-сипуха', tribe: 'az', tier: 2, atk: 2, hp: 2, kw: ['stealth'], text: '<b>Жертва:</b> случайное ваше существо без Скрытности получает +{2}/+{1} и Скрытность.',
+    fx: { gone(R, m, n) { const t = R.rand(R.others(m, (x) => !x.kw.stealth)); if (t) { R.buff(t, 2 * n, n); R.give(t, 'stealth'); } } } },
   { id: 'az_xipe', name: 'Болотная карга', tribe: 'az', tier: 4, atk: 4, hp: 4, kw: ['regen'], text: 'После вашей жертвы получает +{1}/+{1}.',
     fx: { sacr(R, m, n) { R.buff(m, n, n); } } },
   { id: 'ce_bramble', name: 'Терновый дух', tribe: 'ce', tier: 2, atk: 2, hp: 4, kw: ['thorns'], text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
@@ -162,10 +179,10 @@ HERO_LIST.push(
     power2: { name: 'Зверь-спутник', cost: null, text: 'В начале боя ваше существо с наименьшим здоровьем получает +2/+2 и Скрытность.' } },
   { id: 'maui', name: 'Рыжебород', title: 'гроза морей', tribe: 'po', armor: 8,
     power: { name: 'Абордажный крюк', cost: 1, text: 'Существо из витрины с наибольшей атакой попадает в вашу руку.' },
-    power2: { name: 'Попутный ветер', cost: null, text: 'В начале хода вы получаете 1 золотой, если выиграли прошлый бой.' } },
+    power2: { name: 'Попутный ветер', cost: null, text: 'В начале хода ваш Прилив +1, а если он уже 5 — вы получаете 1 золотой.' } },
   { id: 'pele', name: 'Марго', title: 'пороховая королева', tribe: 'po', armor: 8,
     power: { name: 'Пушечный залп', cost: null, text: 'В начале боя наносит 2 урона двум случайным существам противника.' },
-    power2: { name: 'Клад на острове', cost: 2, text: 'Ваше существо с наименьшей атакой получает +2/+3.' } },
+    power2: { name: 'Клад на острове', cost: 1, text: 'Ваше существо с наименьшей атакой получает +2/+2.' } },
 );
 
 // ---------- вторые силы героев (правила версии 7: в начале партии выбирают одну из двух) ----------

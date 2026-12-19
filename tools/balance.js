@@ -1,5 +1,6 @@
 // Баланс: тысячи партий ботами, итоги по фракциям, героям и существам.
 // Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами и Знамениями] [--relics — с Реликвиями] [--spells — по заклинаниям]
+//   [--buys — по покупкам: кто купил существо хоть раз, с каким местом, оставил ли до конца] [--wipes — бои, где до первой атаки погибло 3+ существа]
 // Фракция игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
 // «Топ-4» — доля игроков, занявших 1–4 место. Идеал — 50% у всех.
 const os = require('os');
@@ -11,28 +12,51 @@ const SPW = new WeakMap();
 function hookSpells(E) {
   for (const s of E.SPELL_LIST) { const f = s.cast; s.cast = function (R, t) { let set = SPW.get(R.P); if (!set) SPW.set(R.P, (set = new Set())); set.add(s.id); return f.call(this, R, t); }; }
 }
-function play(E, seed, mode, mods, relics) {
+// покупки и Раскопки игрока за партию (крючок __bal в движке)
+const BUY = new WeakMap();
+const BAL = { buy(G, P, id, disc) { let m = BUY.get(P); if (!m) BUY.set(P, (m = {})); m[id] = (m[id] || 0) + 1; } };
+// разбор боёв: сколько существ погибло до первой атаки и чьи столы так «выкашивают»
+function wipes(E, G, acc) {
+  for (const f of G.fights || []) {
+    const L = f.log, init = L.find((x) => x.e === 'init');
+    if (!init) continue;
+    const side = {};
+    init.b.forEach((b, s) => b.forEach((m) => (side[m.u] = s)));
+    const dead = [0, 0];
+    for (const x of L) { if (x.e === 'att') break; if (x.e === 'die' && side[x.u] != null) dead[side[x.u]]++; }
+    for (let s = 0; s < 2; s++) {
+      const foe = 1 - s, n = init.b[s].length;
+      acc.fights++; acc.h[Math.min(dead[s], 7)] = (acc.h[Math.min(dead[s], 7)] || 0) + 1;
+      const ids = [...new Set(init.b[foe].map((m) => m.id))];
+      for (const id of ids) acc.seen[id] = (acc.seen[id] || 0) + 1;
+      if (n >= 4 && dead[s] >= 3) { acc.wipe++; const k = f.round <= 8 ? 'early' : f.round <= 13 ? 'mid' : 'late'; acc.by[k] = (acc.by[k] || 0) + 1; for (const id of ids) acc.cards[id] = (acc.cards[id] || 0) + 1; }
+      for (const m of init.b[s]) { if (m.atk + m.hp > acc.max.v) acc.max = { v: m.atk + m.hp, id: m.id, atk: m.atk, hp: m.hp, round: f.round }; }
+    }
+  }
+}
+function play(E, seed, mode, mods, relics, acc) {
   const lv = (i) => (mode === 'strong' ? 3 : mode === 'medium' ? 2 : 1 + (i % 3));
   const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods || relics ? { q: mods ? 1 : 0, b: mods ? 1 : 0, o: mods ? 1 : 0, r: relics ? 1 : 0 } : null });
   let guard = 0;
-  while (G.phase === 'recruit' && guard++ < 80) E.resolveRound(G);
+  while (G.phase === 'recruit' && guard++ < 80) { E.resolveRound(G); if (acc) wipes(E, G, acc); }
   const out = [];
   for (const p of G.players) {
     const b = (G.boards[p.pid] || { board: [] }).board;
     const cnt = {};
     for (const x of b) { const c = E.CARD[x.id]; if (c.token || c.tribe === 'ne') continue; cnt[c.tribe] = (cnt[c.tribe] || 0) + 1; }
     const tr = Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'none';
-    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round });
+    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, buy: BUY.get(p) || {} });
   }
   return out;
 }
 
 if (!isMainThread) {
-  const E = load();
+  const E = load(null, { __bal: BAL });
   hookSpells(E);
   const res = [];
-  for (let s = workerData.from; s < workerData.to; s++) res.push(...play(E, 90000 + s, workerData.mode, workerData.mods, workerData.relics));
-  parentPort.postMessage(res);
+  const acc = { fights: 0, wipe: 0, by: {}, cards: {}, seen: {}, max: { v: 0 }, h: {} };
+  for (let s = workerData.from; s < workerData.to; s++) res.push(...play(E, 90000 + s, workerData.mode, workerData.mods, workerData.relics, acc));
+  parentPort.postMessage({ res, acc });
 } else {
   const N = +(process.argv[2] || 2000);
   const mode = process.argv[3] || 'strong';
@@ -49,7 +73,16 @@ if (!isMainThread) {
     w.on('message', ok); w.on('error', no);
   }));
   Promise.all(parts).then((chunks) => {
-    const all = chunks.flat();
+    const all = chunks.flatMap((c) => c.res);
+    const W8 = { fights: 0, wipe: 0, by: {}, cards: {}, seen: {}, max: { v: 0 }, h: {} };
+    for (const { acc } of chunks) {
+      W8.fights += acc.fights; W8.wipe += acc.wipe;
+      for (const k in acc.by) W8.by[k] = (W8.by[k] || 0) + acc.by[k];
+      for (const k in acc.cards) W8.cards[k] = (W8.cards[k] || 0) + acc.cards[k];
+      for (const k in acc.seen) W8.seen[k] = (W8.seen[k] || 0) + acc.seen[k];
+      if (acc.max.v > W8.max.v) W8.max = acc.max;
+      for (const k in acc.h) W8.h[k] = (W8.h[k] || 0) + acc.h[k];
+    }
     const agg = (key) => {
       const o = {};
       for (const r of all) {
@@ -95,6 +128,37 @@ if (!isMainThread) {
       for (const r of all) for (const id of new Set(r.perks)) { const a = (o[id] = o[id] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; }
       console.log('\nДары (у кого был):');
       console.log(fmt(o, (k) => E.PERK[k].name));
+    }
+    if (process.argv.includes('--buys')) {
+      // по уровням: среднее место тех, кто купил хоть одно существо этого уровня — от него и считаем «лучше/хуже обычного»
+      const o = {}, tierAvg = {};
+      for (const r of all) {
+        const fin = new Set(r.cards);
+        for (const id in r.buy) {
+          const c = E.CARD[id]; if (!c || E.SPELL[id]) continue;
+          const a = (o[id] = o[id] || { n: 0, top4: 0, place: 0, kept: 0, copies: 0 });
+          a.n++; a.place += r.place; a.copies += r.buy[id]; if (r.place <= 4) a.top4++; if (fin.has(id)) a.kept++;
+          const t = (tierAvg[c.tier] = tierAvg[c.tier] || { n: 0, top4: 0 }); t.n++; if (r.place <= 4) t.top4++;
+        }
+      }
+      console.log('\nПокупки существ (партий, где купили хоть раз; топ-4 покупателей; разница с уровнем; доля оставленных до конца):');
+      const ids = Object.keys(o).sort((a, b) => E.CARD[a].tribe.localeCompare(E.CARD[b].tribe) || E.CARD[a].tier - E.CARD[b].tier);
+      let tr = '';
+      for (const id of ids) {
+        const a = o[id], c = E.CARD[id], t = tierAvg[c.tier];
+        if (c.tribe !== tr) { tr = c.tribe; console.log('  — ' + (E.TRIBES[tr] ? E.TRIBES[tr].name : tr)); }
+        const d = 100 * a.top4 / a.n - 100 * t.top4 / t.n;
+        console.log(`   ${c.tier} ${c.name.padEnd(24)} ${String(a.n).padStart(6)}  топ-4 ${(100 * a.top4 / a.n).toFixed(1).padStart(5)}%  ${(d >= 0 ? '+' : '') + d.toFixed(1).padStart(5)}  до конца ${(100 * a.kept / a.n).toFixed(0).padStart(3)}%`);
+      }
+      const never = E.POOL_IDS.filter((id) => !o[id]);
+      if (never.length) console.log('  Не покупали ни разу: ' + never.map((id) => E.CARD[id].name).join(', '));
+    }
+    if (process.argv.includes('--wipes')) {
+      console.log(`\nБои, где до первой атаки погибло 3+ существа (стол из 4+): ${W8.wipe} из ${W8.fights} (${(100 * W8.wipe / W8.fights).toFixed(1)}%); ходы 1–8: ${W8.by.early || 0}, 9–13: ${W8.by.mid || 0}, 14+: ${W8.by.late || 0}`);
+      const top = Object.keys(W8.cards).filter((id) => W8.seen[id] >= 50).sort((a, b) => W8.cards[b] / W8.seen[b] - W8.cards[a] / W8.seen[a]).slice(0, 15);
+      console.log('  Погибло до первой атаки (0…7+): ' + [0, 1, 2, 3, 4, 5, 6, 7].map((k) => W8.h[k] || 0).join(' / '));
+      console.log('  Чаще всего на столе «выкашивающего»: ' + top.map((id) => `${E.CARD[id].name} ${(100 * W8.cards[id] / W8.seen[id]).toFixed(1)}%`).join(', '));
+      console.log(`  Самое крупное существо: ${E.CARD[W8.max.id] ? E.CARD[W8.max.id].name : '?'} ${W8.max.atk}/${W8.max.hp} (ход ${W8.max.round})`);
     }
     if (showCards) {
       const o = {};

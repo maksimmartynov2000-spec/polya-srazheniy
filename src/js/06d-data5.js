@@ -90,10 +90,11 @@ SPELL_LIST.push(
     cast(R) { for (const t of R.P.board.slice()) if (isTr('in')(t)) { if (spLow(t)) R.morph(t); else R.buff(t, 3, 3); } } },
 
   // ---------- Пираты: Прилив ----------
-  { id: 'sp_conch', name: 'Морская раковина', tr: 'po', tier: 1, cost: 1, text: 'Выбранное существо получает +X/+X, где X — <b>Прилив</b> сейчас (1–3).',
-    tg: () => true, cast(R, t) { const k = Math.max(1, R.tide || 1); R.buff(t, k, k); } },
-  { id: 'sp_wave', name: 'Великая волна', tr: 'po', tier: 5, cost: 3, text: 'Ваши существа Пиратов получают +X/+X, где X — <b>Прилив</b> сейчас (1–3).',
-    can: spHas('po', 'Нет существ Пиратов'), cast(R) { const k = Math.max(1, R.tide || 1); for (const t of R.P.board.filter(isTr('po'))) R.buff(t, k, k); } },
+  // правила версии 10: Прилив у каждого свой (0–5); в старых партиях — общий (1–3), и Раковина его не поднимает
+  { id: 'sp_conch', name: 'Морская раковина', tr: 'po', tier: 1, cost: 1, text: 'Ваш <b>Прилив</b> +1, затем выбранное существо получает +X/+X, где X — ваш Прилив (не меньше 1).',
+    tg: () => true, cast(R, t) { R.tideUp(1); const k = Math.max(1, R.tide || 0); R.buff(t, k, k); } },
+  { id: 'sp_wave', name: 'Великая волна', tr: 'po', tier: 5, cost: 3, text: 'Ваш <b>Прилив</b> +2, затем ваши существа Пиратов получают +X/+X, где X — ваш Прилив (не меньше 1).',
+    can: spHas('po', 'Нет существ Пиратов'), cast(R) { R.tideUp(2); const k = Math.max(1, R.tide || 0); for (const t of R.P.board.filter(isTr('po'))) R.buff(t, k, k); } },
 );
 
 // заклинанию на существо нужна подходящая цель на столе: проверка — в can, как у остальных условий

@@ -384,9 +384,9 @@ const pool0 = (G) => POOL_IDS.filter((id) => CARD[id].tribe === 'ne' || G.tribes
   const pr = E.mkMinion(G, 'eg_priest', 0); G.pool.eg_priest--; P.hand.push(pr); act(G, 0, { t: 'play', u: pr.u });
   ok(P.board.filter((x) => x.kw.shield).length === 1, 'Жрец Ра: Щит союзнику');
   const ph = E.mkMinion(G, 'eg_sphinx', 0); G.pool.eg_sphinx--; P.hand.push(ph); act(G, 0, { t: 'play', u: ph.u });
-  ok(pr.atk === 4 && pr.kw.taunt, 'Сфинкс: существо Ордена +2/+2 и Провокация');
+  ok(pr.atk === 5 && pr.kw.taunt, 'Наставник ордена: существо Ордена +3/+3 и Провокация');
   const ti = E.mkMinion(G, 'gr_titan', 0); G.pool.gr_titan--; P.hand.push(ti); act(G, 0, { t: 'play', u: ti.u });
-  ok(pr.atk === 6, 'Титан: другие существа +2/+2');
+  ok(pr.atk === 7, 'Титан: другие существа +2/+2');
   P.board = P.board.slice(0, 6);
   for (const x of P.board) x.flag = 1;
   ok(poolTotal(G) <= pool0(G), 'Пул не растёт');
@@ -749,10 +749,10 @@ function soloT(seed, hero) {
   P.gold = 5;
   for (const p of G.players) p.ready = true;
   resolveRound(G);
-  ok(egg.atk === 2 && egg.hp === 5, 'Яйцо Рух и Цверг-кузнец: в руке растёт в конце хода');
+  ok(egg.atk === 3 && egg.hp === 6, 'Драконье яйцо (+2/+2) и Северный кузнец (+1/+1): в руке растёт в конце хода');
   eq(dg.atk, dg0 + 1, 'Цверг-кузнец: существа с Посмертием на столе +1/+1');
-  eq(P.gold, RULES.goldAt(G.round) + RULES.bankMax + 1, 'Садко: остаток до ' + RULES.bankMax + ' переходит; Мидас: +1');
-  eq([P.cheap, P.freeRef], [1, 3], 'Емеля: скидка 1; Кладоискатель и Хепри: 3 бесплатных обновления');
+  eq(P.gold, RULES.goldAt(G.round) + RULES.bankMax + 1 + 1, 'Садко: остаток до ' + RULES.bankMax + ' переходит; Мидас: +1; Лесной меняла: +1');
+  eq(P.freeRef, 1, 'Кладоискатель: 1 бесплатное обновление');
 }
 {
   const { G, P } = soloT(41, 'thoth');
@@ -1461,14 +1461,11 @@ console.log('Правила версии 7: Шипы, Расщепление, С
     ok(wave && ev(r2, 'buf').some((e) => e.u === wave.m.u && e.atk === 6 && e.hp === 6), 'Кит при Приливе 2: Волна 6/6');
   }
   {
+    // партия версии 9: Прилив общий по ходам, «ваш Прилив +1» ничего не делает
     const { G, P } = soloT(7001);
-    P.board = []; P.hand = [];
-    const h = put(G, P, 'po_honu', 0);
-    G.round = 3; // Прилив 3, поднимается
-    for (const p of G.players) p.ready = true;
-    const before = h.hp;
-    E.resolveRound(G);
-    ok(h.hp === before + 3, 'Морская черепаха в конце хода при Приливе 3: +3 к здоровью');
+    G.v = 9; G.round = 3; P.board = []; P.hand = [];
+    eq(E.tideFor(G, P), 3, 'Версия 9: Прилив общий (ход 3 — Прилив 3)');
+    eq(E.recruitCtx(G, P, null).tideUp(2), 0, 'Версия 9: «Прилив +2» не меняет общий Прилив');
   }
   // Оборотни: Перевоплощение
   {
@@ -1697,10 +1694,10 @@ console.log('Правила версии 8: заклинания фракций,
     castIn(G, P, 'sp_shiva'); ok(CARD[a.id].tier === 3 && b.atk === 11 && b.hp === 11, 'Танец Шивы: перевоплощение, 6-му уровню +3/+3');
   }
   {
-    const { G, P } = fresh(); const a = put(G, P, 'po_crab', 0), b = put(G, P, 'gr_hoplite', 0); const k = Math.max(1, E.tideOf(G));
+    const { G, P } = fresh(); const a = put(G, P, 'po_crab', 0), b = put(G, P, 'gr_hoplite', 0); P.tide = 0;
     const a0 = a.atk, b0 = b.atk;
-    castIn(G, P, 'sp_conch', b.u); ok(b.atk === b0 + k, `Раковина-трубач: +${k}/+${k} (Прилив)`);
-    castIn(G, P, 'sp_wave'); ok(a.atk === a0 + k && b.atk === b0 + k, 'Великая волна: +Прилив только Пиратов');
+    castIn(G, P, 'sp_conch', b.u); ok(P.tide === 1 && b.atk === b0 + 1, 'Морская раковина: Прилив +1, затем +1/+1 выбранному');
+    castIn(G, P, 'sp_wave'); ok(P.tide === 3 && a.atk === a0 + 3 && b.atk === b0 + 1, 'Великая волна: Прилив +2, затем +3/+3 только Пиратам');
   }
   // цель: из витрины на существо, без цели — случайная подходящая, повтор Верховного друида — на ту же
   {
@@ -1742,7 +1739,7 @@ console.log('Правила версии 9: 7-й уровень таверны:'
   const T7 = E.POOL7_IDS;
   ok(T7.length === 26 && T7.every((id) => CARD[id].tier === 7 && !CARD[id].token), '26 существ 7-го уровня');
   for (const t of E.TRIBE_IDS.concat(['ne'])) ok(T7.filter((id) => CARD[id].tribe === t).length === 2, `${E.TRIBES[t].name}: два существа 7-го уровня`);
-  ok(E.GAME_V === 9, 'Новая партия — правила версии 9');
+  ok(E.GAME_V >= 9, 'Новая партия — правила версии 9 и новее');
   const at6 = (seed, hero, round) => {
     const { G, P } = soloT(seed, hero);
     P.tier = 6; G.round = round || 12; P.gold = 40; P.upDisc = 0;
@@ -1888,6 +1885,163 @@ console.log('Правила версии 9: 7-й уровень таверны:'
     eq([E.maxTier(G, P), E.upLock(G, P)], [6, 'Таверна уже на высшем уровне'], 'Партия версии 8: 7-го уровня нет');
   }
 }
+// ---------- правила версии 10 (19.12.2026): одноразовый Яд, свой Прилив ----------
+console.log('Правила версии 10: Яд, Прилив:');
+{
+  const sd = (board, o) => Object.assign({ board, tier: 1, hero: null, rep: true, stack: true, ven: true }, o || {});
+  // Яд одноразовый: первое существо гибнет, Яд пропадает до конца боя
+  {
+    const p = m('gr_medusa', { atk: 1, hp: 100 });
+    const r = runCombat(sd([p]), sd([m('gr_hoplite', { atk: 0, hp: 1000, kw: {} }), m('gr_hoplite', { atk: 0, hp: 1000, kw: {} })]), 3);
+    eq(ev(r, 'hit').filter((e) => e.poison).length, 1, 'Яд (версия 10): убил одного и пропал');
+    ok(ev(r, 'kw').some((e) => e.u === p.u && e.k === 'poison' && e.v === 0), 'Яд пропадает (событие для экрана)');
+    eq(r.w, -1, 'Без Яда второе существо 0/1000 не убить: ничья');
+  }
+  {
+    const p = m('gr_medusa', { atk: 1, hp: 100 });
+    const r = runCombat(sd([p]), sd([m('eg_ushabti', { atk: 0, hp: 50 })]), 3);
+    ok(r.w === 0 && ev(r, 'hit').some((e) => e.poison), 'Яд против Щита: Щит Яд не тратит, следующий удар убивает');
+  }
+  {
+    // золотой Пиратский фрегат с Ядом при Приливе 5: залпы дважды по 2 урона, Ядом гибнет одно существо
+    const fr = m('po_volcano', { g: 1, atk: 12, hp: 12, kw: { poison: 1 } });
+    const foes = [1, 2, 3, 4, 5, 6, 7].map(() => m('gr_hoplite', { atk: 1, hp: 20, kw: {} }));
+    const r = runCombat(sd([fr], { tide: 5 }), sd(foes), 4);
+    const firstAtt = r.log.findIndex((e) => e.e === 'att');
+    eq(r.log.slice(0, firstAtt).filter((e) => e.e === 'die').length, 1, 'Золотой фрегат с Ядом: до первой атаки погибло одно существо, а не все');
+    const oldR = runCombat(sd([m('po_volcano', { g: 1, atk: 12, hp: 12, kw: { poison: 1 } })], { tide: 5, ven: false }), sd([1, 2, 3, 4, 5, 6, 7].map(() => m('gr_hoplite', { atk: 1, hp: 20, kw: {} }))), 4);
+    ok(oldR.w === 0 && !oldR.log.some((e) => e.e === 'att'), 'Старые правила (без ven): Яд залпом убивает всех');
+  }
+  {
+    // Мантикора даёт Яд двум существам
+    const r = runCombat(sd([m('ne_manticore'), m('gr_hoplite', { kw: {} }), m('gr_hoplite', { kw: {} })]), sd([m('gr_hoplite', { atk: 1, hp: 30, kw: {} })]), 5);
+    eq(ev(r, 'kw').filter((e) => e.k === 'poison' && e.v === 1).length, 2, 'Мантикора: Яд двум существам');
+  }
+  // Прилив у каждого свой: 0–5, сам не меняется
+  {
+    const { G, P } = soloT(10001);
+    const Q = G.players[1];
+    eq([G.v, P.tide, Q.tide], [E.GAME_V, 1, 1], 'Новая партия: Прилив у всех 1');
+    P.board = []; P.hand = []; P.tide = 0;
+    const R = E.recruitCtx(G, P, null);
+    const pup = put(G, P, 'po_mako', 0), turtle = put(G, P, 'po_honu', 0), parrot = put(G, P, 'po_iwa', 0);
+    const g0 = P.gold;
+    eq([R.tideUp(3), P.tide], [3, 3], 'Прилив +3');
+    ok(pup.atk === 5 && pup.hp === 5, 'Акулёнок: +1/+1 за каждую ступень подъёма');
+    eq([R.tideUp(4), P.tide], [2, 5], 'Прилив не выше 5');
+    eq([R.ebb(2), P.tide], [2, 3], 'Отлив 2');
+    ok(turtle.atk === 1 + 2 && turtle.hp === 4 + 4 && P.gold === g0 + 1, 'Отлив: Черепаха +1/+2 за ступень, Попугай +1 золотой');
+    eq([R.ebb(), P.tide], [3, 0], 'Отлив без числа — до 0');
+    eq([R.ebb(1), P.tide], [0, 0], 'Ниже 0 не опускается');
+    ok(Q.tide === 1, 'У соперника Прилив свой и не изменился');
+    ok((P.fxl || []).some((e) => e.k === 'tide' && e.n === -3), 'В журнале — изменения Прилива (для экрана)');
+    eq(viewFor(G, 0).tide, 0, 'Игрок видит свой Прилив');
+  }
+  {
+    // Юнга, Боцман, Шлюпка, Сирена, Корабельный кок; Прилив по ходам сам не меняется
+    const { G, P } = soloT(10002);
+    P.board = []; P.hand = []; P.tide = 0;
+    const play = (id) => { const x = E.mkMinion(G, id, 0); G.pool[id]--; P.hand.push(x); ok(act(G, 0, { t: 'play', u: x.u }).ok, 'выставили ' + CARD[id].name); return x; };
+    play('po_menehune'); eq(P.tide, 1, 'Юнга: Клич — Прилив +1');
+    const y = P.board[0], y0 = y.atk;
+    play('po_hee'); ok(P.tide === 2 && y.atk === y0 + 2, 'Боцман: Прилив +1, затем другому +2/+2 (Прилив 2)');
+    const cook = play('po_moo'); ok(P.tide === 0 && cook.atk === 6 && cook.hp === 8, 'Корабельный кок: Отлив 2 — +3/+3');
+    const cook2 = play('po_moo'); ok(P.tide === 0 && cook2.atk === 3, 'Кок без Прилива 2: ничего');
+    P.board = P.board.filter((x) => x !== cook2);
+    const boat = put(G, P, 'po_waka', 0), siren = put(G, P, 'po_hina', 0);
+    P.tide = 1;
+    for (const p of G.players) p.ready = true;
+    const pir0 = P.board.filter((x) => CARD[x.id].tribe === 'po').map((x) => x.atk);
+    E.resolveRound(G);
+    ok(P.tide === 1 && P.board.filter((x) => CARD[x.id].tribe === 'po').every((x, i) => x.atk === pir0[i] + 1), 'Шлюпка (+2) и Сирена (Отлив 2): Пираты +1/+1, Прилив 1 → 3 → 1');
+    P.tide = 3; P.board = []; for (const p of G.players) p.ready = true; E.resolveRound(G);
+    eq(P.tide, 3, 'Прилив по ходам сам не меняется');
+    P.board = [E.mkMinion(G, 'po_ghostship', 0)]; for (const p of G.players) p.ready = true; E.resolveRound(G);
+    eq(P.tide, 5, 'Корабль-призрак: в конце хода Прилив до 5');
+  }
+  {
+    // в бою — свой Прилив стороны
+    const cap = m('po_tiki'), a = m('po_crab'), b = m('gr_hoplite', { kw: {} });
+    const r = runCombat(sd([cap, a, b], { tide: 4 }), sd([m('gr_hoplite', { atk: 0, hp: 99, kw: {} })], { tide: 0 }), 2);
+    ok(ev(r, 'buf').some((e) => e.u === a.u && e.atk === 1 + 4 + 4) && !ev(r, 'buf').some((e) => e.u === b.u), 'Капитан при Приливе 4: Пиратам +4/+4, остальным нет');
+    const r0 = runCombat(sd([m('po_taniwha'), m('po_mano')], { tide: 0 }), sd([m('gr_hoplite', { atk: 0, hp: 99, kw: {} })]), 2);
+    ok(!ev(r0, 'zap').length && !ev(r0, 'buf').length, 'Прилив 0: Пушкарь и Акула-людоед ничего не делают');
+    const sh = m('po_mano');
+    const r5 = runCombat(sd([sh], { tide: 5 }), sd([m('gr_hoplite', { atk: 0, hp: 99, kw: {} })]), 2);
+    ok(ev(r5, 'kw').some((e) => e.u === sh.u && e.k === 'wind' && e.v === 1), 'Акула-людоед при Приливе 5: Ярость');
+  }
+  {
+    // бой партии: сторона берёт Прилив игрока, призрак — Прилив выбывшего
+    const { G, P } = soloT(10003);
+    P.board = [E.mkMinion(G, 'po_crab', 0)]; P.tide = 4;
+    for (const p of G.players) p.ready = true;
+    E.resolveRound(G);
+    const f = G.fights[P.fight.i];
+    const crab = f.log.find((e) => e.e === 'init').b[f.a === 0 ? 0 : 1].find((x) => x.id === 'po_crab');
+    ok(crab && f.log.some((e) => e.e === 'buf' && e.u === crab.u && e.atk === 5 && e.hp === 7), 'В бою партии — Прилив игрока (краб +4/+4)');
+  }
+  {
+    // Рыжебород со второй силой: Прилив +1 в начале хода (в версии 10)
+    const { G, P } = soloT(10004, 'maui'); P.pw = 1; P.tide = 0;
+    for (const p of G.players) p.ready = true; E.resolveRound(G);
+    eq(P.tide, 1, 'Рыжебород, «Попутный ветер»: в начале хода Прилив +1');
+  }
+  // переделанные карты (19.12.2026)
+  {
+    // Аббат монастыря: возродившееся существо +2/+2
+    const ab = m('eg_khepri', { atk: 0, hp: 50 }), sc = m('eg_scarab', { atk: 1, hp: 1 });
+    const r = runCombat(sd([sc, ab]), sd([m('gr_hoplite', { atk: 5, hp: 99, kw: {} })]), 2);
+    const rb = ev(r, 'sum').find((e) => e.reborn);
+    ok(rb && ev(r, 'buf').some((e) => e.u === rb.m.u && e.atk === CARD.eg_scarab.atk + 2), 'Аббат монастыря: возродившееся существо +2/+2');
+    // Северная травница: Посмертие — существам с Посмертием +1/+1
+    const d = m('no_draugr', { atk: 1, hp: 99 }), h = m('gr_hoplite', { atk: 1, hp: 99, kw: {} });
+    const r2 = runCombat(sd([m('no_eir', { atk: 0, hp: 1 }), d, h]), sd([m('gr_hoplite', { atk: 1, hp: 99, kw: { taunt: 1 } })]), 2);
+    ok(ev(r2, 'buf').some((e) => e.u === d.u) && !ev(r2, 'buf').some((e) => e.u === h.u), 'Северная травница: +1/+1 только существам с Посмертием');
+    // Фея снов: два существа противника теряют по 3 атаки
+    const r3 = runCombat(sd([m('sl_bayun')]), sd([m('gr_hoplite', { atk: 5, hp: 9, kw: {} }), m('gr_hoplite', { atk: 5, hp: 9, kw: {} })]), 2);
+    eq(ev(r3, 'buf').filter((e) => e.atk === 2).length, 2, 'Фея снов: усыпляет двоих');
+    // Костяной барабанщик: два Скелета; Комендант: Ополченец с Провокацией
+    const r4 = runCombat(sd([m('jp_kappa')]), sd([m('gr_hoplite', { atk: 0, hp: 9, kw: {} })]), 2);
+    eq(ev(r4, 'sum').filter((e) => e.m.id === 'tk_hito').length, 2, 'Костяной барабанщик: два Скелета в начале боя');
+    const r5 = runCombat(sd([m('gr_hydra')]), sd([m('gr_hoplite', { atk: 1, hp: 99, kw: {} })]), 2);
+    ok(ev(r5, 'sum').some((e) => e.m.id === 'tk_head' && e.m.kw.taunt), 'Комендант крепости: Ополченец с Провокацией');
+  }
+  {
+    const { G, P } = soloT(10005);
+    P.board = []; P.hand = [];
+    const play = (id) => { const x = E.mkMinion(G, id, 0); if (!CARD[id].token) G.pool[id]--; P.hand.push(x); act(G, 0, { t: 'play', u: x.u }); return x; };
+    const t1 = put(G, P, 'gr_hoplite', 0);
+    play('gr_spartan'); ok(t1.kw.thorns, 'Колючий стражник: Шипы существу с Провокацией');
+    const co = put(G, P, 'gr_coach', 0), x0 = t1.atk;
+    play('gr_satyr'); ok(t1.atk >= x0 + 1 && co.atk >= CARD.gr_coach.atk + 1, 'Королевский маршал: после Клича — всем вашим существам +1/+1');
+    // Торговец ядами: следующее купленное существо — с Ядом
+    P.board = []; play('me_scorpion');
+    const sh = P.shop.find((x) => !x.sp && !x.kw.poison); P.gold = 10;
+    ok(sh && act(G, 0, { t: 'buy', u: sh.u }).ok && sh.kw.poison, 'Торговец ядами: купленное существо получает Яд');
+    const sh2 = P.shop.find((x) => !x.sp && !x.kw.poison);
+    if (sh2) { act(G, 0, { t: 'buy', u: sh2.u }); ok(!sh2.kw.poison, 'Торговец ядами: только одно существо'); }
+    // Укротитель драконов: два Дракона поглощают
+    P.board = []; P.hand = []; E.rollShop(G, P, true);
+    const d1 = put(G, P, 'pe_lion', 0), d2 = put(G, P, 'pe_horse', 0), s0 = P.shop.filter((x) => !x.sp).length;
+    play('pe_cupbearer');
+    ok(P.shop.filter((x) => !x.sp).length === s0 - 2 && d1.atk > CARD.pe_lion.atk && d2.atk > CARD.pe_horse.atk, 'Укротитель драконов: два Дракона поглощают');
+  }
+  {
+    // Свежая могила и Лич: стол полон — вместо Скелета усиление Нежити
+    const { G, P } = soloT(10006);
+    P.board = []; P.hand = [];
+    const gr = put(G, P, 'jp_zashiki', 0), li = put(G, P, 'jp_ryujin', 0);
+    for (const id of ['jp_tengu', 'jp_nekomata', 'jp_raiju', 'jp_nue', 'jp_umibozu']) put(G, P, id, 0);
+    const g0 = gr.atk + li.atk;
+    for (const p of G.players) p.ready = true; resolveRound(G);
+    ok(P.board.length === 7 && !P.board.some((x) => x.id === 'tk_hito') && gr.atk + li.atk > g0 + 2, 'Свежая могила и Лич при полном столе: усиливают Нежить');
+    // Лесной меняла: 4 Эльфа — 2 золотых
+    P.board = []; put(G, P, 'sl_emelya', 0); for (let i = 0; i < 3; i++) put(G, P, 'sl_kolobok', 0);
+    for (const p of G.players) p.ready = true; resolveRound(G);
+    eq(P.gold, RULES.goldAt(G.round) + 2, 'Лесной меняла при 4 Эльфах: +2 золотых');
+  }
+}
+
 console.log('Партии ботами:');
 const N = +(process.argv[2] || 300);
 const won = {}, tribes = {}, heroes = {};

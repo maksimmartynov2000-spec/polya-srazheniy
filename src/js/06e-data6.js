@@ -59,10 +59,10 @@ CARD_LIST.push(
   { id: 'in_alpha', name: 'Вожак-альфа', tribe: 'in', tier: 7, atk: 9, hp: 9, kw: ['wind'], text: '<b>В начале боя:</b> другие ваши существа Оборотней получают +{3}/+{3}.',
     fx: { soc(C, s, m, n) { C.trig(m); for (const t of C.alive(s)) if (t !== m && CARD[t.id].tribe === 'in') C.buff(t, 3 * n, 3 * n); } } },
   // Пираты
-  { id: 'po_ghostship', name: 'Корабль-призрак', tribe: 'po', tier: 7, atk: 8, hp: 12, kw: ['taunt'], text: '<b>Посмертие:</b> призывает трёх Волн {3}/{3}.',
-    fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_wave', n > 1, 3); } } },
-  { id: 'po_leviathan', name: 'Левиафан', tribe: 'po', tier: 7, atk: 12, hp: 12, text: '<b>В начале боя:</b> наносит двум случайным существам противника по {3} урона за каждый уровень Прилива.',
-    fx: { soc(C, s, m, n) { if (!C.alive(1 - s).length) return; C.trig(m); const x = 3 * C.tide(s) * n; for (let i = 0; i < 2; i++) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, x); } } } },
+  { id: 'po_ghostship', name: 'Корабль-призрак', tribe: 'po', tier: 7, atk: 8, hp: 12, kw: ['taunt'], text: '<b>В конце хода:</b> ваш Прилив поднимается до 5. <b>Посмертие:</b> призывает трёх Волн {3}/{3}.',
+    fx: { eot(R) { R.tideUp(TIDE_MAX); }, dr(C, s, m, n) { C.summonFor(s, m, 'tk_wave', n > 1, 3); } } },
+  { id: 'po_leviathan', name: 'Левиафан', tribe: 'po', tier: 7, atk: 12, hp: 12, text: '<b>В начале боя:</b> наносит двум случайным существам противника по {3} урона за каждый уровень вашего Прилива.',
+    fx: { soc(C, s, m, n) { if (!C.alive(1 - s).length || !C.tide(s)) return; C.trig(m); const x = 3 * C.tide(s) * n; for (let i = 0; i < 2; i++) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, x); } } } },
   // Наёмники
   { id: 'ne_titan', name: 'Каменный титан', tribe: 'ne', tier: 7, atk: 12, hp: 16, kw: ['taunt', 'thorns'], text: '' },
   { id: 'ne_hydra', name: 'Гидра', tribe: 'ne', tier: 7, atk: 8, hp: 8, kw: ['split'], text: 'Получив урон и выжив, получает +{3} к атаке.',

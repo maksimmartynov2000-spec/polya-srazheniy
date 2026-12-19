@@ -107,6 +107,25 @@ const EAT_FANS = ['pe_light', 'pe_chick', 'pe_keeper', 'pe_whitediv', 'pe_peri']
 // версия 7: кто растёт от перевоплощений (вес) и кто их вызывает
 const MORPH_FANS = { in_vanara: 1, in_yaksha: 1.2, in_rakshasa: 1, in_airavata: 2, in_garuda: 2.5, in_shesha: 3, in_vamana: 1 };
 const MORPH_MAKERS = ['in_yogi', 'in_rama', 'in_kalki', 'in_apsara'];
+// правила версии 10, Прилив у каждого свой: кто сильнее от высокого Прилива (вес за ступень), кто его поднимает, кто тратит (Отлив),
+// кто растёт, когда он меняется. Капитан и Адмирал — по числу существ (ниже)
+const TIDE_PAY = { po_crab: 1.4, po_taniwha: 1.2, po_mano: 1.8, po_whale: 1.2, po_leviathan: 3, po_volcano: 0.8 };
+const TIDE_UP = { po_menehune: 1, po_hee: 1.2, po_waka: 2.5, po_ghostship: 4 };
+const TIDE_EBB = { po_moo: 1, po_hina: 2.5 };
+const TIDE_FAN = { po_mako: 1.2, po_honu: 1.2, po_iwa: 1.4 };
+const TIDE_FALL = { po_honu: 1, po_iwa: 1 }; // им нужен Отлив, Акулёнку — подъём
+const tideLike = (x) => TIDE_PAY[x.id] || TIDE_EBB[x.id] || TIDE_FAN[x.id] || x.id === 'po_tiki' || x.id === 'po_kanaloa';
+// какой Прилив будет у бота в бою (примерно): сейчас + кто поднимает в конце хода, не выше TIDE_MAX
+function tideExp(G, P) {
+  let t = P.tide || 0;
+  for (const x of P.board) {
+    if (x.id === 'po_waka') t += x.g ? 4 : 2;
+    if (x.id === 'po_ghostship') t = TIDE_MAX;
+    t = Math.min(TIDE_MAX, t);
+    if (x.id === 'po_hina') for (let i = x.g ? 2 : 1; i > 0 && t >= 2; i--) t -= 2;
+  }
+  return t;
+}
 
 // сколько стоит существо для этого игрока (чем больше, тем лучше)
 function botValue(G, P, m, inShop) {
@@ -115,7 +134,7 @@ function botValue(G, P, m, inShop) {
   let v = m.atk + m.hp;
   if (kw.taunt) v += 1;
   if (kw.shield) v += m.atk * 0.8 + 1;
-  if (kw.poison) v += 4 + c.tier;
+  if (kw.poison) v += v10(G) ? 3 + c.tier * 0.7 : 4 + c.tier;
   if (kw.reborn) v += c.atk * 0.6 + 1;
   if (kw.wind) v += m.atk * 0.8;
   // свойства версии 7
@@ -152,7 +171,13 @@ function botValue(G, P, m, inShop) {
   if (m.id === 'gr_pegasus' || m.id === 'gr_athlete') v += P.board.filter((x) => tribeOf(x) === 'gr').length;
   if (m.id === 'sl_domovoy' && G.round <= 6) v += 4;
   // экономика
-  if ((m.id === 'gr_midas' || m.id === 'sl_emelya' || m.id === 'ne_seeker' || m.id === 'eg_khepri') && G.round <= 9) v += 3 + (pf.st === 'eco' ? 2 : 0);
+  if ((m.id === 'gr_midas' || m.id === 'sl_emelya' || m.id === 'ne_seeker') && G.round <= 9) v += 3 + (pf.st === 'eco' ? 2 : 0);
+  if (m.id === 'sl_emelya' && P.board.filter((x) => tribeOf(x) === 'sl').length >= 3) v += 2;
+  // Аббат: от каждого существа с Возрождением; Торговец ядами — Яд следующей покупке
+  if (m.id === 'eg_khepri') v += 1.6 * P.board.filter((x) => x !== m && x.kw.reborn).length;
+  if (m.id === 'me_scorpion' && G.round <= 12) v += 2;
+  if (m.id === 'gr_spartan') v += 1.2 * Math.min(2, P.board.filter((x) => x.kw.taunt && !x.kw.thorns).length);
+  if (m.id === 'no_eir') v += 0.8 * P.board.filter(hasDr).length;
   if (m.id === 'ne_merchant' && G.round <= 5) v += 1;
   // Раскопки — лишняя карта
   if (DISCOVER.includes(m.id)) v += 3 + P.tier * 0.5;
@@ -183,6 +208,18 @@ function botValue(G, P, m, inShop) {
   if (MORPH_FANS[m.id]) v += MORPH_FANS[m.id] * (1 + P.board.filter((x) => CARD[x.id].morph).length);
   if (MORPH_MAKERS.includes(m.id)) v += 1.5 * P.board.filter((x) => x !== m && CARD[x.id].morph).length;
   if (c.tribe === 'po' && c.fx.eot && G.round <= 11) v += 1.5;
+  if (c.tribe === 'po' && v10(G)) {
+    const te = tideExp(G, P), mates = P.board.filter((x) => x !== m);
+    if (TIDE_PAY[m.id]) v += TIDE_PAY[m.id] * (te + 1) - 2;
+    if (m.id === 'po_tiki') v += 0.7 * te * (1 + mates.filter((x) => tribeOf(x) === 'po').length) - 2;
+    if (m.id === 'po_kanaloa') v += (te >= 4 ? 3 : te >= 3 ? 1.5 : 0) * (1 + mates.length) - 2;
+    // путь «большой воды» (бой от высокого Прилива) и путь Отлива мешают друг другу
+    const high = mates.filter((x) => TIDE_PAY[x.id] || x.id === 'po_tiki' || x.id === 'po_kanaloa').length;
+    if (TIDE_EBB[m.id] && high >= 2 && !mates.some((x) => TIDE_FALL[x.id])) v -= 1.5 * high;
+    if (TIDE_UP[m.id]) v += (P.tide || 0) >= TIDE_MAX && !mates.some((x) => TIDE_EBB[x.id]) ? -1 : TIDE_UP[m.id] * (0.5 + 0.7 * Math.min(4, mates.filter(tideLike).length));
+    if (TIDE_EBB[m.id]) v += TIDE_EBB[m.id] * (mates.filter((x) => TIDE_UP[x.id]).length + 0.6 * mates.filter((x) => TIDE_FAN[x.id]).length + ((P.tide || 0) >= 2 ? 1 : -1));
+    if (TIDE_FAN[m.id]) v += TIDE_FAN[m.id] * (TIDE_FALL[m.id] ? 1.5 * mates.filter((x) => TIDE_EBB[x.id]).length : mates.filter((x) => TIDE_UP[x.id]).length + 0.5 * mates.filter((x) => TIDE_EBB[x.id]).length);
+  }
   // Слияние: не занимает места на столе
   if (c.merge && P.board.length >= 5) v += 2;
   if (inShop && !m.g) {
@@ -310,7 +347,7 @@ function spellValue0(G, P, sp) {
 // заклинания фракций (правила версии 8): оценка — в тех же единицах (+1/+1 одному существу ≈ 2)
 const cntB = (P, f) => P.board.filter(f).length;
 function spellValue8(G, P, sp) {
-  const n = P.board.length, room = RULES.maxBoard - n, t = spellTarget(G, P, sp), tide = Math.max(1, (G && tideOf(G)) || 1);
+  const n = P.board.length, room = RULES.maxBoard - n, t = spellTarget(G, P, sp), tide = G && v10(G) ? Math.min(TIDE_MAX, (P.tide || 0) + (sp.id === 'sp_wave' ? 2 : 1)) : Math.max(1, (G && tideOf(G)) || 1);
   const shopAvg = () => { const l = P.shop.filter((x) => !x.sp); return l.length ? l.reduce((a, x) => a + x.atk + x.hp, 0) / l.length : 0; };
   const fans = (k) => P.board.filter((x) => fxOf(x)[k]).reduce((a, x) => a + (x.g ? 2 : 1), 0);
   switch (sp.id) {
@@ -400,7 +437,7 @@ function botTurn(G, P) {
     return sk >= 0.35 && P.gold - c >= 6;
   };
   // Яйцо Рух держим в руке, пока не подрастёт
-  const holdInHand = (m) => m.id === 'ne_egg' && m.atk < 3 * (m.g ? 2 : 1) && P.board.length >= 2 && P.hand.length < RULES.maxHand - 1;
+  const holdInHand = (m) => m.id === 'ne_egg' && m.atk < 4 * (m.g ? 2 : 1) && P.board.length >= 2 && P.hand.length < RULES.maxHand - 1;
 
   if (P.disc) pickDisc();
   if (P.choice) botChoose(G, P);
@@ -494,15 +531,15 @@ function botTurn(G, P) {
 function oppSideFor(G, P) {
   const o = nextOpp(G, P.pid);
   if (o == null) return null;
-  if (o === -1) return G.ghost ? { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, pw: G.ghost.pw, tide: tideOf(G) } : null;
+  if (o === -1) return G.ghost ? { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, pw: G.ghost.pw, tide: v10(G) ? G.ghost.tide || 0 : tideOf(G), ven: v10(G) } : null;
   const Q = playerOf(G, o);
-  return Q && Q.board.length ? { board: Q.board, tier: Q.tier, hero: Q.hero, pw: pkey(Q), tide: tideOf(G), jade: jadeOf(Q), perk: perkSide(G, Q) } : null;
+  return Q && Q.board.length ? { board: Q.board, tier: Q.tier, hero: Q.hero, pw: pkey(Q), tide: tideFor(G, Q), ven: v10(G), jade: jadeOf(Q), perk: perkSide(G, Q) } : null;
 }
 function botArrangeSim(G, P, sk) {
   const opp = oppSideFor(G, P);
   if (!opp) return;
   const r = gameRng(G);
-  const mk = (board) => ({ board, tier: P.tier, hero: P.hero, pw: pkey(P), tide: tideOf(G), rep: goldRep(G), stack: stackRep(G), jade: jadeOf(P), perk: perkSide(G, P) });
+  const mk = (board) => ({ board, tier: P.tier, hero: P.hero, pw: pkey(P), tide: v10(G) ? tideExp(G, P) : tideOf(G), ven: v10(G), rep: goldRep(G), stack: stackRep(G), jade: jadeOf(P), perk: perkSide(G, P) });
   const os = Object.assign({ rep: goldRep(G), stack: stackRep(G) }, opp);
   const seeds = [];
   for (let i = 0; i < (sk >= 0.85 ? 4 : 3); i++) seeds.push(r.int(1e9));
