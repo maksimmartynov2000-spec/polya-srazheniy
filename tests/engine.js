@@ -874,17 +874,28 @@ function soloT(seed, hero) {
 
 
 // ---------- карты «ещё раз» складываются (правила версии 4) ----------
-console.log('Герои Самоцвета — только с Гномами:');
+console.log('Герои, чья сила держится на своей фракции, — только с ней:');
 {
-  let without = 0, bad = 0, withCn = 0, seen = 0;
-  for (let sd = 1; sd <= 300; sd++) {
-    const G = newGame({ seed: sd, players: NAMES8() });
-    const got = G.players.flatMap((p) => (p.hero ? [p.hero] : []).concat(p.heroOpts || []));
-    const jade = got.filter((id) => HERO[id].needs === 'cn').length;
-    if (G.tribes.includes('cn')) { withCn++; seen += jade; } else { without++; bad += jade; }
+  // сила говорит о механике фракции — у героя должна быть пометка needs этой фракции
+  const MECH = [[/Самоцвет/, 'cn'], [/Прилив/, 'po'], [/Оборот|перевопло/i, 'in']];
+  const miss = [];
+  for (const h of E.HERO_LIST) {
+    const txt = [h.power, h.power2].filter(Boolean).map((p) => p.text).join(' ');
+    for (const [re, tr] of MECH) if (re.test(txt) && h.needs !== tr) miss.push(`${h.name} (${tr})`);
   }
-  ok(without > 50 && bad === 0, `Партии без Гномов (${without}): Нюйва и Самоцветный император не выпадают`);
-  ok(withCn > 50 && seen > 0, `Партии с Гномами (${withCn}): герои Самоцвета выпадают (${seen})`);
+  ok(!miss.length, `У героев с Самоцветом, Приливом, Перевоплощением в силе есть пометка needs ${miss.join(', ')}`);
+  ok(HERO.maui.needs === 'po', 'Рыжебород («Попутный ветер» — Прилив) — только с Пиратами');
+  for (const tr of ['cn', 'in', 'po']) {
+    let without = 0, bad = 0, withT = 0, seen = 0;
+    for (let sd = 1; sd <= 300; sd++) {
+      const G = newGame({ seed: sd, players: NAMES8() });
+      const got = G.players.flatMap((p) => (p.hero ? [p.hero] : []).concat(p.heroOpts || []));
+      const k = got.filter((id) => HERO[id].needs === tr).length;
+      if (G.tribes.includes(tr)) { withT++; seen += k; } else { without++; bad += k; }
+    }
+    ok(without > 50 && bad === 0, `Партии без фракции «${E.TRIBES[tr].name}» (${without}): её герои не выпадают`);
+    ok(withT > 50 && seen > 0, `Партии с фракцией «${E.TRIBES[tr].name}» (${withT}): её герои выпадают (${seen})`);
+  }
 }
 console.log('Рейтинг:');
 {
