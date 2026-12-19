@@ -105,8 +105,11 @@ function gameSheets(v) {
   const chMin = !!(me.choice && !(me.disc && me.disc.length) && App.choiceMin === choiceKey(v));
   if (me.disc && me.disc.length && !discMin) showDiscover(me.disc, me.discT);
   else if (me.choice && !chMin && !netWait) showChoice(v);
-  else if ((me.relq || []).length && me.board.length && !netWait && !sheetOpen() && App.relMin !== relicKey(v)) relicSheet(v);
-  else if (v.omen && !sheetOpen()) omenIntro(v, c.gid);
+  else {
+    // знамение (показывается один раз) — раньше ждущей реликвии: реликвия может ждать сколько угодно ходов
+    if (v.omen && !sheetOpen()) omenIntro(v, c.gid);
+    if ((me.relq || []).length && me.board.length && !netWait && !sheetOpen() && App.relMin !== relicKey(v)) relicSheet(v);
+  }
 }
 
 // размеры карточек под экран

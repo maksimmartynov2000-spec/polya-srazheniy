@@ -1548,7 +1548,10 @@ console.log('Правила версии 7: Шипы, Расщепление, С
     while (G2.round < 4) { for (const p of G2.players) p.ready = true; resolveRound(G2); }
     P2.board = []; put(G2, P2, 'gr_hoplite', 0);
     act(G2, 0, { t: 'ready' });
-    ok(!P2.choice && !(P2.relq || []).length && (P2.board[0].rel || []).length === 1, 'Не выбрали реликвию — при «В бой» берётся первая и надевается сама');
+    ok(!P2.choice && (P2.relq || []).length === 1 && !(P2.board[0].rel || []).length, 'Не выбрали реликвию — при «В бой» берётся первая, но сама не надевается');
+    for (const p of G2.players) p.ready = true; resolveRound(G2);
+    ok((P2.relq || []).length === 1 && !P2.board.some((x) => (x.rel || []).length), 'Реликвия ждёт и после боя — человек наденет её сам');
+    ok(act(G2, 0, { t: 'relic', u: P2.board[0].u }).ok && !P2.relq.length && P2.board[0].rel.length === 1, 'Надели реликвию через ход');
   }
   // вторые силы героев
   {

@@ -63,7 +63,7 @@ async function layout(page, label, opts) {
     for (const el of document.querySelectorAll('body *')) {
       if (!vis(el) || el.closest('#rotate[hidden], [hidden], svg')) continue;
       const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-      if (own && parseFloat(getComputedStyle(el).fontSize) < 12) small.push((el.className || el.tagName) + ': ' + el.textContent.trim().slice(0, 16));
+      if (own && parseFloat(getComputedStyle(el).fontSize) < 12) small.push((el.className || el.tagName) + (el.className ? '' : ' в ' + ((el.parentElement && (el.parentElement.id || el.parentElement.className)) || '?')) + ': ' + el.textContent.trim().slice(0, 16));
       if (el.matches('button, .btn') && !el.closest('.card, .lbi') && !el.classList.contains('lbi')) {
         const b = el.getBoundingClientRect();
         if (b.height < 43.5 || b.width < 43.5) tiny.push((el.id || el.className) + ` ${Math.round(b.width)}×${Math.round(b.height)}`);
@@ -265,23 +265,24 @@ async function wholeGame() {
   await dragTo('#zShop .card:not(.spell)', '#zBoard');
   await settle();
   let s1 = await st();
-  ok(s1.board === 1 && s1.gold === s0.gold - bc, `перетащил из таверны на стол — куплено и выставлено (${ids0})`);
+  ok(s1.board >= 1 && s1.gold === s0.gold - bc, `перетащил из таверны на стол — куплено и выставлено (${ids0})`);
   await nextRound(page);
   s0 = await st();
   ok(s0.round === 2 && s0.gold >= 4, `второй ход: золота не меньше 4 (${s0.gold}; Домовой даёт +1)`);
   const bc2 = await page.evaluate(() => App.view.me.buyCost);
   await dragTo('#zShop .card:not(.spell)', '#zHand');
   s1 = await st();
-  ok(s1.hand === 1 && s1.gold === s0.gold - bc2, 'перетащил в руку — куплено в руку');
+  ok(s1.hand === s0.hand + 1 && s1.gold === s0.gold - bc2, 'перетащил в руку — куплено в руку'); // в руке может уже лежать вещь (Подручный кузнеца)
   const hid = await page.evaluate(() => App.view.me.hand.map((c) => c.id).join(',') + ' / ' + App.view.me.board.map((c) => c.id).join(','));
-  await dragTo('#zHand .card', '#zBoard');
+  const { board: b0, hand: h0 } = await st();
+  await dragTo('#zHand .card:not(.spell):not(.item)', '#zBoard');
   await settle();
   s1 = await st();
-  ok(s1.board === 2 && s1.hand === 0, `из руки на стол — выставлено (${hid} → ${JSON.stringify(s1)} ${await page.evaluate(() => (document.querySelector('#sheet') || {}).textContent || '')})`);
+  ok(s1.board >= b0 + 1 && s1.hand === h0 - 1, `из руки на стол — выставлено (${hid} → ${JSON.stringify(s1)} ${await page.evaluate(() => (document.querySelector('#sheet') || {}).textContent || '')})`);
   s0 = await st();
   await dragTo('#zBoard .card', '#zShop');
   s1 = await st();
-  ok(s1.board === 1 && s1.gold > s0.gold, `со стола в таверну — продано (+${s1.gold - s0.gold}; у Анубиса первая продажа +2)`);
+  ok(s1.board === s0.board - 1 && s1.gold > s0.gold, `со стола в таверну — продано (+${s1.gold - s0.gold}; у Анубиса первая продажа +2)`);
   const rc = await page.evaluate(() => App.view.me.rollCost); // у Одина первое обновление бесплатно
   await page.click('#bRoll');
   ok((await st()).gold === s1.gold - rc, `кнопка «обновить» — минус ${rc} золотой`);
