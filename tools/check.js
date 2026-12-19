@@ -492,6 +492,17 @@ async function modules() {
     ok(await until(page, () => document.querySelectorAll('#sheet .modrow').length >= 3, null, 2000), `${nm}: сводка — знамение, Подвиг, Дары`);
     await shot(page, `${nm}-mods-sheet`);
     await page.evaluate(() => closeSheet());
+    // соперник: его Подвиг, Дары и реликвии — по нажатию на героя (правила версии 11)
+    const opp = await page.evaluate(() => { const G = App.ctrl.G, i = G.players.findIndex((p, k) => k > 0 && p.hp > 0); const o = G.players[i]; o.perks = ['p_gold', 'f_gr1']; o.quest = { id: 'q_buy', n: 3, need: 10, r: 'p_roll', d: 1 }; App.update(); closeSheet(); playerInfo(i); return i; });
+    ok(await until(page, () => document.querySelectorAll('#sheet .modrow').length >= 3 && /Рыцарская присяга/.test(document.querySelector('#sheet').textContent), null, 2000), `${nm}: у соперника видно Подвиг и Дары (игрок ${opp})`);
+    await shot(page, `${nm}-mods-opp`);
+    await layout(page, `${nm}: окно соперника с Дарами`);
+    await page.evaluate(() => closeSheet());
+    // 8-й ход — второе знамение
+    await page.evaluate(() => { const G = App.ctrl.G; while (G.round < 8) { G.players[0].hp = 99; if (G.players[0].choice) takeChoice(G, G.players[0], -1); act(G, 0, { t: 'ready' }); resolveRound(G); } G.players[0].hp = 99; closeSheet(); App.update(); });
+    ok(await until(page, () => !!App.view.omen2 && /Второе знамение/.test((document.querySelector('#sheet') || {}).textContent || ''), null, 4000), `${nm}: 8-й ход — второе знамение показано`);
+    await sleep(700); await shot(page, `${nm}-mods-omen2`);
+    await page.evaluate(() => closeSheet());
     // бой с Дарами — до конца без ошибок
     for (let i = 0; i < 2; i++) await nextRound(page);
     ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);

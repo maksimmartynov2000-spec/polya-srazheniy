@@ -1,5 +1,6 @@
 // Баланс: тысячи партий ботами, итоги по фракциям, героям и существам.
 // Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами и Знамениями] [--relics — с Реликвиями] [--spells — по заклинаниям]
+//   [--rand — боты выбирают Подвиг, Дар и Реликвию случайно: честная цена каждой вещи, без умения бота выбирать]
 //   [--buys — по покупкам: кто купил существо хоть раз, с каким местом, оставил ли до конца] [--wipes — бои, где до первой атаки погибло 3+ существа]
 // Фракция игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
 // «Топ-4» — доля игроков, занявших 1–4 место. Идеал — 50% у всех.
@@ -14,7 +15,14 @@ function hookSpells(E) {
 }
 // покупки и Раскопки игрока за партию (крючок __bal в движке)
 const BUY = new WeakMap();
-const BAL = { buy(G, P, id, disc) { let m = BUY.get(P); if (!m) BUY.set(P, (m = {})); m[id] = (m[id] || 0) + 1; } };
+const PERKS = new WeakMap(), RELS = new WeakMap();
+const BAL = {
+  rnd: false, // ставит поток из workerData (у потока свой process.argv)
+  buy(G, P, id, disc) { let m = BUY.get(P); if (!m) BUY.set(P, (m = {})); m[id] = (m[id] || 0) + 1; },
+  // Дары: откуда взялся (boon — купил, quest — награда Подвига); знамения кладут Дар мимо grantPerk
+  perk(G, P, id, why) { let l = PERKS.get(P); if (!l) PERKS.set(P, (l = [])); l.push({ id, why: why || '', r: G.round }); },
+  relic(G, P, id, lv) { let l = RELS.get(P); if (!l) RELS.set(P, (l = [])); l.push({ id, lv }); },
+};
 // разбор боёв: сколько существ погибло до первой атаки и чьи столы так «выкашивают»
 function wipes(E, G, acc) {
   for (const f of G.fights || []) {
@@ -45,12 +53,13 @@ function play(E, seed, mode, mods, relics, acc) {
     const cnt = {};
     for (const x of b) { const c = E.CARD[x.id]; if (c.token || c.tribe === 'ne') continue; cnt[c.tribe] = (cnt[c.tribe] || 0) + 1; }
     const tr = Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'none';
-    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, buy: BUY.get(p) || {} });
+    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), relCh: RELS.get(p) || [], perkSrc: PERKS.get(p) || [], quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, qd: p.quest ? p.quest.d || 0 : null, omen2: G.omen2 || null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, buy: BUY.get(p) || {} });
   }
   return out;
 }
 
 if (!isMainThread) {
+  BAL.rnd = !!workerData.rnd;
   const E = load(null, { __bal: BAL });
   hookSpells(E);
   const res = [];
@@ -69,7 +78,7 @@ if (!isMainThread) {
   const parts = [];
   for (let i = 0; i < W; i++) parts.push(new Promise((ok, no) => {
     const from = Math.floor((N * i) / W), to = Math.floor((N * (i + 1)) / W);
-    const w = new Worker(__filename, { workerData: { from, to, mode, mods, relics } });
+    const w = new Worker(__filename, { workerData: { from, to, mode, mods, relics, rnd: process.argv.includes('--rand') } });
     w.on('message', ok); w.on('error', no);
   }));
   Promise.all(parts).then((chunks) => {
@@ -117,11 +126,36 @@ if (!isMainThread) {
     if (relics) {
       const o = {};
       for (const r of all) for (const id of new Set(r.rel)) { const a = (o[id] = o[id] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; }
-      console.log('\nРеликвии на последнем столе:');
+      console.log('\nРеликвии на последнем столе (смещено: кто дожил до конца):');
       console.log(fmt(o, (k) => E.RELIC[k].name));
     }
     if (mode === 'mixed') { console.log('\nУровни ботов:'); console.log(fmt(agg((r) => r.lvl), (k) => E.BOT_LEVELS[k])); }
+    if (relics) {
+      // по выбору (не по тому, что дожило до конца): при --rand выбор случайный — честная цена реликвии
+      const o = {};
+      for (const r of all) for (const x of r.relCh) for (const k of [x.id, x.id + '·' + x.lv]) { const a = (o[k] = o[k] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; }
+      console.log('\nРеликвии по выбору (всех ступеней; ·N — ступень):');
+      console.log(fmt(Object.fromEntries(Object.entries(o).filter(([k]) => !k.includes('·'))), (k) => E.RELIC[k].name));
+      console.log(fmt(Object.fromEntries(Object.entries(o).filter(([k]) => k.includes('·'))), (k) => E.RELIC[k.split('·')[0]].name.slice(0, 14) + ' ·' + k.split('·')[1]));
+    }
     if (mods) {
+      const src = (why) => { const o = {}; for (const r of all) for (const id of new Set(r.perkSrc.filter((x) => x.why === why).map((x) => x.id))) { const a = (o[id] = o[id] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; } return o; };
+      console.log('\nДары, купленные на 6-м и 9-м ходу:');
+      console.log(fmt(src('boon'), (k) => E.PERK[k].name));
+      const nob = all.filter((r) => !r.perkSrc.some((x) => x.why === 'boon'));
+      console.log(`  (не купили ни одного: ${nob.length}, топ-4 ${(100 * nob.filter((r) => r.place <= 4).length / Math.max(1, nob.length)).toFixed(1)}%)`);
+      console.log('\nПодвиги по выбору (топ-4 выбравших; выполнили — доля):');
+      const qo = {};
+      for (const r of all) if (r.quest) { const id = r.quest.slice(0, -1), a = (qo[id] = qo[id] || { n: 0, top4: 0, win: 0, place: 0, done: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; if (r.quest.endsWith('+')) a.done++; }
+      console.log(fmt(qo, (k) => (E.QUEST[k] ? E.QUEST[k].name + (E.QUEST[k].d ? ' ' + '·'.repeat(E.QUEST[k].d) : '') + ' ' + Math.round(100 * qo[k].done / qo[k].n) + '%' : k)));
+      const om = {};
+      for (const r of all) for (const id of [r.omen, r.omen2]) { if (!id) continue; const a = (om[id] = om[id] || { n: 0, rounds: 0, tr: {} }); a.n++; a.rounds += r.round; if (r.tribe !== 'none') { const t = (a.tr[r.tribe] = a.tr[r.tribe] || { n: 0, top4: 0 }); t.n++; if (r.place <= 4) t.top4++; } }
+      console.log('\nЗнамения (партий; ходов в среднем; фракции, сыгранные 40+ раз: лучшая и худшая по топ-4):');
+      for (const id of Object.keys(om).sort((a, b) => om[a].rounds / om[a].n - om[b].rounds / om[b].n)) {
+        const a = om[id], tl = Object.entries(a.tr).filter(([, t]) => t.n >= 40).map(([k, t]) => [k, 100 * t.top4 / t.n]).sort((x, y) => y[1] - x[1]);
+        const ex = tl.length ? `  ${E.TRIBES[tl[0][0]].name} ${tl[0][1].toFixed(0)}% … ${E.TRIBES[tl[tl.length - 1][0]].name} ${tl[tl.length - 1][1].toFixed(0)}%` : '';
+        console.log(`  ${E.OMEN[id].name.padEnd(20)} ${String(Math.round(a.n / 8)).padStart(4)}  ${(a.rounds / a.n).toFixed(1)} хода${ex}`);
+      }
       console.log('\nПодвиги (+ выполнен, − нет):');
       console.log(fmt(agg((r) => r.quest), (k) => (E.QUEST[k.slice(0, -1)] ? E.QUEST[k.slice(0, -1)].name : k) + ' ' + k.slice(-1)));
       const o = {};

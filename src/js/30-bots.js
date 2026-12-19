@@ -237,14 +237,14 @@ function perkValue(G, P, id) {
     case 'p_gold': return 0.9 * left;
     case 'g_gold': return 1.8 * left;
     case 'p_roll': return 0.5 * left;
-    case 'g_roll': return 1.0 * left;
+    case 'g_roll': return 1.4 * left;
     case 'p_shield': return 4 + P.tier;
     case 'g_shield': return 8 + 2 * P.tier;
-    case 'p_bless': return 0.9 * left;
+    case 'p_bless': return 1.6 * left;
     case 'p_sell': return 0.3 * left;
-    case 'p_up': return P.tier >= maxTier(G, P) ? 0 : 1.2 * (maxTier(G, P) - P.tier);
+    case 'p_up': return P.tier >= maxTier(G, P) ? 0 : 2.4 * (maxTier(G, P) - P.tier);
     case 'p_armor': return 3;
-    case 'g_armor': return 7;
+    case 'g_armor': return 5;
     case 'p_find': return 4 + P.tier * 1.5;
     case 'p_tribe': return 4 + P.tier * 1.5;
     case 'g_golden': return 10 + P.tier * 3;
@@ -255,6 +255,39 @@ function perkValue(G, P, id) {
     case 'g_eot': return 1.4 * Math.max(4, n) * Math.min(left, 6);
     case 'g_cry': return 2 + 1.5 * P.board.concat(P.hand).filter((x) => CARD[x.id].fx.play).length + 0.4 * left;
     case 'g_dr': return 2 + 2 * P.board.filter(hasDr).length;
+  }
+  // Дары фракций (правила версии 11): чем больше существ фракции, тем дороже
+  const pk = PERK[id];
+  if (pk && pk.tr) {
+    const mine = P.board.concat(P.hand).filter((x) => !x.sp && tribeOf(x) === pk.tr);
+    const k = mine.length, w = 0.4 + 0.15 * k;
+    const cnt = (f) => mine.filter(f).length;
+    switch (id) {
+      case 'f_gr1': return 0.7 * left * w;
+      case 'f_gr2': return 2 + 1.5 * cnt((x) => CARD[x.id].fx.play) + 0.3 * left;
+      case 'f_no1': return 4 + 0.3 * left;
+      case 'f_no2': return 2 + 1.5 * P.board.filter(hasDr).length;
+      case 'f_eg1': return 4 + P.tier;
+      case 'f_eg2': return 3 + 2 * P.board.filter((x) => x.kw.reborn).length;
+      case 'f_sl1': return 1.6 * left * w;
+      case 'f_sl2': return 2 + 1.2 * cnt((x) => CARD[x.id].fx.eot) * Math.min(left, 6);
+      case 'f_jp1': return 0.8 * left;
+      case 'f_jp2': return 2 + 0.8 * left * w;
+      case 'f_az1': return 0.5 * left * w;
+      case 'f_az2': return 2 + 2 * cnt((x) => CARD[x.id].fx.gone);
+      case 'f_ce1': return 0.6 * left;
+      case 'f_ce2': return 1.2 * left * w;
+      case 'f_cn1': { const j = jadeOf(P); return 0.4 * left * (j.a + j.h); }
+      case 'f_cn2': return 6 + 2 * k;
+      case 'f_me1': return 1.2 * left;
+      case 'f_me2': return 1.4 * left;
+      case 'f_pe1': return 1.0 * left * w;
+      case 'f_pe2': return 3 + 2 * k;
+      case 'f_in1': return 1.2 * left * w;
+      case 'f_in2': return 2 + left * w;
+      case 'f_po1': return 0.8 * left;
+      case 'f_po2': return 2 + left * w;
+    }
   }
   return 2;
 }
@@ -268,17 +301,33 @@ function questEase(G, P, q) {
     case 'q_up': return P.tier <= 3 ? 0.8 : 0.4;
     case 'q_gold': return 0.4;
     case 'q_tribe': return botFocus(P) ? 0.8 : 0.5;
-    case 'q_spell': return pkey(P) === 'hermes' || pkey(P) === 'morrigan' || pkey(P) === 'dagda2' || P.board.some((x) => tribeOf(x) === 'ce') ? 0.6 : 0.15;
+    case 'q_spell': return v8(G) ? 0.9 : pkey(P) === 'hermes' || pkey(P) === 'morrigan' || pkey(P) === 'dagda2' || P.board.some((x) => tribeOf(x) === 'ce') ? 0.6 : 0.15;
+    // правила версии 11
+    case 'q_full': return 0.8;
+    case 'q_lose': return botProf(P).sk >= 0.6 ? 0.35 : 0.5;
+    case 'q_kill': return 0.7;
+    case 'q_t5': return P.tier >= 3 ? 0.75 : 0.6;
+    case 'q_big': return 0.6;
+    case 'q_flaw': return 0.5;
+    case 'q_gold3': return 0.25;
+    case 'q_streak': return botProf(P).sk >= 0.6 ? 0.4 : 0.25;
+    case 'q_tribe7': return botFocus(P) ? 0.35 : 0.15;
+    case 'q_t6': return 0.45;
+    case 'q_power': return 0.4;
   }
+  if (q.tr) return botFocus(P) === q.tr ? 0.7 : 0.4;
   return 0.5;
 }
 // реликвии (версия 7): сколько даёт реликвия x этому существу m
 function relicValue(G, P, id, lv, m) {
   if (!m) return 0;
   const left = Math.max(1, 16 - G.round), k = RELIC[id].kw;
-  if (k && m.kw[k]) return 0;
+  if (k && m.kw[k] && id !== 'r_tower') return 0;
+  return relicValue0(G, P, id, lv, m, left) + relicBonus(id, lv) * 1.2;
+}
+function relicValue0(G, P, id, lv, m, left) {
   switch (id) {
-    case 'r_sword': return 3 * lv * (m.kw.wind ? 1.6 : 1) * (m.kw.poison ? 0.3 : 1);
+    case 'r_sword': return 4 * lv * (m.kw.wind ? 1.6 : 1) * (m.kw.poison ? 0.3 : 1) + 1.2 * lv;
     case 'r_shield': return 5 * lv * 0.6;
     case 'r_cloak': return m.atk * 0.5 + 2;
     case 'r_crown': return 2 + 1.6 * P.tier + (m.kw.taunt ? 3 : 0);
@@ -287,11 +336,20 @@ function relicValue(G, P, id, lv, m) {
     case 'r_aegis': return m.atk * 0.8 + 3;
     case 'r_water': return 2 + 1.8 * P.tier + (m.kw.taunt ? 2 : 0);
     case 'r_feather': return (CARD[m.id].atk + CARD[m.id].hp) * 0.5 + 3 + (hasDr(m) ? 3 : 0);
-    case 'r_mirror': return (m.atk + m.hp) * 0.45;
-    case 'r_bones': return 4;
+    case 'r_mirror': return (m.atk + m.hp) * 0.25;
+    case 'r_bones': return 6;
     case 'r_horn': return 0.9 * lv * left;
-    case 'r_banner': return 4 * lv * 1.6;
+    case 'r_banner': return 3.5 * lv;
     case 'r_ring': return 1.2 * lv * left;
+    // правила версии 11
+    case 'r_fang': return 2.5 * lv * (m.kw.wind ? 1.6 : 1);
+    case 'r_thief': return 2.4 * lv;
+    case 'r_loot': return 0.6 * lv * left;
+    case 'r_totem': { const t = tribeOf(m); return 1.6 * lv * P.board.filter((x) => x !== m && tribeOf(x) === t).length; }
+    case 'r_skull': return 2 * lv;
+    case 'r_lantern': return 0.5 * lv * left;
+    case 'r_tower': return 1.8 * lv + (m.kw.taunt ? 0 : 2 + (m.hp > m.atk ? 1 : 0));
+    case 'r_crownw': return lv * Math.max(3, P.board.length);
   }
   return 2;
 }
@@ -302,6 +360,12 @@ function relicBest(G, P, x) {
 }
 function botChoose(G, P) {
   const c = P.choice, lvl = botProf(P).sk < 0.3 ? 1 : 2, r = gameRng(G);
+  // инструмент баланса (tools/balance.js --rand): случайный выбор — чтобы мерить сами Дары, Подвиги и Реликвии, а не выбор бота
+  if (typeof __bal !== 'undefined' && __bal.rnd) {
+    const ok = c.opts.map((o, i) => i).filter((i) => c.k !== 'boon' || c.opts[i].cost <= P.gold);
+    act(G, P.pid, { t: 'choose', i: ok.length ? r.pick(ok) : -1 });
+    return;
+  }
   if (c.k === 'relic') {
     let best = 0, bv = -1;
     c.opts.forEach((id, i) => { const v = relicBest(G, P, { id, lv: c.lv }).v + (lvl === 1 ? r.next() * 8 : 0); if (v > bv) { bv = v; best = i; } });
@@ -310,7 +374,7 @@ function botChoose(G, P) {
   }
   if (c.k === 'quest') {
     let best = 0, bv = -1;
-    c.opts.forEach((o, i) => { const v = questEase(G, P, QUEST[o.id]) * perkValue(G, P, o.r) + (lvl === 1 ? r.next() * 10 : 0); if (v > bv) { bv = v; best = i; } });
+    c.opts.forEach((o, i) => { const v = questEase(G, P, QUEST[o.id]) * (perkValue(G, P, o.r) + (o.g || 0) * 2.6) + (lvl === 1 ? r.next() * 10 : 0); if (v > bv) { bv = v; best = i; } });
     act(G, P.pid, { t: 'choose', i: best });
     return;
   }

@@ -14,7 +14,20 @@ const PERK_GLYPH = {
   p_bless: 'i_heart', g_eot: 'i_heart', p_up: 'i_up', g_tier: 'i_up', p_armor: 'i_armor', g_armor: 'i_armor',
   p_find: 'i_boon', p_tribe: 'i_boon', g_golden: 'i_boon', p_war: 'k_wind', g_war: 'k_wind', g_cry: 'k_fx', g_dr: 'k_dr',
 };
-const perkGlyph = (id) => glyph(PERK_GLYPH[id] || 'i_boon');
+// Дар фракции (правила версии 11) — знак фракции
+const perkGlyph = (id) => glyph(PERK[id] && PERK[id].tr ? 't_' + PERK[id].tr : PERK_GLYPH[id] || 'i_boon');
+// сложность Подвига (правила версии 11)
+const QUEST_D = { 1: 'Лёгкая', 2: 'Средняя', 3: 'Трудная' };
+const questD = (d) => (d ? `<i class="qd qd${d}">${QUEST_D[d]}</i>` : '');
+const questGold = (g) => (g ? ` и <b>+${g}</b>${glyph('i_gold')}` : '');
+// знамения партии (первое и, с 8-го хода, второе) и Дары, которые они дали всем — не личные
+const omensOf = (v) => [v.omen, v.omen2].filter(Boolean);
+function ownPerks(v, perks) {
+  const out = (perks || []).slice();
+  for (const o of omensOf(v)) { const k = OMEN[o] && OMEN[o].perk; const i = k ? out.indexOf(k) : -1; if (i >= 0) out.splice(i, 1); }
+  return out;
+}
+const perkCount = (list) => { const c = {}; for (const id of list) c[id] = (c[id] || 0) + 1; return c; };
 const choiceKey = (v) => (v.me.choice ? v.me.choice.k + ':' + v.round : '');
 const BOON_LV = { 1: 'Малые Дары', 2: 'Великие Дары' };
 const RELIC_LV = { 1: 'Реликвия', 2: 'Реликвия посильнее', 3: 'Великая реликвия' };
@@ -45,18 +58,12 @@ function modsBtnHTML(v) {
 // сводка: знамение, подвиг, дары
 function modsSheet(v) {
   const me = v.me, q = me.quest;
-  const own = (me.perks || []).filter((id, i) => !(v.omen && OMEN[v.omen].perk === id && me.perks.indexOf(id) === i)); // Дар знамения — не ваш личный
-  const cnt = {};
-  for (const id of own) cnt[id] = (cnt[id] || 0) + 1;
+  const cnt = perkCount(ownPerks(v, me.perks));
   let h = `<h2>${esc(modsTitle(v))}</h2>`;
-  if (v.omen) h += `<div class="modrow omen">${glyph('i_omen')}<div><b>Знамение: ${esc(OMEN[v.omen].name)}</b><span>${esc(omenText(v.omen, v.v))}</span></div></div>`;
+  h += omenRows(v);
   if (v.mods && v.mods.q) {
-    if (q) {
-      const Q = QUEST[q.id], R = PERK[q.r];
-      h += `<div class="modrow${q.done ? ' done' : ''}">${glyph('i_quest')}<div><b>Подвиг «${esc(Q.name)}»${q.done ? ' — выполнен' : ''}</b><span>${esc(questText(Q, q.need))}</span>`
-        + `<div class="qbar"><i style="width:${Math.round(100 * q.n / q.need)}%"></i><em>${q.n} из ${q.need}</em></div>`
-        + `<span class="rw">Награда: <b>${esc(R.name)}</b> — ${esc(R.text)}</span></div></div>`;
-    } else h += `<div class="modrow muted">${glyph('i_quest')}<div><b>Подвиг</b><span>${v.round < 3 ? 'В начале 3-го хода — выбор одной из трёх задач с наградой.' : 'Не выбран.'}</span></div></div>`;
+    if (q) h += questRow(q);
+    else h += `<div class="modrow muted">${glyph('i_quest')}<div><b>Подвиг</b><span>${v.round < 3 ? 'В начале 3-го хода — выбор одной из трёх задач с наградой' + (v.v >= 11 ? ': лёгкой, средней и трудной.' : '.') : 'Не выбран.'}</span></div></div>`;
   }
   if (v.mods && v.mods.b) {
     const next = v.round < 6 ? 'Малые Дары — в начале 6-го хода, великие — 9-го.' : v.round < 9 ? 'Великие Дары — в начале 9-го хода.' : '';
@@ -77,6 +84,31 @@ function modsSheet(v) {
   if ($('#mdRel')) $('#mdRel').onclick = () => { s.close(); relicSheet(App.view); };
 }
 
+// строки знамений (первое; второе — с 8-го хода правил версии 11)
+function omenRows(v) {
+  let h = '';
+  omensOf(v).forEach((o, i) => { h += `<div class="modrow omen">${glyph('i_omen')}<div><b>${i ? 'Второе знамение' : 'Знамение'}: ${esc(OMEN[o].name)}</b><span>${esc(omenText(o, v.v))}</span></div></div>`; });
+  if (v.omen && !v.omen2 && v.v >= 11 && v.round < OMEN2_ROUND) h += `<p class="muted">Второе знамение — в начале ${OMEN2_ROUND}-го хода.</p>`;
+  return h;
+}
+// строка Подвига: задача, прогресс, награда
+function questRow(q) {
+  const Q = QUEST[q.id], R = PERK[q.r];
+  return `<div class="modrow${q.done ? ' done' : ''}">${glyph('i_quest')}<div><b>Подвиг «${esc(Q.name)}»${q.done ? ' — выполнен' : ''}${questD(q.d)}</b><span>${esc(questText(Q, q.need))}</span>`
+    + `<div class="qbar"><i style="width:${Math.round(100 * q.n / q.need)}%"></i><em>${q.n} из ${q.need}</em></div>`
+    + `<span class="rw">Награда: <b>${esc(R.name)}</b> — ${esc(R.text)}${questGold(q.g)}</span></div></div>`;
+}
+// модуль у соперника (окно игрока): Подвиг, Дары, реликвии на его столе в последнем бою
+function oppModsHTML(v, p, b) {
+  if (!v.mods) return '';
+  let h = '';
+  if (p.quest) h += questRow(p.quest);
+  const cnt = perkCount(ownPerks(v, p.perks));
+  for (const id of Object.keys(cnt)) h += `<div class="modrow">${perkGlyph(id)}<div><b>${esc(PERK[id].name)}${cnt[id] > 1 ? ' ×' + cnt[id] : ''}</b><span>${esc(PERK[id].text)}</span></div></div>`;
+  for (const m of (b && b.board) || []) for (const x of m.rel || []) h += `<div class="modrow">${relicGlyph(x.id)}<div><b>«${esc(RELIC[x.id].name)}» — ${esc(CARD[m.id].name)}</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`;
+  return h ? `<h3 class="modh">${esc(modsTitle(v))}</h3>${h}` : '';
+}
+
 // окно выбора Подвига или Дара
 function showChoice(v) {
   const me = v.me, c = me.choice, quest = c.k === 'quest', relic = c.k === 'relic';
@@ -89,10 +121,10 @@ function showChoice(v) {
     if (relic) return `<button type="button" class="chopt" data-i="${i}">${relicGlyph(o)}<div><b>${esc(RELIC[o].name)}</b><span>${esc(relicText(o, c.lv))}</span></div></button>`;
     if (quest) {
       const Q = QUEST[o.id], R = PERK[o.r];
-      return `<button type="button" class="chopt" data-i="${i}">${glyph('i_quest')}<div><b>${esc(Q.name)}</b><span>${esc(questText(Q, o.n))}</span><span class="rw">${perkGlyph(o.r)}<b>${esc(R.name)}</b> — ${esc(R.text)}</span></div></button>`;
+      return `<button type="button" class="chopt" data-i="${i}">${glyph('i_quest')}<div><b>${esc(Q.name)}${questD(o.d)}</b><span>${esc(questText(Q, o.n))}</span><span class="rw">${perkGlyph(o.r)}<b>${esc(R.name)}</b> — ${esc(R.text)}${questGold(o.g)}</span></div></button>`;
     }
     const P0 = PERK[o.id];
-    return `<button type="button" class="chopt" data-i="${i}"${o.cost > me.gold ? ' data-poor="1"' : ''}>${perkGlyph(o.id)}<div><b>${esc(P0.name)}</b><span>${esc(P0.text)}</span></div><span class="ccost">${goldCost(o.cost)}</span></button>`;
+    return `<button type="button" class="chopt${P0.tr ? ' tribe' : ''}" data-i="${i}"${o.cost > me.gold ? ' data-poor="1"' : ''}>${perkGlyph(o.id)}<div><b>${esc(P0.name)}${P0.tr ? `<i class="qd tr">${esc(TRIBES[P0.tr].name)}</i>` : ''}</b><span>${esc(P0.text)}</span></div><span class="ccost">${goldCost(o.cost)}</span></button>`;
   }).join('');
   const s = openSheet(`<h2>${title}</h2><p class="muted">${sub}</p><div class="chlist">${opts}</div>`
     + `<div class="acts"><button class="btn sec" id="chMin">Свернуть</button>${quest || relic ? '' : '<button class="btn sec" id="chSkip">Пропустить</button>'}<button class="btn" id="chTake" disabled>${quest || relic ? 'Взять' : 'Купить'}</button></div>`, { modal: true });
@@ -151,17 +183,19 @@ function relicSheet(v) {
   }));
 }
 
-// знамение партии — один раз в начале
+// знамение партии — один раз в начале; второе (правила версии 11) — один раз на 8-м ходу
 function omenIntro(v, gid) {
-  if (!v.omen || v.round > 2) return false;
+  const two = !!v.omen2 && v.round >= OMEN2_ROUND && v.round <= OMEN2_ROUND + 1;
+  if (!v.omen || (v.round > 2 && !two)) return false;
+  const key = two ? gid + ':2' : gid;
   const seen = store.get('omenSeen', {});
-  if (seen[gid]) return false;
-  seen[gid] = 1;
+  if (seen[key]) return false;
+  seen[key] = 1;
   const ks = Object.keys(seen);
-  if (ks.length > 20) delete seen[ks[0]];
+  if (ks.length > 30) delete seen[ks[0]];
   store.set('omenSeen', seen);
-  const o = OMEN[v.omen];
-  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">Знамение партии: ${esc(o.name)}</h2><p style="text-align:center">${esc(omenText(v.omen, v.v))}</p><p class="muted" style="text-align:center">Действует на всех до конца партии. Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
+  const id = two ? v.omen2 : v.omen, o = OMEN[id];
+  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">${two ? 'Второе знамение' : 'Знамение партии'}: ${esc(o.name)}</h2><p style="text-align:center">${esc(omenText(id, v.v))}</p><p class="muted" style="text-align:center">${two ? `Теперь действуют оба: и «${esc(OMEN[v.omen].name)}», и это.` : 'Действует на всех до конца партии.'} Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
   sfx('discover');
   if (!RM()) { const g = $('.omenbig', s.el); if (g) g.animate([{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'ease-out' }); }
   return true;
