@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-19·41bb94e2">
+<meta name="app-build" content="2026-12-19·3ac8bdcd">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -523,6 +523,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 #fxl > .dmg.coin { color: #FFE9A0; text-shadow: 0 0 4px #7A5200, 0 2px 0 #7A5200; font-size: 22px; }
 #fxl > .dmg.spend { color: #FFF; text-shadow: 0 0 4px #6B4A10, 0 2px 0 #6B4A10; font-size: 20px; }
 #fxl > .dmg.big { font-size: 44px; }
+#fxl > .turnb { padding: 10px 30px; border-radius: 20px; background: rgba(30, 22, 8, .82); color: #FFE7A3; font: 700 32px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; box-shadow: 0 0 40px rgba(255, 200, 80, .55); white-space: nowrap; }
 /* слой эффектов */
 #fxl { position: fixed; inset: 0; pointer-events: none; z-index: 65; overflow: hidden; }
 #fxl > * { position: fixed; pointer-events: none; }
@@ -756,6 +757,14 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .card .rlc .gl { width: 74%; height: 74%; color: #5A3A00; stroke-width: 3.4; }
 .card .rlc b { position: absolute; right: -35%; bottom: -30%; font-size: max(10px, calc(var(--cw, 90px) * .11)); line-height: 1; padding: 1px 3px; border-radius: 6px; background: #5A3A00; color: #FFE38A; }
 .lbl .lbx.td { color: color-mix(in srgb, var(--po) 70%, var(--text)); }
+/* Прилив — пять делений-волн (19.12.2026): закрашенные — сколько сейчас */
+.lbl .tdp { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: middle; }
+.lbl .tdp > i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--po) 75%, var(--text)); box-sizing: border-box; }
+.lbl .tdp > i.on { background: var(--po); border-color: var(--po); }
+/* номер хода на кнопке меню (19.12.2026) */
+.tb.mnb { flex-direction: column; justify-content: center; gap: 0; padding: 2px 8px; }
+.tb.mnb .gl { width: 20px; height: 20px; }
+.tb.mnb .rnd { font-size: 12px; line-height: 1.05; font-weight: 800; color: var(--text); }
 .modrow.due > .gl { color: var(--gold); }
 .modrow.rlhead { border-top: 0; }
 .modrow.rlhead > .gl { color: var(--gold); width: 44px; height: 44px; flex-basis: 44px; }
@@ -5836,6 +5845,8 @@ App.update = function (res) {
 // Ряды: витрина, ваш стол, рука. Существо можно перетащить (купить, выставить, переставить, продать)
 // или нажать на него — откроется окно с описанием и кнопками.
 
+// Прилив (правила версии 10): пять делений-волн, закрашено столько, сколько сейчас (решение владельца от 19.12.2026 — без «2/5»)
+const tidePips = (n) => `<i class="tdp">${Array.from({ length: TIDE_MAX }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</i>`;
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
 // Самоцвет показываем, когда он есть в игре у этого игрока: карты Гномов, герой Гномов или уже усиленный Самоцвет
@@ -5880,7 +5891,7 @@ function showGame(v) {
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
-        <button type="button" class="tb" id="bMenu" aria-label="Меню">${ICON_MENU}</button>
+        <button type="button" class="tb mnb" id="bMenu" aria-label="Меню, ход ${v.round}">${ICON_MENU}<small class="rnd">ход ${v.round}</small></button>
         <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${me.tier >= topT || me.upLock || me.gold < me.upCost || netWait ? 'disabled' : ''} title="${me.upLock && me.tier < topT ? esc(me.upLock) : 'Улучшить таверну'}">${glyph('i_up')}<span class="tnum">${me.tier}</span>${me.tier < topT ? goldCost(me.upCost) : ''}</button>
         <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
@@ -5892,7 +5903,7 @@ function showGame(v) {
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${v.tide10 ? ((v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${TIDE_MAX}">Прилив ${v.tide}/${TIDE_MAX}</b>` : '') : v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${v.tide10 ? ((v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${TIDE_MAX}" aria-label="Прилив ${v.tide} из ${TIDE_MAX}">Прилив${tidePips(v.tide)}</b>` : '') : v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Самоцвета">Самоцвет ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
@@ -6648,6 +6659,19 @@ function fxFloat(x, y, text, cls, ms) {
     { transform: 'translate(-50%, -160%) scale(.95)', opacity: 0 },
   ], { duration: ms || 1100, easing: 'ease-out' });
 }
+// «Ход N» крупно посередине в начале хода (решение владельца от 19.12.2026), без звука; номер хода всё время виден на кнопке меню
+function fxTurn(n, rm) {
+  const t = $('#tav'), r = t ? t.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+  const d = fxEl('turnb', r.left + r.width / 2, r.top + r.height * 0.42);
+  d.textContent = 'Ход ' + n;
+  const c = 'translate(-50%, -50%)';
+  return fxRun(d, rm ? [{ transform: c, opacity: 0 }, { transform: c, opacity: 1, offset: 0.2 }, { transform: c, opacity: 1, offset: 0.75 }, { transform: c, opacity: 0 }] : [
+    { transform: c + ' scale(.7)', opacity: 0 },
+    { transform: c + ' scale(1.06)', opacity: 1, offset: 0.2 },
+    { transform: c + ' scale(1)', opacity: 1, offset: 0.7 },
+    { transform: 'translate(-50%, -60%) scale(1)', opacity: 0 },
+  ], { duration: rm ? 1000 : 1400, easing: 'ease-out' });
+}
 // расходящееся кольцо
 function fxRing(x, y, size, color, ms, width) {
   const d = fxEl('ring', x, y);
@@ -6817,7 +6841,7 @@ function animateTable(prev, v) {
   const els = $$('#game .zone .card');
   // новый ход (или первый показ): витрина выкладывается по одной
   if (!prev || prev.round !== v.round || prev.other) {
-    if (prev && prev.round !== v.round) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); }
+    if (prev && prev.round !== v.round) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm); }
     playFxl(me, null, rm ? 300 : 950); // «В начале хода» и сила героя — после того, как выложится витрина
     return;
   }
