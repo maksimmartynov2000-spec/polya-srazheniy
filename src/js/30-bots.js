@@ -220,6 +220,7 @@ function botValue(G, P, m, inShop) {
     if (TIDE_EBB[m.id]) v += TIDE_EBB[m.id] * (mates.filter((x) => TIDE_UP[x.id]).length + 0.6 * mates.filter((x) => TIDE_FAN[x.id]).length + ((P.tide || 0) >= 2 ? 1 : -1));
     if (TIDE_FAN[m.id]) v += TIDE_FAN[m.id] * (TIDE_FALL[m.id] ? 1.5 * mates.filter((x) => TIDE_EBB[x.id]).length : mates.filter((x) => TIDE_UP[x.id]).length + 0.5 * mates.filter((x) => TIDE_EBB[x.id]).length);
   }
+  if (c.v >= 12 || kw.hunt || kw.stone || (m.eq && m.eq.length)) v += botValue12(G, P, m, inShop);
   // Слияние: не занимает места на столе
   if (c.merge && P.board.length >= 5) v += 2;
   if (inShop && !m.g) {
@@ -227,6 +228,73 @@ function botValue(G, P, m, inShop) {
     v += own >= 2 ? (pf.st === 'triple' ? 13 : 10) : own === 1 ? (pf.st === 'triple' ? 3.5 : 2) : 0;
   }
   return v;
+}
+
+// правила версии 12: Охота (Оборотни), вещи (Гильдия), Каменная кожа (Гномы), новые существа 7-го уровня
+const HUNT_FANS = { iw_hound: 0.8, iw_howler: 0.5, iw_herbal: 1.5, iw_bloodpriest: 1.5, iw_grey: 1.0, iw_wolfking: 1.5 };
+const FORGE = { mg_helper: 3, mg_armorer: 3, mg_bladesmith: 6, mg_lancer: 3, mg_client: 4, mg_hall: 6 };
+const EQ_FANS = { mg_porter: 1.2, mg_tailor: 1.6, mg_fighter: 1.5, mg_dealer: 1.5, mg_great: 2.5, mg_appraiser: 1.0 };
+const STONE_FANS = { dw_brewer: 1.2, dw_wall: 0.8, dw_forge: 2, dw_mountain: 2, dw_lord: 1.5 };
+const RUNES = { dw_carver: 1, dw_runemaster: 2, dw_engraver: 1 };
+function botValue12(G, P, m, inShop) {
+  const kw = m.kw || {}, c = CARD[m.id];
+  const mates = P.board.filter((x) => x !== m);
+  const left = Math.max(1, 15 - G.round);
+  const prey = P.prey || 0;
+  const hunters = mates.filter((x) => x.kw.hunt).length;
+  const stones = mates.filter((x) => x.kw.stone).length;
+  const items = P.board.concat(P.hand).reduce((a, x) => a + (x.sp ? (SPELL[x.id] && SPELL[x.id].item ? 1 : 0) : eqN(x)), 0);
+  let v = 0;
+  if (kw.hunt) v += 1.5 + Math.min(left, 8) * 0.3 + (mates.some((x) => x.id === 'iw_bloodpriest') ? 1.5 : 0);
+  if (kw.stone) v += 1 + m.hp * 0.5;
+  if (!inShop && m.eq && m.eq.length) v += 1.5 * m.eq.length; // продадим — вещи пропадут
+  if (HUNT_FANS[m.id]) v += HUNT_FANS[m.id] * Math.min(4, hunters + (m.id === 'iw_hound' ? 0 : 0.5));
+  if (m.id === 'iw_tracker') v += mates.some((x) => !x.kw.hunt && tribeOf(x) === 'in') ? 2.5 : 0;
+  if (m.id === 'iw_skinner' && inShop) v += 2 * Math.min(5, Math.floor(prey / 3));
+  if (m.id === 'iw_packlead') v += 1.5 + 0.4 * mates.filter((x) => tribeOf(x) === 'in').length;
+  if (m.id === 'iw_trophy') v += 1 + 1.6 * Math.min(2, Math.floor(prey / 6)) * Math.min(left, 6) / 3;
+  if (m.id === 'iw_prince' && inShop) v += 2 * Math.floor(prey / 5) * (1 + mates.filter((x) => tribeOf(x) === 'in').length) * 0.8;
+  if (m.id === 'iw_eternal' || m.id === 'iw_bloodbeast') v += 3;
+  if (FORGE[m.id]) v += FORGE[m.id] + (mates.some((x) => EQ_FANS[x.id]) ? 1.5 : 0);
+  if (m.id === 'mg_smith') v += 1.5 * Math.min(left, 6) * 0.6;
+  if (EQ_FANS[m.id]) v += EQ_FANS[m.id] * (1 + Math.min(4, items + mates.filter((x) => FORGE[x.id] || x.id === 'mg_smith').length)) * 0.8;
+  if (m.id === 'mg_quarter') v += 1.4 * items;
+  if (m.id === 'mg_elder' && inShop) v += 2 * items;
+  if (m.id === 'mg_champion') v += 2.5 * items;
+  if (m.id === 'mg_treasurer') v += G.round <= 12 ? 4 : 1;
+  if (m.id === 'mg_junk') v += 0.5;
+  if (RUNES[m.id] && inShop) v += 2.5 * Math.min(RUNES[m.id], mates.filter((x) => !x.kw.stone).length) + (m.id === 'dw_engraver' ? 4 : 0);
+  if (m.id === 'dw_runeguard' && inShop) v += 1.5 * mates.filter((x) => !x.kw.stone).length;
+  if (STONE_FANS[m.id]) v += STONE_FANS[m.id] * Math.min(5, stones + 0.5);
+  if (m.id === 'dw_ancestor') v += 1.2 * mates.length;
+  if (m.id === 'dw_warden') v += P.hp <= 15 ? 6 : 3;
+  // 7-й уровень: особые правила
+  if (m.id === 'jp_boneking' || m.id === 'jp_cryptlord') v += 1.2 * mates.filter((x) => isSumPayoff(x) || isSummoner(x)).length;
+  if (m.id === 'eg_paladin') v += 1.5 * mates.filter((x) => x.kw.shield).length;
+  if (m.id === 'sl_grovelady') v += 0.8 * mates.filter((x) => tribeOf(x) === 'sl').length;
+  if (m.id === 'ce_scrollkeeper' || m.id === 'ce_firemage') v += 1 + 0.15 * Math.min(20, P.casts || 0);
+  if (m.id === 'pe_hoarder') v += G.round <= 13 ? 3 : 1;
+  if (m.id === 'po_abyss') v += 1.2 * mates.filter((x) => tribeOf(x) === 'po').length;
+  return v;
+}
+// вещь — на кого надеть: свойство — тому, у кого его нет и кому оно больше даст; Бойцу и любителям вещей — в первую очередь
+function itemTarget(G, P, id) {
+  const it = ITEM[id];
+  if (!it || !P.board.length) return null;
+  const great = P.board.find((x) => x.id === 'mg_great');
+  const score = (x) => {
+    let s = x.atk + x.hp;
+    if (it.kw && x.kw[it.kw]) s -= 12;
+    if (x.id === 'mg_fighter') s += 8;
+    if (CARD[x.id].token) s -= 4;
+    if (great) { const i = P.board.indexOf(great), j = P.board.indexOf(x); if (Math.abs(i - j) === 1) s += 4; }
+    if (it.kw === 'taunt' || id === 'it_mail' || it.kw === 'thorns') s += x.hp * 0.6 + (x.kw.taunt ? 3 : 0);
+    if (it.kw === 'wind' || it.kw === 'shield' || it.kw === 'stealth' || id === 'it_sword') s += x.atk * 0.8 + (x.kw.wind ? 3 : 0) + (x.kw.hunt ? 3 : 0);
+    if (it.kw === 'poison') s += x.hp * 0.5 - x.atk * 0.3 + (x.kw.wind ? 4 : 0);
+    if (x.kw.stone && (id === 'it_mail' || it.kw === 'taunt')) s += 3;
+    return s;
+  };
+  return P.board.reduce((b, x) => (score(x) > score(b) ? x : b));
 }
 
 // модуль: ценность Дара для бота (в тех же единицах, что существа) и выбор Подвига или Дара
@@ -287,6 +355,13 @@ function perkValue(G, P, id) {
       case 'f_in2': return 2 + left * w;
       case 'f_po1': return 0.8 * left;
       case 'f_po2': return 2 + left * w;
+      // правила версии 12
+      case 'f2_in1': return 1.3 * left * w;
+      case 'f2_in2': return 2 + 1.2 * left * (0.3 + 0.2 * P.board.filter((x) => x.kw.hunt).length);
+      case 'f2_me1': return 0.9 * left;
+      case 'f2_me2': return 2 + 1.6 * left * w;
+      case 'f2_cn1': return 0.9 * left * w;
+      case 'f2_cn2': return 3 + 2.5 * P.board.filter((x) => x.kw.stone).length;
     }
   }
   return 2;
@@ -444,6 +519,7 @@ function spellValue8(G, P, sp) {
 }
 // цель заклинания на существо: усиления — на самое крупное (Эльфов — яблоко), жертва — на самое ненужное
 function spellTarget(G, P, sp) {
+  if (sp.item) return itemTarget(G, P, sp.id);
   if (!sp.tg) return null;
   const ok = P.board.filter((m) => sp.tg(P, m));
   if (!ok.length) return null;

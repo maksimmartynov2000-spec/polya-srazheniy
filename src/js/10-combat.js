@@ -13,6 +13,7 @@ const live = (m) => !m.dead && m.hp > 0;
 const snap = (m) => {
   const o = { u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw: Object.assign({}, m.kw), dr: (m.dr || []).slice() };
   if (m.rel && m.rel.length) o.rel = m.rel.map((x) => ({ id: x.id, lv: x.lv }));
+  if (m.eq && m.eq.length) o.eq = m.eq.map((x) => ({ id: x.id }));
   if (m.nofx) o.nofx = 1;
   return o;
 };
@@ -21,7 +22,11 @@ function runCombat(sideA, sideB, seed) {
   const st = { s: seed >>> 0 };
   const r = rngFrom(st, 's');
   const sides = [sideA, sideB];
-  const B = sides.map((S, s) => (S.board || []).map((m) => Object.assign(snap(m), { s, att: false, mhp: m.hp })));
+  const B = sides.map((S, s) => (S.board || []).map((m) => Object.assign(snap(m), { s, att: false, mhp: m.hp, ou: m.u })));
+  // правила версии 12: что останется навсегда (по номеру существа на столе), Добыча, «сразу атакуют», Вождь павших
+  const perm = [{}, {}], prey = [0, 0], rush = [], blood = [0, 0];
+  const flag = (m, k) => !m.nofx && CARD[m.id][k];
+  const fallen = [0, 1].map((s) => sum(B[s], (m) => (flag(m, 'fallen') ? CARD[m.id].fallen * (m.g ? 2 : 1) : 0)));
   // ключ силы героя стороны: с правил версии 7 у героя одна из двух сил (id или id + '2')
   const pk = (s) => sides[s].pw || sides[s].hero;
   const has = (m, key) => !m.nofx && CARD[m.id].fx[key];
@@ -53,6 +58,43 @@ function runCombat(sideA, sideB, seed) {
     // Самоцвет в бою — по силе Самоцвета этой стороны
     jade(s, t, k) { if (!t) return; const j = sides[s].jade || { a: 1, h: 1 }; C.buff(t, j.a * (k || 1), j.h * (k || 1)); },
     setAtk(m, v) { m.atk = v; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
+    // навсегда (правила версии 12): усиление, которое останется на существе и после боя (Охота, закалка, Вождь павших)
+    perm(m, a, h) {
+      if (!m) return;
+      if (live(m)) C.buff(m, a, h);
+      if (m.ou == null) return;
+      const p = perm[m.s][m.ou] || (perm[m.s][m.ou] = { a: 0, h: 0 });
+      p.a += a; p.h += h;
+      log.push({ e: 'perm', u: m.u, a, h });
+    },
+    casts: (s) => sides[s].casts || 0,
+    // Небесный паладин: Щит выдерживает два удара
+    shield2(t) { if (!t.kw.shield) return; t.kw.shield = 2; log.push({ e: 'kw', u: t.u, k: 'shield', v: 2 }); },
+    // Рыцарь-поединщик: бьются по очереди, пока одно не погибнет
+    duel(m, t) {
+      for (let i = 0; i < 60 && live(m) && live(t); i++) {
+        if (!m.atk && !t.atk) break;
+        log.push({ e: 'att', u: m.u, t: t.u });
+        const da = m.atk, dt = t.atk;
+        hit(t, da, m); hit(m, dt, t);
+      }
+      settle(m.s);
+    },
+    // Капитан абордажа: существо противника переходит к вам на этот бой — у вас появляется такое же, у противника оно тихо уходит
+    steal(m, t) {
+      if (!live(t) || onBoard(m.s).length >= RULES.maxBoard) return;
+      log.push({ e: 'zap', f: m.u, s: m.s, t: t.u });
+      C.summonFor(m.s, m, t.id, t.g, 1, true, (x) => { x.atk = t.atk; x.hp = t.hp; x.mhp = t.hp; x.kw = Object.assign({}, t.kw); x.dr = (t.dr || []).slice(); if (t.eq) x.eq = t.eq; x.ou = null; if (t.nofx) x.nofx = 1; });
+      t.left = 1; t.hp = 0;
+      log.push({ e: 'hit', u: t.u, d: 0, hp: 0 });
+      settle(m.s);
+    },
+    // Двойник: становится копией существа t (числа, свойства, эффекты)
+    copyOf(m, t) {
+      m.id = t.id; m.g = t.g; m.atk = t.atk; m.hp = t.hp; m.mhp = t.hp; m.kw = Object.assign({}, t.kw); m.dr = (t.dr || []).slice();
+      if (t.nofx) m.nofx = 1;
+      log.push({ e: 'xf', u: m.u, m: snap(m) });
+    },
     give(m, k) { if (m.kw[k]) return; m.kw[k] = 1; log.push({ e: 'kw', u: m.u, k, v: 1 }); },
     take(m, k) { if (!m.kw[k]) return; delete m.kw[k]; log.push({ e: 'kw', u: m.u, k, v: 0 }); },
     dmg(src, t, amt, heroSide) {
@@ -79,6 +121,7 @@ function runCombat(sideA, sideB, seed) {
       for (let i = 0; i < (count || 1); i++) {
         if (onBoard(s).length >= RULES.maxBoard) break;
         const t = mk(id, g, s);
+        if (back && m && m.ou != null) t.ou = m.ou;
         if (prep) prep(t);
         B[s].splice(idx, 0, t);
         log.push({ e: 'sum', s, i: B[s].slice(0, idx).filter((x) => !x.dead).length, m: snap(t) });
@@ -88,6 +131,7 @@ function runCombat(sideA, sideB, seed) {
         // Дар «Некрополь» (правила версии 11): призванные +1/+1
         if (!back && sides[s].perk && sides[s].perk.sum) C.buff(t, sides[s].perk.sum, sides[s].perk.sum);
         if (!back) q.push(() => { for (const f of C.alive(s)) if (f !== t && has(f, 'sum')) { C.trig(f); fx(f, 'sum', t); } });
+        if (!back && C.alive(s).some((f) => flag(f, 'rush'))) rush.push(t);
       }
       return out;
     },
@@ -106,23 +150,55 @@ function runCombat(sideA, sideB, seed) {
     else f(C, m.s, m, m.g ? 2 : 1, extra);
   }
 
-  function hit(t, amt, src) {
-    if (amt <= 0 || !live(t)) return;
+  // by — кому засчитать убийство (по умолчанию src); возвращает, сколько урона сберегла Каменная кожа
+  function hit(t, amt, src, by) {
+    if (amt <= 0 || !live(t)) return 0;
     if (t.kw.shield) {
+      if (t.kw.shield > 1) { t.kw.shield--; log.push({ e: 'kw', u: t.u, k: 'shield', v: t.kw.shield }); return 0; }
       delete t.kw.shield;
       log.push({ e: 'kw', u: t.u, k: 'shield', v: 0 });
       const s = t.s;
       q.push(() => { for (const f of C.alive(s)) if (has(f, 'shieldLost')) { C.trig(f); fx(f, 'shieldLost', t); } });
-      return;
+      return 0;
     }
+    // Каменная кожа (правила версии 12): вдвое меньше урона, с округлением вверх
+    let saved = 0;
+    if (t.kw.stone) { const a2 = Math.ceil(amt / 2); saved = amt - a2; amt = a2; }
     t.hp -= amt;
-    log.push({ e: 'hit', u: t.u, d: amt, hp: t.hp });
+    log.push(saved ? { e: 'hit', u: t.u, d: amt, hp: t.hp, st: 1 } : { e: 'hit', u: t.u, d: amt, hp: t.hp });
     if (src && src.kw && src.kw.poison) {
       if (t.hp > 0) { t.hp = 0; log.push({ e: 'hit', u: t.u, d: 0, hp: 0, poison: 1 }); }
       // правила версии 10: Яд одноразовый — пропадает, как только нанёс урон существу (Щит его не тратит)
       if (sides[src.s] && sides[src.s].ven) { delete src.kw.poison; log.push({ e: 'kw', u: src.u, k: 'poison', v: 0 }); }
     }
+    const k = by || src;
+    if (t.hp <= 0 && !t.killer && k && k.s !== t.s) t.killer = k;
     if (t.hp > 0 && has(t, 'hurt')) q.push(() => { if (live(t)) { C.trig(t); fx(t, 'hurt'); } });
+    return saved;
+  }
+
+  // правила версии 12: Охота — во сколько раз больше (Жрец кровавой луны, Дар «Вечная охота»)
+  const huntX = (s, k) => 1 + sum(C.alive(s), (f) => (f !== k && flag(f, 'huntX') ? (f.g ? 2 : 1) : 0)) + ((sides[s].perk && sides[s].perk.hunt) || 0);
+  // кто кого убил: Охота и Добыча, «когда ваше существо убивает», Король волков, Костяной царь, Ведьма возмездия, Вождь павших
+  function credit(d) {
+    if (d.left) return;
+    const s = d.s, k = d.killer;
+    if (fallen[s] && d.ou != null) C.perm(d, fallen[s], fallen[s]);
+    for (const f of C.alive(1 - s)) if (has(f, 'foeDie')) { C.trig(f); fx(f, 'foeDie', d); }
+    if (!k || k.s === s) return;
+    const ks = k.s;
+    if (k.kw.hunt) {
+      prey[ks]++;
+      const x = huntX(ks, k) * (k.g ? 2 : 1);
+      if (live(k)) C.trig(k);
+      C.perm(k, x, x);
+      if (C.alive(ks).some((f) => flag(f, 'silenceHunt'))) { d.silent = 1; log.push({ e: 'mute', u: d.u, by: k.u }); }
+    }
+    if (pk(ks) === 'ranulf2' && blood[ks]++ < 3) { log.push({ e: 'hero', s: ks }); C.perm(k, 1, 0); }
+    k.kc = (k.kc || 0) + 1;
+    if (live(k) && has(k, 'kill')) { C.trig(k); fx(k, 'kill', d); }
+    for (const f of C.alive(ks)) if (has(f, 'fkill')) { C.trig(f); fx(f, 'fkill', k); }
+    if (live(k) && d.atk > 0 && C.alive(s).some((f) => flag(f, 'avenge'))) { log.push({ e: 'zap', f: d.u, s, t: k.u }); hit(k, d.atk, null, d); }
   }
 
   const iz = [0, 0], fr = [0, 0];
@@ -142,8 +218,11 @@ function runCombat(sideA, sideB, seed) {
       for (const s of [first, 1 - first]) for (const m of B[s]) if (!m.dead && m.hp <= 0) dead.push(m);
       if (!dead.length) { if (q.length) continue; return; }
       for (const d of dead) { d.dead = true; log.push({ e: 'die', u: d.u }); }
+      for (const d of dead) credit(d);
       for (const d of dead) {
         const s = d.s, more = moreDr(s);
+        if (d.left) continue;
+        if (d.silent) { for (const f of C.alive(s)) if (has(f, 'friendDie')) { C.trig(f); fx(f, 'friendDie', d); } continue; }
         if (!d.nofx && hasDr(d)) log.push({ e: 'dr', u: d.u, s });
         if (sides[s].stack) {
           // своё Посмертие: 1 + (золотое) + «ещё раз»; переданные Слиянием — 1 + «ещё раз»
@@ -190,6 +269,13 @@ function runCombat(sideA, sideB, seed) {
         }
       }
       for (const s of [0, 1]) B[s] = B[s].filter((m) => !m.dead);
+      // Последний берсерк: остался один на своей стороне — раз за бой +8/+8 и Ярость
+      for (const s of [0, 1]) {
+        const a = C.alive(s);
+        if (a.length !== 1 || !flag(a[0], 'lastStand') || a[0].ls) continue;
+        const m = a[0], x = CARD[m.id].lastStand * (m.g ? 2 : 1);
+        m.ls = 1; C.trig(m); C.buff(m, x, x); C.give(m, 'wind');
+      }
     }
   }
 
@@ -201,7 +287,7 @@ function runCombat(sideA, sideB, seed) {
     return m;
   }
 
-  function attack(a) {
+  function attack(a, depth) {
     const s = a.s;
     const en = C.alive(1 - s);
     if (!en.length || !live(a)) return;
@@ -209,12 +295,21 @@ function runCombat(sideA, sideB, seed) {
     let pool = en;
     if (en.some((x) => x.kw.stealth)) { const v = en.filter((x) => !x.kw.stealth); if (v.length) pool = v; }
     const taunts = pool.filter((x) => x.kw.taunt);
-    const t = r.pick(taunts.length ? taunts : pool);
+    const cand = taunts.length ? taunts : pool;
+    let t = flag(a, 'weakest') ? cand.reduce((b, x) => (x.hp < b.hp ? x : b)) : r.pick(cand);
+    // Небесный заступник: первые атаки по другим вашим существам принимает на себя
+    const g = C.alive(t.s).find((x) => x !== t && flag(x, 'guard') && (x.gk || 0) < CARD[x.id].guard * (x.g ? 2 : 1));
+    if (g) { g.gk = (g.gk || 0) + 1; C.trig(g); t = g; }
     log.push({ e: 'att', u: a.u, t: t.u });
     if (a.kw.stealth) C.take(a, 'stealth');
     const da = a.atk, dt = t.atk;
-    hit(t, da, a);
-    hit(a, dt, t);
+    const nb = flag(a, 'cleave') ? C.near(t) : [];
+    a.kc = 0;
+    const saved = hit(t, da, a);
+    if (!flag(a, 'ranged')) hit(a, dt, t);
+    for (const x of nb) { log.push({ e: 'zap', f: a.u, s, t: x.u }); hit(x, da, a); }
+    // Хозяин горы: сбережённое Каменной кожей получает атаковавший
+    if (saved > 0 && live(a) && C.alive(t.s).some((x) => flag(x, 'reflect'))) { log.push({ e: 'zap', f: t.u, s: t.s, t: a.u, k: 'stone' }); hit(a, saved, null, t); }
     // Шипы: атаковавший получает ещё 2 урона за уровень таверны хозяина шипов
     if (t.kw.thorns && live(a)) { log.push({ e: 'zap', f: t.u, s: t.s, t: a.u, k: 'thorns' }); hit(a, 2 * (sides[t.s].tier || 1), null); }
     // Регенерация: выжившие в схватке восстанавливают 2 здоровья за уровень таверны
@@ -223,6 +318,14 @@ function runCombat(sideA, sideB, seed) {
     // реликвия «Клык вампира»
     if (live(a)) { const k = relLv(a, 'r_fang'); if (k) { C.trig(a); C.buff(a, k, k); } }
     settle(s);
+    // Неутомимый охотник: убив, сразу атакует снова
+    if (flag(a, 'chain') && a.kc > 0 && live(a) && (depth || 0) < 6 && C.alive(1 - s).length) attack(a, (depth || 0) + 1);
+  }
+  // призванные при Хозяине склепа — атакуют сразу
+  function doRush() {
+    let n = 0;
+    while (rush.length && n < 40) { const x = rush.shift(); if (live(x) && x.atk > 0 && C.alive(1 - x.s).length) { n++; attack(x); } }
+    return n;
   }
 
   const n0 = onBoard(0).length, n1 = onBoard(1).length;
@@ -246,6 +349,9 @@ function runCombat(sideA, sideB, seed) {
     if (h === 'rostam2' && my.length) { log.push({ e: 'hero', s }); C.buff(my[0], 3, 3); }
     if (h === 'pele' && en.length) { log.push({ e: 'hero', s }); for (const t of r.shuffle(en.slice()).slice(0, 2)) C.dmg(null, t, 2, s); settle(s); }
     if (h === 'durga2') { const t = top(my, (x) => -x.hp); if (t) { log.push({ e: 'hero', s }); C.buff(t, 2, 2); if (!t.kw.stealth) C.give(t, 'stealth'); } }
+    // правила версии 12: Гримбольд, Ровена
+    if (h === 'grimbold' && my.length && !my[0].kw.stone) { log.push({ e: 'hero', s }); C.give(my[0], 'stone'); }
+    if (h === 'rowena2') { const t = top(my, (x) => -x.hp); if (t) { log.push({ e: 'hero', s }); C.buff(t, 2, 2); if (!t.kw.stealth) C.give(t, 'stealth'); } }
   }
   // знамения боя (правила версии 11; у обеих сторон одни и те же)
   for (const s of [turn, 1 - turn]) {
@@ -262,12 +368,13 @@ function runCombat(sideA, sideB, seed) {
   // Дары игрока (модуль): Щит крайним левым, прибавка всем; с правил версии 11 — Руны предков, Обет
   for (const s of [turn, 1 - turn]) {
     const pk = sides[s].perk;
-    if (!pk || !(pk.sh || pk.a || pk.h || pk.skel || pk.rebL) || !C.alive(s).length) continue;
+    if (!pk || !(pk.sh || pk.a || pk.h || pk.skel || pk.rebL || (pk.stone && C.alive(s).some((m) => m.kw.stone))) || !C.alive(s).length) continue;
     log.push({ e: 'perk', s });
     C.alive(s).slice(0, pk.sh).forEach((m) => C.give(m, 'shield'));
     if (pk.a || pk.h) for (const m of C.alive(s)) C.buff(m, pk.a, pk.h);
     if (pk.skel) { const m = C.alive(s)[0]; for (let j = 0; j < pk.skel; j++) m.dr.push('skel'); C.trig(m); }
     if (pk.rebL) for (const m of C.alive(s).filter((x) => !x.kw.reborn).slice(0, pk.rebL)) C.give(m, 'reborn');
+    if (pk.stone) for (const m of C.alive(s)) if (m.kw.stone) C.buff(m, 2 * pk.stone, 2 * pk.stone);
   }
   // реликвии в начале боя: «Боевое знамя» (соседи +1/+2 за ступень), «Перчатка вора», «Тотем рода», «Корона полководца»
   for (const s of [turn, 1 - turn]) {
@@ -312,7 +419,7 @@ function runCombat(sideA, sideB, seed) {
   }
 
   // ---- атаки по очереди ----
-  let attacks = 0;
+  let attacks = doRush();
   while (attacks < 400) {
     if (!C.alive(0).length || !C.alive(1).length) break;
     let a = nextAttacker(turn);
@@ -324,6 +431,7 @@ function runCombat(sideA, sideB, seed) {
     a.att = true;
     const times = a.kw.wind ? 2 : 1;
     for (let i = 0; i < times; i++) { if (live(a) && C.alive(1 - turn).length) { attack(a); attacks++; } }
+    attacks += doRush();
     turn = 1 - turn;
   }
 
@@ -332,5 +440,5 @@ function runCombat(sideA, sideB, seed) {
   const surv = w < 0 ? [] : (w === 0 ? a0 : a1);
   const dmg = w < 0 ? 0 : (sides[w].tier || 1) + sum(surv, (m) => CARD[m.id].tier);
   log.push({ e: 'end', w, dmg });
-  return { w, dmg, log, left: [a0.map(snap), a1.map(snap)] };
+  return { w, dmg, log, left: [a0.map(snap), a1.map(snap)], perm, prey };
 }

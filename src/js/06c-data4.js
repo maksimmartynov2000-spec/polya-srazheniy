@@ -35,10 +35,12 @@ const tideDir = (G) => (G.round <= 1 ? 0 : Math.sign(tideAt(G.round) - tideAt(G.
 // правила версии 10: Прилив у каждого свой — 0…TIDE_MAX, сам не меняется; поднимают и опускают (Отлив) карты Пиратов
 const TIDE_MAX = 5, TIDE_START = 1;
 function tideFor(G, P) { return v10(G) ? (P && P.tide) || 0 : tideOf(G); }
+// предел Прилива игрока: 5, с Владыкой пучины (7-й уровень, правила версии 12) — 8
+function tideMax(G, P) { return P && P.board && P.board.some((m) => CARD[m.id] && CARD[m.id].tideTo) ? Math.max(...P.board.map((m) => (CARD[m.id] && CARD[m.id].tideTo) || TIDE_MAX)) : TIDE_MAX; }
 // поднять (d > 0) или опустить (d < 0) Прилив игрока; потом «Когда ваш Прилив поднимается / спадает» (обработчик tide, d — на сколько)
 function tideMove(G, P, d, src) {
   if (!v10(G) || !P || !d) return 0;
-  const t0 = P.tide || 0, t1 = Math.max(0, Math.min(TIDE_MAX, t0 + d));
+  const t0 = P.tide || 0, t1 = Math.max(0, Math.min(Math.max(t0, tideMax(G, P)), t0 + d));
   if (t1 === t0) return 0;
   P.tide = t1;
   fxLog(P, { s: src == null ? null : src, k: 'tide', n: t1 - t0, v: t1 });
@@ -138,9 +140,9 @@ CARD_LIST.push(
   { id: 'jp_kamaitachi', name: 'Блуждающий призрак', tribe: 'jp', tier: 2, atk: 3, hp: 3, kw: ['stealth'], text: 'После того как вы призвали существо, получает +{1}/+{1}.',
     fx: { sumR(R, m, n, t) { if (t !== m) R.buff(m, n, n); }, sum(C, s, m, n, t) { if (t !== m && live(m)) C.buff(m, n, n); } } },
   { id: 'jp_tsuchigumo', name: 'Могильный паук', tribe: 'jp', tier: 4, atk: 5, hp: 6, kw: ['split'], text: '' },
-  { id: 'az_ocelot', name: 'Сова-сипуха', tribe: 'az', tier: 2, atk: 2, hp: 2, kw: ['stealth'], text: '<b>Жертва:</b> случайное ваше существо без Скрытности получает +{2}/+{1} и Скрытность.',
+  { id: 'az_ocelot', name: 'Сова-сипуха', tribe: 'az', tier: 2, atk: 2, hp: 3, kw: ['stealth'], text: '<b>Жертва:</b> случайное ваше существо без Скрытности получает +{2}/+{1} и Скрытность.',
     fx: { gone(R, m, n) { const t = R.rand(R.others(m, (x) => !x.kw.stealth)); if (t) { R.buff(t, 2 * n, n); R.give(t, 'stealth'); } } } },
-  { id: 'az_xipe', name: 'Болотная карга', tribe: 'az', tier: 4, atk: 4, hp: 4, kw: ['regen'], text: 'После вашей жертвы получает +{1}/+{1}.',
+  { id: 'az_xipe', name: 'Болотная карга', tribe: 'az', tier: 4, atk: 4, hp: 5, kw: ['regen'], text: 'После вашей жертвы получает +{1}/+{1}.',
     fx: { sacr(R, m, n) { R.buff(m, n, n); } } },
   { id: 'ce_bramble', name: 'Терновый дух', tribe: 'ce', tier: 2, atk: 2, hp: 4, kw: ['thorns'], text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
     fx: { cast(R, m, n) { R.buff(m, n, n); } } },
@@ -180,7 +182,7 @@ HERO_LIST.push(
   { id: 'durga', name: 'Ровена', title: 'укротительница зверей', tribe: 'in', armor: 8,
     power: { name: 'Колючий ошейник', cost: 1, text: 'Случайное ваше существо без Шипов получает Шипы.' },
     power2: { name: 'Зверь-спутник', cost: null, text: 'В начале боя ваше существо с наименьшим здоровьем получает +2/+2 и Скрытность.' } },
-  { id: 'maui', name: 'Рыжебород', title: 'гроза морей', tribe: 'po', needs: 'po', armor: 8,
+  { id: 'maui', name: 'Рыжебород', title: 'гроза морей', tribe: 'po', needs: 'po', armor: 7,
     power: { name: 'Абордажный крюк', cost: 1, text: 'Существо из витрины с наибольшей атакой попадает в вашу руку.' },
     power2: { name: 'Попутный ветер', cost: null, text: 'В начале хода ваш Прилив +1, а если он уже 5 — вы получаете 1 золотой.' } },
   { id: 'pele', name: 'Марго', title: 'пороховая королева', tribe: 'po', armor: 8,

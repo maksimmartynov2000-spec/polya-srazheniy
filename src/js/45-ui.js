@@ -89,6 +89,15 @@ function infoHTML(m) {
   for (const [t, d, stem] of TERMS) {
     if (low.includes((stem || t).toLowerCase()) || (t === 'Посмертие' && (m.dr || []).length) || (t === 'Слияние' && c.merge)) terms += `<p class="kwx"><b>${t}</b> — ${d}</p>`;
   }
+  if (c.item) {
+    const X = ITEM[c.id];
+    return `<div class="info">${cardHTML(m)}<div>`
+      + `<h3>${esc(c.name)}</h3><div class="sub">Вещь Гильдии · надевается на существо</div>`
+      + `<p class="txt">${esc(X.text)}</p>`
+      + (X.kw ? `<p class="kwx"><b>${KW[X.kw].name}</b> — ${KW[X.kw].text}</p>` : '')
+      + '<p class="kwx"><b>Вещь</b> — перетащите её на своё существо на столе или нажмите «Надеть». Вещь остаётся с существом навсегда: и в тройке, и в Слиянии. Продали существо — вещь пропала (если на столе нет Старьёвщика). Вещи куют мастера Гильдии, в витрине их не бывает.</p>'
+      + '</div></div>';
+  }
   if (c.spell) {
     return `<div class="info">${cardHTML(m)}<div>`
       + `<h3>${esc(c.name)}</h3><div class="sub">Заклинание${c.tr ? ' ' + esc(TRIBES[c.tr].of) : ''} · уровень ${c.tier} · ${c.cost} ${plural(c.cost, 'золотой', 'золотых', 'золотых')}</div>`

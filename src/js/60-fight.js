@@ -262,7 +262,7 @@ async function windFx(u) {
   await W8(210);
 }
 
-const KW_FX = { shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'], thorns: ['k_thorns', '#D98A5A'], split: ['k_split', '#8FD3FF'], stealth: ['k_stealth', '#AEB4CC'], regen: ['k_regen', '#6FE08A'] };
+const KW_FX = { hunt: ['k_hunt', '#E0603A'], stone: ['k_stone', '#B8AE9C'], shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'], thorns: ['k_thorns', '#D98A5A'], split: ['k_split', '#8FD3FF'], stealth: ['k_stealth', '#AEB4CC'], regen: ['k_regen', '#6FE08A'] };
 
 async function stepFight(e) {
   const at = (u) => findM(u);
@@ -293,6 +293,8 @@ async function stepFight(e) {
       if (!FX.skip) sfx(e.poison ? 'poison' : 'hit');
       if (e.poison) floatText(el, 'Яд', 'poison');
       else if (e.d > 0) { floatText(el, '−' + e.d); popStat(e.u, 'hp', 'rgba(255,90,70,.8)'); }
+      // Каменная кожа: часть удара ушла в камень — серый знак
+      if (e.st && el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, 'k_stone', '#B8AE9C', fms(220)); fxRing(c.x, c.y, c.r.width * 1.2, 'rgba(184,174,156,.95)', fms(200), 4); }
       await W8(110);
       break;
     }
@@ -303,7 +305,15 @@ async function stepFight(e) {
       if (!x) break;
       const el = cardEl(e.u);
       const c = el && ctr(el);
-      if (e.v) x.m.kw[e.k] = 1; else delete x.m.kw[e.k];
+      const prev = x.m.kw[e.k] || 0;
+      if (e.v) x.m.kw[e.k] = e.v; else delete x.m.kw[e.k];
+      // двойной Щит (Небесный паладин): удар снял один слой
+      if (e.k === 'shield' && e.v && prev > e.v) {
+        if (c && !FX.skip) { fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(255,214,102,.95)', fms(200), 5); floatText(el, 'Щит', 'gold'); sfx('shield'); }
+        syncRow(x.side);
+        await W8(150);
+        break;
+      }
       if (!FX.skip) sfx(!e.v && e.k === 'shield' ? 'shield' : 'kw');
       if (c && !FX.skip && e.v && e.k === 'reborn') fxWings(c.x, c.y, c.r.width * 1.7, '#FFE9A8', fms(380));
       syncRow(x.side);
@@ -317,7 +327,7 @@ async function stepFight(e) {
         } else if (e.v) {
           fxBadge(c.x, c.y, g, col, fms(260));
           fxRing(c.x, c.y, c.r.width * 1.3, col, fms(220), 4);
-          if (KW[e.k]) floatText(el, KW[e.k].name, 'buf');
+          if (KW[e.k]) floatText(el, e.k === 'shield' && e.v > 1 ? 'Щит ×2' : KW[e.k].name, 'buf');
         }
       }
       await W8(170);
@@ -454,6 +464,33 @@ async function stepFight(e) {
         }
       }
       await W8(160);
+      break;
+    }
+    case 'perm': {
+      // правила версии 12: усиление останется и после боя (Охота, закалка, Вождь павших)
+      const el = cardEl(e.u);
+      if (el && !FX.skip) { const c = ctr(el); fxFloat(c.x, c.y - c.r.height * 0.42, 'навсегда', 'gold', fms(520)); fxRing(c.x, c.y, c.r.width * 1.35, 'rgba(255,214,102,.9)', fms(220), 3); }
+      else { const p = FX.pos[e.u]; if (p && !FX.skip) fxFloat(p.x, p.y, 'навсегда +' + e.a + '/+' + e.h, 'gold', fms(520)); }
+      await W8(90);
+      break;
+    }
+    case 'mute': {
+      // Король волков: убитое охотником не срабатывает
+      const p = FX.pos[e.u];
+      if (p && !FX.skip) { fxBadge(p.x, p.y, 'k_hunt', '#E0603A', fms(260)); fxFloat(p.x, p.y - p.r.height * 0.2, 'Без Посмертия', 'dr', fms(480)); }
+      await W8(140);
+      break;
+    }
+    case 'xf': {
+      // Двойник: стал копией другого существа
+      const x = at(e.u);
+      if (!x) break;
+      FX.ids[e.u] = e.m.id;
+      FX.rows[x.side][x.i] = clone(e.m);
+      syncRow(x.side);
+      const el = cardEl(e.u);
+      if (el && !FX.skip) { const c = ctr(el); fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(200,170,255,.95)', fms(300), 5); fxGlow(el, 'rgba(200,170,255,.95)', fms(300)); floatText(el, 'Копия', 'gold'); sfx('summon'); }
+      await W8(240);
       break;
     }
     case 'perk': {

@@ -763,3 +763,16 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .zone.board .card.sp-ok { box-shadow: 0 0 0 3px var(--sp), 0 0 12px var(--sp); }
 .zone.board .card.sp-tgt { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--sp), 0 0 18px var(--sp); transform: translateY(-4%) scale(1.04); }
 .zone.board .card.sp-no { opacity: .55; }
+
+/* ---------- правила версии 12 (19.12.2026): Каменная кожа, вещи, Добыча ---------- */
+.card.stn::after { content: ''; position: absolute; inset: 2px; border-radius: inherit; pointer-events: none; border: 2px solid rgba(176, 166, 150, .95); box-shadow: inset 0 0 0 1px rgba(60, 54, 46, .45), 0 0 0 1px rgba(60, 54, 46, .35); }
+.card .eqb { position: absolute; left: 9%; top: 13%; width: max(16px, calc(var(--cw, 90px) * .2)); height: max(16px, calc(var(--cw, 90px) * .2)); border-radius: 50%; background: linear-gradient(#F2C79A, #B8692E); box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .4); display: flex; align-items: center; justify-content: center; }
+.card .rlc + .eqb { top: 36%; }
+.card .eqb .gl { width: 74%; height: 74%; color: #4A2A10; stroke-width: 3.4; }
+.card .eqb b { position: absolute; right: -35%; bottom: -30%; font-size: max(10px, calc(var(--cw, 90px) * .11)); line-height: 1; padding: 1px 3px; border-radius: 6px; background: #4A2A10; color: #F2C79A; }
+.card.item { border-color: var(--me); }
+.card.item .trb { background: var(--me); }
+.card .ibon { position: absolute; bottom: calc(var(--cw, 90px) * -.07); left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 9px; white-space: nowrap;
+  font-weight: 800; font-size: max(12px, calc(var(--cw, 90px) * .15)); color: #3A2410; background: linear-gradient(#F6D9B4, #D9A06A); border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); font-variant-numeric: tabular-nums; }
+.lbl .lbx.pr { color: color-mix(in srgb, var(--in) 70%, var(--text)); }
+.lbl .tdp > i[data-x] { border-style: dashed; }

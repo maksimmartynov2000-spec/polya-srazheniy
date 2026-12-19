@@ -192,8 +192,10 @@ const HERO_LOOK = {
 };
 
 function heroArt(id) {
-  const L = HERO_LOOK[id];
-  if (!L) return glyph('h_' + id);
+  // герои версии 12 носят портрет прежнего героя своей фракции (поле look)
+  const lk = typeof HERO !== 'undefined' && HERO[id] && HERO[id].look;
+  const L = HERO_LOOK[id] || (lk && HERO_LOOK[lk]);
+  if (!L) return glyph('h_' + (lk || id));
   const ink = INK;
   const sk = SKIN[L.skin] || SKIN.o, hr = HAIR[L.hair] || HAIR.brn, cl = L.cloth, H = L.hat;
   const P = [];

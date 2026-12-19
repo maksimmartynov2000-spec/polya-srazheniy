@@ -118,6 +118,7 @@ function fxKind(x) {
     case 'morph': return { c: '#E8579A', icon: 'k_morph' };
     case 'relic': return { c: '#F2B92E', icon: 'i_relic' };
     case 'tide': return { c: '#3FB0E0', icon: 'i_tide' };
+    case 'equip': return { c: '#D9934A', icon: 'i_item' };
     default: return { c: '#FFD24A', icon: 'k_fx' };
   }
 }
@@ -217,11 +218,27 @@ function animateTable(prev, v) {
   const els = $$('#game .zone .card');
   // новый ход (или первый показ): витрина выкладывается по одной
   if (!prev || prev.round !== v.round || prev.other) {
-    if (prev && prev.round !== v.round) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm); }
-    playFxl(me, null, rm ? 300 : 950); // «В начале хода» и сила героя — после того, как выложится витрина
+    const turn = !!(prev && prev.round !== v.round);
+    if (turn) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm); }
+    // окна выбора ждут конца показа (gameSheets): сначала «Ход N» и эффекты начала хода, потом окно
+    const k = ++SOT_N, t0 = performance.now(), r0 = FXL_RUN;
+    App.sotWait = k;
+    const open = () => {
+      if (App.sotWait !== k) return;
+      if (App.screen !== 'game') { App.sotWait = 0; return; }
+      if (sheetOpen() || drag) { setTimeout(open, 400); return; } // человек сам открыл окно или тащит карточку — подождём
+      App.sotWait = 0;
+      gameSheets(App.view);
+    };
+    const end = () => setTimeout(open, Math.max(rm ? 150 : 250, (turn ? (rm ? 700 : 1250) : 0) - (performance.now() - t0)));
+    playFxl(me, null, rm ? 300 : 950, end); // «В начале хода» и сила героя — после того, как выложится витрина
+    if (FXL_RUN === r0) end(); // показывать нечего
+    setTimeout(open, rm ? 5000 : 9000); // запасной путь: окно не ждёт дольше, даже если показ затянулся
     return;
   }
+  const r1 = FXL_RUN;
   const tgt = playFxl(me, prev, rm ? 150 : 320); // лучи: кто кого усилил
+  if (FXL_RUN !== r1) App.sotWait = 0; // новое действие оборвало показ начала хода — окно можно сразу
   const snd = {};
   const seen = new Set();
   const born = [];
@@ -374,6 +391,13 @@ const HERO_FX = {
   freya: { c: '#FFC94A', beam: 'orb', snd: 'bank' },
   thoth: { c: '#9FE6D0', beam: 'orb', snd: 'discover' },
   sadko: { c: '#6FB7E0', beam: 'orb', snd: 'pluck' },
+  // герои версии 12
+  hilda: { c: '#A9C4DA', beam: 'orb', snd: 'kw' },
+  grimbold: { c: '#C9D2DA', beam: 'orb', snd: 'buff' },
+  ranulf: { c: '#E05A47', beam: 'dark', snd: 'power' },
+  rowena: { c: '#8FD86B', beam: 'leaf', snd: 'power' },
+  konrad: { c: '#FFB347', beam: 'orb', snd: 'forge' },
+  matias: { c: '#F2C14E', beam: 'orb', snd: 'forge' },
 };
 const hfx = (h) => HERO_FX[h] || { c: '#FFE07A', beam: 'orb', snd: 'power' };
 
@@ -506,7 +530,7 @@ function heroFx(hero, el, label) {
 }
 
 // ---------- журнал «кто кого усилил» в таверне ----------
-const KW_NAME = { taunt: 'Провокация', shield: 'Щит', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость', thorns: 'Шипы', split: 'Расщепление', stealth: 'Скрытность', regen: 'Регенерация' };
+const KW_NAME = { taunt: 'Провокация', shield: 'Щит', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость', thorns: 'Шипы', split: 'Расщепление', stealth: 'Скрытность', regen: 'Регенерация', hunt: 'Охота', stone: 'Каменная кожа' };
 function tavCard(u) { return u == null ? null : $(`#game .zone .card[data-u="${u}"]`); }
 function fxlSource(me, s, prev) {
   if (s === 'hero') { const b = $('#bPow'); return b ? ctr(b) : null; }
@@ -601,6 +625,13 @@ function fxlHit(x, el, opt) {
     fxGlow(el, 'rgba(255,214,102,.95)', 850);
     fxFloat(c.x, c.y - c.r.height * 0.3, RELIC[x.id] ? RELIC[x.id].name : 'Реликвия', 'hero', 1500);
     sfx('discover');
+  } else if (x.k === 'equip' && c) {
+    // вещь надета (правила версии 12)
+    fxBadge(c.x, c.y, 'i_item', '#D9934A', 900);
+    fxRing(c.x, c.y, c.r.width * 1.4, 'rgba(217,147,74,.95)', 650, 5);
+    fxGlow(el, 'rgba(255,190,110,.95)', 800);
+    fxFloat(c.x, c.y - c.r.height * 0.3, ITEM[x.id] ? ITEM[x.id].name : 'Вещь', 'hero', 1300);
+    sfx('forge');
   } else if (x.k === 'find' && c) {
     fxRing(c.x, c.y, Math.min(240, c.r.width * 0.4), 'rgba(255,214,102,.9)', 600, 4);
     sfx('discover');
@@ -682,8 +713,8 @@ function fxlTarget(x) {
 // проиграть журнал: по источникам, по очереди. Источник вспыхивает, к каждой цели летит снаряд своего вида
 // (значок и цвет — fxKind), заклинание показывается крупно и только потом действует.
 // Новое действие обрывает прежний показ (FXL_RUN): стол на экране уже верный, эффекты — только подсказка.
-let FXL_RUN = 0;
-function playFxl(me, prev, delay) {
+let FXL_RUN = 0, SOT_N = 0;
+function playFxl(me, prev, delay, onEnd) {
   const list = me.fxl || [];
   const sig = list.length ? JSON.stringify([App.ctrl && App.ctrl.gid, App.view && App.view.round, me.gold, me.hand.length, me.board.length, me.shop.length, list]) : '';
   if (!list.length || sig === App.fxlSig) return new Set();
@@ -696,7 +727,10 @@ function playFxl(me, prev, delay) {
   const per = Math.max(rm ? 200 : 420, Math.min(rm ? 360 : 700, 2800 / groups.length));
   const bms = rm ? 240 : 560;
   const h = hfx(me.hero);
-  (async () => {
+  // в начале хода призванные уже стоят на столе — прячем их до показа, иначе мелькнут дважды
+  const hid = prev ? [] : list.filter((x) => x.k === 'sum').map((x) => tavCard(x.t)).filter(Boolean);
+  for (const el of hid) el.style.opacity = '0';
+  (async () => { try {
     await sleep(delay);
     for (const g of groups) {
       if (!live()) return;
@@ -716,6 +750,10 @@ function playFxl(me, prev, delay) {
         if (!live()) return;
         if (x.k === 'spell') { await Promise.all(hits.splice(0)); if (!live()) return; await fxlGone(x, prev); continue; }
         if (x.k === 'sac') { fxlGone(x, prev); continue; }
+        if (x.k === 'sum' && !prev) {
+          const sel = tavCard(x.t), m = sel && me.board.find((y) => y.u === x.t);
+          if (sel && m) { await Promise.all(hits.splice(0)); if (!live()) return; await fxSummon(m, src || ctr(sel), sel, rm ? 700 : 1000); continue; }
+        }
         const el = fxlTarget(x);
         if (!el) continue;
         if (!src || (src.el && src.el === el)) { fxlHit(x, el); await sleep(120); continue; }
@@ -727,7 +765,7 @@ function playFxl(me, prev, delay) {
       await Promise.all(hits);
       await sleep(per * 0.35);
     }
-  })().catch((e) => console.error(e));
+  } finally { for (const el of hid) el.style.opacity = ''; if (onEnd) onEnd(); } })().catch((e) => console.error(e));
   return tgt;
 }
 
@@ -810,7 +848,6 @@ function showEot(v) {
       };
       const eotHit = (x) => {
         if (x.k === 'spell') return Promise.resolve();
-        if (x.k === 'sum') { eotSummon(v, x, board, sEl, fast); return Promise.resolve(); }
         if (x.t == null) {
           // золото, запас, скидка — луч к кнопке или полю
           const el = fxlTarget(x);
@@ -833,6 +870,8 @@ function showEot(v) {
         { const k = fxKind(x); return fxBeam(src, ctr(tEl), { style: 'icon', icon: k.icon, color: k.c, ms: per * 0.6 }).then(apply); }
       };
       for (const x of g.list) {
+        // призыв — по одному: крупно, потом на место
+        if (x.k === 'sum') { await Promise.all(hits.splice(0)); await eotSummon(v, x, board, src, fast, Math.max(1000, per * 1.7)); continue; }
         if ((x.k === 'spell' && CARD[x.id]) || (x.k === 'eat' && x.eid && CARD[x.eid])) await reveal(x);
         hits.push(eotHit(x));
         if (x.k !== 'spell') await wait(Math.min(170, per * 0.22)); // снаряды — друг за другом, а не пачкой
@@ -844,18 +883,41 @@ function showEot(v) {
     if (App.ctrl === c) done(); else App.eotBusy = false;
   })().catch((err) => { console.error(err); App.eotBusy = false; App.eotDone = key; App.update(); });
 }
-// призыв в конце хода: на «прежнем» столе призванного ещё нет — ставим его справа от того, кто призвал
-function eotSummon(v, x, board, sEl, fast) {
+// призыв в конце хода: на «прежнем» столе призванного ещё нет — ставим его туда, где он будет стоять после хода,
+// и показываем крупно над тем, кто призвал (решение от 19.12.2026: «кто призван — не видно»)
+function eotSummon(v, x, board, src, fast, ms) {
   const fin = (v.me.board || []).find((y) => y.u === x.t);
   const zb = $('#zBoard');
-  if (!fin || !zb || board.some((y) => y.u === x.t)) return;
+  if (!fin || !zb || board.some((y) => y.u === x.t)) return Promise.resolve();
   const c = CARD[fin.id], k = fin.g ? 2 : 1;
-  const m = Object.assign(clone(fin), { atk: c.atk * k, hp: c.hp * k, kw: Object.fromEntries(c.kw.map((q) => [q, 1])), dr: [] });
-  const si = board.findIndex((y) => y.u === x.s);
-  board.splice(si < 0 ? board.length : si + 1, 0, m);
+  const m = Object.assign(clone(fin), { atk: c.atk * k, hp: c.hp * k, kw: Object.fromEntries(c.kw.map((q) => [q, 1])), dr: [], rel: [], eq: [] });
+  // место — как на столе после хода: перед первым из тех, кто там стоит правее
+  const order = v.me.board.map((y) => y.u), pos = order.indexOf(x.t);
+  const nextU = board.map((y) => y.u).find((u) => order.indexOf(u) > pos);
+  const bi = nextU == null ? board.length : board.findIndex((y) => y.u === nextU);
+  board.splice(bi, 0, m);
   const el = htmlEl(cardHTML(m));
-  if (sEl && sEl.parentNode === zb) sEl.after(el); else zb.appendChild(el);
-  if (!fast) fxlHit(x, el);
+  const nEl = nextU == null ? null : tavCard(nextU);
+  if (nEl && nEl.parentNode === zb) zb.insertBefore(el, nEl); else zb.appendChild(el);
+  if (fast) return Promise.resolve();
+  return fxSummon(m, src || ctr(zb), el, ms);
+}
+// призыв: существо крупно над тем, кто призвал, с подписью «Призыв: имя», потом летит на своё место и появляется там
+function fxSummon(m, from, el, ms) {
+  if (!el || !el.isConnected) return Promise.resolve();
+  const to = ctr(el);
+  el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms + 40 }); // само уходит — карточка не останется невидимой
+  sfx('summon');
+  fxRing(from.x, from.y, (from.r ? from.r.width : 60) * 1.4, 'rgba(200,170,255,.95)', 600, 4);
+  const y = from.y - (from.r ? from.r.height * 0.95 : 0);
+  return fxShowCard(m, from.x, y, 'Призыв: ' + (CARD[m.id] ? CARD[m.id].name : ''), ms, to).then(() => {
+    if (!el.isConnected) return;
+    el.style.opacity = '';
+    const t = ctr(el);
+    if (!RM()) el.animate([{ transform: 'scale(.45)', opacity: 0.3 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'ease-out' });
+    fxRing(t.x, t.y, t.r.width * 1.6, 'rgba(200,170,255,.95)', 600, 5);
+    fxBurst(t.x, t.y, '#E6D4FF', 12, t.r.width, 600);
+  });
 }
 // на экране уже этот стол (тот же состав и числа)?
 function sameBoard(board) {

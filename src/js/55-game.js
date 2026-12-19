@@ -5,7 +5,7 @@
 // или нажать на него — откроется окно с описанием и кнопками.
 
 // Прилив (правила версии 10): пять делений-волн, закрашено столько, сколько сейчас (решение владельца от 19.12.2026 — без «2/5»)
-const tidePips = (n) => `<i class="tdp">${Array.from({ length: TIDE_MAX }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</i>`;
+const tidePips = (n, max) => `<i class="tdp">${Array.from({ length: Math.max(TIDE_MAX, max || 0) }, (_, i) => `<i${i < n ? ' class="on"' : ''}${i >= TIDE_MAX ? ' data-x' : ''}></i>`).join('')}</i>`;
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
 // Самоцвет показываем, когда он есть в игре у этого игрока: карты Гномов, герой Гномов или уже усиленный Самоцвет
@@ -62,7 +62,7 @@ function showGame(v) {
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${v.tide10 ? ((v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${TIDE_MAX}" aria-label="Прилив ${v.tide} из ${TIDE_MAX}">Прилив${tidePips(v.tide)}</b>` : '') : v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${v.tide10 ? ((v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${me.tideMax || TIDE_MAX}" aria-label="Прилив ${v.tide} из ${me.tideMax || TIDE_MAX}">Прилив${tidePips(v.tide, me.tideMax)}</b>` : '') : v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}${(v.v || 0) >= 12 && (me.prey || (v.tribes || []).includes('in')) ? ` <b class="lbx pr" title="Добыча: сколько существ противника убили ваши существа с Охотой за партию">Добыча ${me.prey || 0}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Самоцвета">Самоцвет ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
@@ -82,19 +82,31 @@ function showGame(v) {
   $('#bFreeze').onclick = () => c.act({ t: 'freeze' });
   $('#bPow').onclick = () => heroInfo(me.hero, true, me.pw);
   $('#bGo').onclick = () => {
-    if (me.disc && me.disc.length) { App.discMin = null; App.update(); return; }
-    if (me.choice && !netWait) { App.choiceMin = null; App.update(); return; }
+    if (me.disc && me.disc.length) { App.discMin = null; App.sotWait = 0; App.update(); return; }
+    if (me.choice && !netWait) { App.choiceMin = null; App.sotWait = 0; App.update(); return; }
     if (netWait) { c.act({ t: 'unready' }); return; }
     c.act({ t: 'ready' });
   };
   $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
   bindCards();
   if ($('#bMods')) $('#bMods').onclick = () => modsSheet(v);
+  gameSheets(v);
+  if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
+}
+
+// окна поверх таверны: Раскопки, выбор Подвига, Дара или Реликвии, надеть реликвию, знамение.
+// В начале хода ждут, пока пройдут «Ход N» и показ «В начале хода» (App.sotWait, ставит animateTable):
+// иначе эффекты шли под окном и их не было видно (решение от 19.12.2026)
+function gameSheets(v) {
+  if (App.sotWait || App.screen !== 'game' || !v || !v.me) return;
+  const c = App.ctrl, me = v.me;
+  const netWait = c.kind !== 'solo' && me.ready;
+  const discMin = !!(me.disc && me.disc.length && App.discMin === me.disc[0].u);
+  const chMin = !!(me.choice && !(me.disc && me.disc.length) && App.choiceMin === choiceKey(v));
   if (me.disc && me.disc.length && !discMin) showDiscover(me.disc, me.discT);
   else if (me.choice && !chMin && !netWait) showChoice(v);
   else if ((me.relq || []).length && me.board.length && !netWait && !sheetOpen() && App.relMin !== relicKey(v)) relicSheet(v);
   else if (v.omen && !sheetOpen()) omenIntro(v, c.gid);
-  if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
 
 // размеры карточек под экран
@@ -365,6 +377,10 @@ function cardTap(from, u) {
     acts = `<button class="btn" id="aBuy" ${me.gold < cost || me.hand.length >= RULES.maxHand || busy ? 'disabled' : ''}>Купить в руку · ${cost}${glyph('i_gold')}</button>`
       + `<button class="btn sec" id="aBuyCast" ${me.gold < cost || me.hand.length >= RULES.maxHand || why || busy ? 'disabled' : ''}>Купить и применить</button>`;
     if (me.hand.length >= RULES.maxHand) acts = '<p class="hint">Рука полна — сначала выставьте существо или примените заклинание.</p>' + acts;
+  } else if (from === 'hand' && m.sp && card.item) {
+    const why = me.board.length ? '' : 'Вещь надевают на существо на столе';
+    acts = `<button class="btn" id="aCast" ${why || busy ? 'disabled' : ''}>Надеть…</button>`;
+    if (why) acts = `<p class="hint">${esc(why)}</p>` + acts;
   } else if (from === 'hand' && m.sp) {
     const why = card.can ? card.can(Object.assign({}, me, { hand: me.hand.filter((x) => x !== m) })) : '';
     acts = `<button class="btn" id="aCast" ${why || busy ? 'disabled' : ''}>Применить</button>`;
@@ -381,7 +397,7 @@ function cardTap(from, u) {
   if (from === 'board') {
     const i = me.board.indexOf(m);
     acts = `<button class="btn sec" id="aLeft" ${i === 0 || busy ? 'disabled' : ''} aria-label="Левее">← Левее</button><button class="btn sec" id="aRight" ${i === me.board.length - 1 || busy ? 'disabled' : ''} aria-label="Правее">Правее →</button>`
-      + `<button class="btn danger" id="aSell" ${busy ? 'disabled' : ''}>Продать · +${RULES.sell}${glyph('i_gold')}</button>`;
+      + `<button class="btn danger" id="aSell" ${busy ? 'disabled' : ''}>Продать · +${RULES.sell + me.board.reduce((k, x) => k + (x.id === 'az_mistress' ? (x.g ? 2 : 1) : 0), 0)}${glyph('i_gold')}</button>`;
     const rq = (me.relq || [])[0];
     if (rq && !busy) acts = `<button class="btn" id="aRel">Надеть «${esc(RELIC[rq.id].name)}»</button>` + acts;
   }
@@ -416,7 +432,7 @@ function spellPick(u, from) {
   const sp = CARD[m.id];
   const ok = me.board.filter((x) => sp.tg(me, x));
   if (!ok.length) { toast(sp.tgWhy || 'Нет подходящего существа'); return; }
-  const s = openSheet(`<h2>${esc(sp.name)}: на кого?</h2><p class="muted">${cardText(sp.id)}</p>`
+  const s = openSheet(`<h2>${esc(sp.name)}: ${sp.item ? 'на кого надеть' : 'на кого'}?</h2><p class="muted">${sp.item ? esc(ITEM[sp.id].text) : cardText(sp.id)}</p>`
     + `<div class="mini merge-pick sp-pick" style="--cw:min(96px,22vw)">${ok.map((x) => cardHTML(x)).join('')}</div>`
     + '<div class="acts"><button class="btn sec" data-close>Отмена</button></div>');
   for (const el of $$('.sp-pick .card', s.el)) el.onclick = () => { s.close(); c.act(from === 'shop' ? { t: 'buy', u, cast: true, tg: +el.dataset.u } : { t: 'play', u, tg: +el.dataset.u }); };
