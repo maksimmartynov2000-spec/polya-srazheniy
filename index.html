@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-19·6db6a82c">
+<meta name="app-build" content="2026-12-19·41bb94e2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -1648,7 +1648,7 @@ HERO_LIST.push(
   { id: 'durga', name: 'Ровена', title: 'укротительница зверей', tribe: 'in', armor: 8,
     power: { name: 'Колючий ошейник', cost: 1, text: 'Случайное ваше существо без Шипов получает Шипы.' },
     power2: { name: 'Зверь-спутник', cost: null, text: 'В начале боя ваше существо с наименьшим здоровьем получает +2/+2 и Скрытность.' } },
-  { id: 'maui', name: 'Рыжебород', title: 'гроза морей', tribe: 'po', armor: 8,
+  { id: 'maui', name: 'Рыжебород', title: 'гроза морей', tribe: 'po', needs: 'po', armor: 8,
     power: { name: 'Абордажный крюк', cost: 1, text: 'Существо из витрины с наибольшей атакой попадает в вашу руку.' },
     power2: { name: 'Попутный ветер', cost: null, text: 'В начале хода ваш Прилив +1, а если он уже 5 — вы получаете 1 золотой.' } },
   { id: 'pele', name: 'Марго', title: 'пороховая королева', tribe: 'po', armor: 8,
@@ -2547,7 +2547,7 @@ function newGame(opts) {
     });
   });
   // герои: живым игрокам — выбор, ботам — случайный из оставшихся.
-  // Герой, чья сила держится на фракции (needs: Самоцвет — Гномы), выпадает, только если она есть в партии.
+  // Герой, чья сила держится на фракции (needs: Самоцвет — Гномы, Перевоплощение — Оборотни, Прилив — Пираты), выпадает, только если она есть в партии.
   const ids = r.shuffle(HERO_LIST.filter((h) => !h.needs || G.tribes.includes(h.needs)).map((h) => h.id));
   const humans = G.players.filter((p) => !p.bot);
   const per = humans.length <= 3 ? 3 : 2;
