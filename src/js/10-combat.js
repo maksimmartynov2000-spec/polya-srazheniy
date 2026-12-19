@@ -4,7 +4,8 @@
 // Результат — журнал событий (по нему экран показывает бой) и итог: победитель и урон герою проигравшего
 // (уровень таверны победителя + уровни его выживших существ).
 //
-// side: { board: [существа], tier, hero, pw — ключ силы героя (с правил версии 7: id или id + '2'), tide — Прилив }.
+// side: { board: [существа], tier, hero, pw — ключ силы героя (с правил версии 7: id или id + '2'), tide — Прилив,
+//   ven — Яд одноразовый (правила версии 10) }.
 // Существо: { u, id, atk, hp, g, kw: {…}, dr: [...], rel: [реликвии] }. В бою ещё mhp — сколько здоровья можно восстановить
 // (здоровье в начале боя плюс усиления), nofx — копия от Расщепления: без эффектов.
 
@@ -46,7 +47,7 @@ function runCombat(sideA, sideB, seed) {
       q.push(() => { for (const f of C.alive(s)) if (has(f, 'healed')) { C.trig(f); fx(f, 'healed', t); } });
     },
     // Прилив этой стороны (Пираты)
-    tide: (s) => sides[s].tide || 1,
+    tide: (s) => (sides[s].tide != null ? sides[s].tide : 1),
     // живые соседи существа на его стороне
     near(m) { const a = C.alive(m.s); const i = a.indexOf(m); return i < 0 ? [] : [a[i - 1], a[i + 1]].filter(Boolean); },
     // Самоцвет в бою — по силе Самоцвета этой стороны
@@ -114,7 +115,11 @@ function runCombat(sideA, sideB, seed) {
     }
     t.hp -= amt;
     log.push({ e: 'hit', u: t.u, d: amt, hp: t.hp });
-    if (t.hp > 0 && src && src.kw && src.kw.poison) { t.hp = 0; log.push({ e: 'hit', u: t.u, d: 0, hp: 0, poison: 1 }); }
+    if (src && src.kw && src.kw.poison) {
+      if (t.hp > 0) { t.hp = 0; log.push({ e: 'hit', u: t.u, d: 0, hp: 0, poison: 1 }); }
+      // правила версии 10: Яд одноразовый — пропадает, как только нанёс урон существу (Щит его не тратит)
+      if (sides[src.s] && sides[src.s].ven) { delete src.kw.poison; log.push({ e: 'kw', u: src.u, k: 'poison', v: 0 }); }
+    }
     if (t.hp > 0 && has(t, 'hurt')) q.push(() => { if (live(t)) { C.trig(t); fx(t, 'hurt'); } });
   }
 
@@ -173,6 +178,8 @@ function runCombat(sideA, sideB, seed) {
             delete t.kw.reborn;
             if (c.rebornShield) t.kw.shield = 1;
             const e = log[log.length - 1]; e.m = snap(t); e.reborn = 1;
+            // «Когда ваше существо возрождается» (Аббат монастыря)
+            q.push(() => { for (const f of C.alive(s)) if (has(f, 'reborned')) { C.trig(f); fx(f, 'reborned', t); } });
           }
         }
       }

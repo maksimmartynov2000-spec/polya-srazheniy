@@ -6,7 +6,7 @@
 function gameRng(G) { return rngFrom(G, 'rs'); }
 
 // версия партии: 1 — до новых фракций (продолжается по старым правилам), 2 — сейчас
-const GAME_V = 9; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026); 6 — лимит покупок за ход;
+const GAME_V = 10; // 4 — карты «ещё раз» складываются; 5 — купленное заклинание идёт в руку (15.12.2026); 6 — лимит покупок за ход;
 // 7 (17.12.2026) — Шипы, Расщепление, Скрытность, Регенерация, Оборотни и Пираты, вторая сила героя, Реликвии
 const gameOk = (G) => !!G && G.v >= 1 && G.v <= GAME_V;
 const v7 = (G) => !G || G.v >= 7;
@@ -17,6 +17,9 @@ const v8 = (G) => !G || G.v >= 8;
 // Дар «Ключ от сокровищницы» (в том числе как награда Подвига) и герои с t7 (только себе); не раньше хода RULES.t7Round.
 // Золотое на 6-м уровне — Раскопки 7-го, Оборотни 6-го уровня перевоплощаются в 7-й.
 const v9 = (G) => !G || G.v >= 9;
+// 10 (19.12.2026) — Яд одноразовый (первое существо, которому он нанёс урон, гибнет, и Яд пропадает до конца боя);
+// Прилив у каждого свой, 0–5: поднимают и «тратят» (Отлив) карты Пиратов, сам по ходам не меняется
+const v10 = (G) => !G || G.v >= 10;
 // высший уровень таверны для игрока: 6 или 7
 function maxTier(G, P) {
   if (!G || !v9(G) || !P) return 6;
@@ -154,7 +157,10 @@ function recruitCtx(G, P, src) {
   const L = (o) => fxLog(P, Object.assign({ s: src == null ? null : src }, o));
   const R = {
     G, P,
-    tide: tideOf(G), tideDir: tideDir(G),
+    get tide() { return tideFor(G, P); }, tideDir: tideDir(G), v10: v10(G),
+    // Прилив (правила версии 10): поднять на n (не выше TIDE_MAX) / Отлив — опустить на n (без n — до 0); возвращают, на сколько изменился
+    tideUp(n) { return tideMove(G, P, n, src); },
+    ebb(n) { return -tideMove(G, P, -(n == null ? TIDE_MAX : n), src); },
     rand: (arr) => r.pick(arr),
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
@@ -522,6 +528,7 @@ function startRound(G) {
   G.round++;
   G.phase = 'recruit';
   if (G.round === 1 && rules3(G)) for (const P of G.players) P.armor = (HERO[P.hero] && HERO[P.hero].armor) || 0;
+  if (G.round === 1 && v10(G)) for (const P of G.players) P.tide = TIDE_START;
   if (G.round === 1 && G.omen) for (const P of G.players) {
     const o = OMEN[G.omen];
     if (o.perk) P.perks = (P.perks || []).concat([o.perk]);
@@ -534,7 +541,7 @@ function startRound(G) {
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc++;
     P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
-    P.cheap = 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2; P.morphs = 0; P.nbb = 0;
+    P.cheap = 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2; P.morphs = 0; P.nbb = 0; P.nbp = 0;
     if (P.bank) { P.gold += P.bank; fxLog(P, { s: null, k: 'gold', n: P.bank }); P.bank = 0; }
     P.freeRef = (pkey(P) === 'odin' ? 1 : 0) + perkN(P, 'p_roll') + 2 * perkN(P, 'g_roll');
     if (P.frozen) rollShop(G, P, false); else rollShop(G, P, true, true);
@@ -548,7 +555,7 @@ function startRound(G) {
       if (k === 'tlaloc2' && P.board.length) H.buff(gameRng(G).pick(P.board), 0, 2);
       if (k === 'thoth2' && G.round % 5 === 0) H.discover({ tier: P.tier });
       if (k === 'nuwa2' && G.round % 3 === 0) H.jadeUp(1, 1);
-      if (k === 'maui2' && P.won) H.gold(1);
+      if (k === 'maui2') { if (!v10(G)) { if (P.won) H.gold(1); } else if (!H.tideUp(1)) H.gold(1); }
       for (const m of P.board) { const g = hasRel(m, 'r_horn').reduce((t, x) => t + x.lv, 0); if (g) recruitCtx(G, P, m.u).gold(g); }
     }
     checkTriple(G, P);
@@ -590,6 +597,7 @@ function nextOpp(G, pid) {
 function takeDisc(G, P, m) {
   for (const x of P.disc) if (x !== m) poolReturn(G, x);
   P.disc = null; P.discT = null;
+  if (typeof __bal !== 'undefined') __bal.buy(G, P, m.id, 1);
   if (P.hand.length < RULES.maxHand) { P.hand.push(m); P.flash.push(m.u); checkTriple(G, P); } else poolReturn(G, m);
   while (!P.disc && P.discQ && P.discQ.length) discover(G, P, P.discQ.shift());
 }
@@ -649,6 +657,7 @@ function act0(G, pid, a) {
         const m = P.shop.splice(i, 1)[0];
         P.gold -= cost; P.buys = (P.buys || 0) + 1;
         P.hand.push(m);
+        if (typeof __bal !== 'undefined') __bal.buy(G, P, m.id, 0);
         if (a.at != null || a.cast) { const r = act(G, pid, { t: 'play', u: m.u, tg: a.tg }); if (!r.ok) P.flash = [m.u]; return { ok: true, why: r.ok ? '' : r.why }; }
         P.flash.push(m.u);
         return { ok: true };
@@ -669,8 +678,11 @@ function act0(G, pid, a) {
       P.gold -= cost; P.buys = (P.buys || 0) + 1;
       P.cheap = 0; P.bought = (P.bought || 0) + 1;
       P.hand.push(m);
+      if (typeof __bal !== 'undefined') __bal.buy(G, P, m.id, 0);
       // «Ворота Иштар»: следующее купленное существо получает +2/+2
       if (P.nbb) { recruitCtx(G, P, 'hero').buff(m, P.nbb, P.nbb); P.nbb = 0; }
+      // «Торговец ядами»: следующее купленное существо получает Яд
+      if (P.nbp > 0) { P.nbp--; if (!m.kw.poison) recruitCtx(G, P, 'hero').give(m, 'poison'); }
       questEv(G, P, 'buy');
       if (pkey(P) === 'enki' && P.bought === 1) recruitCtx(G, P, 'hero').buff(m, 0, 2);
       for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'bought', m);
@@ -833,7 +845,7 @@ function act0(G, pid, a) {
       else if (k === 'jadeemperor2') for (const m of P.board.filter((x) => CARD[x.id].tribe === 'cn')) R.jade(m, 1);
       else if (k === 'gilgamesh2') { const t = best(P.shop.filter((x) => !x.sp), (x) => x.atk); if (t) { t.atk += 4; t.hp += 4; P.flash.push(t.u); fxLog(P, { s: 'hero', t: t.u, k: 'buff', a: 4, h: 4 }); } }
       else if (k === 'enki2') R.shopBuff(0, 1);
-      else if (k === 'pele2') R.buff(best(P.board, (x) => -x.atk), 2, 3);
+      else if (k === 'pele2') R.buff(best(P.board, (x) => -x.atk), 2, 2);
       else if (k === 'durga') R.give(R.rand(P.board.filter((m) => !m.kw.thorns)), 'thorns');
       else if (k === 'vishnu') R.morph(R.rand(P.board.filter((m) => CARD[m.id].tribe === 'in' && CARD[m.id].tier < 6)));
       else if (k === 'maui') {
@@ -880,7 +892,7 @@ function resolveRound(G) {
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
-  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, pw: pkey(P), tide: tideOf(G), rep: goldRep(G), stack: stackRep(G), jade: jadeOf(P), perk: perkSide(G, P) });
+  const side = (P) => ({ board: P.board, tier: P.tier, hero: P.hero, pw: pkey(P), tide: tideFor(G, P), ven: v10(G), rep: goldRep(G), stack: stackRep(G), jade: jadeOf(P), perk: perkSide(G, P) });
   G.fights = [];
   // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
   const cap = rules3(G) && G.omen !== 'o_blood' && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
@@ -889,8 +901,8 @@ function resolveRound(G) {
     const A = playerOf(G, a);
     let Bs, B = null;
     if (b === -1) {
-      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, pw: G.ghost.pw, tide: tideOf(G), rep: goldRep(G), stack: stackRep(G), jade: G.ghost.jade, perk: G.ghost.perk };
-      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero, pw: pkey(o), tide: tideOf(G), rep: goldRep(G), stack: stackRep(G), jade: stackRep(G) ? jadeOf(o) : undefined, perk: stackRep(G) ? perkSide(G, o) : undefined } : { board: [], tier: 1, hero: null }; }
+      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, pw: G.ghost.pw, tide: v10(G) ? G.ghost.tide || 0 : tideOf(G), ven: v10(G), rep: goldRep(G), stack: stackRep(G), jade: G.ghost.jade, perk: G.ghost.perk };
+      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero, pw: pkey(o), tide: tideFor(G, o), ven: v10(G), rep: goldRep(G), stack: stackRep(G), jade: stackRep(G) ? jadeOf(o) : undefined, perk: stackRep(G) ? perkSide(G, o) : undefined } : { board: [], tier: 1, hero: null }; }
     } else B = playerOf(G, b);
     const res = runCombat(side(A), B ? side(B) : Bs, r.int(4294967296));
     const dmg = Math.min(res.dmg, cap);
@@ -919,6 +931,7 @@ function resolveRound(G) {
     for (const m of p.board.concat(p.hand, p.shop, p.disc || [])) poolReturn(G, m);
     G.ghost = { name: p.name, hero: p.hero, tier: p.tier, board: p.board.map(snap) };
     if (v7(G)) G.ghost.pw = pkey(p);
+    if (v10(G)) G.ghost.tide = p.tide || 0;
     // v4: у призрака остаются его Самоцвет и Дары (Знамения через Дары тоже)
     if (stackRep(G)) { G.ghost.jade = jadeOf(p); G.ghost.perk = perkSide(G, p); }
     p.shop = []; p.hand = []; p.board = []; p.disc = null; p.discQ = [];
@@ -958,7 +971,7 @@ function viewFor(G, pid) {
   if (!f && P && P.lastFight && P.fight && P.lastFight.round === P.fight.round) f = P.lastFight;
   return {
     v: G.v, round: G.round, phase: G.phase, me, mods: G.mods || null,
-    tide: v7(G) ? tideOf(G) : null, tideDir: v7(G) ? tideDir(G) : 0, rated: !!G.rated, omen: G.omen || null, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
+    tide: v10(G) ? (P ? P.tide || 0 : 0) : v7(G) ? tideOf(G) : null, tideDir: v10(G) ? 0 : v7(G) ? tideDir(G) : 0, tide10: v10(G), rated: !!G.rated, omen: G.omen || null, tribes: G.tribes || ['gr', 'no', 'eg', 'sl'],
     opp: P ? nextOpp(G, pid) : null,
     ghost: G.ghost ? { name: G.ghost.name, hero: G.ghost.hero, pw: G.ghost.pw && G.ghost.pw !== G.ghost.hero ? 1 : 0 } : null,
     players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, pw: p.pw || 0, hp: p.hp, armor: p.armor || 0, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, rating: p.rating, style: p.botStyle, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null })),

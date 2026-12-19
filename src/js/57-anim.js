@@ -104,6 +104,7 @@ function fxKind(x) {
     case 'spell': return { c: '#E07CC4', icon: 't_sp' };
     case 'morph': return { c: '#E8579A', icon: 'k_morph' };
     case 'relic': return { c: '#F2B92E', icon: 'i_relic' };
+    case 'tide': return { c: '#3FB0E0', icon: 'i_tide' };
     default: return { c: '#FFD24A', icon: 'k_fx' };
   }
 }
@@ -559,6 +560,12 @@ function fxlHit(x, el, opt) {
     fxGlow(el, 'rgba(120,230,150,.95)', 800);
     fxFloat(c.x, c.y - c.r.height * 0.35, 'Слияние', 'hero', 1200);
     sfx('merge');
+  } else if (x.k === 'tide' && c) {
+    // Прилив (правила версии 10): поднялся или Отлив
+    fxRing(c.x, c.y, 60, 'rgba(63,176,224,.95)', 650, 4);
+    fxBurst(c.x, c.y, '#BFE8FA', 10, 44, 650);
+    fxFloat(c.x, c.y + 16, x.n > 0 ? `Прилив +${x.n}` : `Отлив −${-x.n}`, 'buf', 1300);
+    sfx('kw');
   } else if (x.k === 'bank' && c) {
     fxBurst(c.x, c.y, '#F2C14E', 10, 40, 600);
     fxFloat(c.x, c.y + 14, `+${x.n} в след. ход`, 'coin', 1300);
@@ -655,6 +662,7 @@ function fxlTarget(x) {
   if (x.k === 'cheap') return $('#zShop');
   if (x.k === 'find') return $('#zHand');
   if (x.k === 'jade') return $('#zBoard .lbx.jd');
+  if (x.k === 'tide') return $('#zShop .lbx.td');
   if (x.k === 'perk' || x.k === 'quest') return $('#bMods') || $('#bPow');
   return null;
 }
