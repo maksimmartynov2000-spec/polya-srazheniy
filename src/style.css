@@ -662,6 +662,13 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .chopt .ccost .gl { width: 20px; height: 20px; }
 .chopt.sel { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(217, 173, 85, .35); }
 .chopt[data-poor] { opacity: .55; }
+/* правила версии 11: сложность Подвига, метка Дара фракции, золото в награде */
+.qd { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 9px; font-style: normal; font-size: 12px; font-weight: 700; vertical-align: 2px; color: #fff; background: #6B8F4E; white-space: nowrap; }
+.qd.qd2 { background: #B07A2A; }
+.qd.qd3 { background: #A8423A; }
+.qd.tr { background: #6E5A8E; }
+.chopt.tribe { border-color: rgba(110, 90, 142, .55); }
+.modrow .rw .gl, .chopt .rw b + .gl { width: 15px; height: 15px; vertical-align: -2px; color: var(--gold); }
 .omenbig { display: flex; justify-content: center; }
 .omenbig .gl { width: 72px; height: 72px; color: var(--gold); }
 /* узкая строка сверху (iPhone SE боком и т. п.): значки не сжимаются, кнопки плотнее */

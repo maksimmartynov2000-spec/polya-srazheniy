@@ -85,6 +85,8 @@ function runCombat(sideA, sideB, seed) {
         idx++;
         out.push(t);
         if (!back && pk(s) === 'amaterasu2') { log.push({ e: 'hero', s }); C.buff(t, 2, 2); }
+        // Дар «Некрополь» (правила версии 11): призванные +1/+1
+        if (!back && sides[s].perk && sides[s].perk.sum) C.buff(t, sides[s].perk.sum, sides[s].perk.sum);
         if (!back) q.push(() => { for (const f of C.alive(s)) if (f !== t && has(f, 'sum')) { C.trig(f); fx(f, 'sum', t); } });
       }
       return out;
@@ -153,6 +155,10 @@ function runCombat(sideA, sideB, seed) {
           for (const x of d.dr) if (EXTRA_DR[x]) EXTRA_DR[x].run(C, s, d);
         }
         for (const f of C.alive(s)) if (has(f, 'friendDie')) { C.trig(f); fx(f, 'friendDie', d); }
+        // реликвия «Череп предка» и Дар «Тризна» (правила версии 11)
+        for (const f of C.alive(s)) { const k = relLv(f, 'r_skull'); if (k) { C.trig(f); C.buff(f, k, k); } }
+        const td = sides[s].perk && sides[s].perk.tdie;
+        if (td && !d.nofx && hasDr(d) && C.alive(s).length) { log.push({ e: 'perk', s }); for (const f of C.alive(s)) C.buff(f, td, td); }
         // Идзанами: первое погибшее существо призывает Скелета по уровню таверны
         if (pk(s) === 'izanami' && !iz[s]) {
           iz[s] = 1;
@@ -176,7 +182,7 @@ function runCombat(sideA, sideB, seed) {
           if (t) {
             if (!c.rebornFull) t.hp = 1;
             delete t.kw.reborn;
-            if (c.rebornShield) t.kw.shield = 1;
+            if (c.rebornShield || (sides[s].perk && sides[s].perk.rebSh)) t.kw.shield = 1;
             const e = log[log.length - 1]; e.m = snap(t); e.reborn = 1;
             // «Когда ваше существо возрождается» (Аббат монастыря)
             q.push(() => { for (const f of C.alive(s)) if (has(f, 'reborned')) { C.trig(f); fx(f, 'reborned', t); } });
@@ -214,6 +220,8 @@ function runCombat(sideA, sideB, seed) {
     // Регенерация: выжившие в схватке восстанавливают 2 здоровья за уровень таверны
     for (const x of [a, t]) if (x.kw.regen && live(x)) C.heal(x, 2 * (sides[x.s].tier || 1));
     if (live(a) && has(a, 'afterAtt')) { C.trig(a); fx(a, 'afterAtt'); }
+    // реликвия «Клык вампира»
+    if (live(a)) { const k = relLv(a, 'r_fang'); if (k) { C.trig(a); C.buff(a, k, k); } }
     settle(s);
   }
 
@@ -239,23 +247,62 @@ function runCombat(sideA, sideB, seed) {
     if (h === 'pele' && en.length) { log.push({ e: 'hero', s }); for (const t of r.shuffle(en.slice()).slice(0, 2)) C.dmg(null, t, 2, s); settle(s); }
     if (h === 'durga2') { const t = top(my, (x) => -x.hp); if (t) { log.push({ e: 'hero', s }); C.buff(t, 2, 2); if (!t.kw.stealth) C.give(t, 'stealth'); } }
   }
-  // Дары игрока (модуль): Щит крайним левым, прибавка всем
+  // знамения боя (правила версии 11; у обеих сторон одни и те же)
+  for (const s of [turn, 1 - turn]) {
+    const om = sides[s].om || [];
+    if (!om.length || !C.alive(s).length) continue;
+    log.push({ e: 'perk', s, t: 'omen' });
+    if (om.includes('o_fire')) { for (const t of C.alive(s)) hit(t, 1, null); settle(s); }
+    const my = () => C.alive(s);
+    if (om.includes('o_storm')) { const t = r.pick(my().filter((x) => !x.kw.wind)); if (t) C.give(t, 'wind'); }
+    if (om.includes('o_ghosts')) { const l = my().filter((x) => !x.kw.reborn); if (l.length) C.give(l[l.length - 1], 'reborn'); }
+    if (om.includes('o_venom')) { const t = r.pick(my().filter((x) => !x.kw.poison)); if (t) C.give(t, 'poison'); }
+    if (om.includes('o_hunt') && my().length) { const t = my().reduce((b, x) => (b.atk >= x.atk ? b : x)); const n = sides[s].tier || 1; C.buff(t, n, n); }
+  }
+  // Дары игрока (модуль): Щит крайним левым, прибавка всем; с правил версии 11 — Руны предков, Обет
   for (const s of [turn, 1 - turn]) {
     const pk = sides[s].perk;
-    if (!pk || !(pk.sh || pk.a || pk.h)) continue;
+    if (!pk || !(pk.sh || pk.a || pk.h || pk.skel || pk.rebL) || !C.alive(s).length) continue;
     log.push({ e: 'perk', s });
     C.alive(s).slice(0, pk.sh).forEach((m) => C.give(m, 'shield'));
     if (pk.a || pk.h) for (const m of C.alive(s)) C.buff(m, pk.a, pk.h);
+    if (pk.skel) { const m = C.alive(s)[0]; for (let j = 0; j < pk.skel; j++) m.dr.push('skel'); C.trig(m); }
+    if (pk.rebL) for (const m of C.alive(s).filter((x) => !x.kw.reborn).slice(0, pk.rebL)) C.give(m, 'reborn');
   }
-  // реликвия «Боевое знамя»: соседи +2/+2 за ступень
+  // реликвии в начале боя: «Боевое знамя» (соседи +1/+2 за ступень), «Перчатка вора», «Тотем рода», «Корона полководца»
   for (const s of [turn, 1 - turn]) {
     for (const m of C.alive(s)) {
-      const k = (m.rel || []).reduce((t, x) => t + (x.id === 'r_banner' ? 2 * (x.lv || 1) : 0), 0);
+      const k = relLv(m, 'r_banner');
       if (!k) continue;
       const nb = C.near(m);
       if (!nb.length) continue;
       C.trig(m);
-      for (const t of nb) C.buff(t, k, k);
+      for (const t of nb) C.buff(t, k, 2 * k);
+    }
+    for (const m of C.alive(s)) {
+      const k = relLv(m, 'r_thief');
+      if (!k) continue;
+      const t = r.pick(C.alive(1 - s).filter((x) => x.atk > 0));
+      if (!t) continue;
+      const x = Math.min(t.atk, 2 * k);
+      C.trig(m);
+      log.push({ e: 'zap', f: m.u, s, t: t.u });
+      C.setAtk(t, t.atk - x);
+      C.buff(m, x, 0);
+    }
+    for (const m of C.alive(s)) {
+      const k = relLv(m, 'r_totem');
+      if (!k) continue;
+      const tr = CARD[m.id].tribe, l = C.alive(s).filter((x) => x !== m && CARD[x.id].tribe === tr);
+      if (!l.length) continue;
+      C.trig(m);
+      for (const t of l) C.buff(t, k, k);
+    }
+    for (const m of C.alive(s)) {
+      const k = relLv(m, 'r_crownw');
+      if (!k) continue;
+      C.trig(m);
+      for (const t of C.alive(s)) C.buff(t, k, 0);
     }
   }
   for (const s of [turn, 1 - turn]) {

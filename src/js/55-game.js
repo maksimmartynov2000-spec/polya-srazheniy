@@ -508,7 +508,7 @@ function heroInfo(id, mine, pw) {
   const ps = mine && me ? me.power : null;
   const P0 = powerOf(id, pw);
   const btn = ps && ps.active ? `<button class="btn" id="hUse" ${ps.can && !(me.ready && App.ctrl.kind !== 'solo') ? '' : 'disabled'}>Использовать · ${ps.cost}${glyph('i_gold')}</button>` : '';
-  const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)}${GOLD_REP ? ' · броня ' + (h.armor || 0) : ''} · ${P0.cost == null ? 'действует сама' : 'раз в ход, ' + P0.cost + ' ' + plural(P0.cost, 'золотой', 'золотых', 'золотых')}</div>`
+  const s = openSheet(`<div class="info"><div>${heroPortrait(id).replace('hp-port', 'hp-port big')}</div><div><h3>${esc(h.name)}</h3><div class="sub">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)}${GOLD_REP ? ' · броня ' + (h.armor || 0) : ''} · ${P0.cost == null ? 'действует сама' : ((c) => 'раз в ход, ' + c + ' ' + plural(c, 'золотой', 'золотых', 'золотых'))(ps && ps.active ? ps.cost : P0.cost)}</div>`
     + `<p class="txt"><b>${esc(P0.name)}.</b> ${esc(P0.text)}</p>${h.t7 && (!v || v.v >= 9) ? `<p class="txt">Открывает себе 7-й уровень таверны (с ${RULES.t7Round}-го хода).</p>` : ''}${ps && ps.active && !ps.can ? `<p class="hint">${esc(ps.why)}</p>` : ''}</div></div>`
     + `<div class="acts">${btn}<button class="btn sec" data-close>Закрыть</button></div>`);
   const b = $('#hUse');
@@ -527,6 +527,7 @@ function playerInfo(pid) {
     + (h ? ((P0) => `<p><b>${esc(P0.name)}.</b> ${esc(P0.text)}</p>`)(powerOf(p.hero, p.pw)) : '')
     + (isOpp ? '<p><b>Ваш следующий соперник.</b></p>' : '')
     + `<p class="muted">Побед ${p.wins || 0}, поражений ${p.losses || 0}.</p>`
+    + (pid !== v.me.pid ? oppModsHTML(v, p, b) : '')
     + (b && b.board.length ? `<p class="muted">Стол в последнем бою (ход ${b.round}):</p><div class="mini">${b.board.map((m) => cardHTML(m)).join('')}</div>` : (pid === v.me.pid ? '' : '<p class="muted">Его стол появится после первого боя.</p>'))
     + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>');
 }
@@ -536,7 +537,7 @@ function gameMenu() {
   const solo = c.kind === 'solo';
   const tr = (App.view && App.view.tribes) || [];
   const om = App.view && App.view.omen ? OMEN[App.view.omen] : null;
-  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Фракции этой партии: ${tr.map(tribeName).join(', ')} и наёмники.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(omenText(App.view.omen, App.view.v))}</p>` : ''}<div class="mbtns">`
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Фракции этой партии: ${tr.map(tribeName).join(', ')} и наёмники.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(omenText(App.view.omen, App.view.v))}</p>` : ''}${App.view && App.view.omen2 ? `<p class="muted">Второе знамение: <b>${esc(OMEN[App.view.omen2].name)}</b> — ${esc(omenText(App.view.omen2, App.view.v))}</p>` : ''}<div class="mbtns">`
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')

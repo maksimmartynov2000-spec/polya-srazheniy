@@ -58,6 +58,15 @@ Object.assign(GLYPH, {
   rl_horn: '<path d="M5 5c1 14 9 25 27 27V18C20 18 10 15 5 5z" class="fo"/><ellipse cx="32" cy="25" rx="3.5" ry="7"/><path d="M13 21l5-7M20 25l4-8"/><circle cx="39" cy="19" r="3.2" class="f"/><circle cx="42" cy="28" r="3.2" class="f"/><circle cx="38" cy="37" r="3.2" class="f"/>',
   rl_banner: '<path d="M12 4v40"/><path d="M12 7h28l-7 9 7 9H12z" class="fo"/><path d="M23 11l2 4 4 .5-3 3 1 4-4-2-4 2 1-4-3-3 4-.5z" class="f"/><circle cx="12" cy="4" r="2.5" class="f"/>',
   rl_ring: '<circle cx="24" cy="31" r="12"/><circle cx="24" cy="31" r="8" class="fo"/><path d="M17 13l7-9 7 9-7 7z" class="f"/><path d="M17 13h14"/>',
+  // реликвии правил версии 11 (19.12.2026)
+  rl_fang: '<path d="M8 8c5 4 11 6 16 6s11-2 16-6c0 10-4 17-9 21l-3 13-4-10-4 10-3-13C12 25 8 18 8 8z" class="fo"/><path d="M17 20l3 9M31 20l-3 9"/><path d="M24 36c2 3 3 4 3 5a3 3 0 0 1-6 0c0-1 1-2 3-5z" class="f"/>',
+  rl_thief: '<path d="M14 44V22l-4-8 5-2 4 8V8a3 3 0 0 1 6 0v11-14a3 3 0 0 1 6 0v14-10a3 3 0 0 1 6 0v12-6a3 3 0 0 1 5 2v15c0 9-5 14-12 14h-6c-3 0-6-1-6-4z" class="fo"/><path d="M19 33h14"/><circle cx="26" cy="27" r="2.6" class="f"/>',
+  rl_loot: '<path d="M16 12h16l-3 6c7 3 11 9 11 15 0 7-7 11-16 11S8 40 8 33c0-6 4-12 11-15z" class="fo"/><path d="M15 12c2-5 4-7 9-7s7 2 9 7M19 18h10"/><path d="M24 24v14M20 27c0-2 2-3 4-3s4 1 4 3-2 3-4 3-4 1-4 3 2 3 4 3 4-1 4-3" class="f"/>',
+  rl_totem: '<path d="M16 4h16v12H16zM14 16h20v13H14zM16 29h16v15H16z" class="fo"/><path d="M8 20h6M34 20h6M20 9h2M26 9h2M19 22h3M26 22h3M20 35h8"/><circle cx="24" cy="40" r="1.8" class="f"/><path d="M20 26h8" class="f"/>',
+  rl_skull: '<path d="M24 4c-10 0-16 7-16 16 0 6 3 10 7 12v8h18v-8c4-2 7-6 7-12 0-9-6-16-16-16z" class="fo"/><circle cx="17" cy="21" r="4" class="f"/><circle cx="31" cy="21" r="4" class="f"/><path d="M24 26l-2 5h4zM20 36v4M24 36v4M28 36v4"/>',
+  rl_lantern: '<path d="M18 4h12M24 4v5M15 13h18l2 4v20l-2 4H15l-2-4V17z" class="fo"/><path d="M15 13l3-4h12l3 4M13 41h22"/><path d="M24 19c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z" class="f"/>',
+  rl_tower: '<path d="M10 5h28v24c0 8-6 13-14 15-8-2-14-7-14-15z" class="fo"/><path d="M10 13h28M24 5v39M10 21h28"/><path d="M16 5v8M32 5v8" class="f"/><circle cx="24" cy="30" r="4" class="f"/>',
+  rl_crownw: '<path d="M6 16l9 8 9-14 9 14 9-8-4 22H10z" class="fo"/><path d="M10 38h28v5H10z" class="f"/><circle cx="6" cy="15" r="2.6" class="f"/><circle cx="24" cy="9" r="2.6" class="f"/><circle cx="42" cy="15" r="2.6" class="f"/><path d="M17 31l7-5 7 5"/>',
 });
 
 

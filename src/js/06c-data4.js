@@ -43,6 +43,9 @@ function tideMove(G, P, d, src) {
   P.tide = t1;
   fxLog(P, { s: src == null ? null : src, k: 'tide', n: t1 - t0, v: t1 });
   for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'tide', t1 - t0);
+  // правила версии 11: Дар «Буря», задача «Большая вода»
+  perkFx(G, P, 'tide', t1 - t0);
+  questEv(G, P, 'tide', t1);
   return t1 - t0;
 }
 const morphy = (x) => !!CARD[x.id].morph;
