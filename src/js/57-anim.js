@@ -105,7 +105,7 @@ function fxGlow(el, color, ms) {
     { transform: 'translate(-50%, -50%) scale(1.02)', opacity: 0 },
   ], { duration: ms || 700, easing: 'ease-out' });
 }
-// у каждого вида эффекта — свой цвет и значок снаряда: усиление, свойство, золото, призыв, Самоцвет, поглощение, заклинание
+// у каждого вида эффекта — свой цвет и значок снаряда: усиление, свойство, золото, призыв, поглощение, заклинание
 function fxKind(x) {
   switch (x.k) {
     case 'buff': return { c: '#4FCB6E', icon: 'i_up' };
@@ -115,11 +115,9 @@ function fxKind(x) {
     case 'bank': return { c: '#F2B92E', icon: 'i_bank' };
     case 'cheap': return { c: '#5FD3A0', icon: 'i_cheap' };
     case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
-    case 'jade': return { c: '#1FBF7A', icon: 't_cn' };
     case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
     case 'merge': return { c: '#4FCB6E', icon: 'k_merge' };
     case 'spell': return { c: '#E07CC4', icon: 't_sp' };
-    case 'morph': return { c: '#E8579A', icon: 'k_morph' };
     case 'relic': return { c: '#F2B92E', icon: 'i_relic' };
     case 'tide': return { c: '#3FB0E0', icon: 'i_tide' };
     case 'equip': return { c: '#D9934A', icon: 'i_item' };
@@ -396,7 +394,7 @@ const HERO_FX = {
   freya: { c: '#FFC94A', beam: 'orb', snd: 'bank' },
   thoth: { c: '#9FE6D0', beam: 'orb', snd: 'discover' },
   sadko: { c: '#6FB7E0', beam: 'orb', snd: 'pluck' },
-  // герои версии 12
+  // Гномы, Гильдия, Оборотни
   hilda: { c: '#A9C4DA', beam: 'orb', snd: 'kw' },
   grimbold: { c: '#C9D2DA', beam: 'orb', snd: 'buff' },
   ranulf: { c: '#E05A47', beam: 'dark', snd: 'power' },
@@ -586,10 +584,6 @@ function fxlHit(x, el, opt) {
     fxRing(c.x, c.y, 60, 'rgba(255,214,102,.95)', 650, 4);
     fxFloat(c.x, c.y + 24, PERK[x.id] ? PERK[x.id].name : 'Дар', 'coin', 1500);
     sfx('coin');
-  } else if (x.k === 'jade' && c) {
-    fxFloat(c.x, c.y + 14, `Самоцвет +${x.a}/+${x.h}`, 'buf', 1300);
-    fxBurst(c.x, c.y, 'rgba(120,220,160,.95)', 10, 40, 600);
-    sfx('buff');
   } else if (x.k === 'eat' && c) {
     fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);
     fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(110,160,255,.95)', 700, 5);
@@ -603,7 +597,7 @@ function fxlHit(x, el, opt) {
     fxFloat(c.x, c.y - c.r.height * 0.35, 'Слияние', 'hero', 1200);
     sfx('merge');
   } else if (x.k === 'tide' && c) {
-    // Прилив (правила версии 10): поднялся или Отлив
+    // Прилив: поднялся или Отлив
     fxRing(c.x, c.y, 60, 'rgba(63,176,224,.95)', 650, 4);
     fxBurst(c.x, c.y, '#BFE8FA', 10, 44, 650);
     fxFloat(c.x, c.y + 16, x.n > 0 ? `Прилив +${x.n}` : `Отлив −${-x.n}`, 'buf', 1300);
@@ -616,14 +610,6 @@ function fxlHit(x, el, opt) {
     fxRing(c.x, c.y, Math.min(260, c.r.width * 0.5), 'rgba(120,230,150,.8)', 600, 4);
     fxFloat(c.x, c.y, `Скидка −${x.n}`, 'coin', 1200);
     sfx('coin');
-  } else if (x.k === 'morph' && c) {
-    // Перевоплощение: вспышка и новое имя
-    fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(232,87,154,.95)', 750, 5);
-    fxGlow(el, 'rgba(232,87,154,.95)', 850);
-    fxBurst(c.x, c.y, '#FFC2DD', 14, c.r.width, 750);
-    fxFloat(c.x, c.y - c.r.height * 0.3, 'Перевоплощение', 'hero', 1300);
-    if (CARD[x.id]) fxFloat(c.x, c.y + c.r.height * 0.15, SHORT_NAME[x.id] || CARD[x.id].name, 'buf', 1300);
-    sfx('summon');
   } else if (x.k === 'relic' && c) {
     fxBadge(c.x, c.y, 'i_relic', '#F2B92E', 900);
     fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(255,214,102,.95)', 700, 5);
@@ -631,7 +617,7 @@ function fxlHit(x, el, opt) {
     fxFloat(c.x, c.y - c.r.height * 0.3, RELIC[x.id] ? RELIC[x.id].name : 'Реликвия', 'hero', 1500);
     sfx('discover');
   } else if (x.k === 'equip' && c) {
-    // вещь надета (правила версии 12)
+    // вещь надета
     fxBadge(c.x, c.y, 'i_item', '#D9934A', 900);
     fxRing(c.x, c.y, c.r.width * 1.4, 'rgba(217,147,74,.95)', 650, 5);
     fxGlow(el, 'rgba(255,190,110,.95)', 800);
@@ -695,7 +681,7 @@ function fxlGone(x, prev) {
   fxRing(cx, cy, r.width * 1.8, col, 800, 5);
   fxBurst(cx, cy, col, 14, r.width * 1.3, 800);
   sfx('spell');
-  // заклинание на существо (правила версии 8): после показа — кольцо на выбранном существе
+  // заклинание на существо: после показа — кольцо на выбранном существе
   const ring = () => { const t = x.t != null && tavCard(x.t); if (t) { const c = ctr(t); fxRing(c.x, c.y, c.r.width * 1.5, col, 650, 4); } };
   if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, RM() ? 900 : 1500).then(ring);
   fxFloat(cx, cy - r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
@@ -710,7 +696,6 @@ function fxlTarget(x) {
   if (x.k === 'bank') return $('#game .goldb');
   if (x.k === 'cheap') return $('#zShop');
   if (x.k === 'find') return $('#zHand');
-  if (x.k === 'jade') return $('#zBoard .lbx.jd');
   if (x.k === 'tide') return $('#zShop .lbx.td');
   if (x.k === 'perk' || x.k === 'quest') return $('#bMods') || $('#bPow');
   return null;

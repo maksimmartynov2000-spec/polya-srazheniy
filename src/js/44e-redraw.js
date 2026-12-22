@@ -5,4 +5,3 @@ Object.assign(GLYPH, {
   eg_cat: '<path d="M9 6l10 8h10l10-8 2 19c0 9-8 16-17 16S7 34 7 25z" class="fo"/><path d="M13 13l4 4M35 13l-4 4"/><ellipse cx="17" cy="25" rx="2.6" ry="3.4" class="f"/><ellipse cx="31" cy="25" rx="2.6" ry="3.4" class="f"/><path d="M22 31h4l-2 2.5z" class="f"/><path d="M24 34c-1 3-4 3-6 1.5M24 34c1 3 4 3 6 1.5"/><path d="M12 31L3 29M12 34L4 37M36 31l9-2M36 34l8 3"/>',
   ne_briar: '<path d="M17 18c0-7 3-10 7-10s7 3 7 10l8 2c5 2 6 8 5 14l-2 9h-8l1-9-3 9H16l-3-9 1 9H6l-2-9c-1-6 0-12 5-14z" class="fo"/><circle cx="20.5" cy="16" r="2" class="f"/><circle cx="27.5" cy="16" r="2" class="f"/><path d="M19 9l-3-6M24 8V2M29 9l3-6M8 21l-5-6M40 21l5-6M4 32l-3-2M44 32l3-2"/><path d="M14 27c5 5 14-4 20 1M16 36c5 3 11-3 16 0M22 28l1-4M27 26l3-3M21 36l-1 4"/>',
 });
-SHORT_NAME.sp_bless = 'Милость';

@@ -1,9 +1,6 @@
-// ===================== ДАННЫЕ (15.12.2026): Маги, Гномы, Гильдия, Драконы =====================
+// ===================== ДАННЫЕ: Маги и Драконы, названия Гномов и Гильдии (их карты — в 06f-data7) =====================
 // Мотивы — из мифов и сказок (общественное достояние); имена, тексты и рисунки — наши.
-// Новые срабатывания найма: cast (вы применили заклинание; extra — { id }), bought (вы купили существо; extra — оно),
-// roll (вы обновили витрину), ate (ваше существо что-то поглотило; extra — кто поглотил).
-// Самоцвет: «дать Самоцвет» — существо получает +a/+h, где a/h — сила вашего Самоцвета (сначала 1/1, растёт навсегда).
-// Витрина: «существа в витрине навсегда +a/+h» — и те, что уже лежат, и все, что появятся потом.
+// Срабатывания найма: cast (вы применили заклинание; extra — { id }), ate (ваше существо что-то поглотило; extra — кто поглотил).
 // Поглощение: существо забирает из витрины чужое существо и получает его атаку и здоровье.
 
 Object.assign(TRIBES, {
@@ -15,12 +12,9 @@ Object.assign(TRIBES, {
 TRIBE_IDS.push('ce', 'cn', 'me', 'pe');
 
 TERMS.push(
-  ['Самоцвет', 'Существо получает +1/+1. Некоторые карты навсегда делают ваш Самоцвет сильнее — тогда он даёт больше.', 'самоцвет'],
   ['Поглощает', 'Существо забирает из витрины чужое существо и получает половину его атаки и здоровья (с округлением вверх). Поглощённое уходит обратно в таверну.', 'поглощ'],
   ['Витрина', 'Существа и заклинание, которые сейчас продаются в таверне.', 'витрин'],
 );
-
-const jadeOf = (P) => P.jade || { a: 1, h: 1 };
 
 CARD_LIST.push(
   // ---------- Маги: заклинания ----------
@@ -53,70 +47,6 @@ CARD_LIST.push(
   { id: 'ce_horned', name: 'Великий волшебник', tribe: 'ce', tier: 6, atk: 7, hp: 7, text: 'После того как вы применили заклинание, ваши существа получают +{1}/+{1}.',
     fx: { cast(R, m, n) { for (const t of R.P.board) R.buff(t, n, n); } } },
 
-  // ---------- Гномы: Самоцвет ----------
-  { id: 'cn_carp', name: 'Гном-подмастерье', tribe: 'cn', tier: 1, atk: 1, hp: 2, text: '<b>Клич:</b> даёт Самоцвет другому случайному вашему существу.',
-    fx: { play(R, m, n) { for (let j = 0; j < n; j++) R.jade(R.rand(R.others(m)), 1); } } },
-  { id: 'cn_monk', name: 'Гном-рудокоп', tribe: 'cn', tier: 1, atk: 1, hp: 2, text: '<b>В конце хода:</b> даёт себе Самоцвет.',
-    fx: { eot(R, m, n) { R.jade(m, n); } } },
-  { id: 'cn_lion', name: 'Гном-бородач', tribe: 'cn', tier: 1, atk: 2, hp: 3, kw: ['taunt'], text: '<b>Клич:</b> даёт себе Самоцвет.',
-    fx: { play(R, m, n) { R.jade(m, n); } } },
-  { id: 'cn_carver', name: 'Мастер-ювелир', tribe: 'cn', tier: 2, atk: 2, hp: 4, text: '<b>Клич:</b> ваш Самоцвет навсегда даёт на +{1} атаки больше.',
-    fx: { play(R, m, n) { R.jadeUp(n, 0); } } },
-  { id: 'cn_qilin', name: 'Гранильщик', tribe: 'cn', tier: 2, atk: 3, hp: 3, text: 'После того как вы выставили другое существо Гномов, даёт ему Самоцвет.',
-    fx: { afterPlay(R, m, n, p) { if (CARD[p.id].tribe === 'cn' && R.P.board.includes(p)) R.jade(p, n); } } },
-  { id: 'cn_monkey', name: 'Боевой козёл', tribe: 'cn', tier: 2, atk: 3, hp: 2, text: '<b>Посмертие:</b> даёт Самоцвет случайному вашему существу.',
-    fx: { dr(C, s, m, n) { C.jade(s, C.rand(C.alive(s)), n); } } },
-  { id: 'cn_terracotta', name: 'Гном-ветеран', tribe: 'cn', tier: 3, atk: 3, hp: 5, kw: ['taunt'], text: '<b>Клич:</b> даёт Самоцвет другим вашим существам Гномов.',
-    fx: { play(R, m, n) { for (const t of R.others(m, (x) => CARD[x.id].tribe === 'cn')) R.jade(t, n); } } },
-  { id: 'cn_fenghuang', name: 'Дух горна', tribe: 'cn', tier: 3, atk: 4, hp: 3, kw: ['reborn'], text: '<b>Клич:</b> даёт себе Самоцвет.',
-    fx: { play(R, m, n) { R.jade(m, n); } } },
-  { id: 'cn_scholar', name: 'Гном-рунописец', tribe: 'cn', tier: 3, atk: 2, hp: 4, text: '<b>Клич:</b> ваш Самоцвет навсегда даёт на +{1} здоровья больше.',
-    fx: { play(R, m, n) { R.jadeUp(0, n); } } },
-  { id: 'cn_turtle', name: 'Гном-привратник', tribe: 'cn', tier: 4, atk: 3, hp: 7, kw: ['taunt'], text: '<b>В начале боя:</b> даёт Самоцвет вашим существам с Провокацией.',
-    fx: { soc(C, s, m, n) { C.trig(m); for (const t of C.alive(s)) if (t.kw.taunt) C.jade(s, t, n); } } },
-  { id: 'cn_tiger', name: 'Гном-воевода', tribe: 'cn', tier: 4, atk: 5, hp: 4, text: '<b>Клич:</b> даёт два Самоцвета другому случайному вашему существу Гномов.',
-    fx: { play(R, m, n) { R.jade(R.rand(R.others(m, (x) => CARD[x.id].tribe === 'cn')), 2 * n); } } },
-  { id: 'cn_azure', name: 'Живая наковальня', tribe: 'cn', tier: 5, atk: 6, hp: 6, text: '<b>В конце хода:</b> даёт Самоцвет другим вашим существам.',
-    fx: { eot(R, m, n) { for (const t of R.others(m)) R.jade(t, n); } } },
-  { id: 'cn_king', name: 'Подгорный король', tribe: 'cn', tier: 5, atk: 5, hp: 5, text: '<b>Клич:</b> ваш Самоцвет навсегда даёт на +{1}/+{1} больше.',
-    fx: { play(R, m, n) { R.jadeUp(n, n); } } },
-  { id: 'cn_guardian', name: 'Горный великан', tribe: 'cn', tier: 6, atk: 6, hp: 8, text: '<b>В конце хода:</b> даёт Самоцвет вашим существам Гномов.',
-    fx: { eot(R, m, n) { for (const t of R.P.board.filter((x) => CARD[x.id].tribe === 'cn')) R.jade(t, n); } } },
-  { id: 'cn_nian', name: 'Предок гномов', tribe: 'cn', tier: 6, atk: 8, hp: 8, text: '<b>Посмертие:</b> даёт три Самоцвета каждому вашему существу.',
-    fx: { dr(C, s, m, n) { for (const t of C.alive(s)) C.jade(s, t, 3 * n); } } },
-
-  // ---------- Гильдия: витрина и покупки ----------
-  { id: 'me_potter', name: 'Приказчик', tribe: 'me', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> существа в витрине получают +{1}/+{1}.',
-    fx: { play(R, m, n) { R.shopNow(n, n); } } },
-  { id: 'me_bull', name: 'Вьючный мул', tribe: 'me', tier: 1, atk: 2, hp: 3, kw: ['taunt'], text: 'После того как вы купили существо, оно получает +0/+{1}.',
-    fx: { bought(R, m, n, b) { R.buff(b, 0, n); } } },
-  { id: 'me_caravan', name: 'Караванщик', tribe: 'me', tier: 1, atk: 1, hp: 3, text: 'Когда вы продаёте это существо, существа в витрине получают +{2}/+{2}.',
-    fx: { sell(R, m, n) { R.shopNow(2 * n, 2 * n); } } },
-  { id: 'me_master', name: 'Оружейник', tribe: 'me', tier: 2, atk: 3, hp: 3, text: '<b>В конце хода:</b> существа в витрине навсегда получают +{1}/+0.',
-    fx: { eot(R, m, n) { R.shopBuff(n, 0); } } },
-  { id: 'me_storm', name: 'Зазывала', tribe: 'me', tier: 2, atk: 3, hp: 2, text: 'После того как вы обновили витрину, получает +{1}/+{1}.',
-    fx: { roll(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'me_wild', name: 'Охранник каравана', tribe: 'me', tier: 2, atk: 3, hp: 4, text: 'После того как вы купили существо, получает +{1}/+{1}.',
-    fx: { bought(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'me_priest', name: 'Ростовщик', tribe: 'me', tier: 3, atk: 3, hp: 4, text: '<b>В начале хода:</b> существа в витрине навсегда получают +{1}/+{1}.',
-    fx: { sot(R, m, n) { R.shopBuff(n, n); } } },
-  { id: 'me_scorpion', name: 'Торговец ядами', tribe: 'me', tier: 3, atk: 2, hp: 4, kw: ['poison'], text: '<b>Клич:</b> следующее существо, которое вы купите в этом ходу, получает Яд.',
-    fx: { play(R) { R.P.nbp = (R.P.nbp || 0) + 1; } } },
-  { id: 'me_wind', name: 'Посредник', tribe: 'me', tier: 3, atk: 4, hp: 3, text: 'После того как вы купили существо, другое случайное ваше существо получает +{1}/+{1}.',
-    fx: { bought(R, m, n) { R.buff(R.rand(R.others(m)), n, n); } } },
-  { id: 'me_cedar', name: 'Стражник гильдии', tribe: 'me', tier: 4, atk: 4, hp: 7, kw: ['taunt'], text: 'После того как вы купили существо, получает +{1}/+{2}.',
-    fx: { bought(R, m, n) { R.buff(m, n, 2 * n); } } },
-  { id: 'me_gate', name: 'Хозяин ярмарки', tribe: 'me', tier: 4, atk: 5, hp: 5, text: '<b>Клич:</b> существа в витрине навсегда получают +{2}/+{2}.',
-    fx: { play(R, m, n) { R.shopBuff(2 * n, 2 * n); } } },
-  { id: 'me_builder', name: 'Глава гильдии', tribe: 'me', tier: 5, atk: 6, hp: 7, text: 'После того как вы купили существо, оно получает +{2}/+{2}.',
-    fx: { bought(R, m, n, b) { R.buff(b, 2 * n, 2 * n); } } },
-  { id: 'me_lion', name: 'Купец-богач', tribe: 'me', tier: 5, atk: 7, hp: 6, text: '<b>В начале хода:</b> существа в витрине навсегда получают +{2}/+{1}.',
-    fx: { sot(R, m, n) { R.shopBuff(2 * n, n); } } },
-  { id: 'me_tiamat', name: 'Королевский банкир', tribe: 'me', tier: 6, atk: 8, hp: 9, text: '<b>Клич:</b> существа в витрине навсегда получают +{4}/+{4}.',
-    fx: { play(R, m, n) { R.shopBuff(4 * n, 4 * n); } } },
-  { id: 'me_victor', name: 'Торговый принц', tribe: 'me', tier: 6, atk: 7, hp: 9, text: 'После того как вы купили существо, ваши существа получают +{1}/+{1}.',
-    fx: { bought(R, m, n) { for (const t of R.P.board) R.buff(t, n, n); } } },
-
   // ---------- Драконы: поглощение ----------
   { id: 'pe_imp', name: 'Дракончик', tribe: 'pe', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> поглощает случайное существо из витрины.',
     fx: { play(R, m) { R.consume(m); } } },
@@ -124,7 +54,7 @@ CARD_LIST.push(
     fx: { ate(R, m, n, e) { if (e !== m) R.buff(m, n, n); } } },
   { id: 'pe_lion', name: 'Ящер-страж', tribe: 'pe', tier: 1, atk: 3, hp: 4, kw: ['taunt'], text: '' },
   { id: 'pe_horse', name: 'Виверна', tribe: 'pe', tier: 2, atk: 2, hp: 4, kw: ['wind'], text: '' },
-  { id: 'pe_carpet', name: 'Крылатый змей', tribe: 'pe', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> {2} бесплатных обновления витрины в этом ходу.', gtext: '<b>Клич:</b> 4 бесплатных обновления витрины в этом ходу.',
+  { id: 'pe_carpet', name: 'Крылатый змей', tribe: 'pe', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> {2} бесплатных обновления витрины в этом ходу.',
     fx: { play(R, m, n) { R.freeRoll(2 * n); } } },
   { id: 'pe_glutton', name: 'Прожорливый змей', tribe: 'pe', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> поглощает самое сильное существо витрины.',
     fx: { play(R, m) { R.consume(m, 'best'); } } },
@@ -150,10 +80,6 @@ CARD_LIST.push(
 HERO_LIST.push(
   { id: 'morrigan', name: 'Вивиана', title: 'чародейка воронов', tribe: 'ce', armor: 7, power: { name: 'Карканье ворона', cost: 1, text: 'Добавляет в витрину случайное заклинание.' } },
   { id: 'dagda', name: 'Альдемар', title: 'архимаг', tribe: 'ce', armor: 10, power: { name: 'Отголосок магии', cost: null, text: 'После того как вы применили заклинание, случайное ваше существо получает +1/+1.' } },
-  { id: 'nuwa', name: 'Хильда', title: 'мастерица самоцветов', tribe: 'cn', needs: 'cn', armor: 8, power: { name: 'Огранка', cost: 1, text: 'Даёт Самоцвет случайному вашему существу.' } },
-  { id: 'jadeemperor', name: 'Гримбольд', title: 'подгорный король', tribe: 'cn', needs: 'cn', armor: 10, power: { name: 'Королевский указ', cost: 2, text: 'Ваш Самоцвет навсегда даёт на +1/+1 больше.' } },
-  { id: 'gilgamesh', name: 'Конрад', title: 'глава гильдии', tribe: 'me', armor: 8, power: { name: 'Ярмарочный день', cost: 0, text: 'Существа в витрине получают +2/+2.' } },
-  { id: 'enki', name: 'Матиас', title: 'мастер весов', tribe: 'me', armor: 3, power: { name: 'Честная сделка', cost: null, text: 'Первое существо, которое вы покупаете за ход, получает +0/+2.' } },
   { id: 'rostam', name: 'Арвид', title: 'всадник дракона', tribe: 'pe', armor: 4, power: { name: 'Драконий аппетит', cost: 1, text: 'Случайное ваше существо поглощает существо из витрины.' } },
   { id: 'scheherazade', name: 'Мирабель', title: 'сказительница', tribe: 'pe', armor: 15, power: { name: 'Ещё одна сказка', cost: 0, text: 'Добавляет в витрину существо уровня вашей таверны.' } },
 );

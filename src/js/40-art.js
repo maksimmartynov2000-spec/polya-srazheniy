@@ -8,7 +8,6 @@ const GLYPH = {
   no_berserk: '<path d="M10 40L34 10M38 40L14 10"/><path d="M30 8c4-2 8 0 10 4-3 0-6 2-7 5zM18 8c-4-2-8 0-10 4 3 0 6 2 7 5z" class="fo"/>',
   no_geri: '<path d="M12 8l6 10h12l6-10 2 14c0 8-6 16-14 18-8-2-14-10-14-18z" class="fo"/><path d="M19 24l3 2M29 24l-3 2M21 33l3 3 3-3"/>',
   // Орден
-  eg_cat: '<path d="M12 6l6 10h12l6-10v18c0 8-5 14-12 16-7-2-12-8-12-16z" class="fo"/><path d="M17 23c1 1 3 1 4 0M27 23c1 1 3 1 4 0M22 31l2 2 2-2"/><circle cx="35" cy="35" r="2"/>',
   // Эльфы
   sl_polevik: '<path d="M24 44V10"/><path d="M24 14c-4-1-6-4-6-8 4 1 6 4 6 8zM24 14c4-1 6-4 6-8-4 1-6 4-6 8zM24 22c-4-1-6-4-6-8 4 1 6 4 6 8zM24 22c4-1 6-4 6-8-4 1-6 4-6 8zM24 30c-4-1-6-4-6-8 4 1 6 4 6 8zM24 30c4-1 6-4 6-8-4 1-6 4-6 8z" class="fo"/>',
   // призванные
@@ -45,7 +44,6 @@ const GLYPH = {
   i_freeze: '<path d="M24 5v38M8 14l32 20M8 34l32-20M19 8l5 5 5-5M19 40l5-5 5 5M7 20l7 1-2 6M41 28l-7-1 2-6M7 28l7-1-2-6M41 20l-7 1 2 6"/>',
   i_armor: '<path d="M24 5l16 6v11c0 10-7 17-16 21C15 39 8 32 8 22V11z" class="fo"/><path d="M24 12v24"/>',
   i_heart: '<path d="M24 41C10 32 5 24 5 16a9 9 0 0 1 19-3 9 9 0 0 1 19 3c0 8-5 16-19 25z" class="fo"/>',
-  i_sword: '<path d="M36 6l6 0 0 6-20 20-6-6zM16 26l6 6M12 30l6 6M10 38l4-4"/>',
 };
 
 function glyph(key, cls) {
@@ -62,10 +60,7 @@ const tierFlag = (t) => `<div class="tier${t >= 7 ? ' t7' : ''}" title="Уров
 // карточка существа: m — существо (или данные из журнала боя); opts.cls — дополнительные классы
 // длинные имена на маленькой карточке не помещаются — на ней короткое, полное — в подробностях
 const SHORT_NAME = {
-  ne_manticore: 'Мантикора', gr_slayer: 'Победитель', no_winterking: 'Зимний', no_jotun: 'Ётун', eg_grandmaster: 'Магистр', sl_mothertree: 'Древо', sl_queen: 'Королева',
-  jp_deathrider: 'Всадник', jp_plague: 'Чума', az_witchqueen: 'Царица', az_demon: 'Демон', ce_elements: 'Стихии', ce_tower: 'Башня',
-  cn_diamond: 'Алмазный', cn_patriarch: 'Патриарх', me_treasury: 'Казна', me_merchantking: 'Купец', pe_eldest: 'Праотец', pe_golden: 'Золотой',
-  in_moongiant: 'Лунный', in_alpha: 'Альфа', po_ghostship: 'Корабль', ne_titan: 'Титан',
+  ne_manticore: 'Мантикора',
   gr_satyr: 'Шут', gr_spartan: 'Стражник', gr_centaur: 'Лучник', gr_harpy: 'Трубач', gr_minotaur: 'Латник', gr_medusa: 'Арбалетчик',
   gr_muse: 'Менестрель', gr_midas: 'Казначей', gr_pegasus: 'Грифон', gr_cyclops: 'Требушет', gr_talos: 'Доспехи', gr_asclepius: 'Лекарь',
   gr_coach: 'Маршал', gr_hydra: 'Комендант', gr_titan: 'Король', gr_chimera: 'Рыцарь', no_ratatosk: 'Белка', no_draugr: 'Мертвец',
@@ -84,35 +79,30 @@ const SHORT_NAME = {
   az_xolotl: 'Душеед', az_tzitzimitl: 'Бес', az_xipe: 'Карга', az_huitzil: 'Шабаш', az_mictlan: 'Колдун', az_coatlicue: 'Праматерь',
   az_tezcat: 'Зеркало', ce_sprite: 'Искорка', ce_novice: 'Ученик', ce_hound: 'Гончая', ce_bard: 'Бард', ce_selkie: 'Совёнок',
   ce_shoemaker: 'Писарь', ce_bramble: 'Терновник', ce_mourner: 'Лёд', ce_kelpie: 'Огонь', ce_runes: 'Книжник',
-  ce_sidhe: 'Иллюзия', ce_hillgiant: 'Голем', ce_hero: 'Чародей', ce_cauldron: 'Котёл', ce_horned: 'Волшебник', cn_carp: 'Гномик',
-  cn_monk: 'Рудокоп', cn_lion: 'Бородач', cn_carver: 'Ювелир', cn_monkey: 'Козёл', cn_claygd: 'Каменный', cn_terracotta: 'Ветеран',
-  cn_scholar: 'Рунописец', cn_crane: 'Целитель', cn_turtle: 'Привратник', cn_tiger: 'Воевода', cn_azure: 'Наковальня',
-  cn_king: 'Подгорный', cn_guardian: 'Горный', cn_nian: 'Предок', me_bull: 'Мул', me_caravan: 'Караван', me_wild: 'Охранник',
-  me_scorpion: 'Отравитель', me_cedar: 'Караульный', me_gate: 'Ярмарка', me_lamassu: 'Лев', me_builder: 'Глава', me_lion: 'Богач',
-  me_tiamat: 'Банкир', me_victor: 'Принц', pe_light: 'Кобольд', pe_lion: 'Ящер', pe_carpet: 'Крылозмей', pe_glutton: 'Обжора',
+  ce_sidhe: 'Иллюзия', ce_hillgiant: 'Голем', ce_hero: 'Чародей', ce_cauldron: 'Котёл', ce_horned: 'Волшебник',
+  pe_light: 'Кобольд', pe_lion: 'Ящер', pe_carpet: 'Крылозмей', pe_glutton: 'Обжора',
   pe_peri: 'Дымок', pe_ghoul: 'Пещерник', pe_chick: 'Нянька', pe_cupbearer: 'Укротитель', pe_keeper: 'Сторож', pe_manydiv: 'Двуглав',
-  pe_whitediv: 'Белокрыл', pe_knight: 'Алокрыл', pe_simurgh: 'Драконица', pe_mountain: 'Прадракон', in_vanara: 'Щенок', in_apsara: 'Жрица',
-  in_kurma: 'Медведь', in_yaksha: 'Скупщик', in_narasimha: 'Вепрь', in_airavata: 'Главарь', in_yogi: 'Отшельник', in_vamana: 'Матёрый',
-  in_parashu: 'Рысь', in_garuda: 'Зверобой', in_rama: 'Волхв', in_kalki: 'Зверь', po_crab: 'Краб', po_honu: 'Черепаха',
+  pe_whitediv: 'Белокрыл', pe_knight: 'Алокрыл', pe_simurgh: 'Драконица', pe_mountain: 'Прадракон',
+  po_crab: 'Краб', po_honu: 'Черепаха',
   po_waka: 'Шлюпка', po_moo: 'Кок', po_mano: 'Акула', po_volcano: 'Фрегат', po_whale: 'Кит', ne_egg: 'Яйцо', ne_golem: 'Глина',
   ne_seeker: 'Искатель', ne_bog: 'Слизень', ne_dawn: 'Звонарь', ne_thief: 'Вор', ne_dusk: 'Фонарщик', ne_spring: 'Родник',
-  no_norns: 'Пряхи', ne_briar: 'Исполин', sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Находка', sp_venom: 'Яд',
+  no_norns: 'Пряхи', ne_briar: 'Исполин', sp_wind: 'Ветер', sp_bless: 'Милость', sp_relic: 'Находка', sp_venom: 'Яд',
   sp_horn: 'Рог', sp_hymn: 'Песнь', sp_olympia: 'Смотр', sp_rune: 'Знак', sp_ankh: 'Вода', sp_barque: 'Обет', sp_apple: 'Яблоко',
   sp_dusk: 'Заря', sp_cranes: 'Подъём', sp_parade: 'Пляска', sp_knife: 'Нож', sp_altar: 'Алтарь', sp_mistletoe: 'Свиток',
-  sp_pendant: 'Кольцо', sp_mandate: 'Печать', sp_tablet: 'Грамота', sp_ishtar: 'Ворота', sp_lamp: 'Голод', sp_jamshid: 'Пиршество',
-  jp_kirin: 'Архилич', jp_orochi: 'Костяк', sp_shiva: 'Охота', sp_conch: 'Раковина', sp_wave: 'Вал',
+  sp_lamp: 'Голод', sp_jamshid: 'Пиршество',
+  jp_kirin: 'Архилич', jp_orochi: 'Костяк', sp_conch: 'Раковина', sp_wave: 'Вал',
 };
 // свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
-const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand', 'cast', 'bought', 'roll', 'ate', 'healed', 'morph', 'afterAtt',
+const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand', 'cast', 'ate', 'healed', 'afterAtt',
   'kill', 'fkill', 'foeDie', 'equip'];
-// правила версии 12: особые правила существ 7-го уровня и Оборотней — тоже «молния»
+// особые правила существ 7-го уровня и Оборотней — тоже «молния»
 const FX_FLAGS = ['huntX', 'silenceHunt', 'chain', 'weakest', 'eqCopy', 'keepGold', 'reflect', 'halfHero', 'cleave', 'fallen', 'lastStand', 'guard', 'spread', 'ranged', 'rush', 'sellUp', 'avenge', 'scrolls', 'hoard', 'tideTo'];
 const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk', 'ce_bard', 'ce_archdruid', 'pe_whitediv'];
 function cardHTML(m, opts) {
   opts = opts || {};
   const c = CARD[m.id];
   if (c.item) {
-    // вещь Гильдии (правила версии 12): лежит в руке, надевается на существо; вместо цены — что даёт
+    // вещь Гильдии: лежит в руке, надевается на существо; вместо цены — что даёт
     const X = ITEM[c.id];
     return `<div class="card spell item tr-me${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
       + `<div class="art"><i class="scn"></i>${cardArt(c.id)}</div>`
@@ -124,7 +114,7 @@ function cardHTML(m, opts) {
     // заклинание: цена вместо атаки и здоровья
     return `<div class="card spell tr-sp${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
       + `<div class="art"><i class="scn"></i>${cardArt(c.id)}</div>${tierFlag(c.tier)}`
-      // заклинание фракции (правила версии 8) — её знак в углу; на существо — значок цели
+      // заклинание фракции — её знак в углу; на существо — значок цели
       + (c.tr ? `<div class="trb tr-${c.tr}" title="${esc((TRIBES[c.tr] || {}).name || '')}">${glyph('t_' + c.tr)}</div>` : '')
       + (c.tg ? `<div class="tgt" title="На выбранное существо">${glyph('i_target')}</div>` : '')
       + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
@@ -140,7 +130,6 @@ function cardHTML(m, opts) {
   if (kw.thorns) icons.push('k_thorns');
   if (kw.split) icons.push('k_split');
   if (kw.regen) icons.push('k_regen');
-  if (c.morph) icons.push('k_morph');
   if (c.merge) icons.push('k_merge');
   if (hasDr(m)) icons.push('k_dr');
   else if (FX_HOOKS.some((h) => c.fx[h]) || FX_IDS.includes(c.id) || FX_FLAGS.some((f) => c[f])) icons.push('k_fx');

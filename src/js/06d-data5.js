@@ -1,6 +1,6 @@
-// ===================== ДАННЫЕ: заклинания фракций (правила версии 8, 17.12.2026) =====================
+// ===================== ДАННЫЕ: заклинания фракций =====================
 // По два заклинания на каждую из 12 фракций (tr — фракция): в витрину попадают только в партиях с ней.
-// С правил версии 8 в витрине всегда есть место под одно заклинание (spellPool, rollShop в 20-game).
+// В витрине всегда есть место под одно заклинание (spellPool, rollShop в 20-game).
 // tg(P, m) — заклинание на выбранное существо вашего стола: перетащить из руки (или из витрины) на существо
 // или «Применить» → выбрать. Без выбора (боты, Котёл, Белтайн) — случайное подходящее. cast(R, t): t — цель.
 // tgWhy — почему нельзя применить, если подходящих существ нет. noRand — не выпадает случайным заклинанием.
@@ -8,7 +8,6 @@
 const spRoom = (P) => (P.board.length >= RULES.maxBoard ? 'На столе нет места' : '');
 const spShop = (P) => (P.shop.some((x) => !x.sp) ? '' : 'В витрине нет существ');
 const spHas = (t, why) => (P) => (P.board.some(isTr(t)) ? '' : why);
-const spLow = (m) => CARD[m.id].tribe === 'in' && CARD[m.id].tier < 6;
 
 SPELL_LIST.push(
   // ---------- Рыцари: Кличи ----------
@@ -17,7 +16,7 @@ SPELL_LIST.push(
     cast(R, t) {
       const G = R.G, P = R.P, mb = moreFrom(G, P.board, 'gr_bard', t), pc = perkN(P, 'g_cry') + (CARD[t.id].tribe === 'gr' ? perkN(P, 'f_gr2') : 0);
       P.lastCry = t.id;
-      runFxN(G, P, t, 'play', stackRep(G) ? mb + pc : Math.max(mb, pc ? 1 : 0), undefined, () => P.board.includes(t));
+      runFxN(G, P, t, 'play', mb + pc, undefined, () => P.board.includes(t));
     } },
   { id: 'sp_olympia', name: 'Королевский смотр', tr: 'gr', tier: 4, cost: 3, text: 'Ваши существа Рыцарей получают +2/+2.',
     can: spHas('gr', 'Нет существ Рыцарей'), cast(R) { for (const t of R.P.board.filter(isTr('gr'))) R.buff(t, 2, 2); } },
@@ -65,33 +64,13 @@ SPELL_LIST.push(
   { id: 'sp_beltane', name: 'Звездопад', tr: 'ce', tier: 5, cost: 4, noRand: 1, text: 'Применяет два случайных заклинания таверны (уровня вашей таверны и ниже).',
     cast(R) { R.castRandom(); R.castRandom(); } },
 
-  // ---------- Гномы: Самоцвет ----------
-  { id: 'sp_pendant', name: 'Кольцо с самоцветом', tr: 'cn', tier: 1, cost: 1, text: 'Выбранное существо получает <b>Самоцвет</b>.',
-    tg: () => true, cast(R, t) { R.jade(t); } },
-  { id: 'sp_mandate', name: 'Королевская печать', tr: 'cn', tier: 4, cost: 3, text: 'Ваш <b>Самоцвет</b> навсегда даёт на +1/+1 больше. Затем два случайных ваших существа получают Самоцвет.',
-    cast(R) { R.jadeUp(1, 1); const l = R.P.board.slice(); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.jade(t); } } },
-
-  // ---------- Гильдия: витрина и покупки ----------
-  { id: 'sp_tablet', name: 'Торговая грамота', tr: 'me', tier: 2, cost: 2, text: 'Существа в витрине навсегда получают +1/+1 — и те, что появятся потом.',
-    cast(R) { R.shopBuff(1, 1); } },
-  { id: 'sp_ishtar', name: 'Ярмарочные ворота', tr: 'me', tier: 4, cost: 2, text: 'Следующее существо, которое вы купите в этом ходу, бесплатно и получает +2/+2.',
-    cast(R) { R.cheap(RULES.buy); R.P.nbb = (R.P.nbb || 0) + 2; } },
-
   // ---------- Драконы: поглощение ----------
   { id: 'sp_lamp', name: 'Драконий голод', tr: 'pe', tier: 2, cost: 1, text: 'Выбранное существо <b>поглощает</b> случайное существо из витрины.',
     can: spShop, tg: () => true, cast(R, t) { R.consume(t); } },
   { id: 'sp_jamshid', name: 'Пиршество драконов', tr: 'pe', tier: 6, cost: 4, text: 'Каждое ваше существо Драконов <b>поглощает</b> случайное существо из витрины.',
     can: (P) => spShop(P) || spHas('pe', 'Нет существ Драконов')(P), cast(R) { for (const t of R.P.board.filter(isTr('pe'))) R.consume(t); } },
 
-  // ---------- Оборотни: Перевоплощение ----------
-  { id: 'sp_samsara', name: 'Зов луны', tr: 'in', tier: 3, cost: 2, text: 'Выбранное существо Оборотней <b>перевоплощается</b>.',
-    tg: (P, m) => spLow(m), tgWhy: 'Нет существа Оборотней ниже 6-го уровня', cast(R, t) { R.morph(t); } },
-  { id: 'sp_shiva', name: 'Дикая охота', tr: 'in', tier: 6, cost: 4, text: 'Ваши существа Оборотней <b>перевоплощаются</b>, а существа Оборотней 6-го уровня получают +3/+3.',
-    can: spHas('in', 'Нет существ Оборотней'),
-    cast(R) { for (const t of R.P.board.slice()) if (isTr('in')(t)) { if (spLow(t)) R.morph(t); else R.buff(t, 3, 3); } } },
-
   // ---------- Пираты: Прилив ----------
-  // правила версии 10: Прилив у каждого свой (0–5); в старых партиях — общий (1–3), и Раковина его не поднимает
   { id: 'sp_conch', name: 'Морская раковина', tr: 'po', tier: 1, cost: 1, text: 'Ваш <b>Прилив</b> +1, затем выбранное существо получает +X/+X, где X — ваш Прилив (не меньше 1).',
     tg: () => true, cast(R, t) { R.tideUp(1); const k = Math.max(1, R.tide || 0); R.buff(t, k, k); } },
   { id: 'sp_wave', name: 'Великая волна', tr: 'po', tier: 5, cost: 3, text: 'Ваш <b>Прилив</b> +2, затем ваши существа Пиратов получают +X/+X, где X — ваш Прилив (не меньше 1).',

@@ -188,6 +188,7 @@ function guestCtrl(opt) {
     else if (m.t === 'st') {
       c.got = true;
       const v = m.v, old = c.v;
+      if (!gameOk(v)) { toast('У хозяина другая версия игры: откройте её заново на обоих устройствах', 4500); c.finish(); showMenu(); return; }
       if (m.gid) c.gid = m.gid;
       if (v.fight) {
         if (v.fight.log) c.logs = { [v.fight.round]: v.fight.log };

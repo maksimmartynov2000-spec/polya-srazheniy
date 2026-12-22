@@ -14,9 +14,9 @@ const PERK_GLYPH = {
   p_bless: 'i_heart', g_eot: 'i_heart', p_up: 'i_up', g_tier: 'i_up', p_armor: 'i_armor', g_armor: 'i_armor',
   p_find: 'i_boon', p_tribe: 'i_boon', g_golden: 'i_boon', p_war: 'k_wind', g_war: 'k_wind', g_cry: 'k_fx', g_dr: 'k_dr',
 };
-// Дар фракции (правила версии 11) — знак фракции
+// Дар фракции — знак фракции
 const perkGlyph = (id) => glyph(PERK[id] && PERK[id].tr ? 't_' + PERK[id].tr : PERK_GLYPH[id] || 'i_boon');
-// сложность Подвига (правила версии 11)
+// сложность Подвига
 const QUEST_D = { 1: 'Лёгкая', 2: 'Средняя', 3: 'Трудная' };
 const questD = (d) => (d ? `<i class="qd qd${d}">${QUEST_D[d]}</i>` : '');
 const questGold = (g) => (g ? ` и <b>+${g}</b>${glyph('i_gold')}` : '');
@@ -63,7 +63,7 @@ function modsSheet(v) {
   h += omenRows(v);
   if (v.mods && v.mods.q) {
     if (q) h += questRow(q);
-    else h += `<div class="modrow muted">${glyph('i_quest')}<div><b>Подвиг</b><span>${v.round < 3 ? 'В начале 3-го хода — выбор одной из трёх задач с наградой' + (v.v >= 11 ? ': лёгкой, средней и трудной.' : '.') : 'Не выбран.'}</span></div></div>`;
+    else h += `<div class="modrow muted">${glyph('i_quest')}<div><b>Подвиг</b><span>${v.round < 3 ? 'В начале 3-го хода — выбор одной из трёх задач с наградой: лёгкой, средней и трудной.' : 'Не выбран.'}</span></div></div>`;
   }
   if (v.mods && v.mods.b) {
     const next = v.round < 6 ? 'Малые Дары — в начале 6-го хода, великие — 9-го.' : v.round < 9 ? 'Великие Дары — в начале 9-го хода.' : '';
@@ -84,11 +84,11 @@ function modsSheet(v) {
   if ($('#mdRel')) $('#mdRel').onclick = () => { s.close(); relicSheet(App.view); };
 }
 
-// строки знамений (первое; второе — с 8-го хода правил версии 11)
+// строки знамений (первое; второе — с 8-го хода)
 function omenRows(v) {
   let h = '';
-  omensOf(v).forEach((o, i) => { h += `<div class="modrow omen">${glyph('i_omen')}<div><b>${i ? 'Второе знамение' : 'Знамение'}: ${esc(OMEN[o].name)}</b><span>${esc(omenText(o, v.v))}</span></div></div>`; });
-  if (v.omen && !v.omen2 && v.v >= 11 && v.round < OMEN2_ROUND) h += `<p class="muted">Второе знамение — в начале ${OMEN2_ROUND}-го хода.</p>`;
+  omensOf(v).forEach((o, i) => { h += `<div class="modrow omen">${glyph('i_omen')}<div><b>${i ? 'Второе знамение' : 'Знамение'}: ${esc(OMEN[o].name)}</b><span>${esc(OMEN[o].text)}</span></div></div>`; });
+  if (v.omen && !v.omen2 && v.round < OMEN2_ROUND) h += `<p class="muted">Второе знамение — в начале ${OMEN2_ROUND}-го хода.</p>`;
   return h;
 }
 // строка Подвига: задача, прогресс, награда
@@ -183,7 +183,7 @@ function relicSheet(v) {
   }));
 }
 
-// знамение партии — один раз в начале; второе (правила версии 11) — один раз на 8-м ходу
+// знамение партии — один раз в начале; второе — один раз на 8-м ходу
 function omenIntro(v, gid) {
   const two = !!v.omen2 && v.round >= OMEN2_ROUND && v.round <= OMEN2_ROUND + 1;
   if (!v.omen || (v.round > 2 && !two)) return false;
@@ -195,7 +195,7 @@ function omenIntro(v, gid) {
   if (ks.length > 30) delete seen[ks[0]];
   store.set('omenSeen', seen);
   const id = two ? v.omen2 : v.omen, o = OMEN[id];
-  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">${two ? 'Второе знамение' : 'Знамение партии'}: ${esc(o.name)}</h2><p style="text-align:center">${esc(omenText(id, v.v))}</p><p class="muted" style="text-align:center">${two ? `Теперь действуют оба: и «${esc(OMEN[v.omen].name)}», и это.` : 'Действует на всех до конца партии.'} Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
+  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">${two ? 'Второе знамение' : 'Знамение партии'}: ${esc(o.name)}</h2><p style="text-align:center">${esc(o.text)}</p><p class="muted" style="text-align:center">${two ? `Теперь действуют оба: и «${esc(OMEN[v.omen].name)}», и это.` : 'Действует на всех до конца партии.'} Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
   sfx('discover');
   if (!RM()) { const g = $('.omenbig', s.el); if (g) g.animate([{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'ease-out' }); }
   return true;

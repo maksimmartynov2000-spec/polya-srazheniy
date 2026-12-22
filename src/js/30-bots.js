@@ -99,18 +99,12 @@ function castPay(P) {
 }
 const CAST_FANS = ['ce_sprite', 'ce_hound', 'ce_selkie', 'ce_kelpie', 'ce_crow', 'ce_hero', 'ce_horned', 'ce_hillgiant', 'ce_archdruid', 'ce_bard', 'ce_bramble', 'ce_sidhe'];
 const SPELL_MAKERS = ['ce_novice', 'ce_shoemaker', 'ce_runes', 'ce_cauldron'];
-const JADE_UP = { cn_carver: 1, cn_scholar: 2, cn_king: 3 };
-const SHOP_PERM = { me_master: 2, me_priest: 3, me_lion: 4, me_gate: 3, me_tiamat: 6, me_lamassu: 2 };
-const BUY_FANS = ['me_bull', 'me_wild', 'me_wind', 'me_cedar', 'me_builder', 'me_victor', 'me_scorpman'];
 const EATERS = { pe_imp: 1, pe_glutton: 1.4, pe_knight: 1.4, pe_mountain: 3, pe_ghoul: 2, pe_serpent: 2, pe_simurgh: 2, pe_manydiv: 1 };
 const EAT_FANS = ['pe_light', 'pe_chick', 'pe_keeper', 'pe_whitediv', 'pe_peri'];
-// версия 7: кто растёт от перевоплощений (вес) и кто их вызывает
-const MORPH_FANS = { in_vanara: 1, in_yaksha: 1.2, in_rakshasa: 1, in_airavata: 2, in_garuda: 2.5, in_shesha: 3, in_vamana: 1 };
-const MORPH_MAKERS = ['in_yogi', 'in_rama', 'in_kalki', 'in_apsara'];
-// правила версии 10, Прилив у каждого свой: кто сильнее от высокого Прилива (вес за ступень), кто его поднимает, кто тратит (Отлив),
+// Прилив: кто сильнее от высокого Прилива (вес за ступень), кто его поднимает, кто тратит (Отлив),
 // кто растёт, когда он меняется. Капитан и Адмирал — по числу существ (ниже)
-const TIDE_PAY = { po_crab: 1.4, po_taniwha: 1.2, po_mano: 1.8, po_whale: 1.2, po_leviathan: 3, po_volcano: 0.8 };
-const TIDE_UP = { po_menehune: 1, po_hee: 1.2, po_waka: 2.5, po_ghostship: 4 };
+const TIDE_PAY = { po_crab: 1.4, po_taniwha: 1.2, po_mano: 1.8, po_whale: 1.2, po_volcano: 0.8 };
+const TIDE_UP = { po_menehune: 1, po_hee: 1.2, po_waka: 2.5 };
 const TIDE_EBB = { po_moo: 1, po_hina: 2.5 };
 const TIDE_FAN = { po_mako: 1.2, po_honu: 1.2, po_iwa: 1.4 };
 const TIDE_FALL = { po_honu: 1, po_iwa: 1 }; // им нужен Отлив, Акулёнку — подъём
@@ -120,7 +114,6 @@ function tideExp(G, P) {
   let t = P.tide || 0;
   for (const x of P.board) {
     if (x.id === 'po_waka') t += x.g ? 4 : 2;
-    if (x.id === 'po_ghostship') t = TIDE_MAX;
     t = Math.min(TIDE_MAX, t);
     if (x.id === 'po_hina') for (let i = x.g ? 2 : 1; i > 0 && t >= 2; i--) t -= 2;
   }
@@ -134,10 +127,9 @@ function botValue(G, P, m, inShop) {
   let v = m.atk + m.hp;
   if (kw.taunt) v += 1;
   if (kw.shield) v += m.atk * 0.8 + 1;
-  if (kw.poison) v += v10(G) ? 3 + c.tier * 0.7 : 4 + c.tier;
+  if (kw.poison) v += 3 + c.tier * 0.7;
   if (kw.reborn) v += c.atk * 0.6 + 1;
   if (kw.wind) v += m.atk * 0.8;
-  // свойства версии 7
   if (kw.thorns) v += 1 + P.tier * 0.8;
   if (kw.split) v += (m.atk + m.hp) * 0.35;
   if (kw.stealth) v += m.atk * 0.4 + 1;
@@ -157,8 +149,8 @@ function botValue(G, P, m, inShop) {
   // любимая фракция (рейтинговые боты): берёт её с первого хода, если она есть в партии
   if (pf.st === 'tribe' && P.botFav && c.tribe === P.botFav && G.round < 3) v += 2.5;
   if (pf.st === 'tempo') v += (m.atk + m.hp) * 0.12;
-  // карты «ещё раз» складываются (правила версии 4): вторая такая же ценна не меньше первой
-  if (['gr_bard', 'no_norns', 'ne_dusk', 'ne_dawn', 'az_mictlan', 'ce_archdruid'].includes(m.id) && stackRep(G) && P.board.some((x) => x !== m && x.id === m.id)) v += 2;
+  // карты «ещё раз» складываются: вторая такая же ценна не меньше первой
+  if (['gr_bard', 'no_norns', 'ne_dusk', 'ne_dawn', 'az_mictlan', 'ce_archdruid'].includes(m.id) && P.board.some((x) => x !== m && x.id === m.id)) v += 2;
   if (c.fx.eot && G.round <= 9) v += 1.5;
   if (m.id === 'no_norns') v += 2 * P.board.filter(hasDr).length;
   if (m.id === 'gr_bard') v += P.board.filter((x) => CARD[x.id].fx.play).length;
@@ -173,9 +165,8 @@ function botValue(G, P, m, inShop) {
   // экономика
   if ((m.id === 'gr_midas' || m.id === 'sl_emelya' || m.id === 'ne_seeker') && G.round <= 9) v += 3 + (pf.st === 'eco' ? 2 : 0);
   if (m.id === 'sl_emelya' && P.board.filter((x) => tribeOf(x) === 'sl').length >= 3) v += 2;
-  // Аббат: от каждого существа с Возрождением; Торговец ядами — Яд следующей покупке
+  // Аббат: от каждого существа с Возрождением
   if (m.id === 'eg_khepri') v += 1.6 * P.board.filter((x) => x !== m && x.kw.reborn).length;
-  if (m.id === 'me_scorpion' && G.round <= 12) v += 2;
   if (m.id === 'gr_spartan') v += 1.2 * Math.min(2, P.board.filter((x) => x.kw.taunt && !x.kw.thorns).length);
   if (m.id === 'no_eir') v += 0.8 * P.board.filter(hasDr).length;
   if (m.id === 'ne_merchant' && G.round <= 5) v += 1;
@@ -193,22 +184,15 @@ function botValue(G, P, m, inShop) {
   if (fxOf(m).gone) v += 0.5 * goneValue(P, m) + 0.4 * sacPayoff(P);
   if (SAC_LEFT.includes(m.id)) v += 0.3 * sacPayoff(P) + (P.board.some((x) => CARD[x.id].token || fxOf(x).gone) ? 2 : 0);
   if (m.id === 'az_mictlan') v += 3 * P.board.filter((x) => fxOf(x).gone).length;
-  // Маги: заклинания; Гномы: Самоцвет; Гильдия: витрина и покупки; Драконы: поглощение
+  // Маги: заклинания; Драконы: поглощение
   if (CAST_FANS.includes(m.id)) v += 1 + 0.8 * P.board.filter((x) => SPELL_MAKERS.includes(x.id)).length + (pkey(P) === 'morrigan' ? 1.5 : 0);
   if (SPELL_MAKERS.includes(m.id)) v += 1 + 0.5 * castPay(P);
   if (m.id === 'ce_hillgiant' && !inShop) v += 0; else if (m.id === 'ce_hillgiant') v += 2 * (P.casts || 0);
-  if (tribeOf(m) === 'cn') { const j = jadeOf(P); v += 0.3 * (j.a + j.h - 2) * (P.board.filter((x) => tribeOf(x) === 'cn').length + 1); }
-  if (JADE_UP[m.id]) v += JADE_UP[m.id] * (0.5 + 0.6 * P.board.filter((x) => tribeOf(x) === 'cn').length);
-  if (SHOP_PERM[m.id] && G.round <= 12) v += SHOP_PERM[m.id];
-  if (BUY_FANS.includes(m.id) && G.round <= 12) v += 2;
   if (EATERS[m.id]) { const sh = P.shop.filter((x) => !x.sp && x !== m); const avg = sh.length ? sh.reduce((a, x) => a + x.atk + x.hp, 0) / sh.length : 0; v += EATERS[m.id] * Math.min(avg, 4 + 2 * P.tier) * 0.3; }
   if (EAT_FANS.includes(m.id)) v += 1.2 * P.board.filter((x) => EATERS[x.id]).length;
-  // Оборотни: перевоплощения и те, кто от них растёт; Пираты — по Приливу
-  if (c.morph && G.round <= 12) v += 2 + (6 - c.tier) * 0.5;
-  if (MORPH_FANS[m.id]) v += MORPH_FANS[m.id] * (1 + P.board.filter((x) => CARD[x.id].morph).length);
-  if (MORPH_MAKERS.includes(m.id)) v += 1.5 * P.board.filter((x) => x !== m && CARD[x.id].morph).length;
+  // Пираты — по Приливу
   if (c.tribe === 'po' && c.fx.eot && G.round <= 11) v += 1.5;
-  if (c.tribe === 'po' && v10(G)) {
+  if (c.tribe === 'po') {
     const te = tideExp(G, P), mates = P.board.filter((x) => x !== m);
     if (TIDE_PAY[m.id]) v += TIDE_PAY[m.id] * (te + 1) - 2;
     if (m.id === 'po_tiki') v += 0.7 * te * (1 + mates.filter((x) => tribeOf(x) === 'po').length) - 2;
@@ -220,7 +204,7 @@ function botValue(G, P, m, inShop) {
     if (TIDE_EBB[m.id]) v += TIDE_EBB[m.id] * (mates.filter((x) => TIDE_UP[x.id]).length + 0.6 * mates.filter((x) => TIDE_FAN[x.id]).length + ((P.tide || 0) >= 2 ? 1 : -1));
     if (TIDE_FAN[m.id]) v += TIDE_FAN[m.id] * (TIDE_FALL[m.id] ? 1.5 * mates.filter((x) => TIDE_EBB[x.id]).length : mates.filter((x) => TIDE_UP[x.id]).length + 0.5 * mates.filter((x) => TIDE_EBB[x.id]).length);
   }
-  if (c.v >= 12 || kw.hunt || kw.stone || (m.eq && m.eq.length)) v += botValue12(G, P, m, inShop);
+  v += botValueNew(G, P, m, inShop);
   // Слияние: не занимает места на столе
   if (c.merge && P.board.length >= 5) v += 2;
   if (inShop && !m.g) {
@@ -230,13 +214,13 @@ function botValue(G, P, m, inShop) {
   return v;
 }
 
-// правила версии 12: Охота (Оборотни), вещи (Гильдия), Каменная кожа (Гномы), новые существа 7-го уровня
+// Охота (Оборотни), вещи (Гильдия), Каменная кожа (Гномы), новые существа 7-го уровня
 const HUNT_FANS = { iw_hound: 0.8, iw_howler: 0.5, iw_herbal: 1.5, iw_bloodpriest: 1.5, iw_grey: 1.0, iw_wolfking: 1.5 };
 const FORGE = { mg_helper: 3, mg_armorer: 3, mg_bladesmith: 6, mg_lancer: 3, mg_client: 4, mg_hall: 6 };
 const EQ_FANS = { mg_porter: 1.2, mg_tailor: 1.6, mg_fighter: 1.5, mg_dealer: 1.5, mg_great: 2.5, mg_appraiser: 1.0 };
 const STONE_FANS = { dw_brewer: 1.2, dw_wall: 0.8, dw_forge: 2, dw_mountain: 2, dw_lord: 1.5 };
 const RUNES = { dw_carver: 1, dw_runemaster: 2, dw_engraver: 1 };
-function botValue12(G, P, m, inShop) {
+function botValueNew(G, P, m, inShop) {
   const kw = m.kw || {}, c = CARD[m.id];
   const mates = P.board.filter((x) => x !== m);
   const left = Math.max(1, 15 - G.round);
@@ -324,7 +308,7 @@ function perkValue(G, P, id) {
     case 'g_cry': return 2 + 1.5 * P.board.concat(P.hand).filter((x) => CARD[x.id].fx.play).length + 0.4 * left;
     case 'g_dr': return 2 + 2 * P.board.filter(hasDr).length;
   }
-  // Дары фракций (правила версии 11): чем больше существ фракции, тем дороже
+  // Дары фракций: чем больше существ фракции, тем дороже
   const pk = PERK[id];
   if (pk && pk.tr) {
     const mine = P.board.concat(P.hand).filter((x) => !x.sp && tribeOf(x) === pk.tr);
@@ -345,17 +329,10 @@ function perkValue(G, P, id) {
       case 'f_az2': return 2 + 2 * cnt((x) => CARD[x.id].fx.gone);
       case 'f_ce1': return 0.6 * left;
       case 'f_ce2': return 1.2 * left * w;
-      case 'f_cn1': { const j = jadeOf(P); return 0.4 * left * (j.a + j.h); }
-      case 'f_cn2': return 6 + 2 * k;
-      case 'f_me1': return 1.2 * left;
-      case 'f_me2': return 1.4 * left;
       case 'f_pe1': return 1.0 * left * w;
       case 'f_pe2': return 3 + 2 * k;
-      case 'f_in1': return 1.2 * left * w;
-      case 'f_in2': return 2 + left * w;
       case 'f_po1': return 0.8 * left;
       case 'f_po2': return 2 + left * w;
-      // правила версии 12
       case 'f2_in1': return 1.3 * left * w;
       case 'f2_in2': return 2 + 1.2 * left * (0.3 + 0.2 * P.board.filter((x) => x.kw.hunt).length);
       case 'f2_me1': return 0.9 * left;
@@ -376,8 +353,7 @@ function questEase(G, P, q) {
     case 'q_up': return P.tier <= 3 ? 0.8 : 0.4;
     case 'q_gold': return 0.4;
     case 'q_tribe': return botFocus(P) ? 0.8 : 0.5;
-    case 'q_spell': return v8(G) ? 0.9 : pkey(P) === 'hermes' || pkey(P) === 'morrigan' || pkey(P) === 'dagda2' || P.board.some((x) => tribeOf(x) === 'ce') ? 0.6 : 0.15;
-    // правила версии 11
+    case 'q_spell': return 0.9;
     case 'q_full': return 0.8;
     case 'q_lose': return botProf(P).sk >= 0.6 ? 0.35 : 0.5;
     case 'q_kill': return 0.7;
@@ -393,7 +369,7 @@ function questEase(G, P, q) {
   if (q.tr) return botFocus(P) === q.tr ? 0.7 : 0.4;
   return 0.5;
 }
-// реликвии (версия 7): сколько даёт реликвия x этому существу m
+// реликвии: сколько даёт реликвия x этому существу m
 function relicValue(G, P, id, lv, m) {
   if (!m) return 0;
   const left = Math.max(1, 16 - G.round), k = RELIC[id].kw;
@@ -416,7 +392,6 @@ function relicValue0(G, P, id, lv, m, left) {
     case 'r_horn': return 0.9 * lv * left;
     case 'r_banner': return 3.5 * lv;
     case 'r_ring': return 1.2 * lv * left;
-    // правила версии 11
     case 'r_fang': return 2.5 * lv * (m.kw.wind ? 1.6 : 1);
     case 'r_thief': return 2.4 * lv;
     case 'r_loot': return 0.6 * lv * left;
@@ -481,12 +456,12 @@ function spellValue0(G, P, sp) {
     case 'sp_venom': return n ? 8 + P.tier : 0;
     case 'sp_horn': return n * 4;
   }
-  return spellValue8(G, P, sp);
+  return spellValueTr(G, P, sp);
 }
-// заклинания фракций (правила версии 8): оценка — в тех же единицах (+1/+1 одному существу ≈ 2)
+// заклинания фракций: оценка — в тех же единицах (+1/+1 одному существу ≈ 2)
 const cntB = (P, f) => P.board.filter(f).length;
-function spellValue8(G, P, sp) {
-  const n = P.board.length, room = RULES.maxBoard - n, t = spellTarget(G, P, sp), tide = G && v10(G) ? Math.min(TIDE_MAX, (P.tide || 0) + (sp.id === 'sp_wave' ? 2 : 1)) : Math.max(1, (G && tideOf(G)) || 1);
+function spellValueTr(G, P, sp) {
+  const n = P.board.length, room = RULES.maxBoard - n, t = spellTarget(G, P, sp), tide = Math.min(TIDE_MAX, (P.tide || 0) + (sp.id === 'sp_wave' ? 2 : 1));
   const shopAvg = () => { const l = P.shop.filter((x) => !x.sp); return l.length ? l.reduce((a, x) => a + x.atk + x.hp, 0) / l.length : 0; };
   const fans = (k) => P.board.filter((x) => fxOf(x)[k]).reduce((a, x) => a + (x.g ? 2 : 1), 0);
   switch (sp.id) {
@@ -504,14 +479,8 @@ function spellValue8(G, P, sp) {
     case 'sp_altar': return t ? P.board.filter((x) => x !== t).reduce((a, x) => a + (tribeOf(x) === 'az' ? 4 : 2), 0) + goneValue(P, t) + 2 * fans('sacr') - botValue(G, P, t) * 0.5 : 0;
     case 'sp_mistletoe': return (n ? 2 : 0) + 1.5;
     case 'sp_beltane': return 6 + 2 * P.tier;
-    case 'sp_pendant': return t ? 2 * Math.max(1, (jadeOf(P).a + jadeOf(P).h) / 2) : 0;
-    case 'sp_mandate': return 4 + 2 * cntB(P, (x) => tribeOf(x) === 'cn') + 2 * (jadeOf(P).a + jadeOf(P).h);
-    case 'sp_tablet': return G.round <= 10 ? 7 : 4;
-    case 'sp_ishtar': return buysLeft(G, P) > 1 && P.hand.length < RULES.maxHand - 1 && P.shop.some((x) => !x.sp) ? 10 : 0;
     case 'sp_lamp': return t ? shopAvg() * 0.5 + 2 * fans('ate') : 0;
     case 'sp_jamshid': return Math.min(P.shop.filter((x) => !x.sp).length, cntB(P, (x) => tribeOf(x) === 'pe')) * (shopAvg() * 0.5 + 2 * fans('ate'));
-    case 'sp_samsara': return t ? 5 + CARD[t.id].tier * 1.5 + 2 * fans('morph') : 0;
-    case 'sp_shiva': return P.board.filter((x) => tribeOf(x) === 'in').reduce((a, x) => a + (CARD[x.id].tier < 6 ? 5 + CARD[x.id].tier * 1.5 + 2 * fans('morph') : 6), 0);
     case 'sp_conch': return t ? 2 * tide : 0;
     case 'sp_wave': return 2 * tide * cntB(P, (x) => tribeOf(x) === 'po');
   }
@@ -532,7 +501,6 @@ function spellTarget(G, P, sp) {
     case 'sp_apple': return top((x) => big(x) + (tribeOf(x) === 'sl' ? 6 : 0));
     case 'sp_knife': return top((x) => goneValue(P, x));
     case 'sp_altar': return top((x) => -(botValue(G, P, x) - goneValue(P, x) - (CARD[x.id].token ? 4 : 0)));
-    case 'sp_samsara': return top((x) => CARD[x.id].tier + (x.g ? 1 : 0));
   }
   return top(big);
 }
@@ -591,7 +559,7 @@ function botTurn(G, P) {
   const maxRolls = Math.round(1 + sk * 4) + (st === 'tempo' || st === 'triple' ? 1 : 0) + (behind() ? 2 : 0);
   for (let guard = 0; guard < 90; guard++) {
     if (P.disc) { pickDisc(); continue; }
-    // заклинание в руке (правила версии 5) — применить, если можно
+    // заклинание в руке — применить, если можно
     const hs = P.hand.find((m) => m.sp && !(SPELL[m.id].can && SPELL[m.id].can(P.hand.length >= RULES.maxHand ? Object.assign({}, P, { hand: P.hand.filter((x) => x !== m) }) : P)));
     if (hs && go({ t: 'play', u: hs.u, tg: (spellTarget(G, P, SPELL[hs.id]) || {}).u })) continue;
     // выставить руку (Слияние — на лучшее существо, жертва — правее слабого)
@@ -616,7 +584,7 @@ function botTurn(G, P) {
     }
     // заклинание или существо — что выгоднее на золотой
     const sp = spells()[0];
-    const canBuy = buysLeft(G, P) > 0; // лимит покупок за ход (правила версии 6)
+    const canBuy = buysLeft(G, P) > 0; // лимит покупок за ход
     const spv = sp && canBuy && P.gold >= buyCost(P, sp, G) && !(SPELL[sp.id].can && SPELL[sp.id].can(P)) ? spellValue(G, P, SPELL[sp.id]) + noise() : -1;
     const mm = mins();
     let bestM = null, bv = -1;
@@ -671,22 +639,21 @@ function botTurn(G, P) {
 function oppSideFor(G, P) {
   const o = nextOpp(G, P.pid);
   if (o == null) return null;
-  if (o === -1) return G.ghost ? { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, pw: G.ghost.pw, tide: v10(G) ? G.ghost.tide || 0 : tideOf(G), ven: v10(G) } : null;
+  if (o === -1) return G.ghost ? { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, pw: G.ghost.pw, tide: G.ghost.tide || 0 } : null;
   const Q = playerOf(G, o);
-  return Q && Q.board.length ? { board: Q.board, tier: Q.tier, hero: Q.hero, pw: pkey(Q), tide: tideFor(G, Q), ven: v10(G), jade: jadeOf(Q), perk: perkSide(G, Q) } : null;
+  return Q && Q.board.length ? { board: Q.board, tier: Q.tier, hero: Q.hero, pw: pkey(Q), tide: Q.tide || 0, perk: perkSide(G, Q) } : null;
 }
 function botArrangeSim(G, P, sk) {
   const opp = oppSideFor(G, P);
   if (!opp) return;
   const r = gameRng(G);
-  const mk = (board) => ({ board, tier: P.tier, hero: P.hero, pw: pkey(P), tide: v10(G) ? tideExp(G, P) : tideOf(G), ven: v10(G), rep: goldRep(G), stack: stackRep(G), jade: jadeOf(P), perk: perkSide(G, P) });
-  const os = Object.assign({ rep: goldRep(G), stack: stackRep(G) }, opp);
+  const mk = (board) => ({ board, tier: P.tier, hero: P.hero, pw: pkey(P), tide: tideExp(G, P), perk: perkSide(G, P) });
   const seeds = [];
   for (let i = 0; i < (sk >= 0.85 ? 4 : 3); i++) seeds.push(r.int(1e9));
   const score = (board) => {
     let t = 0;
     for (const sd of seeds) {
-      const res = runCombat(mk(board), os, sd);
+      const res = runCombat(mk(board), opp, sd);
       t += res.w === 0 ? 10 + res.dmg : res.w === 1 ? -10 - res.dmg : 0;
     }
     return t;
@@ -710,7 +677,6 @@ function botPowerOk(G, P) {
   const k = pkey(P);
   // Мауи: брать из витрины стоит, только если там есть что-то ценное; Один и Садко — Раскопки, место в руке
   if (k === 'maui') { const t = P.shop.filter((x) => !x.sp).sort((a, b) => b.atk - a.atk)[0]; return !!t && botValue(G, P, t, true) >= 4 + P.tier; }
-  if (k === 'jadeemperor2') return P.board.filter((x) => CARD[x.id].tribe === 'cn').length >= 2;
   if (k !== 'tonatiuh' && k !== 'xochiquetzal') return true;
   const v = (x) => botValue(G, P, x) - goneValue(P, x) - (CARD[x.id].token ? 4 : 0);
   const w = P.board.slice().sort((a, b) => v(a) - v(b))[0];

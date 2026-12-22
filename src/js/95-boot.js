@@ -127,6 +127,7 @@
   applyTheme();
   // рисунки карточек — заранее, в фоне (под заставкой, пока меню или первые секунды партии)
   const art = new Promise((ok) => setTimeout(() => { let p = null; try { p = preloadArt(); } catch (e) { /* не страшно */ } ok(p); }, 300)).then((p) => p);
+  dropOldGames();
   // запоминаем, куда вернуться: незаконченная партия с ботами открывается сразу
   const solo = store.get('solo', null);
   if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }

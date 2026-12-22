@@ -14,10 +14,6 @@ Object.assign(GLYPH, {
   // герои
   h_morrigan: '<path d="M8 22c6-8 14-12 22-10l8-6 6 2-4 4c2 6 0 12-6 16l-10 6-4 6-2-8z" class="fo"/><circle cx="36" cy="10" r="1.6" class="f"/><path d="M6 44h36"/>',
   h_dagda: '<path d="M14 44L29 17"/><circle cx="32" cy="12" r="7.5" class="fo"/><path d="M32 7l1.4 3.2 3.4.3-2.6 2.2.8 3.3-3-1.8-3 1.8.8-3.3-2.6-2.2 3.4-.3z" class="f"/><path d="M10 20l2-4 2 4-2 2zM40 30l2-4 2 4-2 2z" class="f"/>',
-  h_nuwa: '<circle cx="24" cy="30" r="11"/><path d="M17 14l7-9 7 9-7 7z" class="fo"/><path d="M17 14h14"/>',
-  h_jadeemperor: '<path d="M6 22h28c0 4 3 6 8 6v2H31c-2 2-3 4-3 6h3v6H13v-6h3c0-2-1-4-3-6H6z" class="fo"/><path d="M14 16L26 4M22 2l8 8"/>',
-  h_gilgamesh: '<path d="M6 44V20l6-6 6 6v4l6-6 6 6v-4l6-6 6 6v24z" class="fo"/><path d="M20 44V34h8v10M12 26h4M32 26h4"/>',
-  h_enki: '<path d="M24 7v33M14 40h20M9 12h30"/><path d="M9 12L4 24h10zM39 12l-5 12h10z"/><path d="M4 24c0 3 2 5 5 5s5-2 5-5zM34 24c0 3 2 5 5 5s5-2 5-5z" class="fo"/><circle cx="24" cy="6" r="2.2" class="f"/>',
   h_rostam: '<path d="M6 32c4-10 12-16 22-16l4-8 3 8c5 1 9 5 10 10l-9 2c-1 4-4 6-8 6h-8c-5 0-10 2-14 6z" class="fo"/><circle cx="33" cy="21" r="1.8" class="f"/><path d="M28 16l-3-6M20 34l2 3 2-3"/>',
   h_scheherazade: '<path d="M8 36c6-4 10-4 16 0 6-4 10-4 16 0V14c-6-4-10-4-16 0-6-4-10-4-16 0z" class="fo"/><path d="M24 14v22M36 6a6 6 0 1 0 4 10 8 8 0 0 1-4-10z"/>',
 
@@ -27,6 +23,5 @@ Object.assign(GLYPH, {
   t_me: '<circle cx="16" cy="16" r="10" class="fo"/><circle cx="16" cy="16" r="3.4"/><path d="M23 23l18 18M33 33l4-4M37 37l4-4"/>',
   t_pe: '<path d="M6 41c4-14 12-27 27-35l-2 10 8-4-2 10 8-2c-4 10-12 17-25 19-4 0-8 1-14 2z" class="fo"/><path d="M6 41L30 15M18 29l11 1M12 35l11 4"/>',
 });
-
 
 // Короткие имена на карточке — у всех разные (15.12.2026: было «Дракон» и «Дракон», «Жрец» ×3, «Лев» ×4…).

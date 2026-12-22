@@ -42,6 +42,15 @@ function startSolo() {
   App.update();
 }
 
+// незаконченные партии по правилам до версии 12 не продолжаются (решение владельца от 22.12.2026):
+// убираем при запуске молча, рейтинг за них не меняется
+function dropOldGames() {
+  const old = (G) => !!G && (G.v || 1) < GAME_V;
+  if (old(store.get('solo', null))) store.del('solo');
+  const net = store.get('net', null);
+  if (net && (old(net.G) || old(net.v))) store.del('net');
+}
+
 function resumeSolo() {
   const G = store.get('solo', null);
   if (!gameOk(G) || G.phase === 'over') { store.del('solo'); return false; }
@@ -67,7 +76,6 @@ App.update = function (res) {
   const v = c.view();
   if (!v || !v.me) { if (c.waitScreen) c.waitScreen(); return; }
   App.view = v;
-  GOLD_REP = !(v.v < 3); // золотые в старых партиях — по прежним правилам
   if (res && !res.ok && res.err) toast(res.err);
   if (App.screen === 'fight' && App.fightBusy) return; // бой ещё идёт — обновим экран после него
   if (v.phase === 'heroes') {
