@@ -103,53 +103,64 @@ function colorGlyph(key, pal, cls) {
   return `<svg class="gl cg ${cls || ''}" viewBox="0 0 48 48" aria-hidden="true" style="--c1:${c1};--c2:${c2};--c3:${c3};--ink:${INK}">`
     + `<g class="cg-h">${g}</g><g class="cg-u">${g}</g><g class="cg-o">${g}</g></svg>`;
 }
-// Рисунок карточки — картинка (SVG data:-адрес), а не живой SVG: браузер растрирует её один раз и держит готовой,
-// а на экране вместо сотни узлов с тенью — один <img>. Так перерисовка таверны и полёты карточек заметно легче.
-// Все рисунки заранее прогреваются при запуске (preloadArt в 95-boot).
-const ART_URL = new Map();
+// Рисунок карточки — готовая картинка, а не живой SVG: на экране вместо сотни узлов — один <img>.
+// Вид (22.12.2026): «наклейка» с объёмом — светлая кайма с тенью, тело цветом краски, сверху свет, снизу тень,
+// по краю блик и полутень (маска по заливкам знака, контур поверх не задевается), жирный контур и один акцент.
+// Все рисунки заранее растрируются при запуске (preloadArt в 95-boot): SVG → картинка ART_PX × ART_PX.
+const ART_URL = new Map(), ART_PX = 264;
+function artSVG(g, c1, c3, ink) {
+  const css = `*{stroke-linecap:round;stroke-linejoin:round}.h *{stroke:#FFFDF6;stroke-width:10;fill:none}.h .fo,.h .f{fill:#FFFDF6}`
+    + `.u *{stroke:${c1};stroke-width:6;fill:none}.u .fo,.u .f{fill:${c1}}`
+    + `.o *{stroke:${ink};stroke-width:2.6;fill:none}.o .fo{fill:${c1}}.o .f{fill:${c3};stroke:${ink};stroke-width:1.8}`
+    + '.m *{stroke:#000;stroke-width:2.6;fill:none}.m .fo,.m .f{fill:#fff}.b *{stroke:none;fill:none}.b .fo,.b .f{fill:#000}';
+  const box = 'x="-6" y="-6" width="60" height="60"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 60 60" width="${ART_PX}" height="${ART_PX}"><style>${css}</style><defs>`
+    + '<filter id="d" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.2" flood-color="#000" flood-opacity=".45"/></filter>'
+    + '<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset=".06" stop-color="#fff" stop-opacity=".42"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset=".52" stop-color="#000" stop-opacity="0"/><stop offset=".95" stop-color="#000" stop-opacity=".34"/></linearGradient>'
+    + `<mask id="m" maskUnits="userSpaceOnUse" ${box}><g class="m">${g}</g></mask>`
+    + `<mask id="s" maskUnits="userSpaceOnUse" ${box}><rect ${box} fill="#fff"/><g class="b" transform="translate(-2.6 -3.2)">${g}</g></mask>`
+    + `<mask id="i" maskUnits="userSpaceOnUse" ${box}><rect ${box} fill="#fff"/><g class="b" transform="translate(2.3 2.8)">${g}</g></mask></defs>`
+    + `<g filter="url(#d)"><g class="h">${g}</g></g><g class="u">${g}</g><g class="o">${g}</g>`
+    + `<g mask="url(#m)"><rect ${box} fill="url(#g)"/><g mask="url(#s)"><rect ${box} fill="#000" opacity=".26"/></g><g mask="url(#i)"><rect ${box} fill="#fff" opacity=".4"/></g></g></svg>`;
+}
+const artSrc = (id) => { const g = GLYPH[id]; if (!g) return ''; const [c1, , c3] = cardPal(id); return 'data:image/svg+xml,' + encodeURIComponent(artSVG(g, c1, c3, INK)); };
 function artURL(id) {
   let u = ART_URL.get(id);
-  if (u) return u;
-  const g = GLYPH[id];
-  if (!g) return '';
-  const [c1, , c3] = cardPal(id);
-  // стиль D (17.12.2026): «наклейка» — толстая белая кайма с тенью, тело одним цветом, жирный контур, один акцент
-  const css = `*{stroke-linecap:round;stroke-linejoin:round}.h *{stroke:#fff;stroke-width:10.5;fill:none}.h .fo,.h .f{fill:#fff}`
-    + `.u *{stroke:${c1};stroke-width:6;fill:none}.u .fo,.u .f{fill:${c1}}`
-    + `.o *{stroke:${INK};stroke-width:2.7;fill:none}.o .fo{fill:${c1}}.o .f{fill:${c3};stroke:${INK};stroke-width:1.8}`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 60 60"><style>${css}</style>`
-    + `<filter id="d" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#000" flood-opacity=".35"/></filter>`
-    + `<g filter="url(#d)"><g class="h">${g}</g></g><g class="u">${g}</g><g class="o">${g}</g></svg>`;
-  u = 'data:image/svg+xml,' + encodeURIComponent(svg);
-  ART_URL.set(id, u);
-  return u;
+  if (!u) { u = artSrc(id); if (u) ART_URL.set(id, u); }
+  return u || '';
 }
 function cardArt(id) { const u = artURL(id); return u ? `<img class="gl cg ci" src="${u}" alt="" draggable="false" decoding="async">` : ''; }
-// заранее: все рисунки карточек и сцены фракций — декодировать в фоне, по нескольку за раз, пока идёт заставка или пользователь в меню.
-// Возвращает обещание «всё раскодировано» (его ждёт заставка, 95-boot); без requestIdleCallback (Safari) — кусочками по ~8 мс.
+// Заранее: рисунки карточек и сцены фракций растрировать в готовые картинки, понемногу, пока идёт заставка или меню.
+// Возвращает обещание «всё готово» (его ждёт заставка, 95-boot). Не вышло растрировать — остаётся SVG, вид тот же.
 const ART_WARM = [];
 function preloadArt() {
   if (preloadArt.p) return preloadArt.p;
   if (typeof Image !== 'function') return (preloadArt.p = Promise.resolve());
-  const urls = Object.keys(SCENE).map((t) => sceneURL(t).slice(5, -2)).concat(Object.keys(CARD).map(artURL).filter(Boolean));
-  const idle = window.requestIdleCallback || ((f) => setTimeout(() => { const t0 = Date.now(); f({ timeRemaining: () => Math.max(0, 8 - (Date.now() - t0)) }); }, 30));
-  const wait = [];
-  let i = 0;
-  preloadArt.p = new Promise((done) => {
-    const step = (dl) => {
-      for (let k = 0; i < urls.length && (k < 4 || (dl && dl.timeRemaining() > 4)); k++, i++) {
-        const im = new Image();
-        im.decoding = 'async';
-        im.src = urls[i];
-        ART_WARM.push(im);
-        if (im.decode) wait.push(im.decode().catch(() => {}));
-      }
-      if (i < urls.length) idle(step, { timeout: 400 });
-      else Promise.all(wait).then(done, done);
-    };
-    idle(step, { timeout: 400 });
-  });
-  return preloadArt.p;
+  const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = src; return (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => im); };
+  const warm = (src) => load(src).then((im) => { ART_WARM.push(im); }, () => {});
+  const bake = (src, w, h, type, done) => load(src).then((im) => new Promise((ok) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(im, 0, 0, w, h);
+    c.toBlob((b) => { if (b) done(URL.createObjectURL(b)); ok(); }, type, 0.92);
+  })).catch(() => {});
+  // Сначала — то, без чего не начать: сцены и карты 1–2 уровней (их ждёт заставка). Остальные — следом, в фоне, по одной:
+  // пока карта не растрирована, показывается её SVG. Ушедшие из игры карты (gone) заранее не готовим.
+  const cards = Object.keys(CARD).filter((id) => GLYPH[id] && !CARD[id].gone);
+  const card = (id) => () => bake(artSrc(id), ART_PX, ART_PX, 'image/png', (u) => { ART_URL.set(id, u); return warm(u); });
+  const first = Object.keys(CSC).map((t) => () => bake(cscURL(t), 300, 252, 'image/jpeg', (u) => { CSC_URL[t] = u; }))
+    .concat([() => cscStyles()])
+    .concat(cards.filter((id) => CARD[id].tier <= 2).map(card));
+  const rest = cards.filter((id) => !(CARD[id].tier <= 2)).map(card).concat(Object.keys(SCENE).map((t) => () => warm(sceneURL(t).slice(5, -2))));
+  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  // очередь берёт следующую работу и между работами отдаёт кадр анимациям
+  const queue = (jobs, n, ms) => {
+    let i = 0;
+    const run = async () => { while (i < jobs.length) { const j = jobs[i++]; try { await j(); } catch (e) { /* останется SVG */ } await pause(ms); } };
+    return Promise.all(Array.from({ length: n }, run));
+  };
+  const p1 = queue(first, 3, 0);
+  p1.then(() => queue(rest, 1, 30));
+  return (preloadArt.p = p1.then(() => {}));
 }
 
 // ---------- портреты героев ----------

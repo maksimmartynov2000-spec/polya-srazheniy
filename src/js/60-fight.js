@@ -24,12 +24,12 @@ function showFight(v) {
   const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
   const portrait = window.innerWidth < window.innerHeight;
   const pp = portrait && window.innerWidth <= 600; // телефон стоя: ряды по 4
-  show('fight', `<div class="fight${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}" id="fight">
+  show('fight', `<div class="fight${portrait ? ' portrait two' : ''}${pp ? ' pp' : ''}" id="fight">
     <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
     <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpMeBefore}</span>${arm(arMe, 'arMe')}</div></div>
-    <div class="fctl"><button type="button" class="tb${SET.speed > 1 ? ' on' : ''}" id="fSpeed" aria-pressed="${SET.speed > 1}">×2</button><button type="button" class="tb" id="fSkip">Пропустить</button></div>
+    <div class="fctl"><button type="button" class="tb${SET.speed > 1 ? ' on' : ''}" id="fSpeed" aria-pressed="${SET.speed > 1}">×2</button><button type="button" class="tb" id="fSkip" aria-label="Пропустить"><span>Пропустить</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 11l14 13L7 37zM22 11l14 13-14 13zM37 11h4v26h-4z" fill="currentColor"/></svg></button></div>
   </div>`);
   closeSheet();
   $('#toast').hidden = true;
@@ -42,6 +42,7 @@ function showFight(v) {
   FX.ids = {}; FX.pos = {}; FX.src = null; FX.lastAtt = null;
   for (const row of init.b) for (const m of row) FX.ids[m.u] = m.id;
   syncRow(0); syncRow(1);
+  FX.out = true;
   $('#fSpeed').onclick = () => {
     SET.speed = SET.speed > 1 ? 1 : 2; saveSettings();
     $('#fSpeed').classList.toggle('on', SET.speed > 1);
@@ -55,24 +56,26 @@ function showFight(v) {
 function layoutFight() {
   const el = $('#fight');
   if (!el) return;
-  const portrait = el.classList.contains('portrait');
-  if (el.classList.contains('pp')) {
-    // телефон стоя: у каждой стороны два ряда по 4; первые четыре — ближе к середине
+  if (el.classList.contains('two')) {
+    // экран стоя: у каждой стороны два ряда по 4; первые четыре — ближе к середине
     const W = el.clientWidth - 16;
     const hd = $$('.fh, .fctl', el).reduce((a, x) => a + x.offsetHeight, 0);
     const H = el.clientHeight - hd - 40;
     const byW = W / (4 + 3 * 0.12);
     const byH = H / (4 * 1.42 + 0.4);
-    const cw = Math.max(48, Math.min(120, byW, byH));
+    const cw = Math.max(48, Math.min(160, byW, byH));
     const gap = Math.max(8, Math.round(cw * 0.12));
     el.style.setProperty('--cw', cw.toFixed(1) + 'px');
     el.style.setProperty('--gap', gap + 'px');
     el.style.setProperty('--pi', Math.max(4, Math.floor((el.clientWidth - (4 * cw + 3 * gap)) / 2) - 2) + 'px');
     return;
   }
-  const W = el.clientWidth - (portrait ? 24 : 80 + 110 + 20), H = el.clientHeight - (portrait ? 200 : 30);
+  // ширина ряда — что осталось между героями слева и кнопками справа (и без полей под вырез экрана)
+  const cs = getComputedStyle(el), px = (x) => parseFloat(x) || 0, wide = (s) => Math.max(0, ...$$(s, el).map((x) => x.offsetWidth));
+  const W = el.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight) - 2 * px(cs.columnGap) - Math.max(76, wide('.fh')) - wide('.fctl') - 8;
+  const H = el.clientHeight - 30;
   const gap = H < 430 ? 6 : 10;
-  const byW = (W - 6 * gap) / 7;
+  const byW = (W - 6 * gap) / 7.2; // кружки атаки и здоровья чуть выступают за край карточки
   const byH = (H / 2 - 30) / 1.28;
   const cw = Math.max(48, Math.min(140, byW, byH));
   el.style.setProperty('--cw', cw.toFixed(1) + 'px');
@@ -115,21 +118,28 @@ function syncRow(side) {
   }
   row.replaceChildren(...out);
   if (FX.skip) return;
-  for (const el of fresh) bornFx(el);
+  // начало боя: стороны выходят навстречу друг другу, по карточке; дальше новые существа — призванные
+  if (!FX.out) fresh.forEach((el, i) => marchIn(el, side === FX.s ? 1 : -1, i));
+  else for (const el of fresh) bornFx(el);
   for (const el of out) {
     const fr = first.get(el.dataset.u);
     if (!fr) continue;
     const r = el.getBoundingClientRect();
-    const dx = fr.left - r.left;
-    if (Math.abs(dx) > 1) el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: fms(160), easing: 'cubic-bezier(.3,.7,.3,1)' });
+    const dx = fr.left - r.left, dy = fr.top - r.top; // в два ряда карточка может перейти и в другой ряд
+    if (Math.hypot(dx, dy) > 1) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: fms(200), easing: SPRING });
   }
+}
+function marchIn(el, dir, i) {
+  const rm = RM();
+  if (!rm) el.animate([{ transform: `translateY(${dir * 120}px) scale(.86)` }, { transform: 'none' }], { duration: 620, delay: i * 45, easing: SPRING, fill: 'backwards' });
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: rm ? 0 : i * 45, fill: 'backwards' });
 }
 function bornFx(el) {
   el.animate([
     { opacity: 0, transform: 'scale(.3)' },
     { opacity: 1, transform: 'scale(1.12)', offset: 0.65 },
     { opacity: 1, transform: 'none' },
-  ], { duration: fms(170), easing: 'ease-out' });
+  ], { duration: fms(200), easing: 'cubic-bezier(.2,.8,.3,1)' });
   requestAnimationFrame(() => {
     if (!el.isConnected) return;
     const c = ctr(el);
@@ -180,27 +190,29 @@ async function lunge(u, t) {
   const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
   const dx = (rb.left - ra.left) * 0.8, dy = (rb.top - ra.top) * 0.8;
   const sx = dx === 0 ? 0 : dx > 0 ? -1 : 1, sy = dy > 0 ? -1 : 1;
-  const wind = `translate(${sx * 6}px, ${sy * 16}px) scale(1.12) rotate(${sx * 5}deg)`;
+  const wind = `translate(${sx * 10}px, ${sy * 20}px) scale(1.13) rotate(${sx * 7}deg)`;
   const hit = `translate(${dx}px, ${dy}px) scale(1.06) rotate(${-sx * 4}deg)`;
   a.style.zIndex = 5;
   const tgt = findM(t);
   if (tgt && tgt.m.kw && tgt.m.kw.taunt) { const c = ctr(b); fxBadge(c.x, c.y, 'k_taunt', '#C9CCD6', fms(260)); }
-  const k1 = a.animate([{ transform: 'none' }, { transform: wind }], { duration: fms(120), easing: 'ease-out', fill: 'forwards' });
+  const k1 = a.animate([{ transform: 'none' }, { transform: wind }], { duration: fms(135), easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
   await k1.finished.catch(() => {});
-  await sleep(fms(25));
-  const k2 = a.animate([{ transform: wind }, { transform: hit }], { duration: fms(70), easing: 'cubic-bezier(.6,0,1,1)', fill: 'forwards' });
+  const mid = `translate(${dx * 0.42 + sx * dy * -0.06}px, ${dy * 0.42}px) scale(1.12) rotate(${-sx * 2}deg)`;
+  const k2 = a.animate([{ transform: wind }, { transform: mid, offset: 0.62 }, { transform: hit }], { duration: fms(82), easing: 'cubic-bezier(.55,0,.9,.6)', fill: 'forwards' });
   await k2.finished.catch(() => {});
   // удар
   const c = ctr(b);
   const px = c.x + (ra.left + ra.width / 2 - c.x) * 0.35, py = c.y + (ra.top + ra.height / 2 - c.y) * 0.35;
   fxBurst(px, py, '#FFE3A0', 12, rb.width * 0.7, fms(180));
   fxRing(px, py, rb.width * 0.9, 'rgba(255,240,200,.9)', fms(160), 4);
-  fxShake(b, 8, fms(140));
-  const k3 = a.animate([
-    { transform: hit },
-    { transform: `translate(${dx * 0.78}px, ${dy * 0.78}px) scale(1.02)`, offset: 0.2 },
-    { transform: 'none' },
-  ], { duration: fms(170), easing: 'cubic-bezier(.2,.7,.3,1)' });
+  if (RM()) fxShake(b, 8, fms(140));
+  else {
+    const len = Math.hypot(dx, dy) || 1, kx = (dx / len) * rb.width * 0.17, ky = (dy / len) * rb.width * 0.17;
+    b.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `${kx}px ${ky}px`, rotate: `${-sx * 5}deg` }], { duration: fms(24), easing: 'ease-out' })
+      .finished.then(() => b.animate([{ translate: `${kx}px ${ky}px`, rotate: `${-sx * 5}deg` }, { translate: '0 0', rotate: '0deg' }], { duration: fms(170), easing: SPRING }), () => {});
+  }
+  await sleep(fms(18)); // удар «застывает» на пару кадров — так он чувствуется
+  const k3 = a.animate([{ transform: hit }, { transform: 'none' }], { duration: fms(200), easing: RM() ? 'ease-out' : SPRING });
   k1.cancel(); k2.cancel();
   k3.finished.then(() => { a.style.zIndex = ''; }, () => { a.style.zIndex = ''; });
 }
@@ -554,7 +566,7 @@ async function heroStrike(F) {
 }
 
 async function runFight(F) {
-  if (!F.skip && F.i === 0) sfx('horn');
+  if (!F.skip && F.i <= 1) sfx('horn');
   await W8(260);
   const log = F.f.log;
   for (; F.i < log.length; F.i++) {

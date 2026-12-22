@@ -1,7 +1,8 @@
-// ===================== ЗАПУСК, САМООБНОВЛЕНИЕ, РАБОТА БЕЗ ИНТЕРНЕТА =====================
-// В начале index.html лежит метка сборки <meta name="app-build">. При открытии, при возврате в приложение
-// и раз в 10 минут скачиваем начало свежего index.html и сравниваем метки. Нашлась новая сборка:
-// если вы ничем не заняты (меню, правила) — перезагружаемся сразу; если идёт партия — плашка «Обновить».
+// ===================== ЗАПУСК, ОБНОВЛЕНИЕ В ФОНЕ, РАБОТА БЕЗ ИНТЕРНЕТА =====================
+// В начале index.html лежит метка сборки <meta name="app-build">. При открытии, при возврате в приложение и раз в 10 минут
+// скачиваем начало свежего index.html и сравниваем метки. Нашлась новая сборка — молча скачиваем её целиком и кладём
+// в офлайн-копию (кэш, который отдаёт sw.js). Включается она сама, когда это не мешает: в меню, при возврате в приложение
+// или при следующем запуске. Во время партии игра о ней молчит (решение владельца от 22.12.2026).
 // Партия сохраняется после каждого действия, так что обновление ничего не теряет.
 
 (() => {
@@ -10,7 +11,8 @@
   window.__BUILD = BUILD;
   const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol);
   const UPD_KEY = 'pan:upd';
-  let updNew = null, updAt = 0, updBusy = false, updGoing = false;
+  const UPD_CACHE = 'pan-v1'; // тот же, что в sw.js
+  let updNew = null, updReady = null, updAt = 0, updBusy = false, updGoing = false, updLoading = null, hiddenAt = 0;
 
   // «занят»: идёт партия или бой, открыто окно, курсор в поле ввода
   window.appBusy = () => App.screen === 'game' || App.screen === 'fight' || App.screen === 'lobby' || sheetOpen() || !!App.ctrl && App.ctrl.kind !== 'solo';
@@ -42,51 +44,61 @@
         try { rd.cancel(); } catch (e) { /* уже закрыт */ }
       } else txt = (await r.text()).slice(0, 16384);
       const m = (r.ok || r.status === 206) && txt.match(/name="app-build" content="([^"]+)"/);
-      if (m && m[1] !== BUILD && m[1] !== 'dev') { found = updNew = m[1]; updTick(); }
+      if (m && m[1] !== BUILD && m[1] !== 'dev') { found = updNew = m[1]; updLoad(m[1]).then((ok) => { if (ok) updTick(); }); }
     } catch (e) { /* нет связи — проверим в следующий раз */ }
     clearTimeout(tm); updBusy = false;
     return found;
   }
-  function updTick() {
-    if (!updNew || updGoing) return;
+  // скачать сборку целиком и положить в офлайн-копию; повторно не качаем (её мог уже обновить и sw.js)
+  function updLoad(build) {
+    if (updReady === build) return Promise.resolve(true);
+    if (updLoading) return updLoading;
+    const good = (s) => s.slice(0, 16384).includes(`name="app-build" content="${build}"`) && /<\/html>\s*$/.test(s);
+    updLoading = (async () => {
+      const cache = typeof caches !== 'undefined' ? await caches.open(UPD_CACHE).catch(() => null) : null;
+      const hit = cache && await cache.match('./');
+      let txt = hit ? await hit.text() : '';
+      if (!good(txt)) {
+        const r = await fetch(location.pathname + '?upd=full' + Date.now(), { cache: 'no-store' });
+        txt = r.ok ? await r.text() : '';
+        if (!good(txt)) return false; // оборвалось или на сайте уже другая сборка — попробуем в следующий раз
+      }
+      if (cache) await cache.put('./', new Response(txt, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Pan-Build': encodeURIComponent(build) } }));
+      updReady = build;
+      return true;
+    })().catch(() => false).then((ok) => { updLoading = null; return ok; });
+    return updLoading;
+  }
+  // включить скачанную сборку, если это никому не помешает. back — человек только что вернулся в приложение
+  function updTick(back) {
+    if (!updReady || updGoing || drag) return;
     // идёт заставка — обновимся, когда она закончится (после перезагрузки с ?v= заставки нет)
-    if (window.__SPLASH && window.__SPLASH.on) { window.__SPLASH.after(updTick); return; }
+    if (window.__SPLASH && window.__SPLASH.on) { window.__SPLASH.after(() => updTick()); return; }
     const tried = updGet();
-    const looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
-    if (isBusy() || looping) updBar(true); else updGo();
+    if (tried && tried.to === updReady && tried.n >= 2 && Date.now() - tried.at < 600000) return; // не вышло дважды — ждём следующего запуска
+    const solo = !App.ctrl || App.ctrl.kind === 'solo';
+    if (!isBusy() || (back && solo && App.screen === 'game' && !sheetOpen())) updGo();
   }
   function updGo() {
-    if (!updNew || updGoing) return;
+    if (!updReady || updGoing) return;
     updGoing = true;
     const tried = updGet();
-    updPut({ to: updNew, at: Date.now(), n: tried && tried.to === updNew ? (tried.n || 0) + 1 : 1 });
+    updPut({ to: updReady, at: Date.now(), n: tried && tried.to === updReady ? (tried.n || 0) + 1 : 1 });
     if (App.ctrl && App.ctrl.save) App.ctrl.save();
-    toast('Обновляю приложение…', 2000);
-    setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(updNew) + location.hash), 500);
-  }
-  function updBar(on) {
-    let el = document.getElementById('updbar');
-    if (!on) { if (el) el.remove(); return; }
-    if (el) return;
-    el = document.createElement('div');
-    el.id = 'updbar';
-    el.setAttribute('role', 'status');
-    el.innerHTML = '<span><b>Вышла новая версия</b><small>Партия сохранится</small></span><button type="button" class="btn" data-upd="go">Обновить</button><button type="button" class="x" data-upd="x" aria-label="Позже">✕</button>';
-    el.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-upd]');
-      if (!b) return;
-      if (b.dataset.upd === 'go') updGo(); else { el.remove(); updNew = null; }
-    });
-    document.body.appendChild(el);
+    const app = $('#app');
+    if (app.animate) app.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
+    setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(updReady) + location.hash), 190);
   }
   window.__upd = {
-    get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; },
-    check: () => updCheck(true), busy: isBusy,
+    get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get ready() { return updReady; },
+    check: () => updCheck(true), busy: isBusy, tick: updTick,
     async manual() {
       if (!UPD_ON) { toast('Проверка работает только на сайте'); return; }
       toast('Проверяю…', 1200);
       const f = await updCheck(true);
-      if (!f) toast('Это последняя версия');
+      if (!f) { toast(navigator.onLine === false ? 'Нет интернета' : 'Это последняя версия'); return; }
+      toast('Загружаю новую версию…', 6000);
+      if (!await updLoad(f)) toast('Не получилось скачать — попробуйте позже');
     },
   };
 
@@ -96,7 +108,12 @@
     if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* не страшно */ } }
     setTimeout(() => updCheck(true), 1500);
     setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updCheck(true); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') { hiddenAt = Date.now(); return; }
+      // отлучались больше минуты, а сборка уже скачана — включаем её до того, как человек вернулся к игре
+      if (hiddenAt && Date.now() - hiddenAt > 60000) updTick(true);
+      updCheck(true);
+    });
     window.addEventListener('pageshow', (e) => { if (e.persisted) updCheck(true); });
     window.addEventListener('online', () => updCheck(true));
     // работа без интернета
@@ -115,9 +132,9 @@
   if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
   else showMenu();
   // заставка (src/splash.js) ждёт, пока игра запустилась и всё подготовлено под ней: рисунки раскодированы, шрифты готовы;
-  // что бы ни случилось — не дольше 20 с
+  // рисунки ждём не дольше 8 с: карта без готовой картинки показывается своим SVG
   if (window.__SPLASH && window.__SPLASH.load) {
     const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => null) : null;
-    window.__SPLASH.load(Promise.race([Promise.all([art, fonts]), new Promise((ok) => setTimeout(ok, 20000))]));
+    window.__SPLASH.load(Promise.race([Promise.all([art, fonts]), new Promise((ok) => setTimeout(ok, 8000))]));
   }
 })();

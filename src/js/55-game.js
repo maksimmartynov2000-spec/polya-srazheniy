@@ -8,8 +8,8 @@
 const tidePips = (n, max) => `<i class="tdp">${Array.from({ length: Math.max(TIDE_MAX, max || 0) }, (_, i) => `<i${i < n ? ' class="on"' : ''}${i >= TIDE_MAX ? ' data-x' : ''}></i>`).join('')}</i>`;
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
-// Самоцвет показываем, когда он есть в игре у этого игрока: карты Гномов, герой Гномов или уже усиленный Самоцвет
-const showJade = (me) => !!me.jade && ((me.jade.a + me.jade.h > 2) || me.hero === 'nuwa' || me.hero === 'jadeemperor' || me.board.concat(me.hand).some((m) => CARD[m.id] && CARD[m.id].tribe === 'cn'));
+// Самоцвет — только в старых партиях (до правил версии 12) и только когда он уже усилен
+const showJade = (me) => !!me.jade && me.jade.a + me.jade.h > 2;
 
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
@@ -46,7 +46,7 @@ function showGame(v) {
 
   const lay = App.lay && App.lay.key === innerWidth + 'x' + innerHeight + (pp ? 'p' : '') ? App.lay : null;
   const topT = me.upMax || 6; // высший уровень таверны для меня: 6 или 7 (правила версии 9)
-  const html = `<div class="game${portrait ? ' portrait' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}${lay ? ' ' + lay.cls : ''}" id="game"${lay ? ` style="${lay.st}"` : ''}>
+  const html = `<div class="game${portrait ? ' portrait two' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}${lay ? ' ' + lay.cls : ''}" id="game"${lay ? ` style="${lay.st}"` : ''}>
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
@@ -62,9 +62,9 @@ function showGame(v) {
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl">Таверна${v.tide10 ? ((v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${me.tideMax || TIDE_MAX}" aria-label="Прилив ${v.tide} из ${me.tideMax || TIDE_MAX}">Прилив${tidePips(v.tide, me.tideMax)}</b>` : '') : v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}${(v.v || 0) >= 12 && (me.prey || (v.tribes || []).includes('in')) ? ` <b class="lbx pr" title="Добыча: сколько существ противника убили ваши существа с Охотой за партию">Добыча ${me.prey || 0}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp || me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
-      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl">Стол${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Самоцвета">Самоцвет ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
-      <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl">Рука</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
+      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl"><span class="lbw">Таверна</span>${v.tide10 ? ((v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${me.tideMax || TIDE_MAX}" aria-label="Прилив ${v.tide} из ${me.tideMax || TIDE_MAX}">Прилив${tidePips(v.tide, me.tideMax)}</b>` : '') : v.tide && (v.tribes || []).includes('po') ? ` <b class="lbx td" title="Прилив: ${v.tide} из 3, ${v.tideDir > 0 ? 'растёт' : 'спадает'}">Прилив ${v.tide}</b>` : ''}${me.shopBuff && (me.shopBuff.a || me.shopBuff.h) ? ` <b class="lbx" title="Существа витрины навсегда сильнее">+${me.shopBuff.a}/+${me.shopBuff.h}</b>` : ''}${(v.v || 0) >= 12 && (me.prey || (v.tribes || []).includes('in')) ? ` <b class="lbx pr" title="Добыча: сколько существ противника убили ваши существа с Охотой за партию">Добыча ${me.prey || 0}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp ? { cost: me.spCost ? me.spCost[m.u] : null } : me.buyCost === RULES.buy ? null : { cost: me.buyCost })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl"><span class="lbw">Стол</span>${showJade(me) ? ` <b class="lbx jd" title="Сила вашего Самоцвета">Самоцвет ${me.jade.a}/${me.jade.h}</b>` : ''}</span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
+      <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl"><span class="lbw">Рука</span></span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
     </div>
   </div>`;
@@ -116,11 +116,10 @@ function gameSheets(v) {
 function layoutGame() {
   const game = $('#game'), tav = $('#tav');
   if (!game || !tav) return;
-  if (game.classList.contains('pp')) { layoutPhonePortrait(game, tav); return; }
+  if (game.classList.contains('two')) { layoutPortrait(game, tav); return; }
   const W = tav.clientWidth - 16 - 36 + 26, H = tav.clientHeight; // 36 — поля ряда (слева подпись «Таверна», «Стол», «Рука»)
-  const portrait = game.classList.contains('portrait');
   // телефон боком: высоты мало — карточки чуть ниже, рука мельче
-  const short = !portrait && H < 520;
+  const short = H < 520;
   const cr = short ? 1.16 : 1.28;
   const g0 = H < 430 ? 6 : H < 700 ? 9 : 12;
   const hand = $('#zHand') ? $$('#zHand .card').length : 0;
@@ -129,17 +128,19 @@ function layoutGame() {
   const hk = short ? 0.62 : 0.72;
   // высота ряда: карточка + свисающие кружки атаки и здоровья (0,1 ширины) + отступы
   const byH = (rowsH - 18) / ((cr + 0.1) * (2 + hk));
-  const byW = (W - 26) / (7 + 6 * 0.1); // между карточками — не меньше 0,1 ширины, чтобы кружки соседей не слипались
+  const byW = (W - 26) / (7.2 + 6 * 0.1); // между карточками — не меньше 0,1 ширины, чтобы кружки соседей не слипались
   const cw = Math.max(54, Math.min(150, byH, byW, (W - 26 - 6 * g0) / 7));
   const gap = Math.max(g0, Math.round(cw * 0.1));
   let hw = cw * hk;
   if (hand > 7) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));
   const zs = $('#zShop');
   if (zs) {
-    const sw = shopN > 7 ? Math.min(cw, (W - 26) / (shopN + (shopN - 1) * 0.1), (W - 26 - (shopN - 1) * g0) / shopN) : cw;
+    const sw = shopN > 7 ? Math.min(cw, (W - 26) / (shopN + 0.2 + (shopN - 1) * 0.1), (W - 26 - (shopN - 1) * g0) / shopN) : cw;
     if (sw < cw) zs.style.setProperty('--cw', sw.toFixed(1) + 'px'); else zs.style.removeProperty('--cw');
   }
-  layApply(game, { '--cw': cw.toFixed(1) + 'px', '--hw': Math.max(44, hw).toFixed(1) + 'px', '--gap': gap + 'px' }, { short, tiny: H < 340 && !portrait, hsmall: hw < 72 }, false);
+  // осталась высота (ширину держит ряд из семи) — карточки чуть выше: имя не прячется за кружками
+  const crx = Math.max(cr, Math.min(1.28, (rowsH - 18) / (2 * cw + Math.max(44, hw)) - 0.1));
+  layApply(game, { '--cw': cw.toFixed(1) + 'px', '--hw': Math.max(44, hw).toFixed(1) + 'px', '--gap': gap + 'px', '--cr': crx.toFixed(3) }, { short, tiny: H < 340, hsmall: hw < 72 }, false);
 }
 // размеры — в стиль #game; запоминаем, чтобы следующий показ сразу вышел с ними (App.lay) и страницу не раскладывать дважды
 function layApply(game, vars, cls, pp) {
@@ -149,24 +150,29 @@ function layApply(game, vars, cls, pp) {
   App.lay = { key: innerWidth + 'x' + innerHeight + (pp ? 'p' : ''), st, cls: Object.keys(cls).filter((k) => cls[k]).join(' ') };
 }
 
-// телефон стоя: витрина и стол — по 4 в ряд (два ряда: 4 + 3, у Гермеса 4 + 4), рука — лентой с прокруткой
+// экран стоя (телефон и планшет): витрина и стол — по 4 в ряд (два ряда: 4 + 3, иногда 4 + 4), рука — одним рядом,
+// на телефоне — лентой с прокруткой. Так карточки на планшете в полтора раза крупнее, чем семь в ряд.
 const PP_ROW = 4;
-function layoutPhonePortrait(game, tav) {
+function layoutPortrait(game, tav) {
+  const pp = game.classList.contains('pp');
   const bar = $('.bar', tav);
-  const W = tav.clientWidth - 12; // поля .tav
-  const H = tav.clientHeight - 10 - (bar ? bar.offsetHeight : 96);
-  const g = 8, lblH = 16, cr = 1.28, rg = 0.12; // rg — промежуток между рядами (доля ширины)
-  const hk = 0.78; // рука чуть мельче, зато листается
+  const W = tav.clientWidth - (pp ? 12 : 16); // поля .tav
+  const H = tav.clientHeight - (pp ? 10 : 14) - (bar ? bar.offsetHeight : 96);
+  const g = pp ? 8 : 12, lblH = pp ? 16 : 24, cr = 1.28, rg = 0.12; // rg — промежуток между рядами (доля ширины)
+  const hk = pp ? 0.78 : 0.72; // рука чуть мельче, зато листается
   // по высоте: 2 ряда витрины + 2 ряда стола + рука, у каждого ряда подпись сверху и кружки снизу
   const byH = (H - 3 * g - 3 * lblH - 3 * 8) / ((cr + 0.1) * (4 + hk) + 2 * rg);
   const byW = (W - 12) / (PP_ROW + (PP_ROW - 1) * 0.12);
-  const cw = Math.max(54, Math.min(130, byH, byW));
+  const cw = Math.max(54, Math.min(pp ? 130 : 170, byH, byW));
   const gap = Math.max(g, Math.round(cw * 0.12));
   // поля ряда — так, чтобы в строку помещалось ровно 4 карточки
   const pi = Math.max(6, Math.floor((W - (PP_ROW * cw + (PP_ROW - 1) * gap)) / 2) - 2);
+  let hw = cw * hk;
+  const hand = $$('#zHand .card').length;
+  if (!pp && hand > 1) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));
   const zs = $('#zShop');
   if (zs) zs.style.removeProperty('--cw');
-  layApply(game, { '--cw': cw.toFixed(1) + 'px', '--hw': (cw * hk).toFixed(1) + 'px', '--gap': gap + 'px', '--pi': pi + 'px' }, { short: false, tiny: false, hsmall: cw * hk < 60 }, true);
+  layApply(game, { '--cw': cw.toFixed(1) + 'px', '--hw': Math.max(44, hw).toFixed(1) + 'px', '--gap': gap + 'px', '--pi': pi + 'px' }, { short: false, tiny: false, hsmall: hw < 60 }, pp);
 }
 
 function zoneOf(el) { const z = el.closest('[data-zone]'); return z ? z.dataset.zone : null; }
@@ -177,6 +183,17 @@ function bindCards() {
 }
 
 let drag = null;
+// каждый кадр карточка догоняет палец; чем быстрее ведут, тем сильнее наклон — как у настоящей карты в руке
+function dragFrame(d) {
+  if (drag !== d || !d.ghost) return;
+  const px = d.gx;
+  d.gx += (d.x - d.gx) * 0.62; d.gy += (d.y - d.gy) * 0.62;
+  const want = RM() ? 0 : Math.max(-14, Math.min(14, (d.gx - px) * 0.9));
+  d.tilt += (want - d.tilt) * 0.2;
+  d.sc += (1.1 - d.sc) * 0.25;
+  d.ghost.style.transform = `translate3d(${(d.gx - d.x0).toFixed(1)}px, ${(d.gy - d.y0).toFixed(1)}px, 0) rotate(${d.tilt.toFixed(2)}deg) scale(${d.sc.toFixed(3)})`;
+  requestAnimationFrame(() => dragFrame(d));
+}
 function startPress(e, el) {
   if (e.button > 0 || drag || App.eotBusy) return;
   const v = App.view;
@@ -194,14 +211,18 @@ function startPress(e, el) {
       drag.moved = true;
       const g = el.cloneNode(true);
       g.classList.add('ghost');
+      const cs = getComputedStyle(el); // размер карточки — из ряда, откуда её взяли (рука мельче стола)
+      g.style.setProperty('--cw', cs.getPropertyValue('--cw')); g.style.setProperty('--cr', cs.getPropertyValue('--cr') || '1.28');
       g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+      g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
       $('#game').appendChild(g);
       drag.ghost = g;
+      drag.x = drag.gx = ev.clientX; drag.y = drag.gy = ev.clientY; drag.tilt = 0; drag.sc = 1;
+      dragFrame(drag);
       el.classList.add('drag-src');
     }
     if (drag.moved) {
-      drag.ghost.style.left = ev.clientX - drag.dx + 'px';
-      drag.ghost.style.top = ev.clientY - drag.dy + 'px';
+      drag.x = ev.clientX; drag.y = ev.clientY;
       dragOver(ev.clientX, ev.clientY);
     }
   };
@@ -371,7 +392,7 @@ function cardTap(from, u) {
   if (!m) return;
   const busy = me.ready && c.kind !== 'solo';
   const card = CARD[m.id];
-  const cost = m.sp ? buyCost(me, m, { v: v.v || 0 }) : me.buyCost;
+  const cost = m.sp ? (me.spCost && me.spCost[m.u] != null ? me.spCost[m.u] : SPELL[m.id].cost) : me.buyCost;
   const canMerge = card.merge && me.board.length > 0 && !busy;
   const outB = from === 'shop' && me.buyMax && (me.buys || 0) >= me.buyMax; // покупки на этот ход кончились
   let acts = '';
@@ -400,7 +421,7 @@ function cardTap(from, u) {
   if (from === 'board') {
     const i = me.board.indexOf(m);
     acts = `<button class="btn sec" id="aLeft" ${i === 0 || busy ? 'disabled' : ''} aria-label="Левее">← Левее</button><button class="btn sec" id="aRight" ${i === me.board.length - 1 || busy ? 'disabled' : ''} aria-label="Правее">Правее →</button>`
-      + `<button class="btn danger" id="aSell" ${busy ? 'disabled' : ''}>Продать · +${RULES.sell + me.board.reduce((k, x) => k + (x.id === 'az_mistress' ? (x.g ? 2 : 1) : 0), 0)}${glyph('i_gold')}</button>`;
+      + `<button class="btn danger" id="aSell" ${busy ? 'disabled' : ''}>Продать · +${sellGold(v, me, m)}${glyph('i_gold')}</button>`;
     const rq = (me.relq || [])[0];
     if (rq && !busy) acts = `<button class="btn" id="aRel">Надеть «${esc(RELIC[rq.id].name)}»</button>` + acts;
   }
@@ -558,7 +579,7 @@ function gameMenu() {
   const solo = c.kind === 'solo';
   const tr = (App.view && App.view.tribes) || [];
   const om = App.view && App.view.omen ? OMEN[App.view.omen] : null;
-  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Фракции этой партии: ${tr.map(tribeName).join(', ')} и наёмники.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(omenText(App.view.omen, App.view.v))}</p>` : ''}${App.view && App.view.omen2 ? `<p class="muted">Второе знамение: <b>${esc(OMEN[App.view.omen2].name)}</b> — ${esc(omenText(App.view.omen2, App.view.v))}</p>` : ''}<div class="mbtns">`
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Фракции этой партии: ${tr.map(tribeName).join(', ')} и Наёмники.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(omenText(App.view.omen, App.view.v))}</p>` : ''}${App.view && App.view.omen2 ? `<p class="muted">Второе знамение: <b>${esc(OMEN[App.view.omen2].name)}</b> — ${esc(omenText(App.view.omen2, App.view.v))}</p>` : ''}<div class="mbtns">`
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')

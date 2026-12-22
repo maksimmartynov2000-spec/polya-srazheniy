@@ -201,7 +201,7 @@ function runCombat(sideA, sideB, seed) {
     if (live(k) && d.atk > 0 && C.alive(s).some((f) => flag(f, 'avenge'))) { log.push({ e: 'zap', f: d.u, s, t: k.u }); hit(k, d.atk, null, d); }
   }
 
-  const iz = [0, 0], fr = [0, 0];
+  const iz = [0, 0], fr = [0, 0], lone = [0, 0];
   // Пряхи судьбы и Дар «Нить судьбы»: с правил версии 4 складываются (+1 за карту, +2 за золотую, +1 за Дар), раньше — самая сильная
   const moreDr = (s) => {
     let sum = 0, mx = 0;
@@ -222,9 +222,10 @@ function runCombat(sideA, sideB, seed) {
       for (const d of dead) {
         const s = d.s, more = moreDr(s);
         if (d.left) continue;
-        if (d.silent) { for (const f of C.alive(s)) if (has(f, 'friendDie')) { C.trig(f); fx(f, 'friendDie', d); } continue; }
-        if (!d.nofx && hasDr(d)) log.push({ e: 'dr', u: d.u, s });
-        if (sides[s].stack) {
+        // Король волков: у такого существа не срабатывают только его Посмертия, Возрождение и Расщепление
+        const mute = !!d.silent, dies = !mute && !d.nofx && hasDr(d);
+        if (dies) log.push({ e: 'dr', u: d.u, s });
+        if (mute) { /* тихая гибель */ } else if (sides[s].stack) {
           // своё Посмертие: 1 + (золотое) + «ещё раз»; переданные Слиянием — 1 + «ещё раз»
           const f = d.nofx ? null : CARD[d.id].fx.dr;
           if (f) for (let i = 0, t = 1 + (d.g ? 1 : 0) + more; i < t; i++) f(C, s, d, 1);
@@ -237,7 +238,7 @@ function runCombat(sideA, sideB, seed) {
         // реликвия «Череп предка» и Дар «Тризна» (правила версии 11)
         for (const f of C.alive(s)) { const k = relLv(f, 'r_skull'); if (k) { C.trig(f); C.buff(f, k, k); } }
         const td = sides[s].perk && sides[s].perk.tdie;
-        if (td && !d.nofx && hasDr(d) && C.alive(s).length) { log.push({ e: 'perk', s }); for (const f of C.alive(s)) C.buff(f, td, td); }
+        if (td && dies && C.alive(s).length) { log.push({ e: 'perk', s }); for (const f of C.alive(s)) C.buff(f, td, td); }
         // Идзанами: первое погибшее существо призывает Скелета по уровню таверны
         if (pk(s) === 'izanami' && !iz[s]) {
           iz[s] = 1;
@@ -251,11 +252,11 @@ function runCombat(sideA, sideB, seed) {
         if (pk(s) === 'freya2' && (fr[s] || 0) < 2) { fr[s] = (fr[s] || 0) + 1; const t = r.pick(C.alive(s).filter((x) => !x.kw.shield)); if (t) { log.push({ e: 'hero', s }); C.give(t, 'shield'); } }
         if (pk(s) === 'morrigan2') { const t = r.pick(C.alive(1 - s)); if (t) { log.push({ e: 'hero', s }); C.dmg(null, t, 1, s); } }
         // Расщепление: две копии с половиной атаки и здоровья, без свойств и эффектов
-        if (d.kw.split) {
+        if (d.kw.split && !mute) {
           const a2 = Math.ceil(d.atk / 2), h2 = Math.max(1, Math.ceil((d.mhp || 1) / 2));
           C.summonFor(s, d, d.id, d.g, 2, false, (t) => { t.atk = a2; t.hp = h2; t.mhp = h2; t.kw = {}; t.nofx = 1; });
         }
-        if (d.kw.reborn) {
+        if (d.kw.reborn && !mute) {
           const c = CARD[d.id];
           const t = C.summonFor(s, d, d.id, d.g, 1, true)[0];
           if (t) {
@@ -269,13 +270,16 @@ function runCombat(sideA, sideB, seed) {
         }
       }
       for (const s of [0, 1]) B[s] = B[s].filter((m) => !m.dead);
-      // Последний берсерк: остался один на своей стороне — раз за бой +8/+8 и Ярость
-      for (const s of [0, 1]) {
-        const a = C.alive(s);
-        if (a.length !== 1 || !flag(a[0], 'lastStand') || a[0].ls) continue;
-        const m = a[0], x = CARD[m.id].lastStand * (m.g ? 2 : 1);
-        m.ls = 1; C.trig(m); C.buff(m, x, x); C.give(m, 'wind');
-      }
+      loneStand();
+    }
+  }
+  // Последний берсерк: остался один на своей стороне — раз за бой (и после Возрождения тоже один) +8/+8 и Ярость
+  function loneStand() {
+    for (const s of [0, 1]) {
+      const a = C.alive(s);
+      if (lone[s] || a.length !== 1 || !flag(a[0], 'lastStand')) continue;
+      const m = a[0], x = CARD[m.id].lastStand * (m.g ? 2 : 1);
+      lone[s] = 1; C.trig(m); C.buff(m, x, x); C.give(m, 'wind');
     }
   }
 
@@ -311,7 +315,7 @@ function runCombat(sideA, sideB, seed) {
     // Хозяин горы: сбережённое Каменной кожей получает атаковавший
     if (saved > 0 && live(a) && C.alive(t.s).some((x) => flag(x, 'reflect'))) { log.push({ e: 'zap', f: t.u, s: t.s, t: a.u, k: 'stone' }); hit(a, saved, null, t); }
     // Шипы: атаковавший получает ещё 2 урона за уровень таверны хозяина шипов
-    if (t.kw.thorns && live(a)) { log.push({ e: 'zap', f: t.u, s: t.s, t: a.u, k: 'thorns' }); hit(a, 2 * (sides[t.s].tier || 1), null); }
+    if (t.kw.thorns && live(a)) { log.push({ e: 'zap', f: t.u, s: t.s, t: a.u, k: 'thorns' }); hit(a, 2 * (sides[t.s].tier || 1), null, t); }
     // Регенерация: выжившие в схватке восстанавливают 2 здоровья за уровень таверны
     for (const x of [a, t]) if (x.kw.regen && live(x)) C.heal(x, 2 * (sides[x.s].tier || 1));
     if (live(a) && has(a, 'afterAtt')) { C.trig(a); fx(a, 'afterAtt'); }
@@ -417,6 +421,7 @@ function runCombat(sideA, sideB, seed) {
       if (live(m) && has(m, 'soc')) { C.trig(m); fx(m, 'soc'); settle(s); }
     }
   }
+  loneStand(); // вышел на бой один — усиление сразу, до первой атаки
 
   // ---- атаки по очереди ----
   let attacks = doRush();

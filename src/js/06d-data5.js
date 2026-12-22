@@ -15,7 +15,8 @@ SPELL_LIST.push(
   { id: 'sp_hymn', name: 'Боевая песнь', tr: 'gr', tier: 2, cost: 2, text: '<b>Клич</b> выбранного существа срабатывает ещё раз.',
     tg: (P, m) => !!CARD[m.id].fx.play, tgWhy: 'Нет существа с Кличем',
     cast(R, t) {
-      const G = R.G, P = R.P, mb = moreFrom(G, P.board, 'gr_bard', t), pc = perkN(P, 'g_cry');
+      const G = R.G, P = R.P, mb = moreFrom(G, P.board, 'gr_bard', t), pc = perkN(P, 'g_cry') + (CARD[t.id].tribe === 'gr' ? perkN(P, 'f_gr2') : 0);
+      P.lastCry = t.id;
       runFxN(G, P, t, 'play', stackRep(G) ? mb + pc : Math.max(mb, pc ? 1 : 0), undefined, () => P.board.includes(t));
     } },
   { id: 'sp_olympia', name: 'Королевский смотр', tr: 'gr', tier: 4, cost: 3, text: 'Ваши существа Рыцарей получают +2/+2.',
@@ -40,21 +41,21 @@ SPELL_LIST.push(
   { id: 'sp_dusk', name: 'Вечерняя заря', tr: 'sl', tier: 4, cost: 3, text: 'Эффекты <b>«В конце хода»</b> ваших существ срабатывают прямо сейчас.',
     can: (P) => (P.board.some((m) => CARD[m.id].fx.eot) ? '' : 'Нет существ с «В конце хода»'),
     cast(R) {
-      const G = R.G, P = R.P, me = moreFrom(G, P.board, 'ne_dusk');
-      for (const m of P.board.slice()) if (CARD[m.id].fx.eot && P.board.includes(m)) runFxN(G, P, m, 'eot', me, undefined, () => P.board.includes(m));
+      const G = R.G, P = R.P, me = moreFrom(G, P.board, 'ne_dusk') + (omenOn(G, 'o_bells') ? 1 : 0), sl2 = perkN(P, 'f_sl2');
+      for (const m of P.board.slice()) if (CARD[m.id].fx.eot && P.board.includes(m)) runFxN(G, P, m, 'eot', me + (CARD[m.id].tribe === 'sl' ? sl2 : 0), undefined, () => P.board.includes(m));
     } },
 
   // ---------- Нежить: призыв ----------
-  { id: 'sp_cranes', name: 'Подъём мертвецов', tr: 'jp', tier: 2, cost: 2, text: '<b>Призывает</b> два Скелета 1/1.',
+  { id: 'sp_cranes', name: 'Подъём мертвецов', tr: 'jp', tier: 2, cost: 2, text: '<b>Призывает</b> двух Скелетов 1/1.',
     can: spRoom, cast(R) { for (let i = 0; i < 2; i++) R.summon('tk_hito', 0); } },
-  { id: 'sp_parade', name: 'Пляска смерти', tr: 'jp', tier: 5, cost: 4, text: '<b>Призывает</b> три Скелета 1/1, затем ваши существа Нежити получают +1/+1.',
+  { id: 'sp_parade', name: 'Пляска смерти', tr: 'jp', tier: 5, cost: 4, text: '<b>Призывает</b> трёх Скелетов 1/1, затем ваши существа Нежити получают +1/+1.',
     can: (P) => (P.board.length < RULES.maxBoard || P.board.some(isTr('jp')) ? '' : 'На столе нет места'),
     cast(R) { for (let i = 0; i < 3; i++) R.summon('tk_hito', 0); for (const t of R.P.board.filter(isTr('jp'))) R.buff(t, 1, 1); } },
 
   // ---------- Ковен: жертвы ----------
   { id: 'sp_knife', name: 'Ритуальный нож', tr: 'az', tier: 3, cost: 2, text: '<b>Жертва</b> выбранного существа срабатывает, а само оно остаётся на столе.',
     tg: (P, m) => !!CARD[m.id].fx.gone, tgWhy: 'Нет существа с Жертвой',
-    cast(R, t) { runFxN(R.G, R.P, t, 'gone', moreFrom(R.G, R.P.board, 'az_mictlan')); } },
+    cast(R, t) { runFxN(R.G, R.P, t, 'gone', moreFrom(R.G, R.P.board, 'az_mictlan') + perkN(R.P, 'f_az2')); } },
   { id: 'sp_altar', name: 'Чёрный алтарь', tr: 'az', tier: 5, cost: 2, text: 'Принесите выбранное существо в жертву. Остальные ваши существа получают +1/+1, а существа Ковена — +2/+2.',
     tg: () => true, cast(R, t) { if (!R.sacrifice(t)) return; for (const x of R.P.board.slice()) { const k = isTr('az')(x) ? 2 : 1; R.buff(x, k, k); } } },
 

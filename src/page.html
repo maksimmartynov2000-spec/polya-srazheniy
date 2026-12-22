@@ -23,13 +23,14 @@
   Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py,
   а приложение сравнивает её со свежим index.html на сайте и обновляется само.
 -->
-<script>try{var t=JSON.parse(localStorage.getItem('pan:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=JSON.parse(localStorage.getItem('pan:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}if(/[?&]v=/.test(location.search))document.documentElement.classList.add('ing')</script>
 <style>
 /*@CSS@*/
 </style>
 </head>
 <body>
 <!--@SPLASH@-->
+<div id="table"></div>
 <div id="app"></div>
 <div class="veil" id="veil" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></section>

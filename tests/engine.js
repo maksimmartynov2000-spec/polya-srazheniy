@@ -2083,7 +2083,7 @@ console.log('Правила версии 11: Дары фракций, Подви
     const a = put(G, P, 'gr_hoplite', 0);
     for (const p of G.players) p.ready = true;
     resolveRound(G);
-    eq(a.atk - CARD.gr_hoplite.atk, 2, 'Оберег: в начале хода два раза по +1/+1');
+    eq(a.atk - CARD.gr_hoplite.atk, 1, 'Утренняя молитва: два разных существа по +1/+1 (одно на столе — один раз)');
     eq(P.freeRef, 3, 'Зачарованный мешок: три бесплатных обновления');
   }
   // ---- Дары фракций: предложение ----
@@ -2135,7 +2135,7 @@ console.log('Правила версии 11: Дары фракций, Подви
     clean(['f_sl1']);
     const e1 = put(G, P, 'sl_leshy', 0), k2 = put(G, P, 'gr_hoplite', 0);
     E.perkFx(G, P, 'eot');
-    ok(e1.atk === CARD.sl_leshy.atk + 2 && k2.atk === CARD.gr_hoplite.atk, 'Утренняя роса: два раза +1/+1 существам Эльфов');
+    ok(e1.atk === CARD.sl_leshy.atk + 1 && k2.atk === CARD.gr_hoplite.atk, 'Утренняя роса: два разных существа Эльфов по +1/+1');
     clean(['f_jp1']);
     E.perkFx(G, P, 'eot');
     ok(P.board.length === 1 && P.board[0].id === 'tk_hito' && P.board[0].atk === 2 && P.board[0].hp === 2, 'Могильный холод: в конце хода — Скелет 2/2');
@@ -2806,6 +2806,109 @@ console.log('Правила версии 12: Охота, вещи, Каменн�
     }
     ok(G.v === 11 && !newSeen, 'Партия версии 11: новых карт и вещей не появляется');
   }
+}
+
+// ---------- аудит карт 22.12.2026: текст = поведение ----------
+console.log('Аудит карт (22.12.2026):');
+{
+  const sd = (board, o) => Object.assign({ board, tier: 1, hero: null, rep: true, stack: true, ven: true }, o || {});
+  const hop = (atk, hp, o) => m('gr_hoplite', Object.assign({ atk, hp, kw: {} }, o || {}));
+  // бой
+  const db = m('ne_double', { g: 1, atk: 14, hp: 14 });
+  const r1 = runCombat(sd([db]), sd([hop(20, 20)]), 1);
+  ok(ev(r1, 'xf').length === 1 && ev(r1, 'buf').some((e) => e.u === db.u && e.atk === 27 && e.hp === 27), 'Золотой Двойник: копия один раз и ещё +7/+7');
+  const bk = m('jp_boneking', { atk: 0, hp: 500 });
+  const r2 = runCombat(sd([bk].concat(Array.from({ length: 6 }, () => hop(5, 90)))), sd(Array.from({ length: 5 }, () => hop(0, 1))), 1);
+  ok(!ev(r2, 'sum').length, 'Костяной царь: стол полон — Скелетов нет');
+  const bk2 = m('jp_boneking', { g: 1, atk: 40, hp: 500 });
+  const r3 = runCombat(sd([bk2]), sd(Array.from({ length: 7 }, () => hop(0, 1))), 1);
+  const n3 = ev(r3, 'sum').filter((x) => x.m.id === 'tk_hito').length;
+  ok(n3 > 4 && n3 <= 8, `Золотой Костяной царь: до 8 Скелетов за бой (${n3})`);
+  const ls = m('no_last');
+  const r4 = runCombat(sd([ls]), sd([hop(1, 99), hop(1, 99)]), 1);
+  const iB = r4.log.findIndex((e) => e.e === 'buf' && e.u === ls.u && e.atk === 16), iA = r4.log.findIndex((e) => e.e === 'att');
+  ok(iB >= 0 && iB < iA, 'Последний берсерк: вышел на бой один — усиление до первой атаки');
+  const r5 = runCombat(sd([m('no_last', { kw: { reborn: 1 } })]), sd([hop(30, 200)]), 1);
+  ok(ev(r5, 'kw').filter((e) => e.k === 'wind' && e.v === 1).length === 1, 'Последний берсерк: после Возрождения усиление не повторяется');
+  const th = m('iw_pup', { atk: 0, hp: 20, kw: { hunt: 1, thorns: 1 } });
+  const r6 = runCombat(sd([th], { tier: 3 }), sd([hop(1, 3)]), 1);
+  ok(r6.prey[0] === 1, 'Охота: убийство Шипами засчитывается');
+  const vk = hop(0, 1), kw6 = hop(5, 60);
+  const r7 = runCombat(sd([m('iw_pup', { atk: 9, hp: 90 }), m('iw_wolfking', { atk: 0, hp: 90 })]), sd([vk, hop(1, 60, { rel: [{ id: 'r_skull', lv: 1 }] })]), 1);
+  ok(ev(r7, 'mute').length >= 1 && ev(r7, 'buf').length >= 1, 'Король волков: «Череп предка» у выживших всё равно срабатывает');
+  void kw6;
+  for (const id of ['dw_hardened', 'dw_deep']) {
+    const x = m(id, { g: 1, atk: 0, hp: 200 }), k = id === 'dw_deep' ? 2 : 1;
+    const r = runCombat(sd([x]), sd([hop(2, 40), hop(2, 40), hop(2, 40)]), 1);
+    ok(r.perm[0][x.u] && r.perm[0][x.u].a === 4 * k, `${CARD[id].name}, золотой: два ранения по два раза`);
+  }
+  // тексты золотых: «ещё раз» — только там, где это что-то даёт
+  for (const id of ['eg_paladin', 'ne_briar', 'sl_znakharka', 'mg_junk']) ok(!/ещё раз/.test(E.cardText(id, 1)), `${CARD[id].name}, золотой: без «срабатывает ещё раз»`);
+  ok(/на 2 золотых/.test(E.cardText('az_mistress', 1)) && /Первые 6 атак /.test(E.cardText('eg_warden', 1)), 'Золотые Хозяйка шабаша и Небесный заступник — верные числа и падежи');
+  // таверна
+  const { G, P } = soloT(12700, 'hercules', 12);
+  const R = E.recruitCtx(G, P, null);
+  const clean = () => { P.board = []; P.hand = []; P.perks = []; };
+  clean();
+  put(G, P, 'mg_dealer', 0); put(G, P, 'mg_dealer', 0);
+  const g0 = P.gold;
+  for (let i = 0; i < 3; i++) { const it = R.forge('it_mail'); act(G, 0, { t: 'play', u: it.u, tg: P.board[0].u }); }
+  eq(P.gold - g0, 4, 'Два Продавца доспехов: каждый до 2 золотых за ход');
+  clean();
+  put(G, P, 'mg_junk', 1); put(G, P, 'mg_junk', 0); put(G, P, 'mg_great', 0);
+  const a = put(G, P, 'gr_hoplite', 0), b = put(G, P, 'gr_nymph', 0);
+  { const it = R.forge('it_sword'); act(G, 0, { t: 'play', u: it.u, tg: a.u }); }
+  act(G, 0, { t: 'sell', u: b.u });
+  eq(P.hand.length, 0, 'Старьёвщик: копии Великого мастера в руку не возвращаются');
+  act(G, 0, { t: 'sell', u: a.u });
+  eq(P.hand.filter((x) => x.id === 'it_sword').length, 1, 'Два Старьёвщика: вещь возвращается один раз');
+  // «Продать · +N» — столько, сколько даст движок
+  clean();
+  P.perks = ['p_sell']; P.sold = 0;
+  const am = put(G, P, 'az_mistress', 0), h1 = put(G, P, 'gr_hoplite', 0), h2 = put(G, P, 'gr_hoplite', 0);
+  for (const x of [h1, h2, am]) {
+    const v = E.viewFor(G, 0), want = E.sellGold(v, v.me, x), was = P.gold;
+    act(G, 0, { t: 'sell', u: x.u });
+    eq(P.gold - was, want, `Кнопка «Продать» показывает верное число (${want})`);
+  }
+  // цена заклинания на карточке и при покупке — одна
+  clean();
+  put(G, P, 'ce_bard', 0); E.rollShop(G, P, true, true);
+  { const sp = P.shop.find((x) => x.sp); eq(E.viewFor(G, 0).me.spCost[sp.u], E.buyCost(P, sp, G), 'Цена заклинания в витрине — со скидкой'); }
+  // золото, полученное в «В конце хода», не пропадает; одно и то же золото не переносится дважды
+  {
+    const { G: H, P: Q } = soloT(12710, 'sadko', 12);
+    Q.board = []; Q.hand = []; Q.pw = 0; put(H, Q, 'mg_treasurer', 0); Q.gold = 1;
+    for (const p of H.players) p.ready = true;
+    resolveRound(H);
+    eq(Q.gold - Q.maxGold, 1, 'Хранитель казны и Лиор: 1 золотой переносится один раз');
+    Q.late = true; const b0 = Q.bank || 0, gg = Q.gold; E.recruitCtx(H, Q, null).gold(2);
+    ok(Q.bank === b0 + 2 && Q.gold === gg, 'Золото из «В конце хода» — в запас на следующий ход');
+  }
+  // имена не повторяются: карты, силы героев, Дары, Подвиги, знамения, реликвии (кроме ушедших)
+  {
+    const all = [];
+    const add = (what, x) => { if (x && x.name && !x.gone) all.push([x.name.toLowerCase(), what]); };
+    E.CARD_LIST.concat(E.SPELL_LIST).forEach((x) => add('карта', x));
+    E.HERO_LIST.filter((h) => !h.gone).forEach((h) => { add('герой', h); add('сила', h.power); add('сила', h.power2); });
+    E.PERK_LIST.forEach((x) => add('Дар', x)); E.QUEST_LIST.filter((q) => !q.old).forEach((x) => add('Подвиг', x)); E.OMEN_LIST.forEach((x) => add('знамение', x)); E.RELIC_LIST.forEach((x) => add('реликвия', x));
+    const seen = new Map(), dup = [];
+    for (const [n, w] of all) { if (seen.has(n)) dup.push(`«${n}» — ${seen.get(n)} и ${w}`); else seen.set(n, w); }
+    ok(all.length > 400 && !dup.length, `Имена не повторяются (${all.length}) ${dup.join('; ')}`);
+  }
+  // Раскопки по фракции: не хватило её существ — заголовок не обещает лишнего
+  {
+    const { G: H, P: Q } = soloT(12720, 'hercules', 12);
+    for (const id of E.POOL_IDS) if (CARD[id].tribe === 'gr') H.pool[id] = 0;
+    Q.disc = null; Q.discQ = []; E.discover(H, Q, { tribe: 'gr' });
+    eq(Q.discT, 'существо', 'Раскопки: существ фракции не осталось — в заголовке просто «существо»');
+    E.poolReturn && Q.disc.forEach((x) => E.poolReturn(H, x)); H.pool.gr_hoplite = 3; Q.disc = null; E.discover(H, Q, { tribe: 'gr' });
+    ok(/ или другое$/.test(Q.discT), `Раскопки: осталось одно — «${Q.discT}»`);
+  }
+  // Хранитель свитков: обновление меняет столько же заклинаний, сколько было
+  clean(); P.tier = 3; E.rollShop(G, P, true, true);
+  put(G, P, 'ce_scrollkeeper', 0); R.addSpell(); R.addSpell();
+  { const k = P.shop.filter((x) => x.sp).length, us = P.shop.filter((x) => x.sp).map((x) => x.u); E.rollShop(G, P, true); const now = P.shop.filter((x) => x.sp); ok(now.length === k && now.every((x) => !us.includes(x.u)), `Хранитель свитков: ${k} заклинания заменились на ${now.length} новых`); }
 }
 
 console.log('Партии ботами:');
