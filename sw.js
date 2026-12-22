@@ -1,6 +1,7 @@
 // Работа без интернета: хранит копию страницы, значков и QR-библиотек (игра по Wi‑Fi идёт и без интернета).
-// Обычный запуск — сразу из копии (и тихо обновляем её из сети);
-// проверка обновления (?upd=…) всегда идёт в сеть; переход на новую сборку (?v=…) — из сети с запасным вариантом из копии.
+// Запуск — сразу из копии, а сама копия тихо сверяется с сайтом: не изменилась — ничего не качается (ETag).
+// Проверка обновления (?upd=…) всегда идёт в сеть. Новую сборку страница скачивает и кладёт сюда сама (95-boot);
+// переход на неё (?v=…) — из копии, если там уже она, иначе из сети.
 const CACHE = 'pan-v1';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'vendor-qr.js', 'vendor-jsqr.js'];
 
@@ -11,20 +12,20 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('pan-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-async function fromNet(cache) {
-  const r = await fetch('./', { cache: 'no-store' });
+async function fromNet(cache, mode) {
+  const r = await fetch('./', { cache: mode });
   if (r && r.ok) await cache.put('./', r.clone());
   return r;
 }
-async function page(e, fresh) {
+async function page(e, v) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match('./');
-  if (hit && !fresh) {
-    e.waitUntil(fromNet(cache).catch(() => {}));
+  if (hit && (!v || hit.headers.get('X-Pan-Build') === encodeURIComponent(v))) {
+    if (!v) e.waitUntil(fromNet(cache, 'no-cache').catch(() => {}));
     return hit;
   }
   try {
-    const r = await fromNet(cache);
+    const r = await fromNet(cache, 'no-store');
     if (r && r.ok) return r;
     throw new Error('bad response');
   } catch (err) {
@@ -42,7 +43,7 @@ self.addEventListener('fetch', (e) => {
   const scope = new URL('./', self.location.href).pathname;
   if (!url.pathname.startsWith(scope)) return;
   const isPage = req.mode === 'navigate' || url.pathname === scope || url.pathname === scope + 'index.html';
-  if (isPage) { e.respondWith(page(e, url.searchParams.has('v'))); return; }
+  if (isPage) { e.respondWith(page(e, url.searchParams.get('v'))); return; }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((r) => {
     if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return r;

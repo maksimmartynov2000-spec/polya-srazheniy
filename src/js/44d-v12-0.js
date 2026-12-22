@@ -2,22 +2,22 @@
 // Новые Оборотни (Охота), Гильдия (вещи), Гномы (Каменная кожа), 26 существ 7-го уровня. Знаки существ — 44d-v12-a…d.
 Object.assign(SHORT_NAME, {
   // Оборотни
-  iw_pup: 'Молодой', iw_tracker: 'Ловчий', iw_hound: 'Борзая', iw_stalker: 'Загонщик', iw_skinner: 'Шкурник', iw_howler: 'Ревун',
-  iw_packlead: 'Свора', iw_dire: 'Лютый', iw_herbal: 'Ведунья', iw_bloodpriest: 'Жрец луны', iw_frenzy: 'Бешеный', iw_trophy: 'Трофеи',
-  iw_grey: 'Седой', iw_nightmare: 'Ужас', iw_prince: 'Волк-князь', iw_bloodbeast: 'Кровожад', iw_wolfking: 'Царь-волк', iw_eternal: 'Зверолов',
+  iw_pup: 'Переярок', iw_tracker: 'Ловчий', iw_hound: 'Борзая', iw_stalker: 'Загонщик', iw_skinner: 'Шкурник', iw_howler: 'Ревун',
+  iw_packlead: 'Вожак', iw_dire: 'Волчара', iw_herbal: 'Ведунья', iw_bloodpriest: 'Жрец луны', iw_frenzy: 'Волколак', iw_trophy: 'Егерь',
+  iw_grey: 'Седогрив', iw_nightmare: 'Ужас', iw_prince: 'Волк-князь', iw_bloodbeast: 'Кровожад', iw_wolfking: 'Царь-волк', iw_eternal: 'Охотник',
   tk_wolfpet: 'Спутник',
   // Гильдия
   mg_helper: 'Подручный', mg_armorer: 'Бронник', mg_porter: 'Носильщик', mg_smith: 'Мастеровой', mg_tailor: 'Портной', mg_junk: 'Старьёвщик',
-  mg_bladesmith: 'Мастерица', mg_fighter: 'Боец', mg_appraiser: 'Оценщик', mg_quarter: 'Интендант', mg_lancer: 'Турнир', mg_dealer: 'Продавец',
-  mg_elder: 'Старшина', mg_client: 'Заказчик', mg_hall: 'Цехмейстер', mg_champion: 'Чемпион', mg_great: 'Великий', mg_treasurer: 'Ключник',
+  mg_bladesmith: 'Мастерица', mg_fighter: 'Боец', mg_appraiser: 'Оценщик', mg_quarter: 'Интендант', mg_lancer: 'Турнирщик', mg_dealer: 'Продавец',
+  mg_elder: 'Старшина', mg_client: 'Заказчик', mg_hall: 'Цехмейстер', mg_champion: 'Чемпион', mg_great: 'Мастер', mg_treasurer: 'Ключник',
   // Гномы
   dw_guard: 'Дозорный', dw_carver: 'Резчик', dw_miner: 'Забойщик', dw_brewer: 'Пивовар', dw_heavy: 'Тяжеловес', dw_hammer: 'Молотобоец',
-  dw_runemaster: 'Рунник', dw_wall: 'Стена', dw_hardened: 'Бывалый', dw_forge: 'Горновой', dw_brawler: 'Рубака', dw_engraver: 'Гравёр',
-  dw_mountain: 'Король гор', dw_runeguard: 'Хранитель', dw_deep: 'Глубинник', dw_ancestor: 'Пращур', dw_lord: 'Хозяин', dw_warden: 'Подгорье',
+  dw_runemaster: 'Рунник', dw_wall: 'Стена', dw_hardened: 'Старожил', dw_forge: 'Горновой', dw_brawler: 'Рубака', dw_engraver: 'Гравёр',
+  dw_mountain: 'Король гор', dw_runeguard: 'Хранитель', dw_deep: 'Глубинник', dw_ancestor: 'Пращур', dw_lord: 'Хозяин', dw_warden: 'Страж гор',
   // 7-й уровень остальных фракций
-  gr_cleaver: 'Мечник', gr_duelist: 'Поединщик', no_fallenchief: 'Вождь', no_last: 'Последний', eg_warden: 'Заступник', eg_paladin: 'Паладин',
-  sl_grovelady: 'Владычица', sl_starbow: 'Звёздный', jp_boneking: 'Костяной', jp_cryptlord: 'Склепник', az_mistress: 'Хозяйка', az_vengeance: 'Возмездие',
-  ce_scrollkeeper: 'Книгохран', ce_firemage: 'Огнемаг', pe_hoarder: 'Скопидом', pe_black: 'Чёрный', po_boarder: 'Абордаж', po_abyss: 'Пучина',
+  gr_cleaver: 'Мечник', gr_duelist: 'Поединщик', no_fallenchief: 'Вождь', no_last: 'Одиночка', eg_warden: 'Заступник', eg_paladin: 'Паладин',
+  sl_grovelady: 'Владычица', sl_starbow: 'Стрела', jp_boneking: 'Царь', jp_cryptlord: 'Склепарь', az_mistress: 'Хозяйка', az_vengeance: 'Возмездие',
+  ce_scrollkeeper: 'Книгохран', ce_firemage: 'Огнемаг', pe_hoarder: 'Скопидом', pe_black: 'Чернокрыл', po_boarder: 'Захватчик', po_abyss: 'Пучина',
   ne_jack: 'Умелец', ne_double: 'Двойник',
   // вещи и заклинания
   it_sword: 'Меч', it_mail: 'Кольчуга', it_banner: 'Знамя', it_amulet: 'Талисман', it_dagger: 'Кинжал', it_cloak: 'Плащ', it_spiked: 'Латы', it_lance: 'Копьё',

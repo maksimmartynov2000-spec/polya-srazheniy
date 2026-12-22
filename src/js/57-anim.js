@@ -3,6 +3,9 @@
 // «Уменьшение движения» в настройках устройства: анимации короче, без тряски, осколков и искр.
 
 const RM = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+// пружина: лёгкий перелёт и затухание; где браузер не умеет linear() (iOS до 17.2) — похожая кривая
+const SPRING = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('transition-timing-function', 'linear(0, 1)')
+  ? 'linear(0, .042 3%, .37 11%, .64 18%, .86 26%, 1.02 35%, 1.062 43%, 1.055 51%, 1.012 68%, .998 80%, 1)' : 'cubic-bezier(.25, 1.25, .4, 1)';
 function fxLayer() {
   let l = document.getElementById('fxl');
   if (!l) { l = document.createElement('div'); l.id = 'fxl'; document.body.appendChild(l); }
@@ -28,6 +31,7 @@ function fxRun(d, frames, opts) {
 function fxFloat(x, y, text, cls, ms) {
   const d = fxEl('dmg ' + (cls || ''), x, y);
   d.textContent = text;
+  if (text.length > 6) { const w = d.offsetWidth * 0.66 + 4; d.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; } // длинная подпись — не за край экрана
   return fxRun(d, [
     { transform: 'translate(-50%, -30%) scale(.6)', opacity: 0 },
     { transform: 'translate(-50%, -70%) scale(1.25)', opacity: 1, offset: 0.18 },
@@ -242,6 +246,7 @@ function animateTable(prev, v) {
   const snd = {};
   const seen = new Set();
   const born = [];
+  let nMove = 0;
   for (const el of els) {
     const u = el.dataset.u, p = prev.cards.get(u), z = zoneOf(el);
     seen.add(u);
@@ -250,11 +255,12 @@ function animateTable(prev, v) {
       const r = el.getBoundingClientRect();
       const dx = from.left - r.left, dy = from.top - r.top;
       if (Math.hypot(dx, dy) > 2) {
+        // соседи расступаются пружиной, каждый чуть позже предыдущего; отпущенная карточка садится на место
+        const dropped = drop && String(drop.u) === u;
         el.animate([
-          { transform: `translate(${dx}px, ${dy}px) scale(${drop && String(drop.u) === u ? 1.08 : 1})` },
-          { transform: 'translate(0,0) scale(1.04)', offset: 0.8 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${dropped ? 1.1 : 1})` },
           { transform: 'none' },
-        ], { duration: rm ? 200 : 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        ], { duration: rm ? 200 : dropped ? 460 : 560, delay: rm || dropped ? 0 : Math.min(90, (nMove++) * 14), easing: rm ? 'ease-out' : SPRING, fill: 'backwards' });
         if (z === 'board' && p.zone !== 'board') snd.play = 1;
         if (p.zone === 'shop' && z === 'board' && !rm) setTimeout(() => { const c = ctr(el); fxRing(c.x, c.y + c.r.height * 0.3, c.r.width * 1.1, 'rgba(255,215,120,.85)', 520); }, 380);
       }
@@ -294,7 +300,8 @@ function animateTable(prev, v) {
     if (zoneOf(el) === 'shop') { dealIn(el, k++, rm); snd.deal = (snd.deal || 0) + 1; }
     else {
       if (zoneOf(el) === 'board') snd.play = 1; else snd.hand = 1;
-      el.animate([{ opacity: 0, transform: 'translateY(-24px) scale(.7)' }, { opacity: 1, transform: 'scale(1.08)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: rm ? 200 : 520, easing: 'ease-out' });
+      el.animate([{ transform: 'translateY(-26px) scale(.6)' }, { transform: 'none' }], { duration: rm ? 200 : 620, easing: rm ? 'ease-out' : SPRING });
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
       const c = ctr(el);
       fxRing(c.x, c.y, c.r.width * 1.3, 'rgba(255,215,120,.8)', 600);
     }
@@ -361,11 +368,9 @@ function animateTable(prev, v) {
   if (me.frozen && !prev.frozen) sfx('freeze');
 }
 function dealIn(el, i, rm) {
-  el.animate([
-    { opacity: 0, transform: rm ? 'none' : 'translateY(-36px) rotate(-7deg) scale(.6)' },
-    { opacity: 1, transform: rm ? 'none' : 'translateY(4px) rotate(1deg) scale(1.04)', offset: 0.7 },
-    { opacity: 1, transform: 'none' },
-  ], { duration: rm ? 180 : 560, delay: (rm ? 30 : 120) * i, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+  const delay = (rm ? 30 : 75) * i;
+  if (!rm) el.animate([{ transform: `translate(${40 + i * 6}px, -58px) rotate(${9 - i * 2}deg) scale(.72)` }, { transform: 'none' }], { duration: 640, delay, easing: SPRING, fill: 'backwards' });
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, delay, fill: 'backwards' });
 }
 
 // ---------- лучи и эффекты героев ----------

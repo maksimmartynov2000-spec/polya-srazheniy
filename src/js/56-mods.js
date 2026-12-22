@@ -95,7 +95,7 @@ function omenRows(v) {
 function questRow(q) {
   const Q = QUEST[q.id], R = PERK[q.r];
   return `<div class="modrow${q.done ? ' done' : ''}">${glyph('i_quest')}<div><b>Подвиг «${esc(Q.name)}»${q.done ? ' — выполнен' : ''}${questD(q.d)}</b><span>${esc(questText(Q, q.need))}</span>`
-    + `<div class="qbar"><i style="width:${Math.round(100 * q.n / q.need)}%"></i><em>${q.n} из ${q.need}</em></div>`
+    + `<div class="qbar"><i style="width:${Math.round(100 * q.n / q.need)}%"></i><em>${q.n} из ${q.need}</em></div>${Q.ev === 'streak' && !q.done ? '<span class="muted">Победы подряд — считается нынешняя серия.</span>' : ''}`
     + `<span class="rw">Награда: <b>${esc(R.name)}</b> — ${esc(R.text)}${questGold(q.g)}</span></div></div>`;
 }
 // модуль у соперника (окно игрока): Подвиг, Дары, реликвии на его столе в последнем бою

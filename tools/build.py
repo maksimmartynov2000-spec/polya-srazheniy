@@ -15,6 +15,7 @@ tools/stamp.py оставит её прежней и приложения у п�
 Запуск: python3 tools/build.py   (потом python3 tools/stamp.py)
         python3 tools/build.py --out=.work/x.html   — собрать в другой файл
 """
+import base64
 import re
 import subprocess
 import sys
@@ -33,6 +34,8 @@ def read(p: Path) -> str:
 def main() -> int:
     page = read(SRC / 'page.html')
     css = read(SRC / 'style.css')
+    # шрифты (Philosopher — заголовки, PT Sans Narrow — карточки; лицензия OFL) встраиваются: @@font:имя@@ → data:-адрес
+    css = re.sub(r'@@font:([\w-]+)@@', lambda m: 'data:font/woff2;base64,' + base64.b64encode((SRC / 'fonts' / (m.group(1) + '.woff2')).read_bytes()).decode(), css)
     parts = ['/* ===== ' + p.relative_to(SRC).as_posix() + ' ===== */\n' + read(p) for p in sorted((SRC / 'js').glob('*.js'))]
     js = '\n'.join(parts)
     if '</script' in js.lower():

@@ -38,6 +38,8 @@ function openSheet(html, opts) {
   const close = () => {
     if (sheetClose !== close) return;
     sheetClose = null;
+    // само окно пропадает сразу, а уходит вниз его копия: следующее окно не ждёт
+    sheetGhost(sh, 'sheet-out'); sheetGhost(veil, 'veil-out');
     sh.hidden = true; veil.hidden = true; sh.innerHTML = '';
     if (opts.onClose) opts.onClose();
   };
@@ -45,6 +47,16 @@ function openSheet(html, opts) {
   veil.onclick = opts.modal ? null : close;
   $$('[data-close]', sh).forEach((b) => b.addEventListener('click', close));
   return { el: sh, close };
+}
+function sheetGhost(el, cls) {
+  if (el.hidden || !el.isConnected) return;
+  const g = el.cloneNode(true), y = el.scrollTop;
+  g.removeAttribute('id'); g.removeAttribute('role'); g.setAttribute('aria-hidden', 'true');
+  for (const x of g.querySelectorAll('[id]')) x.removeAttribute('id');
+  g.classList.add(cls);
+  document.body.appendChild(g);
+  g.scrollTop = y;
+  setTimeout(() => g.remove(), 230);
 }
 function closeSheet() { if (sheetClose) sheetClose(); }
 const sheetOpen = () => !!sheetClose;
@@ -61,13 +73,27 @@ const App = { screen: '', ctrl: null, view: null };
 function show(screen, html) {
   const same = App.screen === screen; // тот же экран обновился (например, комната) — прокрутку не сбрасываем
   App.screen = screen;
-  document.body.classList.toggle('ingame', screen === 'game' || screen === 'fight');
+  const ing = screen === 'game' || screen === 'fight';
+  document.body.classList.toggle('ingame', ing);
+  const wood = ing || screen === 'menu'; // под меню, таверной и боем — деревянный стол (43c-table)
+  document.documentElement.classList.toggle('ing', wood);
+  if (wood) { bakeTable(); $('#table').className = screen === 'fight' ? 'arena' : ''; }
   const app = $('#app');
   const y = window.scrollY;
   app.innerHTML = html;
+  if (!same && app.firstElementChild) app.firstElementChild.classList.add('enter');
   window.scrollTo(0, same ? y : 0);
+  if (screen === 'menu' && !same && window.__upd) setTimeout(() => window.__upd.tick(), 600); // вышли в меню — можно включить скачанное обновление (95-boot)
   return app;
 }
+// iPhone с экрана «Домой»: Safari отдаёт странице высоту без строки состояния, а рисует её с самого верха —
+// снизу остаётся полоска, которую страница занять не может (её цвет — фон html). Нижний безопасный отступ при этом лишний: убираем (.sgap).
+function screenGap() {
+  const h = screen.height, d = h - innerHeight;
+  document.documentElement.classList.toggle('sgap', navigator.standalone === true && innerWidth === screen.width && d > 20 && d < 80);
+}
+screenGap();
+window.addEventListener('resize', screenGap);
 function onBack(el, fn) { $$('[data-back]', el).forEach((b) => b.addEventListener('click', fn)); }
 
 function tribeName(t) { return TRIBES[t] ? TRIBES[t].name : ''; }
@@ -80,6 +106,10 @@ function plural(n, one, few, many) {
 }
 
 // подробности о существе (окно)
+// свойства, о которых говорит текст карты: их тоже объясняем (у слов — все падежи)
+const KW_STEM = { taunt: /провокаци/, shield: /(^|[^а-яё])щит(а|у|ом|е|ы|ов)?([^а-яё]|$)/, poison: /(^|[^а-яё])яд(а|у|ом)?([^а-яё]|$)/, reborn: /возрождени/, wind: /ярост/, thorns: /(^|[^а-яё])шип(ы|ов|ами|ам)([^а-яё]|$)/,
+  split: /расщеплени/, stealth: /скрытност/, regen: /регенераци/, hunt: /(^|[^а-яё])охот(а|у|ой|ы|е)([^а-яё]|$)/, stone: /каменн(ая|ую|ой) кож/ };
+const kwInText = (low) => KW_IDS.filter((k) => KW_STEM[k] && KW_STEM[k].test(low));
 function infoHTML(m) {
   const c = CARD[m.id];
   const kws = KW_IDS.filter((k) => m.kw && m.kw[k]);
@@ -87,7 +117,7 @@ function infoHTML(m) {
   let terms = '';
   const low = txt.toLowerCase();
   for (const [t, d, stem] of TERMS) {
-    if (low.includes((stem || t).toLowerCase()) || (t === 'Посмертие' && (m.dr || []).length) || (t === 'Слияние' && c.merge)) terms += `<p class="kwx"><b>${t}</b> — ${d}</p>`;
+    if ((stem || t).toLowerCase().split('|').some((x) => low.includes(x)) || (t === 'Посмертие' && (m.dr || []).length) || (t === 'Слияние' && c.merge)) terms += `<p class="kwx"><b>${t}</b> — ${d}</p>`;
   }
   if (c.item) {
     const X = ITEM[c.id];
@@ -101,7 +131,7 @@ function infoHTML(m) {
   if (c.spell) {
     return `<div class="info">${cardHTML(m)}<div>`
       + `<h3>${esc(c.name)}</h3><div class="sub">Заклинание${c.tr ? ' ' + esc(TRIBES[c.tr].of) : ''} · уровень ${c.tier} · ${c.cost} ${plural(c.cost, 'золотой', 'золотых', 'золотых')}</div>`
-      + `<p class="txt">${txt}</p>` + terms
+      + `<p class="txt">${txt}</p>` + kwInText(low).map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('') + terms
       + (c.tg ? '<p class="kwx"><b>На существо</b> — перетащите заклинание на нужное существо на столе или нажмите «Применить» и выберите.</p>' : '')
       + (c.tr ? `<p class="kwx"><b>Заклинание фракции</b> — бывает в витрине, только если ${esc(TRIBES[c.tr].name)} есть в партии.</p>` : '')
       + (App.view && (App.view.v || 0) >= 5 ? ((App.view.v || 0) >= 8 ? '<p class="kwx"><b>Заклинание</b> — покупается в руку; примените его, когда нужно. В витрине всегда есть одно заклинание — новое каждый ход (обновление меняет только существ).</p>' : '<p class="kwx"><b>Заклинание</b> — покупается в руку; примените его, когда нужно. Бывает в витрине не всегда.</p>') : '<p class="kwx"><b>Заклинание</b> — действует сразу при покупке и в руку не попадает. Бывает в витрине не всегда.</p>')
@@ -111,7 +141,7 @@ function infoHTML(m) {
     + `<h3>${esc(c.name)}${m.g ? ' · золотое' : ''}</h3>`
     + `<div class="sub">${tribeName(c.tribe)}${c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`
     + (cardFullText(m) ? `<p class="txt">${cardFullText(m)}</p>` : '<p class="txt muted">Без особых свойств.</p>')
-    + kws.map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('')
+    + kws.concat(kwInText(low).filter((k) => !kws.includes(k))).map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('')
     + terms
     + (m.g ? '<p class="kwx"><b>Золотое</b> — вдвое сильнее; когда выставляете его на стол, выбираете существо уровнем выше.</p>' : '')
     + '</div></div>';

@@ -153,7 +153,9 @@ function discover(G, P, spec) {
   const list = discDraw(G, P, spec);
   if (!list.length) return;
   P.disc = list;
-  P.discT = spec.why === 'gold' ? 'gold' : (spec.gold ? 'золотое существо' : spec.tribe ? 'существо ' + TRIBES[spec.tribe].of
+  // подходящих в таверне могло не хватить (их раскупили) — тогда добавлены другие, и заголовок это говорит
+  const own = spec.tribe ? list.filter((m) => CARD[m.id].tribe === spec.tribe).length : 0;
+  P.discT = spec.why === 'gold' ? 'gold' : (spec.gold ? 'золотое существо' : spec.tribe ? (own ? 'существо ' + TRIBES[spec.tribe].of + (own < list.length ? ' или другое' : '') : 'существо')
     : spec.dr ? 'существо с Посмертием' : spec.tier ? 'существо уровня ' + spec.tier : 'существо');
 }
 
@@ -186,7 +188,8 @@ function recruitCtx(G, P, src) {
     },
     give(t, k) { if (!t) return; t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
     addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'dr' }); },
-    gold(n) { P.gold += n; L({ k: 'gold', n }); },
+    // в конце хода золото уже не потратить — оно переходит на следующий ход
+    gold(n) { if (P.late) { R.bank(n); return; } P.gold += n; L({ k: 'gold', n }); },
     refresh() { L({ k: 'roll' }); rollShop(G, P, true); },
     bank(n) { P.bank = (P.bank || 0) + n; L({ k: 'bank', n }); },
     cheap(n) { P.cheap = (P.cheap || 0) + n; L({ k: 'cheap', n }); },
@@ -298,7 +301,7 @@ function recruitCtx(G, P, src) {
 function equipItem(G, P, t, id, src, copy) {
   if (!t || !P.board.includes(t) || !ITEM[id]) return;
   const X = ITEM[id], R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
-  (t.eq = t.eq || []).push({ id, a: X.a, h: X.h });
+  (t.eq = t.eq || []).push(copy ? { id, a: X.a, h: X.h, c: 1 } : { id, a: X.a, h: X.h });
   if (!P.flash.includes(t.u)) P.flash.push(t.u);
   fxLog(P, { s: src == null ? null : src, t: t.u, k: 'equip', id });
   if (X.kw) R.give(t, X.kw);
@@ -384,6 +387,7 @@ function rollShop(G, P, full, turn) {
     const room = SHOP_MAX - (RULES.shopSize[P.tier] + (pkey(P) === 'hermes' ? 1 : 0) + (omenOn(G, 'o_wide') ? 1 : 0));
     const sk = !turn && v12(G) && P.board.some((x) => x.id === 'ce_scrollkeeper');
     var newSp = !!turn || sk;
+    var hadSp = sk ? Math.min(P.shop.filter((m) => m.sp).length, Math.max(1, room)) : 0;
     const keep = v8(G) && !newSp ? P.shop.filter((m) => m.sp).slice(0, Math.max(1, room)) : [];
     for (const m of P.shop) poolReturn(G, m);
     P.shop = keep;
@@ -396,7 +400,7 @@ function rollShop(G, P, full, turn) {
   }
   // заклинание таверны — справа: с правил версии 8 всегда одно, новое каждый ход (знамение «Время чудес» — два), раньше — иногда
   if (full && v8(G)) {
-    if (newSp) for (let j = omenOn(G, 'o_miracle') ? 2 : 1; j > 0; j--) {
+    if (newSp) for (let j = Math.max(hadSp, omenOn(G, 'o_miracle') ? 2 : 1); j > 0; j--) {
       const sp = gameRng(G).pick(spellPool(G, P));
       if (sp) P.shop.push({ u: G.uid++, id: sp.id, sp: 1 });
     }
@@ -417,6 +421,11 @@ function buyCost(P, m, G) {
   }
   return Math.max(0, RULES.buy - (P.cheap || 0) - (pkey(P) === 'hermes2' && !P.bought && !P.odd ? 1 : 0));
 }
+
+// сколько даст продажа (без эффекта «когда продаёте» самого существа): Весы торговца и «Щедрый скупщик» — первые две за ход,
+// Хозяйка шабаша (сама продаваемая не в счёт), сила «Десятина»
+const sellBase = (G, P, m) => RULES.sell + ((P.sold || 0) < 2 ? perkN(P, 'p_sell') : 0) + moreFrom(G, P.board, 'az_mistress', m);
+const sellGold = (G, P, m) => sellBase(G, P, m) + (pkey(P) === 'anubis' ? 1 : 0);
 
 function upCost(P, G) {
   if (P.tier >= (G ? maxTier(G, P) : 6)) return 0;
@@ -689,7 +698,7 @@ function startRound(G) {
     if (G.round > 1) P.upDisc += omenOn(G, 'o_builders') ? 2 : 1;
     P.used = false; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
     P.cheap = omenOn(G, 'o_fair') ? 1 : 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2; P.morphs = 0; P.nbb = 0; P.nbp = 0;
-    P.eqGold = 0; P.lastCry = null;
+    P.lastCry = null; P.late = false;
     if (P.bank) { P.gold += P.bank; fxLog(P, { s: null, k: 'gold', n: P.bank }); P.bank = 0; }
     P.freeRef = (pkey(P) === 'odin' ? 1 : 0) + perkN(P, 'p_roll') + 3 * perkN(P, 'g_roll');
     for (const m of P.board) P.freeRef += relLv(m, 'r_lantern');
@@ -698,7 +707,7 @@ function startRound(G) {
     const ms = moreFrom(G, P.board, 'ne_dawn') + (omenOn(G, 'o_bells') ? 1 : 0);
     for (const m of P.board.slice()) runFxN(G, P, m, 'sot', ms, undefined, () => P.board.includes(m));
     perkFx(G, P, 'sot');
-    for (let j = 2 * perkN(P, 'p_bless'); j > 0 && P.board.length; j--) recruitCtx(G, P, 'hero').buff(gameRng(G).pick(P.board), 1, 1);
+    for (let j = perkN(P, 'p_bless'); j > 0; j--) for (const m of gameRng(G).shuffle(P.board.slice()).slice(0, 2)) recruitCtx(G, P, 'hero').buff(m, 1, 1);
     if (omenOn(G, 'o_gifts') && [5, 8, 11].includes(G.round)) recruitCtx(G, P, 'hero').discover({ tier: P.tier });
     // правила версии 7: силы героев в начале хода, реликвия «Рог изобилия»
     if (v7(G)) {
@@ -850,8 +859,8 @@ function act0(G, pid, a) {
       const i = find(P.board, a.u);
       if (i < 0) return no('Нет такого существа на столе');
       const m = P.board.splice(i, 1)[0];
-      // Весы торговца и «Ярмарка»: +1 только у первых двух продаж за ход (19.12.2026: иначе «купил — продал» давало золото без конца)
-      P.gold += RULES.sell + (P.sold < 2 ? perkN(P, 'p_sell') : 0) + moreFrom(G, P.board, 'az_mistress');
+      // Весы торговца и «Щедрый скупщик»: +1 только у первых двух продаж за ход (19.12.2026: иначе «купил — продал» давало золото без конца)
+      P.gold += sellBase(G, P);
       questEv(G, P, 'sell');
       if (pkey(P) === 'anubis') { P.gold += 1; fxLog(P, { s: 'hero', k: 'gold', n: 1 }); }
       P.sold++;
@@ -1049,7 +1058,7 @@ function resolveRound(G) {
   for (const P of aliveP(G)) {
     for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
     autoChoice(G, P);
-    P.flash = []; P.fxl = [];
+    P.flash = []; P.fxl = []; P.late = true;
     autoRelics(G, P);
     // «В конце хода»: запоминаем стол до и что сделало каждое существо — экран покажет это перед боем
     const before = clone(P.board);
@@ -1075,9 +1084,10 @@ function resolveRound(G) {
     }
     // Раскопки из «В конце хода» не ждут: берётся первое
     for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
-    if (pkey(P) === 'sadko' && P.gold > 0) { P.bank = (P.bank || 0) + Math.min(RULES.bankMax, P.gold); fxLog(P, { s: 'hero', k: 'bank', n: Math.min(RULES.bankMax, P.gold) }); }
+    let rest = P.gold; // неистраченное: одно и то же золото дважды не переносится
+    if (pkey(P) === 'sadko' && rest > 0) { const n = Math.min(RULES.bankMax, rest); rest -= n; P.bank = (P.bank || 0) + n; fxLog(P, { s: 'hero', k: 'bank', n }); }
     // Хранитель казны (7-й уровень): неистраченное золото — на следующий ход
-    { const tr = P.board.find((m) => m.id === 'mg_treasurer'), kg = moreFrom(G, P.board, 'mg_treasurer'); if (tr && P.gold > 0) { const n = Math.min(P.gold, 5 * kg); P.bank = (P.bank || 0) + n; fxLog(P, { s: tr.u, k: 'bank', n }); } }
+    { const tr = P.board.find((m) => m.id === 'mg_treasurer'), kg = moreFrom(G, P.board, 'mg_treasurer'); if (tr && rest > 0) { const n = Math.min(rest, 5 * kg); P.bank = (P.bank || 0) + n; fxLog(P, { s: tr.u, k: 'bank', n }); } }
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
@@ -1091,8 +1101,8 @@ function resolveRound(G) {
     const A = playerOf(G, a);
     let Bs, B = null;
     if (b === -1) {
-      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, pw: G.ghost.pw, tide: v10(G) ? G.ghost.tide || 0 : tideOf(G), ven: v10(G), rep: goldRep(G), stack: stackRep(G), jade: G.ghost.jade, perk: G.ghost.perk, om };
-      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero, pw: pkey(o), tide: tideFor(G, o), ven: v10(G), rep: goldRep(G), stack: stackRep(G), jade: stackRep(G) ? jadeOf(o) : undefined, perk: stackRep(G) ? perkSide(G, o) : undefined, om } : { board: [], tier: 1, hero: null }; }
+      if (G.ghost) Bs = { board: G.ghost.board, tier: G.ghost.tier, hero: G.ghost.hero, pw: G.ghost.pw, tide: v10(G) ? G.ghost.tide || 0 : tideOf(G), ven: v10(G), rep: goldRep(G), stack: stackRep(G), jade: G.ghost.jade, perk: G.ghost.perk, om, casts: G.ghost.casts || 0 };
+      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? { board: clone(o.board), tier: o.tier, hero: o.hero, pw: pkey(o), tide: tideFor(G, o), ven: v10(G), rep: goldRep(G), stack: stackRep(G), jade: stackRep(G) ? jadeOf(o) : undefined, perk: stackRep(G) ? perkSide(G, o) : undefined, om, casts: o.casts || 0 } : { board: [], tier: 1, hero: null }; }
     } else B = playerOf(G, b);
     const res = runCombat(side(A), B ? side(B) : Bs, r.int(4294967296));
     // «Перемирие» (правила версии 11): урон вдвое меньше, с округлением вверх
@@ -1150,6 +1160,7 @@ function resolveRound(G) {
     G.ghost = { name: p.name, hero: p.hero, tier: p.tier, board: p.board.map(snap) };
     if (v7(G)) G.ghost.pw = pkey(p);
     if (v10(G)) G.ghost.tide = p.tide || 0;
+    if (v12(G)) G.ghost.casts = p.casts || 0;
     // v4: у призрака остаются его Самоцвет и Дары (Знамения через Дары тоже)
     if (stackRep(G)) { G.ghost.jade = jadeOf(p); G.ghost.perk = perkSide(G, p); }
     p.shop = []; p.hand = []; p.board = []; p.disc = null; p.discQ = [];
@@ -1182,7 +1193,8 @@ function viewFor(G, pid) {
     upCost: upCost(P, G), upMax: maxTier(G, P), upLock: upLock(G, P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
     alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
     buyCost: buyCost(P), jade: jadeOf(P), shopBuff: P.shopBuff || { a: 0, h: 0 }, casts: P.casts || 0, bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
-    buys: P.buys || 0, buyMax: buyCap(G) ? buyMax(G) : null,
+    buys: P.buys || 0, buyMax: buyCap(G) ? buyMax(G) : null, sold: P.sold || 0,
+    spCost: Object.fromEntries(P.shop.filter((m) => m.sp).map((m) => [m.u, buyCost(P, m, G)])),
     perks: P.perks || [], quest: P.quest || null, choice: P.choice || null, relq: P.relq || [], morphs: P.morphs || 0, morphAll: P.morphAll || 0,
     prey: P.prey || 0, tideMax: tideMax(G, P),
   } : null;

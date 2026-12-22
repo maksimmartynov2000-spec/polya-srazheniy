@@ -56,51 +56,51 @@ function glyph(key, cls) {
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// звёзды уровня
-function tierPips(t) { return '<span class="pips' + (t >= 7 ? ' p7' : '') + '">' + '<i></i>'.repeat(t) + '</span>'; }
+// вымпел с уровнем таверны
+const tierFlag = (t) => `<div class="tier${t >= 7 ? ' t7' : ''}" title="Уровень таверны: ${t}"><b>${t}</b></div>`;
 
 // карточка существа: m — существо (или данные из журнала боя); opts.cls — дополнительные классы
 // длинные имена на маленькой карточке не помещаются — на ней короткое, полное — в подробностях
 const SHORT_NAME = {
-  ne_manticore: 'Мантикор', gr_slayer: 'Победитель', no_winterking: 'Зимний', no_jotun: 'Ётун', eg_grandmaster: 'Магистр', sl_mothertree: 'Древо', sl_queen: 'Королева',
-  jp_deathrider: 'Всадник', jp_plague: 'Чума', az_witchqueen: 'Ведьма', az_demon: 'Демон', ce_elements: 'Стихии', ce_tower: 'Башня',
+  ne_manticore: 'Мантикора', gr_slayer: 'Победитель', no_winterking: 'Зимний', no_jotun: 'Ётун', eg_grandmaster: 'Магистр', sl_mothertree: 'Древо', sl_queen: 'Королева',
+  jp_deathrider: 'Всадник', jp_plague: 'Чума', az_witchqueen: 'Царица', az_demon: 'Демон', ce_elements: 'Стихии', ce_tower: 'Башня',
   cn_diamond: 'Алмазный', cn_patriarch: 'Патриарх', me_treasury: 'Казна', me_merchantking: 'Купец', pe_eldest: 'Праотец', pe_golden: 'Золотой',
-  in_moongiant: 'Исполин', in_alpha: 'Альфа', po_ghostship: 'Корабль', ne_titan: 'Титан',
-  gr_satyr: 'Шут', gr_spartan: 'Колючий', gr_centaur: 'Лучник', gr_harpy: 'Трубач', gr_minotaur: 'Латник', gr_medusa: 'Арбалетчик',
-  gr_muse: 'Менестрель', gr_midas: 'Казначей', gr_pegasus: 'Грифон', gr_cyclops: 'Требушет', gr_talos: 'Доспехи', gr_asclepius: 'Хирург',
+  in_moongiant: 'Лунный', in_alpha: 'Альфа', po_ghostship: 'Корабль', ne_titan: 'Титан',
+  gr_satyr: 'Шут', gr_spartan: 'Стражник', gr_centaur: 'Лучник', gr_harpy: 'Трубач', gr_minotaur: 'Латник', gr_medusa: 'Арбалетчик',
+  gr_muse: 'Менестрель', gr_midas: 'Казначей', gr_pegasus: 'Грифон', gr_cyclops: 'Требушет', gr_talos: 'Доспехи', gr_asclepius: 'Лекарь',
   gr_coach: 'Маршал', gr_hydra: 'Комендант', gr_titan: 'Король', gr_chimera: 'Рыцарь', no_ratatosk: 'Белка', no_draugr: 'Мертвец',
   no_svartalf: 'Шаман', no_troll: 'Тролль', no_einherjar: 'Павший', no_eir: 'Травница', no_geri: 'Волк', no_volva: 'Провидица',
-  no_jarl: 'Ярл', no_mimir: 'Мудрец', no_dwarf: 'Кузнец', no_frost: 'Морозный', no_sleipnir: 'Скакун', no_firegiant: 'Великан',
-  no_herald: 'Вестник', no_fenrir: 'Волчище', no_jormungand: 'Змей', no_surt: 'Пламя', tk_skel: 'Дух воина', eg_scarab: 'Мученик',
+  no_jarl: 'Ярл', no_mimir: 'Мудрец', no_dwarf: 'Кузнец', no_frost: 'Мороз', no_sleipnir: 'Скакун', no_firegiant: 'Великан',
+  no_herald: 'Вестник', no_fenrir: 'Волчище', no_jormungand: 'Змей', no_surt: 'Пламя', tk_skel: 'Воин', eg_scarab: 'Мученик',
   eg_ushabti: 'Щитник', eg_cat: 'Кошка', eg_mummy: 'Брат', eg_jackal: 'Поводырь', eg_thoth: 'Монах', eg_guard: 'Страж',
   eg_uraeus: 'Каратель', eg_sphinx: 'Наставник', eg_canopic: 'Мощи', eg_scorpion: 'Скорпион', eg_barque: 'Колокол',
   eg_isis: 'Святая', eg_khepri: 'Аббат', eg_physician: 'Сестра', eg_horus: 'Сокол', eg_apep: 'Архангел', eg_colossus: 'Изваяние',
   sl_domovoy: 'Улей', sl_polevik: 'Колос', sl_kikimora: 'Дриада', sl_bannik: 'Следопыт', sl_leshy: 'Древень', sl_skazitel: 'Сказитель',
   sl_rusalka: 'Дева озера', sl_bogatyr: 'Часовой', sl_emelya: 'Меняла', sl_sirin: 'Сова', sl_vodyanoy: 'Князь', sl_volkh: 'Невидимка',
-  sl_firebird: 'Лань', sl_gorynych: 'Стрелок', sl_koschei: 'Вечный', sl_svyatogor: 'Владыка', jp_tanuki: 'Упырь', jp_kappa: 'Барабанщик',
-  jp_komainu: 'Псарь', jp_kitsune: 'Склеп', jp_zashiki: 'Могила', jp_kamaitachi: 'Призрак', jp_nekomata: 'Раздутый',
+  sl_firebird: 'Лань', sl_gorynych: 'Стрелок', sl_koschei: 'Старец', sl_svyatogor: 'Владыка', jp_tanuki: 'Упырь', jp_kappa: 'Барабанщик',
+  jp_komainu: 'Псарь', jp_kitsune: 'Склеп', jp_zashiki: 'Могила', jp_kamaitachi: 'Призрак', jp_nekomata: 'Мертвяк',
   jp_tsukumo: 'Кости', jp_nue: 'Колосс', jp_tsuchigumo: 'Паук', jp_umibozu: 'Повелитель', tk_inu: 'Пёс', az_eagle: 'Ворон',
-  az_ahuizotl: 'Кот', az_novice: 'Ученица', az_jaguar: 'Жаба', az_pochteca: 'Торговка', az_ocelot: 'Сипуха', az_highpriest: 'Старшая',
+  az_ahuizotl: 'Кот', az_novice: 'Ученица', az_jaguar: 'Жаба', az_pochteca: 'Торговка', az_ocelot: 'Сипуха', az_highpriest: 'Ведьма',
   az_xolotl: 'Душеед', az_tzitzimitl: 'Бес', az_xipe: 'Карга', az_huitzil: 'Шабаш', az_mictlan: 'Колдун', az_coatlicue: 'Праматерь',
   az_tezcat: 'Зеркало', ce_sprite: 'Искорка', ce_novice: 'Ученик', ce_hound: 'Гончая', ce_bard: 'Бард', ce_selkie: 'Совёнок',
-  ce_shoemaker: 'Свитки', ce_bramble: 'Терновник', ce_mourner: 'Ледяной', ce_kelpie: 'Огненный', ce_runes: 'Книжник',
+  ce_shoemaker: 'Писарь', ce_bramble: 'Терновник', ce_mourner: 'Лёд', ce_kelpie: 'Огонь', ce_runes: 'Книжник',
   ce_sidhe: 'Иллюзия', ce_hillgiant: 'Голем', ce_hero: 'Чародей', ce_cauldron: 'Котёл', ce_horned: 'Волшебник', cn_carp: 'Гномик',
   cn_monk: 'Рудокоп', cn_lion: 'Бородач', cn_carver: 'Ювелир', cn_monkey: 'Козёл', cn_claygd: 'Каменный', cn_terracotta: 'Ветеран',
-  cn_scholar: 'Рунописец', cn_crane: 'Лекарь', cn_turtle: 'Привратник', cn_tiger: 'Воевода', cn_azure: 'Наковальня',
+  cn_scholar: 'Рунописец', cn_crane: 'Целитель', cn_turtle: 'Привратник', cn_tiger: 'Воевода', cn_azure: 'Наковальня',
   cn_king: 'Подгорный', cn_guardian: 'Горный', cn_nian: 'Предок', me_bull: 'Мул', me_caravan: 'Караван', me_wild: 'Охранник',
-  me_scorpion: 'Отравитель', me_cedar: 'Стражник', me_gate: 'Ярмарка', me_lamassu: 'Лев', me_builder: 'Глава', me_lion: 'Богач',
+  me_scorpion: 'Отравитель', me_cedar: 'Караульный', me_gate: 'Ярмарка', me_lamassu: 'Лев', me_builder: 'Глава', me_lion: 'Богач',
   me_tiamat: 'Банкир', me_victor: 'Принц', pe_light: 'Кобольд', pe_lion: 'Ящер', pe_carpet: 'Крылозмей', pe_glutton: 'Обжора',
-  pe_peri: 'Дымок', pe_ghoul: 'Пещерный', pe_chick: 'Нянька', pe_cupbearer: 'Укротитель', pe_keeper: 'Логово', pe_manydiv: 'Двуглав',
-  pe_whitediv: 'Белый', pe_knight: 'Красный', pe_simurgh: 'Драконица', pe_mountain: 'Древний', in_vanara: 'Щенок', in_apsara: 'Жрица',
-  in_kurma: 'Медведь', in_yaksha: 'Скупщик', in_narasimha: 'Вепрь', in_airavata: 'Вожак', in_yogi: 'Отшельник', in_vamana: 'Матёрый',
-  in_parashu: 'Рысь', in_garuda: 'Охотник', in_rama: 'Волхв', in_kalki: 'Зверь', po_crab: 'Краб', po_honu: 'Черепаха',
-  po_waka: 'Шлюпка', po_moo: 'Кок', po_mano: 'Акула', po_volcano: 'Фрегат', po_whale: 'Кит', ne_egg: 'Яйцо', ne_golem: 'Глиняный',
+  pe_peri: 'Дымок', pe_ghoul: 'Пещерник', pe_chick: 'Нянька', pe_cupbearer: 'Укротитель', pe_keeper: 'Сторож', pe_manydiv: 'Двуглав',
+  pe_whitediv: 'Белокрыл', pe_knight: 'Алокрыл', pe_simurgh: 'Драконица', pe_mountain: 'Прадракон', in_vanara: 'Щенок', in_apsara: 'Жрица',
+  in_kurma: 'Медведь', in_yaksha: 'Скупщик', in_narasimha: 'Вепрь', in_airavata: 'Главарь', in_yogi: 'Отшельник', in_vamana: 'Матёрый',
+  in_parashu: 'Рысь', in_garuda: 'Зверобой', in_rama: 'Волхв', in_kalki: 'Зверь', po_crab: 'Краб', po_honu: 'Черепаха',
+  po_waka: 'Шлюпка', po_moo: 'Кок', po_mano: 'Акула', po_volcano: 'Фрегат', po_whale: 'Кит', ne_egg: 'Яйцо', ne_golem: 'Глина',
   ne_seeker: 'Искатель', ne_bog: 'Слизень', ne_dawn: 'Звонарь', ne_thief: 'Вор', ne_dusk: 'Фонарщик', ne_spring: 'Родник',
-  no_norns: 'Пряхи', ne_briar: 'Шипастый', sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Реликвия', sp_venom: 'Яд',
+  no_norns: 'Пряхи', ne_briar: 'Исполин', sp_wind: 'Ветер', sp_bless: 'Благослов.', sp_relic: 'Находка', sp_venom: 'Яд',
   sp_horn: 'Рог', sp_hymn: 'Песнь', sp_olympia: 'Смотр', sp_rune: 'Знак', sp_ankh: 'Вода', sp_barque: 'Обет', sp_apple: 'Яблоко',
   sp_dusk: 'Заря', sp_cranes: 'Подъём', sp_parade: 'Пляска', sp_knife: 'Нож', sp_altar: 'Алтарь', sp_mistletoe: 'Свиток',
   sp_pendant: 'Кольцо', sp_mandate: 'Печать', sp_tablet: 'Грамота', sp_ishtar: 'Ворота', sp_lamp: 'Голод', sp_jamshid: 'Пиршество',
-  sp_shiva: 'Охота', sp_conch: 'Раковина', sp_wave: 'Цунами',
+  jp_kirin: 'Архилич', jp_orochi: 'Костяк', sp_shiva: 'Охота', sp_conch: 'Раковина', sp_wave: 'Вал',
 };
 // свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
 const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand', 'cast', 'bought', 'roll', 'ate', 'healed', 'morph', 'afterAtt',
@@ -115,20 +115,20 @@ function cardHTML(m, opts) {
     // вещь Гильдии (правила версии 12): лежит в руке, надевается на существо; вместо цены — что даёт
     const X = ITEM[c.id];
     return `<div class="card spell item tr-me${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
-      + `<div class="art">${cardArt(c.id)}</div>`
+      + `<div class="art"><i class="scn"></i>${cardArt(c.id)}</div>`
       + `<div class="trb tr-me" title="Вещь">${glyph('i_item')}</div>`
-      + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
+      + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
       + `<div class="ibon">+${X.a}/+${X.h}</div></div>`;
   }
   if (c.spell) {
     // заклинание: цена вместо атаки и здоровья
     return `<div class="card spell tr-sp${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
-      + `<div class="art">${cardArt(c.id)}</div><div class="tier">${tierPips(c.tier)}</div>`
+      + `<div class="art"><i class="scn"></i>${cardArt(c.id)}</div>${tierFlag(c.tier)}`
       // заклинание фракции (правила версии 8) — её знак в углу; на существо — значок цели
       + (c.tr ? `<div class="trb tr-${c.tr}" title="${esc((TRIBES[c.tr] || {}).name || '')}">${glyph('t_' + c.tr)}</div>` : '')
       + (c.tg ? `<div class="tgt" title="На выбранное существо">${glyph('i_target')}</div>` : '')
-      + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
-      + `<div class="scost">${c.cost}</div></div>`;
+      + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
+      + `<div class="scost${opts.cost != null && opts.cost < c.cost ? ' cheap' : ''}">${opts.cost != null ? opts.cost : c.cost}</div></div>`;
   }
   const kw = m.kw || {};
   const icons = [];
@@ -147,15 +147,15 @@ function cardHTML(m, opts) {
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
   const cls = ['card', 'tr-' + c.tribe, m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', kw.stealth ? 'sth' : '', kw.thorns ? 'thn' : '', kw.stone ? 'stn' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
-    + `<div class="art">${cardArt(c.id)}</div>`
-    + (c.token ? '' : `<div class="tier">${tierPips(c.tier)}</div>`)
-    + (icons.length ? `<div class="kws">${icons.slice(0, 3).map((k) => glyph(k)).join('')}</div>` : '')
+    + `<div class="art"><i class="scn"></i>${cardArt(c.id)}</div>`
+    + (c.token ? '' : tierFlag(c.tier))
+    + (icons.length ? `<div class="kws">${icons.slice(0, 3).map(kwBadge).join('')}</div>` : '')
     + (m.rel && m.rel.length ? `<div class="rlc" title="Реликвии: ${esc(m.rel.map((x) => RELIC[x.id] ? RELIC[x.id].name : '').join(', '))}">${glyph('i_relic')}${m.rel.length > 1 ? `<b>${m.rel.length}</b>` : ''}</div>` : '')
     + (m.eq && m.eq.length ? `<div class="eqb" title="Вещи: ${esc(m.eq.map((x) => (ITEM[x.id] || {}).name || '').join(', '))}">${glyph('i_item')}${m.eq.length > 1 ? `<b>${m.eq.length}</b>` : ''}</div>` : '')
     + `<div class="trb" title="${esc((TRIBES[c.tribe] || {}).name || '')}">${glyph('t_' + c.tribe)}</div>`
-    + ((nm) => `<div class="nm${nm.length > 8 ? ' nl' : ''}">${esc(nm)}</div>`)(SHORT_NAME[c.id] || c.name)
-    + `<div class="st atk${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
-    + `<div class="st hp${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${m.hp}</div>`
+    + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
+    + `<div class="st atk${m.atk > 99 ? ' n3' : ''}${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
+    + `<div class="st hp${m.hp > 99 ? ' n3' : ''}${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${m.hp}</div>`
     + (opts.cost != null ? `<div class="scost cheap">${opts.cost}</div>` : '')
     + '</div>';
 }

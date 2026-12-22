@@ -26,6 +26,7 @@ const fxCard = (c) => Object.keys(c.fx).length > 0;
 function cardText(id, golden) {
   const c = CARD[id];
   if (golden && GOLD_REP && c.gtext3) return c.gtext3;
+  if (golden && GOLD_REP && c.flat) return c.text; // повтор ничего не добавляет: золотое — только вдвое крепче
   if (golden && GOLD_REP && fxCard(c)) return (c.text || '').replace(/\{(\d+)\}/g, (_, k) => k) + ' <i>Золотое: срабатывает ещё раз.</i>';
   if (golden && c.gtext) return c.gtext;
   return (c.text || '').replace(/\{(\d+)\}/g, (_, k) => String(golden ? 2 * k : +k));

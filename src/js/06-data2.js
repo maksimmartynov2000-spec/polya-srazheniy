@@ -36,9 +36,9 @@ CARD_LIST.push(
     fx: { eot(R, m, n) { for (let i = 0; i < 3; i++) if (!R.summon('tk_hito', n > 1, m)) for (const t of R.P.board) if (CARD[t.id].tribe === 'jp') R.buff(t, n, n); } } },
   { id: 'jp_umibozu', name: 'Повелитель нежити', tribe: 'jp', tier: 5, atk: 7, hp: 9, text: 'Когда вы призываете другое существо, ваши существа Нежити получают +{1}/+{1}.',
     fx: { sumR(R, m, n) { for (const t of R.P.board) if (CARD[t.id].tribe === 'jp') R.buff(t, n, n); }, sum(C, s, m, n) { for (const t of C.alive(s)) if (CARD[t.id].tribe === 'jp') C.buff(t, n, n); } } },
-  { id: 'jp_orochi', name: 'Драколич', tribe: 'jp', tier: 6, atk: 7, hp: 8, text: '<b>Посмертие:</b> призывает трёх Зомби {3}/{3}.',
+  { id: 'jp_orochi', name: 'Костяной дракон', tribe: 'jp', tier: 6, atk: 7, hp: 8, text: '<b>Посмертие:</b> призывает трёх Зомби {3}/{3}.',
     fx: { dr(C, s, m, n) { C.summonFor(s, m, 'tk_orochi', n > 1, 3); } } },
-  { id: 'jp_kirin', name: 'Король-лич', tribe: 'jp', tier: 6, atk: 8, hp: 9, text: 'Когда вы призываете другое существо, ваши существа получают +{1}/+{1}.',
+  { id: 'jp_kirin', name: 'Верховный лич', tribe: 'jp', tier: 6, atk: 8, hp: 9, text: 'Когда вы призываете другое существо, ваши существа получают +{1}/+{1}.',
     fx: { sumR(R, m, n) { for (const x of R.P.board) R.buff(x, n, n); }, sum(C, s, m, n) { for (const x of C.alive(s)) C.buff(x, n, n); } } },
 
   // ---------- КОВЕН: жертвы ради силы и золота ----------
@@ -97,10 +97,10 @@ CARD_LIST.push(
     } } },
   { id: 'ne_dawn', name: 'Утренний звонарь', tribe: 'ne', tier: 3, atk: 3, hp: 4, text: 'Эффекты «<b>В начале хода</b>» ваших существ срабатывают ещё раз.', gtext: 'Эффекты «<b>В начале хода</b>» ваших существ срабатывают ещё 2 раза.' },
   { id: 'ne_dusk', name: 'Вечерний фонарщик', tribe: 'ne', tier: 4, atk: 3, hp: 6, text: 'Эффекты «<b>В конце хода</b>» ваших существ срабатывают ещё раз.', gtext: 'Эффекты «<b>В конце хода</b>» ваших существ срабатывают ещё 2 раза.' },
-  { id: 'ne_djinn', name: 'Звездочёт', tribe: 'ne', tier: 4, atk: 4, hp: 4, text: '<b>Клич:</b> Раскопки: существо уровнем выше вашей таверны.',
+  { id: 'ne_djinn', name: 'Звездочёт', tribe: 'ne', tier: 4, atk: 4, hp: 4, text: '<b>Клич:</b> Раскопки: существо уровнем выше вашей таверны (на высшем — того же).',
     gtext: '<b>Клич:</b> дважды Раскопки: существо уровнем выше вашей таверны.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tier: nextTier(R.G, R.P) }); } } },
-  { id: 'ne_manticore', name: 'Мантикора', tribe: 'ne', tier: 5, atk: 4, hp: 6, text: '<b>В начале боя:</b> {2} случайных ваших существа без Яда получают Яд.',
+  { id: 'ne_manticore', name: 'Мантикора', tribe: 'ne', tier: 5, atk: 4, hp: 6, text: '<b>В начале боя:</b> два случайных ваших существа без Яда получают Яд.',
     gtext: '<b>В начале боя:</b> четыре случайных ваших существа без Яда получают Яд.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < 2 * n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.poison)); if (t) { if (!i) C.trig(m); C.give(t, 'poison'); } } } } },
   { id: 'ne_dragon', name: 'Подрывник', tribe: 'ne', tier: 5, atk: 5, hp: 6, text: '<b>Посмертие:</b> наносит {2} урона всем существам противника.',
@@ -154,7 +154,7 @@ const SPELL_LIST = [
   { id: 'sp_omen', name: 'Вещий сон', tier: 2, cost: 3, text: 'Раскопки: существо уровня вашей таверны.', can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.discover({ tier: R.P.tier }); } },
   { id: 'sp_amulet', name: 'Оберег', tier: 3, cost: 2, text: 'Случайное ваше существо без Щита получает Щит.', can: (P) => (P.board.some((m) => !m.kw.shield) ? '' : 'Нет существа без Щита'), cast(R) { R.give(R.rand(R.P.board.filter((m) => !m.kw.shield)), 'shield'); } },
   { id: 'sp_feast', name: 'Пир', tier: 3, cost: 3, text: 'Ваши существа получают +1/+1.', can: needBoard, cast(R) { for (const t of R.P.board) R.buff(t, 1, 1); } },
-  { id: 'sp_relic', name: 'Золотая реликвия', tier: 4, cost: 5, text: 'Раскопки: золотое существо уровнем ниже вашей таверны.', can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.discover({ tier: Math.max(1, R.P.tier - 1), gold: true }); } },
+  { id: 'sp_relic', name: 'Золотая находка', tier: 4, cost: 5, text: 'Раскопки: золотое существо уровнем ниже вашей таверны.', can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.discover({ tier: Math.max(1, R.P.tier - 1), gold: true }); } },
   { id: 'sp_venom', name: 'Змеиный яд', tier: 5, cost: 3, text: 'Случайное ваше существо без Яда получает Яд.', can: (P) => (P.board.some((m) => !m.kw.poison) ? '' : 'Нет существа без Яда'), cast(R) { R.give(R.rand(R.P.board.filter((m) => !m.kw.poison)), 'poison'); } },
   { id: 'sp_horn', name: 'Боевой рог', tier: 6, cost: 4, text: 'Ваши существа получают +2/+2.', can: needBoard, cast(R) { for (const t of R.P.board) R.buff(t, 2, 2); } },
 ];
