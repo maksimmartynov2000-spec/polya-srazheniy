@@ -8,8 +8,8 @@ for (const sp of SPELL_LIST) { Object.assign(sp, { spell: true, tribe: 'sp', atk
 const SPELL = {};
 for (const sp of SPELL_LIST) SPELL[sp.id] = sp;
 // в пуле и существа 7-го уровня: этот уровень открыт не всем (maxTier в 20-game)
-const POOL_IDS = CARD_LIST.filter((c) => !c.token).map((c) => c.id);
-const POOL7_IDS = CARD_LIST.filter((c) => !c.token && c.tier === 7).map((c) => c.id);
+const POOL_IDS = CARD_LIST.filter((c) => !c.token && !c.grown).map((c) => c.id);
+const POOL7_IDS = CARD_LIST.filter((c) => !c.token && !c.grown && c.tier === 7).map((c) => c.id);
 
 // есть ли у существа Посмертие (своё или полученное)
 function hasDr(m) { return !!(CARD[m.id].fx.dr || (m.dr && m.dr.length)); }

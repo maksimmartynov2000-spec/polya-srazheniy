@@ -33,25 +33,26 @@ const PERK_LIST = [
   // Дары фракций — один из четырёх вариантов, если на столе 3 существа этой фракции и больше
   // (жетоны не в счёт). fx — когда срабатывают в таверне (perkFx): R — от имени героя, n — сколько таких Даров у игрока
   { id: 'f_gr1', lv: 1, cost: 2, tr: 'gr', name: 'Рыцарская присяга', text: 'Выставленное вами существо Рыцарей получает +2/+2.',
-    fx: { play(R, n, m) { if (CARD[m.id].tribe === 'gr') R.buff(m, 2 * n, 2 * n); } } },
-  { id: 'f_no1', lv: 1, cost: 2, tr: 'no', name: 'Руны предков', text: 'В начале боя ваше крайнее левое существо получает «Посмертие: призывает Призрачного воина 2/2».' },
+    fx: { play(R, n, m) { if (isTribe(m, 'gr')) R.buff(m, 2 * n, 2 * n); } } },
+  { id: 'f_no1', lv: 1, cost: 2, tr: 'no', name: 'Клятва мести', text: 'В начале боя два крайних левых ваших существа без Последнего удара получают его.' },
   { id: 'f_eg1', lv: 1, cost: 2, tr: 'eg', name: 'Обет', text: 'В начале боя ваше крайнее левое существо без Возрождения получает Возрождение.' },
-  { id: 'f_sl1', lv: 1, cost: 2, tr: 'sl', name: 'Утренняя роса', text: 'В конце хода два случайных ваших существа Эльфов получают +1/+1.',
-    fx: { eot(R, n) { for (let j = 0; j < n; j++) { const l = R.P.board.filter((x) => CARD[x.id].tribe === 'sl'); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.buff(t, 1, 1); } } } } },
+  { id: 'f_sl1', lv: 1, cost: 2, tr: 'sl', name: 'Лесной питомник', text: 'В начале чётного хода сажает Росток 1/1.',
+    fx: { sot(R, n) { if (R.G.round % 2) return; for (let j = 0; j < n; j++) R.summon('tk_seed', 0); } } },
   { id: 'f_jp1', lv: 1, cost: 2, tr: 'jp', name: 'Могильный холод', text: 'В конце хода призывает Скелета 2/2, а если места нет — случайное ваше существо Нежити получает +1/+1.',
-    fx: { eot(R, n) { for (let j = 0; j < n; j++) { const t = R.summon('tk_hito', 0); if (t) R.buff(t, 1, 1); else R.buff(R.rand(R.P.board.filter((x) => CARD[x.id].tribe === 'jp')), 1, 1); } } } },
+    fx: { eot(R, n) { for (let j = 0; j < n; j++) { const t = R.summon('tk_hito', 0); if (t) R.buff(t, 1, 1); else R.buff(R.rand(R.P.board.filter((x) => isTribe(x, 'jp'))), 1, 1); } } } },
   { id: 'f_az1', lv: 1, cost: 1, tr: 'az', name: 'Кровавая метка', text: 'После вашей жертвы (и продажи) случайное ваше существо Ковена получает +2/+2.',
-    fx: { sacr(R, n) { R.buff(R.rand(R.P.board.filter((x) => CARD[x.id].tribe === 'az')), 2 * n, 2 * n); } } },
+    fx: { sacr(R, n) { R.buff(R.rand(R.P.board.filter((x) => isTribe(x, 'az'))), 2 * n, 2 * n); } } },
   { id: 'f_ce1', lv: 1, cost: 2, tr: 'ce', name: 'Свиток мага', text: 'В начале чётного хода в витрине появляется ещё одно заклинание.',
     fx: { sot(R, n) { if (R.G.round % 2) return; for (let j = 0; j < n; j++) R.addSpell(); } } },
   { id: 'f_pe1', lv: 1, cost: 1, tr: 'pe', name: 'Ненасытность', text: 'В начале хода случайное ваше существо Драконов поглощает случайное существо из витрины.',
-    fx: { sot(R, n) { for (let j = 0; j < n; j++) R.consume(R.rand(R.P.board.filter((x) => CARD[x.id].tribe === 'pe'))); } } },
+    fx: { sot(R, n) { for (let j = 0; j < n; j++) R.consume(R.rand(R.P.board.filter((x) => isTribe(x, 'pe')))); } } },
   { id: 'f_po1', lv: 1, cost: 2, tr: 'po', name: 'Морской волк', text: 'В начале хода ваш Прилив +1.',
     fx: { sot(R, n) { R.tideUp(n); } } },
   { id: 'f_gr2', lv: 2, cost: 2, tr: 'gr', name: 'Королевский указ', text: 'Кличи ваших существ Рыцарей срабатывают ещё раз.' },
-  { id: 'f_no2', lv: 2, cost: 4, tr: 'no', name: 'Поминальный пир', text: 'Когда в бою погибает ваше существо с Посмертием, ваши существа получают +1/+1.' },
+  { id: 'f_no2', lv: 2, cost: 4, tr: 'no', name: 'Зал героев', text: 'Последний удар ваших существ бьёт ещё раз.' },
   { id: 'f_eg2', lv: 2, cost: 3, tr: 'eg', name: 'Святая вера', text: 'Ваши существа возрождаются со Щитом.' },
-  { id: 'f_sl2', lv: 2, cost: 4, tr: 'sl', name: 'Вечная весна', text: 'Эффекты «В конце хода» ваших существ Эльфов срабатывают ещё раз.' },
+  { id: 'f_sl2', lv: 2, cost: 3, tr: 'sl', name: 'Вечная весна', text: 'Ваши Всходы, вырастая, получают ещё +5/+5.',
+    fx: { grown(R, n, t) { R.buff(t, 5 * n, 5 * n); } } },
   { id: 'f_jp2', lv: 2, cost: 2, tr: 'jp', name: 'Некрополь', text: 'Существа, которых вы призываете (в таверне и в бою), получают +1/+1.',
     fx: { sum(R, n, t) { R.buff(t, n, n); } } },
   { id: 'f_az2', lv: 2, cost: 2, tr: 'az', name: 'Шабаш', text: 'Эффекты «Жертва» ваших существ срабатывают ещё раз.' },
@@ -59,7 +60,7 @@ const PERK_LIST = [
   { id: 'f_pe2', lv: 2, cost: 2, tr: 'pe', name: 'Драконья кровь', text: 'Поглощая существо, ваши существа получают его атаку и здоровье целиком, а не половину.' },
   // Оборотни (Охота), Гильдия (вещи), Гномы (Каменная кожа)
   { id: 'f2_in1', lv: 1, cost: 2, tr: 'in', name: 'Свежий след', text: 'В начале хода случайное ваше существо Оборотней без Охоты получает Охоту, а если Охота уже у всех — одно из них получает +1/+1.',
-    fx: { sot(R, n) { for (let j = 0; j < n; j++) { const l = R.P.board.filter((x) => CARD[x.id].tribe === 'in'); const t = R.rand(l.filter((x) => !x.kw.hunt)); if (t) R.give(t, 'hunt'); else R.buff(R.rand(l), 1, 1); } } } },
+    fx: { sot(R, n) { for (let j = 0; j < n; j++) { const l = R.P.board.filter((x) => isTribe(x, 'in')); const t = R.rand(l.filter((x) => !x.kw.hunt)); if (t) R.give(t, 'hunt'); else R.buff(R.rand(l), 1, 1); } } } },
   { id: 'f2_me1', lv: 1, cost: 2, tr: 'me', name: 'Подмастерье', text: 'В начале чётного хода выковывает в вашу руку случайную вещь.',
     fx: { sot(R, n) { if (R.G.round % 2) return; for (let j = 0; j < n; j++) R.forgeRand(); } } },
   { id: 'f2_cn1', lv: 1, cost: 3, tr: 'cn', name: 'Рунный резец', text: 'В конце чётного хода случайное ваше существо без Каменной кожи получает Каменную кожу.',
@@ -68,7 +69,11 @@ const PERK_LIST = [
   { id: 'f2_me2', lv: 2, cost: 3, tr: 'me', name: 'Клеймо гильдии', text: 'Существо, на которое вы надеваете вещь, получает ещё +2/+2.' },
   { id: 'f2_cn2', lv: 2, cost: 4, tr: 'cn', name: 'Недра', text: 'В начале боя ваши существа с Каменной кожей получают +2/+2.' },
   { id: 'f_po2', lv: 2, cost: 3, tr: 'po', name: 'Буря', text: 'Когда ваш Прилив меняется, ваши существа Пиратов получают +1/+1.',
-    fx: { tide(R, n) { for (const x of R.P.board) if (CARD[x.id].tribe === 'po') R.buff(x, n, n); } } },
+    fx: { tide(R, n) { for (const x of R.P.board) if (isTribe(x, 'po')) R.buff(x, n, n); } } },
+  // Гоблины: кубик
+  { id: 'f3_gb1', lv: 1, cost: 2, tr: 'gb', name: 'Заячья лапка', text: 'В конце хода бросьте кубик: случайное ваше существо Гоблинов получает столько здоровья, сколько выпало.',
+    fx: { eot(R, n) { for (let j = 0; j < n; j++) { const t = R.rand(R.P.board.filter((x) => isTribe(x, 'gb'))); if (t) R.buff(t, 0, R.dice(t)); } } } },
+  { id: 'f3_gb2', lv: 2, cost: 2, tr: 'gb', name: 'Счастливый кубик', text: 'Ваши кубики бросаются ещё раз — остаётся большее число.' },
 ];
 const PERK = Object.fromEntries(PERK_LIST.map((p) => [p.id, p]));
 // Дары с эффектами в таверне — по ключу (sot, eot, play, sacr, sum, tide)
@@ -104,7 +109,9 @@ const QUEST_LIST = [
   { id: 'q_flaw', d: 2, name: 'Малой кровью', text: 'Выиграйте бой, потеряв в нём не больше одного существа.', n: 1, ev: 'flaw' },
   // средние — фракций
   { id: 'q_cry', d: 2, tr: 'gr', name: 'Глас короля', text: 'Выставьте {n} существ с Кличем.', n: 5, ev: 'cry' },
-  { id: 'q_drdie', d: 2, tr: 'no', name: 'Сага о павших', text: 'Пусть в боях погибнут {n} ваших существ с Посмертием.', n: 12, ev: 'drdie' },
+  { id: 'q_last', d: 2, tr: 'no', name: 'Сага о мести', text: 'Пусть ваши существа нанесут {n} Последних ударов.', n: 10, ev: 'last' },
+  { id: 'q_grown', d: 2, tr: 'sl', name: 'Хранитель леса', text: 'Вырастите {n} Всхода.', n: 4, ev: 'grown' },
+  { id: 'q_lucky', d: 2, tr: 'gb', name: 'Любимец удачи', text: 'Пусть у вас {n} раз выпадет удача — в таверне или в бою.', n: 8, ev: 'lucky' },
   { id: 'q_reb', d: 2, tr: 'eg', name: 'Чудо веры', text: 'Ваши существа должны возродиться в боях {n} раз.', n: 6, ev: 'reb' },
   { id: 'q_sum', d: 2, tr: 'jp', name: 'Повелитель костей', text: 'Призовите {n} существ (в таверне и в бою).', n: 12, ev: 'sum' },
   { id: 'q_sac', d: 2, tr: 'az', name: 'Тёмный обряд', text: 'Принесите в жертву {n} существа (продажа не считается).', n: 2, ev: 'sac' },
@@ -199,6 +206,7 @@ const RELIC_LIST = [
   { id: 'r_skull', name: 'Череп предка', text: 'В бою, когда погибает другое ваше существо, получает +{1}/+{1}.' },
   { id: 'r_lantern', name: 'Фонарь искателя', text: 'В начале хода бесплатных обновлений витрины: {1}.', b: 3 },
   { id: 'r_tower', name: 'Башенный щит', text: 'Провокация и +{1}/+{4}.', kw: 'taunt', a: 1, h: 4, nob: 1 },
+  { id: 'r_axe', name: 'Топор налётчика', text: 'Последний удар.', kw: 'last', b: 2 },
   { id: 'r_crownw', name: 'Корона полководца', text: 'В начале боя ваши существа получают +{1}/+0.' },
 ];
 const RELIC = Object.fromEntries(RELIC_LIST.map((x) => [x.id, x]));

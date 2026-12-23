@@ -119,14 +119,14 @@ async function stuff(page) {
   await page.evaluate(() => {
     const G = App.ctrl.G, P = G.players[0];
     G.tribes = TRIBE_IDS.slice();
-    const ids = ['no_firegiant', 'az_highpriest', 'sl_gorynych', 'az_coatlicue', 'ne_carto', 'az_tzitzimitl', 'sl_skazitel'];
+    const ids = ['dd_icegolem', 'az_highpriest', 'el_sleeper', 'az_coatlicue', 'ne_carto', 'az_tzitzimitl', 'gb_king'];
     P.hero = 'hermes'; P.pw = 0; P.tier = 6; P.gold = 10; P.cheap = 1; P.bank = 2; P.freeRef = 2;
     for (const m of P.shop) poolReturn(G, m);
     P.shop = []; rollShop(G, P, true);
     if (!P.shop.some((x) => x.sp)) P.shop.push({ u: G.uid++, id: 'sp_horn', sp: 1 });
     P.board = ids.map((id, i) => mkMinion(G, id, i === 2 ? 1 : 0));
     P.board[0].kw.shield = 1; P.board[1].kw.taunt = 1; P.board[4].atk += 9;
-    P.hand = ['eg_cat', 'no_svartalf', 'jp_tsukumo', 'az_huitzil', 'ne_seeker', 'ne_manticore', 'az_obsidian', 'eg_horus', 'az_mictlan', 'az_quetzal'].map((id) => mkMinion(G, id, 0));
+    P.hand = ['eg_cat', 'nv_berserk', 'jp_tsukumo', 'az_huitzil', 'ne_seeker', 'ne_manticore', 'az_obsidian', 'dd_fallen', 'az_mictlan', 'az_quetzal'].map((id) => mkMinion(G, id, 0));
     App.update();
   });
   await sleep(150);
@@ -182,7 +182,7 @@ async function views() {
       // окно Раскопок
       const digOf = await page.evaluate(() => {
         const G = App.ctrl.G, P = G.players[0];
-        const t = TRIBE_IDS.find((x) => POOL_IDS.filter((id) => CARD[id].tribe === x && CARD[id].tier <= P.tier && G.pool[id] > 0).length > 5); // фракция этой партии
+        const t = TRIBE_IDS.find((x) => POOL_IDS.filter((id) => cardIs(CARD[id], x) && CARD[id].tier <= P.tier && G.pool[id] > 0).length > 5); // фракция этой партии
         discover(G, P, { tribe: t }); App.update(); return TRIBES[t].of;
       });
       await sleep(900);
@@ -212,8 +212,10 @@ async function views() {
       await sleep(700);
       await shot(page, `${name}-${scheme}-7fight`);
       await layout(page, L + ' бой', { noButtons: false });
-      const fr = await page.evaluate(() => [...document.querySelectorAll('#fight .card')].filter((c) => { const b = c.getBoundingClientRect(); return b.bottom > innerHeight + 1 || b.right > innerWidth + 1 || b.left < -1 || b.top < -1; }).length);
-      ok(fr === 0, `${L}: бой помещается на экран`);
+      // крайняя карта перед ударом «замахивается» и на миг выходит за край — ждём кадр без замаха; не помещается сама расстановка — такого кадра не будет
+      const fits = await until(page, () => ![...document.querySelectorAll('#fight .card')].some((c) => { const b = c.getBoundingClientRect(); return b.bottom > innerHeight + 1 || b.right > innerWidth + 1 || b.left < -1 || b.top < -1; }), null, 4000);
+      ok(fits, `${L}: бой помещается на экран`);
+      ok(await until(page, () => /blob:/.test(document.documentElement.style.getPropertyValue('--arena')) && getComputedStyle(document.querySelector('#table')).backgroundImage.includes('blob:'), null, 4000), `${L}: арена боя нарисована`);
       await page.evaluate(() => { document.querySelector('#fSkip').click(); });
       await until(page, () => !!document.querySelector('#fNext'));
       await shot(page, `${name}-${scheme}-8result`);
@@ -226,13 +228,13 @@ async function views() {
       await page.evaluate(() => showCatalog(showMenu));
       await shot(page, `${name}-${scheme}-10catalog`);
       await layout(page, L + ' существа');
-      for (const tab of ['jp', 'az', 'ne', 'sp', 'heroes']) {
+      for (const tab of ['sl', 'gb', 'ne', 'sp', 'heroes']) {
         await page.evaluate((t) => showCatalog(showMenu, t), tab);
         await sleep(60);
-        if (tab === 'az' || tab === 'sp') await shot(page, `${name}-${scheme}-10catalog-${tab}`);
+        if (tab === 'gb' || tab === 'sp') await shot(page, `${name}-${scheme}-10catalog-${tab}`);
         await layout(page, L + ' существа: ' + tab);
       }
-      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !GLYPH[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !HERO_LOOK[h.id]).map((h) => h.id)));
+      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !FIGS[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !HERO_FIG[h.id]).map((h) => h.id)));
       ok(!noArt.length, `${L}: у каждой карты и героя есть рисунок ${noArt.join(', ')}`);
       await page.evaluate(() => showSettings(showMenu));
       await shot(page, `${name}-${scheme}-11settings`);
@@ -281,11 +283,12 @@ async function wholeGame() {
   s1 = await st();
   ok(s1.hand === s0.hand + 1 && s1.gold === s0.gold - bc2, 'перетащил в руку — куплено в руку'); // в руке может уже лежать вещь (Подручный кузнеца)
   const hid = await page.evaluate(() => App.view.me.hand.map((c) => c.id).join(',') + ' / ' + App.view.me.board.map((c) => c.id).join(','));
-  const { board: b0, hand: h0 } = await st();
+  const noItems = () => page.evaluate(() => App.view.me.hand.filter((x) => !x.sp).length); // выставленный Подручный кузнеца сам кладёт в руку вещь
+  const { board: b0 } = await st(), h0 = await noItems();
   await dragTo('#zHand .card:not(.spell):not(.item)', '#zBoard');
   await settle();
   s1 = await st();
-  ok(s1.board >= b0 + 1 && s1.hand === h0 - 1, `из руки на стол — выставлено (${hid} → ${JSON.stringify(s1)} ${await page.evaluate(() => (document.querySelector('#sheet') || {}).textContent || '')})`);
+  ok(s1.board >= b0 + 1 && await noItems() === h0 - 1, `из руки на стол — выставлено (${hid} → ${JSON.stringify(s1)} ${await page.evaluate(() => (document.querySelector('#sheet') || {}).textContent || '')})`);
   s0 = await st();
   await dragTo('#zBoard .card', '#zShop');
   s1 = await st();
@@ -314,7 +317,7 @@ async function wholeGame() {
   ok(after === before && (await st()).round === 3, 'после перезапуска партия продолжается с того же места');
   // из руки — между вторым и третьим существом: стол не сжимается, существо встаёт ровно туда
   // герой — без Раскопок и прочего в начале хода (иначе окно выбора закрывает стол; герой в проверке случайный)
-  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hero = 'athena'; P.disc = null; P.discQ = []; P.choice = null; closeSheet(); P.board = ['gr_hoplite', 'gr_muse', 'sl_kolobok', 'gr_centaur'].map((id) => mkMinion(G, id, 0)); P.hand = [mkMinion(G, 'gr_satyr', 0)]; App.update(); });
+  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hero = 'athena'; P.disc = null; P.discQ = []; P.choice = null; closeSheet(); P.board = ['gr_medusa', 'gr_muse', 'el_oakling', 'gr_centaur'].map((id) => mkMinion(G, id, 0)); P.hand = [mkMinion(G, 'gr_athlete', 0)]; App.update(); });
   await sleep(700);
   {
     const hu = await page.evaluate(() => App.view.me.hand[0].u);
@@ -334,8 +337,8 @@ async function wholeGame() {
     ok(Math.abs(w1 - w0) < 2 && Math.abs(moved - Math.round(b2.x)) < 2, `перетаскивание: стол не сжимается и не сдвигается (${Math.round(w0)} → ${Math.round(w1)} px)`);
     ok(await page.evaluate((u) => App.view.me.board[2] && App.view.me.board[2].u === u, hu), 'из руки между вторым и третьим — встало третьим');
   }
-  // Слияние: Глиняного голема из руки — на середину существа на столе
-  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = ['gr_hoplite', 'gr_muse'].map((id) => mkMinion(G, id, 0)); P.hand = [mkMinion(G, 'ne_golem', 0)]; App.update(); });
+  // Слияние: Живые доспехи из руки — на середину существа на столе
+  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = ['gr_medusa', 'gr_muse'].map((id) => mkMinion(G, id, 0)); P.hand = [mkMinion(G, 'gr_talos', 0)]; App.update(); });
   await sleep(600);
   {
     const [x0, y0] = await center('#zHand .card');
@@ -361,13 +364,21 @@ async function wholeGame() {
     ok(r.gold === 2 && !r.sp && r.atk !== a0, `заклинание перетаскиванием: сработало (${a0} → ${r.atk}), −3 золотых`);
   }
   // «В конце хода»: Муза усиливает существо Рыцарей — перед боем показ эффектов, потом бой
-  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = [mkMinion(G, 'gr_muse', 0), mkMinion(G, 'gr_hoplite', 0)]; App.update(); });
+  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = [mkMinion(G, 'gr_muse', 0), mkMinion(G, 'gr_medusa', 0)]; App.update(); });
   await sleep(200);
   await page.evaluate(() => App.ctrl.act({ t: 'ready' }));
   ok(await until(page, () => App.eotBusy && !!document.querySelector('.eotl'), null, 2000), '«В конце хода»: перед боем показано, что сделали существа');
   await sleep(500);
   await shot(page, 'flow-eot');
   ok(await until(page, () => App.screen === 'fight', null, 8000), '«В конце хода»: после показа — бой');
+  // скорость боя: ×1 → ×2 → ×3 → ×1, выбор запоминается; арена у партии одна и та же
+  {
+    const seen = [];
+    for (let i = 0; i < 4; i++) { seen.push(await page.evaluate(() => { const b = document.querySelector('#fSpeed'), t = b.textContent; b.click(); return t + JSON.parse(localStorage.getItem('pan:settings')).speed; })); }
+    ok(seen.join() === '×12,×23,×31,×12', `скорость боя по кругу и запоминается (${seen.join()})`);
+    await page.evaluate(() => { SET.speed = 1; saveSettings(); });
+    ok(await page.evaluate(() => arenaOf(App.view).id === arenaOf(App.ctrl.view()).id && ARENAS.every((a) => arenaSVG(a.id, 393, 852).length > 2000)), 'арена у партии одна, все семь рисуются');
+  }
   // до конца
   let guard = 0, finalFight = false;
   while (guard++ < 80) {
@@ -406,7 +417,7 @@ async function portraitDrag() {
   await page.evaluate(() => {
     const G = App.ctrl.G, P = G.players[0];
     P.gold = 10; P.hero = 'heracles';
-    P.board = ['gr_satyr', 'gr_nymph', 'gr_centaur', 'gr_harpy', 'gr_athlete', 'gr_minotaur'].map((id) => mkMinion(G, id, 0));
+    P.board = ['gr_midas', 'gr_nymph', 'gr_centaur', 'gr_harpy', 'gr_athlete', 'gr_cyclops'].map((id) => mkMinion(G, id, 0));
     P.hand = ['eg_cat'].map((id) => mkMinion(G, id, 0));
     App.update();
   });
@@ -430,7 +441,7 @@ async function portraitDrag() {
   // со стола: последнее существо — в начало первого ряда
   const r0 = await page.evaluate(() => { const a = document.querySelector('#zBoard .card').getBoundingClientRect(); return [a.left + 4, a.top + a.height / 2]; });
   await drag('#zBoard .card:last-of-type', r0[0], r0[1]);
-  ok(await page.evaluate(() => App.view.me.board[0].id === 'gr_minotaur'), 'последнее существо — в начало первого ряда');
+  ok(await page.evaluate(() => App.view.me.board[0].id === 'gr_cyclops'), 'последнее существо — в начало первого ряда');
   await shot(page, 'pp-drag');
   // продать: со стола в таверну
   const g0 = await page.evaluate(() => App.view.me.gold);
@@ -474,7 +485,7 @@ async function modules() {
     ok(await until(page, () => !!(App.view.me.quest && !App.view.me.choice), null, 2000), `${nm}: Подвиг взят`);
     ok(await page.evaluate(() => /0\/\d+/.test(document.querySelector('#bMods').textContent)), `${nm}: прогресс Подвига на кнопке`);
     // 4-й ход — Реликвия: выбрать, надеть на существо
-    await page.evaluate(() => { const G = App.ctrl.G; while (G.round < 4) { G.players[0].hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); } const P = G.players[0]; P.hp = 99; P.board = ['gr_hoplite', 'gr_muse'].map((id) => mkMinion(G, id, 0)); App.update(); });
+    await page.evaluate(() => { const G = App.ctrl.G; while (G.round < 4) { G.players[0].hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); } const P = G.players[0]; P.hp = 99; P.board = ['gr_medusa', 'gr_muse'].map((id) => mkMinion(G, id, 0)); App.update(); });
     ok(await until(page, () => !!(App.view.me.choice && App.view.me.choice.k === 'relic') && document.querySelectorAll('#sheet .chopt').length === 3, null, 4000), `${nm}: 4-й ход — три Реликвии`);
     await sleep(700); await shot(page, `${nm}-mods-relic`);
     await layout(page, `${nm}: окно Реликвий`);
@@ -515,6 +526,13 @@ async function modules() {
     ok(om2, `${nm}: 8-й ход — второе знамение показано (${((Date.now() - t8) / 1000).toFixed(1)} с) ${om2s}`);
     await sleep(700); await shot(page, `${nm}-mods-omen2`);
     await page.evaluate(() => closeSheet());
+    // «Дары небес» вторым знамением: сначала само знамение, после «Понятно» — его Раскопки
+    await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; G.omen2 = 'o_gifts'; P.choice = null; P.disc = null; P.hand = []; recruitCtx(G, P, 'hero').discover({ tier: P.tier }); store.set('omenSeen', {}); closeSheet(); App.sotWait = 0; App.discMin = null; App.update(); });
+    ok(await until(page, () => /Второе знамение/.test(document.querySelector('#sheet').textContent), null, 3000), `${nm}: знамение с подарком — сначала само знамение`);
+    await page.click('#sheet [data-close]');
+    ok(await until(page, () => sheetOpen() && !/знамение/i.test(document.querySelector('#sheet').textContent) && !!document.querySelector('#sheet .card'), null, 3000), `${nm}: …потом его Раскопки`);
+    await page.evaluate(() => { App.ctrl.act({ t: 'pick', u: App.view.me.disc[0].u }); closeSheet(); });
+    await sleep(300);
     // бой с Дарами — до конца без ошибок
     for (let i = 0; i < 2; i++) await nextRound(page);
     ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
@@ -552,7 +570,7 @@ async function spellsHand() {
     await page.evaluate(() => {
       const G = App.ctrl.G, P = G.players[0];
       P.tier = 4; P.gold = 10; P.hero = 'athena'; // герой без своих усилений — считаем только Пир
-      P.board = [mkMinion(G, 'gr_hoplite', 0), mkMinion(G, 'ce_cauldron', 0), mkMinion(G, 'pe_ghoul', 0)];
+      P.board = [mkMinion(G, 'gr_medusa', 0), mkMinion(G, 'ce_cauldron', 0), mkMinion(G, 'pe_ghoul', 0)];
       P.shop = P.shop.filter((x) => !x.sp);
       P.shop.push({ u: G.uid++, id: 'sp_feast', sp: 1 });
       App.update();
@@ -575,7 +593,7 @@ async function spellsHand() {
     await shot(page, `${nm}-spell-cast`);
     await sleep(1500);
     // заклинание на существо: из руки — перетащить на нужное существо; из витрины — «Купить и применить» → выбрать
-    await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hand = [{ u: G.uid++, id: 'sp_apple', sp: 1 }]; P.shop.push({ u: G.uid++, id: 'sp_ankh', sp: 1 }); App.update(); });
+    await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hand = [{ u: G.uid++, id: 'sp_rune', sp: 1 }]; P.shop.push({ u: G.uid++, id: 'sp_ankh', sp: 1 }); App.update(); });
     await sleep(500);
     ok(await page.evaluate(() => { const c = document.querySelector('#zShop .card.spell[data-id="sp_ankh"]'); return !!c && !!c.querySelector('.trb') && !!c.querySelector('.tgt'); }), `${nm}: у заклинания фракции — знак фракции и прицел`);
     {
@@ -700,7 +718,7 @@ async function network() {
   const gb = await G.evaluate(() => { const me = App.view.me; const x = me.shop.find((y) => !y.sp); App.ctrl.act({ t: 'buy', u: x.u, at: 0 }); return x.id; });
   ok(await until(G, () => App.view.me.board.length === 1), 'гость купил существо — пришёл ответ хозяина');
   ok(await H.evaluate((id) => App.ctrl.G.players[1].board.some((m) => m.id === id), gb), 'у хозяина на столе гостя то же существо');
-  await H.evaluate(() => { const G = App.ctrl.G, P = G.players[1]; P.board.push(mkMinion(G, 'gr_muse', 0), mkMinion(G, 'gr_hoplite', 0)); });
+  await H.evaluate(() => { const G = App.ctrl.G, P = G.players[1]; P.board.push(mkMinion(G, 'gr_muse', 0), mkMinion(G, 'gr_medusa', 0)); });
   await G.click('#bGo');
   ok(await until(H, () => App.view.players[1].ready), 'хозяин видит, что гость готов');
   ok(await until(G, () => /Ждём/.test(document.querySelector('#bGo').textContent)), 'у гостя «Ждём…»');
@@ -936,14 +954,14 @@ async function splash() {
         crown: Math.abs(crown.left + crown.width / 2 - innerWidth / 2) < 6 && crown.bottom < h1.top + 10,
       };
     });
-    v.pet = mid.n === 12 && mid.first > 0.9 && mid.last < 0.1;
+    v.pet = mid.n === 13 && mid.first > 0.9 && mid.last < 0.1;
     if ([393, 1194].includes(w) || (w === 852 && h === 393)) { await sleep(150); await shot(page, `splash-${w}x${h}`); }
     await ctx.close();
     return [`${w}×${h}`, v, errs];
   }));
   const badAt = (key) => res.filter((x) => !x[1][key]).map((x) => x[0]).join(', ');
   ok(res.every((x) => x[1].on), `заставка показана ${badAt('on')}`);
-  ok(res.every((x) => x[1].pet), `12 витражей загораются по очереди ${badAt('pet')}`);
+  ok(res.every((x) => x[1].pet), `13 витражей загораются по очереди ${badAt('pet')}`);
   ok(res.every((x) => x[1].noX), `нет прокрутки вбок ${badAt('noX')}`);
   ok(res.every((x) => x[1].bottom), `фон до самого низа экрана, цвет строки состояния — как у сцены ${badAt('bottom')}`);
   ok(res.every((x) => x[1].fits && x[1].text), `название, подписи, полоса и «Коснитесь» на экране, не наезжают ${badAt('fits')} ${badAt('text')}`);

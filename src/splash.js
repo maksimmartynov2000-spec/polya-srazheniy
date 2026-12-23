@@ -1,6 +1,6 @@
 // ===================== ЗАСТАВКА ПРИ ЗАПУСКЕ =====================
 // Одна цельная сцена во весь экран — тронный зал (решение владельца от 22.12.2026; прежние шесть сцен убраны):
-// вспыхивают чаши с огнём, в круглом окне один за другим загораются двенадцать витражей — цвета и знаки фракций,
+// вспыхивают чаши с огнём, в круглом окне один за другим загораются тринадцать витражей — цвета и знаки фракций,
 // свет падает на престол, сверху летит корона, ударяется о сиденье, подпрыгивает — и по буквам появляется название.
 //
 // Как устроено:
@@ -28,10 +28,11 @@ const A = (() => {
   const ctx = vm.createContext({ console, crypto: require('crypto').webcrypto });
   return vm.runInContext(code + '\n;({ GLYPH, TRIBE_IDS })', ctx);
 })();
-const COL = { gr: '#3E9BF0', no: '#2CC3D8', eg: '#FFBF3C', sl: '#35CB70', jp: '#B06BF2', az: '#A2D834', ce: '#17BF9F', cn: '#FF9A3A', me: '#F04E8A', pe: '#F5524A', in: '#C08A52', po: '#5479FA' };
+const COL = { gr: '#3E9BF0', no: '#2CC3D8', eg: '#FFBF3C', sl: '#35CB70', jp: '#B06BF2', az: '#A2D834', ce: '#17BF9F', cn: '#FF9A3A', me: '#F04E8A', pe: '#F5524A', in: '#C08A52', po: '#5479FA', gb: '#E8D23A' };
+const NP = A.TRIBE_IDS.length, PA = 360 / NP; // сколько витражей и угол между ними
 
 // время событий, с
-const T = { fire: [0.25, 0.6], pet: 0.95, step: 0.24, flare: 3.95, fall: 4.1, land: 4.72, title: 4.78, ready: 5.4, all: 10 };
+const T = { fire: [0.25, 0.6], pet: 0.95, step: 0.22, flare: 3.95, fall: 4.1, land: 4.72, title: 4.78, ready: 5.4, all: 10 };
 const BASE = '#0B0713'; // цвет страницы, строки состояния и низа сцены
 const r1 = (n) => +n.toFixed(1);
 const mirror = (s) => `<g>${s}</g><g transform="scale(-1 1)">${s}</g>`;
@@ -60,7 +61,7 @@ const back = `<defs>
 ${mirror('<path d="M300 20Q290 -150 0 -200L0 -178Q262 -128 270 24V660H300z" fill="#1B1230"/><path d="M270 24Q262 -128 0 -178" stroke="#6E5C86" stroke-width="3" fill="none" opacity=".7"/>')}
 <circle cx="0" cy="${RY}" r="176" fill="#120B20"/><circle cx="0" cy="${RY}" r="166" fill="none" stroke="url(#zc)" stroke-width="16"/><circle cx="0" cy="${RY}" r="156" fill="none" stroke="#160D26" stroke-width="3"/>
 ${Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12; return `<circle cx="${r1(Math.sin(a) * 166)}" cy="${r1(RY - Math.cos(a) * 166)}" r="3.4" fill="#A393BD"/>`; }).join('')}
-<g transform="translate(0 ${RY})">${Array.from({ length: 12 }, (_, i) => `<g transform="rotate(${i * 30})"><path d="${petal}" fill="#1E1533" stroke="#5B4C78" stroke-width="5"/><path d="${petal}" fill="none" stroke="#8E7FA8" stroke-width="1.4"/><circle cx="0" cy="-146" r="0"/></g>`).join('')}
+<g transform="translate(0 ${RY})">${Array.from({ length: NP }, (_, i) => `<g transform="rotate(${r1(i * PA)})"><path d="${petal}" fill="#1E1533" stroke="#5B4C78" stroke-width="5"/><path d="${petal}" fill="none" stroke="#8E7FA8" stroke-width="1.4"/><circle cx="0" cy="-146" r="0"/></g>`).join('')}
 <circle r="46" fill="#241A3C" stroke="#6E5C86" stroke-width="7"/><circle r="38" fill="none" stroke="#B8923F" stroke-width="2.4"/>
 <path d="M-22 13L-26 -10L-12 0L0 -20L12 0L26 -10L22 13Z" fill="#E9B949" stroke="#5A3A0E" stroke-width="2" stroke-linejoin="round"/><path d="M-22 19H22" stroke="#E9B949" stroke-width="5" stroke-linecap="round"/><circle cy="-22" r="3.5" fill="#FFF0B8"/><circle cx="-27" cy="-12" r="3" fill="#FFF0B8"/><circle cx="27" cy="-12" r="3" fill="#FFF0B8"/></g>
 `;
@@ -139,7 +140,7 @@ const tongue = (id, a, b, c) => `<svg viewBox="-40 -104 80 132"><defs><radialGra
 const fire = (k) => `<div class="z-fire" style="--x:${k ? 146 : -146};--d:${T.fire[k]}s"><i class="z-halo"></i><div class="z-bowl">${bowl}</div><div class="z-fl"><b class="a">${tongue('zq' + k, '#FFB13A', '#F0561C', '#B0200E')}</b><b class="b">${tongue('zr' + k, '#FFE27A', '#FF9A2A', '#F0561C')}</b><b class="c">${tongue('zs' + k, '#FFFFF0', '#FFE88A', '#FFB13A')}</b></div>${Array.from({ length: 7 }, (_, i) => `<i class="z-sp" style="--sx:${[-16, 12, -4, 20, -24, 6, -10][i]};--sd:${(T.fire[k] + 0.5 + i * 0.53).toFixed(2)}s;--sm:${[2.3, 2.9, 2.6, 3.3, 2.5, 3.1, 2.8][i]}s"></i>`).join('')}</div>`;
 
 // ---------- витражи: 12 лепестков, свет, лучи ----------
-const petals = A.TRIBE_IDS.map((t, i) => `<svg class="z-pt" viewBox="-160 -160 320 320" style="--d:${(T.pet + i * T.step).toFixed(2)}s;color:${COL[t]}"><g transform="rotate(${i * 30})"><path d="${petal}" fill="currentColor"/><path d="${petal}" fill="url(#zt)"/><g transform="translate(0 -101) rotate(${-i * 30}) scale(.72) translate(-24 -24)" class="z-gl">${A.GLYPH['t_' + t]}</g></g></svg>`).join('');
+const petals = A.TRIBE_IDS.map((t, i) => `<svg class="z-pt" viewBox="-160 -160 320 320" style="--d:${(T.pet + i * T.step).toFixed(2)}s;color:${COL[t]}"><g transform="rotate(${r1(i * PA)})"><path d="${petal}" fill="currentColor"/><path d="${petal}" fill="url(#zt)"/><g transform="translate(0 -101) rotate(${r1(-i * PA)}) scale(.72) translate(-24 -24)" class="z-gl">${A.GLYPH['t_' + t]}</g></g></svg>`).join('');
 const beams = `<svg class="L" viewBox="-1100 -200 2200 1400"><defs><linearGradient id="zu" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="0" y2="860"><stop offset=".1" stop-color="#FFF3CF" stop-opacity="0"/><stop offset=".34" stop-color="#FFF3CF" stop-opacity=".5"/><stop offset=".62" stop-color="#FFE2A0" stop-opacity=".24"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></linearGradient><clipPath id="zw"><path d="M-1100 330H1100V1200H-1100z"/></clipPath></defs>${[[-120, -330, -210, COL.no], [-70, -190, -90, COL.jp], [-30, -84, 84, '#FFF3CF'], [28, 90, 190, COL.eg], [80, 210, 330, COL.pe]].map(([x, a, b, c], i) => `<path d="M${x} ${RY}L${x + 46} ${RY}L${b} 860H${a}z" fill="url(#zu)" opacity="${i === 2 ? 0.95 : 0.6}"/><path d="M${x} ${RY}L${x + 46} ${RY}L${b} 860H${a}z" fill="${c}" opacity=".07" clip-path="url(#zw)"/>`).join('')}</svg>`;
 
 // ---------- корона ----------
@@ -149,7 +150,7 @@ const crown = `<svg viewBox="-50 -52 100 80"><defs><linearGradient id="zv" x1="0
 <circle cx="0" cy="15.5" r="4.8" fill="#E8394A" stroke="#5A360A" stroke-width="1.6"/><circle cx="-19" cy="14" r="3.8" fill="#4FA8F5" stroke="#5A360A" stroke-width="1.6"/><circle cx="19" cy="14" r="3.8" fill="#35CB70" stroke="#5A360A" stroke-width="1.6"/><path d="M-30 -4L-33 6M-13 -22L-18 0" stroke="#FFFDF0" stroke-width="2.6" stroke-linecap="round" opacity=".9"/></svg>`;
 const DUST = Array.from({ length: 16 }, (_, i) => { const a = Math.PI * (1.06 + 0.88 * (i / 15)), k = 90 + ((i * 53) % 70); return `<i style="--dx:${r1(Math.cos(a) * k * 1.4)};--dy:${r1(Math.sin(a) * k * 0.8)};--s:${4 + (i % 3) * 2}"></i>`; }).join('');
 
-const STEPS = [[0.35, 1.35, 'В тронном зале зажигают огни'], [1.35, T.flare, 'Двенадцать фракций идут на зов'], [T.flare, T.ready + 0.5, 'Корона ждёт того, кто её поднимет'], [T.ready + 0.5, 0, 'Соберите войско — престол свободен']];
+const STEPS = [[0.35, 1.35, 'В тронном зале зажигают огни'], [1.35, T.flare, 'Тринадцать фракций идут на зов'], [T.flare, T.ready + 0.5, 'Корона ждёт того, кто её поднимет'], [T.ready + 0.5, 0, 'Соберите войско — престол свободен']];
 const css = `
 html.spl-on, html.spl-on body { background: ${BASE} !important; overflow: hidden; }
 #splash { --u: min(.1vh, max(.1613vw, .0758vh)); position: fixed; inset: 0; z-index: 9999; overflow: hidden; background: ${BASE}; color: #F6E7BF; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;

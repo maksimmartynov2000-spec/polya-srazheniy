@@ -1,6 +1,7 @@
 // ===================== ЭКРАН БОЯ =====================
 // Бой уже посчитан (журнал событий в view.fight.log) — здесь его только показываем шаг за шагом.
-// Сверху — соперник, снизу — вы. «×2» — быстрее, «Пропустить» — сразу к итогу.
+// Сверху — соперник, снизу — вы. «×1 / ×2 / ×3» — скорость (выбор запоминается), «Пропустить» — сразу к итогу.
+// Поле боя — арена этой партии (44f-arena).
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const htmlEl = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
@@ -24,12 +25,13 @@ function showFight(v) {
   const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
   const portrait = window.innerWidth < window.innerHeight;
   const pp = portrait && window.innerWidth <= 600; // телефон стоя: ряды по 4
+  bakeArena(arenaOf(v).id);
   show('fight', `<div class="fight${portrait ? ' portrait two' : ''}${pp ? ' pp' : ''}" id="fight">
     <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
     <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpMeBefore}</span>${arm(arMe, 'arMe')}</div></div>
-    <div class="fctl"><button type="button" class="tb${SET.speed > 1 ? ' on' : ''}" id="fSpeed" aria-pressed="${SET.speed > 1}">×2</button><button type="button" class="tb" id="fSkip" aria-label="Пропустить"><span>Пропустить</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 11l14 13L7 37zM22 11l14 13-14 13zM37 11h4v26h-4z" fill="currentColor"/></svg></button></div>
+    <div class="fctl"><button type="button" class="tb${SET.speed > 1 ? ' on' : ''}" id="fSpeed" aria-label="Скорость боя: ×${SET.speed || 1}">×${SET.speed || 1}</button><button type="button" class="tb" id="fSkip" aria-label="Пропустить"><span>Пропустить</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 11l14 13L7 37zM22 11l14 13-14 13zM37 11h4v26h-4z" fill="currentColor"/></svg></button></div>
   </div>`);
   closeSheet();
   $('#toast').hidden = true;
@@ -44,12 +46,15 @@ function showFight(v) {
   syncRow(0); syncRow(1);
   FX.out = true;
   $('#fSpeed').onclick = () => {
-    SET.speed = SET.speed > 1 ? 1 : 2; saveSettings();
-    $('#fSpeed').classList.toggle('on', SET.speed > 1);
-    $('#fSpeed').setAttribute('aria-pressed', String(SET.speed > 1));
+    SET.speed = (SET.speed || 1) % 3 + 1; saveSettings(); // ×1 → ×2 → ×3 → ×1
+    const b = $('#fSpeed');
+    b.textContent = '×' + SET.speed;
+    b.classList.toggle('on', SET.speed > 1);
+    b.setAttribute('aria-label', 'Скорость боя: ×' + SET.speed);
   };
   $('#fSkip').onclick = () => { if (FX) FX.skip = true; };
   App.fightBusy = true;
+  if (f.round === 1) { const a = fxFloat(innerWidth / 2, innerHeight / 2, 'Арена: ' + arenaOf(v).name, 'hero', 2600); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }
   runFight(FX).catch((e) => { console.error(e); finishFight(FX); });
 }
 
@@ -148,7 +153,7 @@ function bornFx(el) {
   });
 }
 
-// замедление показа боя: 1 — самый быстрый показ; ×2 ускоряет вдвое; «Уменьшение движения» — короче
+// замедление показа боя: 1 — самый быстрый показ; ×2 и ×3 ускоряют вдвое и втрое; «Уменьшение движения» — короче
 const FSLOW = 2.6;
 const fms = (ms) => ms * FSLOW * (RM() ? 0.6 : 1) / (SET.speed || 1);
 const W8 = (ms) => (FX.skip ? Promise.resolve() : sleep(fms(ms)));
@@ -227,11 +232,11 @@ function popStat(u, which, color) {
 
 // снаряды существ «В начале боя» и «Посмертие»: [вид, цвет, звук]
 const SRC_FX = {
-  gr_centaur: ['arrow', '#F3E3B5', 'arrow'], gr_cyclops: ['rock', '#B08A5E', 'rock'],
-  no_firegiant: ['fire', '#FF7A2E', 'fire'], no_surt: ['fire', '#FF5A1E', 'fire'], sl_gorynych: ['fire', '#FF8A2E', 'fire'],
-  eg_uraeus: ['venom', '#7BE08A', 'venom'], sl_bayun: ['sleep', '#B48CFF', 'sleep'], eg_apep: ['dark', '#9B6BFF', 'dark'],
-  jp_raiju: ['lightning', '#9FE0FF', 'thunder'], az_xolotl: ['dark', '#8A4A3A', 'sac'], az_tezcat: ['dark', '#40405A', 'sac'],
-  ne_kraken: ['dark', '#4FA3D9', 'rock'], ne_dragon: ['fire', '#FF6A2E', 'fire'], ne_manticore: ['venom', '#7BE08A', 'venom'],
+  gr_centaur: ['arrow', '#F3E3B5', 'arrow'], nv_archer: ['arrow', '#D8ECFF', 'arrow'],
+  gr_cyclops: ['rock', '#B08A5E', 'rock'], gb_sling: ['rock', '#9FA08A', 'rock'], gb_catapult: ['rock', '#A08A5A', 'rock'], po_taniwha: ['rock', '#6A7078', 'rock'],
+  gb_cracker: ['fire', '#FF8A2E', 'fire'], gb_rocket: ['fire', '#FF6A2E', 'fire'], ne_dragon: ['fire', '#FF6A2E', 'fire'], ce_firemage: ['fire', '#FF7A2E', 'fire'], po_volcano: ['fire', '#FFB04A', 'rock'],
+  eg_apep: ['ray', '#FFE9A8', 'sun'], rp_inquis: ['ray', '#FFD66B', 'sun'], rp_siren: ['sleep', '#7FD8E8', 'sleep'],
+  az_xolotl: ['dark', '#8A4A3A', 'sac'], az_tezcat: ['dark', '#40405A', 'sac'], ne_kraken: ['dark', '#4FA3D9', 'rock'], ne_manticore: ['venom', '#7BE08A', 'venom'],
 };
 const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
 function srcPoint(src) {
@@ -274,7 +279,7 @@ async function windFx(u) {
   await W8(210);
 }
 
-const KW_FX = { hunt: ['k_hunt', '#E0603A'], stone: ['k_stone', '#B8AE9C'], shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'], thorns: ['k_thorns', '#D98A5A'], split: ['k_split', '#8FD3FF'], stealth: ['k_stealth', '#AEB4CC'], regen: ['k_regen', '#6FE08A'] };
+const KW_FX = { last: ['k_last', '#FF6A4A'], grow: ['k_grow', '#6FD36A'], hunt: ['k_hunt', '#E0603A'], stone: ['k_stone', '#B8AE9C'], shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'], thorns: ['k_thorns', '#D98A5A'], split: ['k_split', '#8FD3FF'], stealth: ['k_stealth', '#AEB4CC'], regen: ['k_regen', '#6FE08A'] };
 
 async function stepFight(e) {
   const at = (u) => findM(u);
@@ -444,14 +449,21 @@ async function stepFight(e) {
         if (fe) { const c = ctr(fe); fxBadge(c.x, c.y, 'k_thorns', '#D98A5A', fms(200)); floatText(fe, 'Шипы', 'buf'); }
       }
       const src = e.f != null ? { u: e.f } : { hero: FX.heroes[e.s], s: e.s };
+      const last = e.k === 'last' || e.k === 'lasts';
+      if (e.k === 'last' && !FX.skip) {
+        // Последний удар: погибший поднимается тенью и бьёт
+        const p = srcPoint(src);
+        if (p) { fxBadge(p.x, p.y, 'k_last', '#FF6A4A', fms(300)); fxFloat(p.x, p.y - p.r.height * 0.25, 'Последний удар', 'last', fms(420)); fxRing(p.x, p.y, p.r.width * 1.4, 'rgba(255,106,74,.9)', fms(240), 4); }
+        await W8(120);
+      }
       const to = cardEl(e.t), from = e.f != null ? cardEl(e.f) : null;
-      const [style, color, snd] = srcStyle(src);
+      const [style, color, snd] = last ? ['icon', '#FF6A4A', 'whoosh'] : srcStyle(src);
       if (!to || FX.skip) break;
       sfx(snd);
       if (style === 'orb' && from) await bolt(from, to); // обычный снаряд
       else {
         const a = srcPoint(src);
-        if (a) await fxBeam(a, ctr(to), { style, color, ms: fms(style === 'arrow' ? 95 : style === 'lightning' ? 120 : 150) });
+        if (a) await fxBeam(a, ctr(to), { style, color, icon: 'k_last', ms: fms(style === 'arrow' ? 95 : style === 'lightning' ? 120 : 150) });
         fxShake(to, style === 'rock' || style === 'lightning' ? 11 : 5, fms(140));
       }
       FX.src = null;
@@ -486,6 +498,13 @@ async function stepFight(e) {
       await W8(90);
       break;
     }
+    case 'dice': {
+      // кубик Гоблинов: над тем, кто бросает (или над портретом)
+      const el = e.u != null ? cardEl(e.u) : portEl(e.s);
+      const p = el ? ctr(el) : e.u != null ? FX.pos[e.u] : null;
+      if (p && !FX.skip) { sfx('dice'); await fxDice(p.x, p.y, e.n, fms(300)); }
+      break;
+    }
     case 'mute': {
       // Король волков: убитое охотником не срабатывает
       const p = FX.pos[e.u];
@@ -494,14 +513,14 @@ async function stepFight(e) {
       break;
     }
     case 'xf': {
-      // Двойник: стал копией другого существа
+      // превращение (Двойник, Гоблин-фокусник, Медвежонок…): карточка становится другой
       const x = at(e.u);
       if (!x) break;
       FX.ids[e.u] = e.m.id;
       FX.rows[x.side][x.i] = clone(e.m);
       syncRow(x.side);
       const el = cardEl(e.u);
-      if (el && !FX.skip) { const c = ctr(el); fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(200,170,255,.95)', fms(300), 5); fxGlow(el, 'rgba(200,170,255,.95)', fms(300)); floatText(el, 'Копия', 'gold'); sfx('summon'); }
+      if (el && !FX.skip) { const c = ctr(el); fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(200,170,255,.95)', fms(300), 5); fxGlow(el, 'rgba(200,170,255,.95)', fms(300)); fxBurst(c.x, c.y, '#D9C2FF', 14, c.r.width, fms(280)); floatText(el, CARD[e.m.id].name, 'gold'); sfx('summon'); }
       await W8(240);
       break;
     }

@@ -73,11 +73,14 @@ const App = { screen: '', ctrl: null, view: null };
 function show(screen, html) {
   const same = App.screen === screen; // тот же экран обновился (например, комната) — прокрутку не сбрасываем
   App.screen = screen;
+  if (screen !== 'game') for (const d of $$('.turnb')) d.remove(); // «Ход N» не остаётся поверх другого экрана
   const ing = screen === 'game' || screen === 'fight';
   document.body.classList.toggle('ingame', ing);
   const wood = ing || screen === 'menu'; // под меню, таверной и боем — деревянный стол (43c-table)
   document.documentElement.classList.toggle('ing', wood);
   if (wood) { bakeTable(); $('#table').className = screen === 'fight' ? 'arena' : ''; }
+  // арена боя рисуется заранее, пока игрок в таверне, — к первому бою она уже готова
+  if (screen === 'game' && !same) setTimeout(() => { if (App.screen === 'game' && App.view) bakeArena(arenaOf(App.view).id); }, 1500);
   const app = $('#app');
   const y = window.scrollY;
   app.innerHTML = html;
@@ -139,7 +142,7 @@ function infoHTML(m) {
   }
   return `<div class="info">${cardHTML(m)}<div>`
     + `<h3>${esc(c.name)}${m.g ? ' · золотое' : ''}</h3>`
-    + `<div class="sub">${tribeName(c.tribe)}${c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`
+    + `<div class="sub">${esc(tribeTitle(c))}${c.grown ? ' · вырастает из Всхода' : c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`
     + (cardFullText(m) ? `<p class="txt">${cardFullText(m)}</p>` : '<p class="txt muted">Без особых свойств.</p>')
     + kws.concat(kwInText(low).filter((k) => !kws.includes(k))).map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('')
     + terms
