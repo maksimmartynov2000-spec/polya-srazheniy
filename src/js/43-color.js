@@ -61,11 +61,11 @@ const PAL = {
   trade: ['#2F7AA6', '#EAD5A8', '#C0392B'], spirit: ['#4FA8BC', '#E2F6F8', '#9B5BE0'], storm: ['#3F62B0', '#B0C8F2', '#FFE36E'],
   smoke: ['#3B3B4C', '#9A9AB2', '#B46BF0'], white: ['#8C98A8', '#FFFFFF', '#E0A526'], pink: ['#D45B92', '#FFC6DD', '#4E9A4A'],
   red: ['#C0392B', '#F6A07A', '#2E3550'], teal: ['#2E8F8A', '#A8E2D8', '#E0A526'], magic: ['#9A3F78', '#F0B4DC', '#FFE07A'],
-  linen: ['#9C8456', '#F1E3BE', '#2F6FB0'], sea: ['#1F5F8A', '#6FC0D8', '#E8613C'], bone: ['#7C7468', '#EFE8DA', '#C0392B'],
+  linen: ['#9C8456', '#F1E3BE', '#2F6FB0'], sea: ['#1F5F8A', '#6FC0D8', '#E8613C'],
 };
 // по смыслу имени; первое совпадение
 const PAL_RULES = [
-  [/огн|пламен|огонёк|жар-|фонар|огнед/, 'fire'], [/лед|льд/, 'ice'], [/самоцвет/, 'jade'], [/золот|клад|реликв/, 'gold'],
+  [/огн|пламен|огонёк|жар-|фонар|огнед/, 'fire'], [/лед|льд/, 'ice'], [/золот|клад|реликв/, 'gold'],
   [/медн/, 'bronze'], [/терракот|колосс|камен|исполин гор|горный|голем/, 'stone'], [/глин|гончар|сосуд/, 'clay'],
   [/мумия|писец/, 'linen'], [/костян|мертв|павш|тень|тьм|бессмертн|кошка-демон/, 'dark'], [/дэв|гуль|пожират|демон/, 'smoke'],
   [/дым|обсидиан|зеркал/, 'smoke'], [/буря|гром|ветр/, 'storm'], [/морск|кракен|черепах/, 'sea'], [/вод|речн|русал|тюлен|карп/, 'water'],
@@ -80,10 +80,6 @@ const PAL_RULES = [
 const TRIBE_PAL = { gr: 'bronze', no: 'ice', eg: 'sand', sl: 'red', jp: 'pink', az: 'teal', ce: 'forest', cn: 'jade', me: 'clay', pe: 'teal', ne: 'trade', sp: 'magic' };
 // где имя подсказывает плохо — вручную
 const PAL_ID = {
-  gr_head: 'snake',
-  no_skel: 'bone', no_shade: 'dark',
-  jp_inu: 'stone', jp_hito: 'spirit',
-  ne_norns: 'maiden',
   sp_venom: 'snake', sp_wind: 'storm', sp_coin: 'gold', sp_relic: 'gold', sp_feast: 'red', sp_horn: 'bronze', sp_omen: 'night', sp_plan: 'trade', sp_bless: 'sun',
 };
 const INK = '#2A1B10';
@@ -94,14 +90,6 @@ function cardPal(id) {
   const nm = c.name.toLowerCase();
   for (const [re, p] of PAL_RULES) if (re.test(nm)) return PAL[p];
   return PAL[TRIBE_PAL[c.spell ? 'sp' : c.tribe]] || PAL.trade;
-}
-// раскрашенный знак: кайма → цвет тела под линиями → сами линии и заливки
-function colorGlyph(key, pal, cls) {
-  const g = GLYPH[key];
-  if (!g) return '';
-  const [c1, c2, c3] = pal;
-  return `<svg class="gl cg ${cls || ''}" viewBox="0 0 48 48" aria-hidden="true" style="--c1:${c1};--c2:${c2};--c3:${c3};--ink:${INK}">`
-    + `<g class="cg-h">${g}</g><g class="cg-u">${g}</g><g class="cg-o">${g}</g></svg>`;
 }
 // Рисунок карточки — готовая картинка, а не живой SVG: на экране вместо сотни узлов — один <img>.
 // Вид (22.12.2026): «наклейка» с объёмом — светлая кайма с тенью, тело цветом краски, сверху свет, снизу тень,
@@ -144,8 +132,8 @@ function preloadArt() {
     c.toBlob((b) => { if (b) done(URL.createObjectURL(b)); ok(); }, type, 0.92);
   })).catch(() => {});
   // Сначала — то, без чего не начать: сцены и карты 1–2 уровней (их ждёт заставка). Остальные — следом, в фоне, по одной:
-  // пока карта не растрирована, показывается её SVG. Ушедшие из игры карты (gone) заранее не готовим.
-  const cards = Object.keys(CARD).filter((id) => GLYPH[id] && !CARD[id].gone);
+  // пока карта не растрирована, показывается её SVG.
+  const cards = Object.keys(CARD).filter((id) => GLYPH[id]);
   const card = (id) => () => bake(artSrc(id), ART_PX, ART_PX, 'image/png', (u) => { ART_URL.set(id, u); return warm(u); });
   const first = Object.keys(CSC).map((t) => () => bake(cscURL(t), 300, 252, 'image/jpeg', (u) => { CSC_URL[t] = u; }))
     .concat([() => cscStyles()])
@@ -190,23 +178,21 @@ const HERO_LOOK = {
   xochiquetzal: { skin: 't', hair: 'red', hs: 'long', cloth: '#D45B92', hat: 'flowers' },
   morrigan: { skin: 'p', hair: 'blk', hs: 'long', cloth: '#2A2E3A', hat: 'crowhood' },
   dagda: { skin: 'o', hair: 'wht', hs: 'none', beard: 'long', cloth: '#2E5A9E', hat: 'wizard', hc: '#3A4FA8', band: '#E0A526' },
-  nuwa: { skin: 'o', hair: 'red', hs: 'braids', cloth: '#C46A2E', hat: 'circlet' },
-  jadeemperor: { skin: 'o', hair: 'brn', hs: 'none', beard: 'long', cloth: '#A8561A', hat: 'crown', gem: '#2FB8E0', mail: true },
-  gilgamesh: { skin: 't', hair: 'blk', hs: 'short', beard: 'short', cloth: '#9A1F4F', hat: 'beret', hc: '#5A2A3E', fe: '#E0A526' },
-  enki: { skin: 'l', hair: 'gry', hs: 'short', beard: 'mous', cloth: '#D9407A', hat: 'beret', hc: '#2A2E3A', specs: true },
+  hilda: { skin: 'o', hair: 'red', hs: 'braids', cloth: '#C46A2E', hat: 'circlet' },
+  grimbold: { skin: 'o', hair: 'brn', hs: 'none', beard: 'long', cloth: '#A8561A', hat: 'crown', gem: '#2FB8E0', mail: true },
+  konrad: { skin: 't', hair: 'blk', hs: 'short', beard: 'short', cloth: '#9A1F4F', hat: 'beret', hc: '#5A2A3E', fe: '#E0A526' },
+  matias: { skin: 'l', hair: 'gry', hs: 'short', beard: 'mous', cloth: '#D9407A', hat: 'beret', hc: '#2A2E3A', specs: true },
   rostam: { skin: 'o', hair: 'blk', hs: 'short', beard: 'mous', cloth: '#A82822', hat: 'horned' },
   scheherazade: { skin: 'o', hair: 'blk', hs: 'long', cloth: '#E2473F', hat: 'tiara' },
-  vishnu: { skin: 'o', hair: 'brn', hs: 'short', beard: 'full', cloth: '#634222', hat: 'wolf' },
-  durga: { skin: 'o', hair: 'red', hs: 'long', cloth: '#9A6B3E', hat: 'band' },
+  ranulf: { skin: 'o', hair: 'brn', hs: 'short', beard: 'full', cloth: '#634222', hat: 'wolf' },
+  rowena: { skin: 'o', hair: 'red', hs: 'long', cloth: '#9A6B3E', hat: 'band' },
   maui: { skin: 'l', hair: 'red', hs: 'short', beard: 'full', cloth: '#2A44A8', hat: 'tricorn', patch: true },
   pele: { skin: 't', hair: 'blk', hs: 'long', cloth: '#C0392B', hat: 'tricorn', fe: '#F2F0EA' },
 };
 
 function heroArt(id) {
-  // герои версии 12 носят портрет прежнего героя своей фракции (поле look)
-  const lk = typeof HERO !== 'undefined' && HERO[id] && HERO[id].look;
-  const L = HERO_LOOK[id] || (lk && HERO_LOOK[lk]);
-  if (!L) return glyph('h_' + (lk || id));
+  const L = HERO_LOOK[id];
+  if (!L) return glyph('h_' + id);
   const ink = INK;
   const sk = SKIN[L.skin] || SKIN.o, hr = HAIR[L.hair] || HAIR.brn, cl = L.cloth, H = L.hat;
   const P = [];

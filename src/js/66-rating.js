@@ -2,10 +2,6 @@
 // Расчёты — в 31-rating.js. Здесь: pan:rating (рейтинг, число партий, лучший, история), pan:rbots (пул ботов).
 // Рейтинг меняют только рейтинговые партии с ботами; сетевые и обычные партии его не трогают.
 
-const BOT_STYLE_HINT = {
-  bal: 'играет ровно', tempo: 'давит столом с первых ходов', eco: 'копит золото и рано улучшает таверну',
-  tribe: 'собирает одну фракцию', triple: 'охотится за тройками и золотыми',
-};
 function ratingState() { return Object.assign({ r: RATING_START, n: 0, best: RATING_START, hist: [] }, store.get('rating', {})); }
 function ratingPool() {
   let p = store.get('rbots', null);

@@ -24,7 +24,6 @@ Object.assign(GLYPH, {
   sp_feast: '<path d="M11 7h26c0 13-6 19-13 19S11 20 11 7z" class="fo"/><path d="M24 26v12M15 41h18M13 13h22"/>',
   sp_relic: '<path d="M11 19h26v22H11z" class="fo"/><path d="M9 19l4-9h22l4 9M24 24l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z"/>',
   sp_venom: '<path d="M24 5c6 10 12 16 12 24a12 12 0 0 1-24 0c0-8 6-14 12-24z" class="fo"/><path d="M17 31c2 4 4 4 7 0s5-4 7 0"/>',
-  sp_horn: '<path d="M5 13c11 0 21 6 27 16l9-4-2 15c-6 2-13 0-15-4l6-4C24 22 16 18 5 18z" class="fo"/><path d="M13 15v4M19 17v5"/>',
   // герои
   h_amaterasu: '<path d="M10 23c0-10 6-17 14-17s14 7 14 17c0 5-2 8-5 9v8H15v-8c-3-1-5-4-5-9z" class="fo"/><circle cx="18" cy="23" r="3.5" class="f"/><circle cx="30" cy="23" r="3.5" class="f"/><path d="M24 28l-2 4h4zM20 35v5M24 35v5M28 35v5"/>',
   h_susanoo: '<path d="M6 36c6-8 12-8 16-2s10 6 18-2"/><path d="M35 4l5 4-17 22-5-4z" class="fo"/><path d="M18 26l-5 5M12 30l5 5"/>',
@@ -46,5 +45,4 @@ Object.assign(GLYPH, {
   i_bank: '<path d="M8 20h32v20H8z" class="fo"/><path d="M8 20c0-8 6-12 16-12s16 4 16 12M8 28h32M21 25h6v7h-6z"/>',
   i_cheap: '<path d="M6 24L22 8h18v18L24 42z" class="fo"/><circle cx="33" cy="15" r="3"/>',
 });
-
 

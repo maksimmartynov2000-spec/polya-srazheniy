@@ -520,7 +520,7 @@ html.ing #table { display: block; }
 .goldb small { color: var(--muted); }
 .goldb .gcol { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
 .goldb .gtop { display: flex; align-items: baseline; }
-/* покупок за ход (правила версии 6): под золотом, мелко; кончились — красным */
+/* покупок за ход: под золотом, мелко; кончились — красным */
 .goldb .buyc { display: flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--text); }
 .goldb .buyc .gl { width: 14px; height: 14px; stroke-width: 3; }
 .goldb .buyc small { font-size: 12px; }
@@ -746,9 +746,8 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 @media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold .art::after, .lbi.opp .hp-port { animation: none !important; } }
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
 
-/* Самоцвет и «витрина навсегда» — в подписи зоны (15.12.2026) */
+/* Прилив и Добыча — в подписи зоны */
 .lbl .lbx { font-weight: 800; color: color-mix(in srgb, var(--me) 70%, var(--text)); margin-left: 4px; }
-.lbl .lbx.jd { color: color-mix(in srgb, var(--cn) 70%, var(--text)); }
 
 /* ===== модуль «Подвиги, Дары, Знамения» (15.12.2026) ===== */
 .tb.mods { padding: 4px 9px; gap: 4px; color: #7A4E9C; position: relative; }
@@ -787,7 +786,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .chopt .ccost .gl { width: 20px; height: 20px; }
 .chopt.sel { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(217, 173, 85, .35); }
 .chopt[data-poor] { opacity: .55; }
-/* правила версии 11: сложность Подвига, метка Дара фракции, золото в награде */
+/* сложность Подвига, метка Дара фракции, золото в награде */
 .qd { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 9px; font-style: normal; font-size: 12px; font-weight: 700; vertical-align: 2px; color: #fff; background: #6B8F4E; white-space: nowrap; }
 .qd.qd2 { background: #B07A2A; }
 .qd.qd3 { background: #A8423A; }
@@ -852,7 +851,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .fight.pp .fh .hp-port { width: 44px; height: 44px; }
 .fight.pp .fctl { padding: 6px 10px; }
 
-/* ---------- правила версии 7: новые свойства, реликвии, прилив ---------- */
+/* ---------- свойства, реликвии, Прилив ---------- */
 .merge-pick .card { cursor: pointer; }
 .lbl .lbx.td { color: #A9C2FF; }
 /* Прилив — пять делений-волн (19.12.2026): закрашенные — сколько сейчас */

@@ -126,7 +126,7 @@ function clang(f, dur, o) {
 
 const SFX = {
   coin() { clang(1900, 0.22, { vol: 0.07 }); clang(2350, 0.3, { vol: 0.055, at: 0.07 }); },
-  // вещь надета (правила версии 12): два удара молота по наковальне
+  // вещь надета: два удара молота по наковальне
   forge() { clang(760, 0.32, { vol: 0.1 }); clang(1140, 0.28, { vol: 0.08, at: 0.11 }); },
   spend() { tone(1175, 0.08, { type: 'triangle', vol: 0.18 }); tone(880, 0.16, { type: 'triangle', vol: 0.16, at: 0.05 }); },
   sell() { [1319, 1568, 2093].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.18, at: i * 0.05 })); hiss(0.25, { f: 5000, q: 2, vol: 0.05, at: 0.05 }); },

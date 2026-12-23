@@ -38,8 +38,8 @@ const ok = (cond, what) => { console.log((cond ? '  ✓ ' : '  ✗ ') + what); i
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let url = '', browser = null;
 
-// выбор героя: с правил версии 7 в карточке две кнопки силы, раньше — вся карточка кнопка
-const HERO_BTN = '.hcard .pwb, button.hcard';
+// выбор героя: в карточке две кнопки — по одной на каждую силу
+const HERO_BTN = '.hcard .pwb';
 async function open(w, h, scheme, extra) {
   const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, colorScheme: scheme || 'light', deviceScaleFactor: 1, hasTouch: true }, extra || {}));
   const page = await ctx.newPage();
@@ -123,7 +123,6 @@ async function stuff(page) {
     P.hero = 'hermes'; P.pw = 0; P.tier = 6; P.gold = 10; P.cheap = 1; P.bank = 2; P.freeRef = 2;
     for (const m of P.shop) poolReturn(G, m);
     P.shop = []; rollShop(G, P, true);
-    // с правил версии 4 у Гермеса заклинание не всегда — кладём его сами
     if (!P.shop.some((x) => x.sp)) P.shop.push({ u: G.uid++, id: 'sp_horn', sp: 1 });
     P.board = ids.map((id, i) => mkMinion(G, id, i === 2 ? 1 : 0));
     P.board[0].kw.shield = 1; P.board[1].kw.taunt = 1; P.board[4].atk += 9;
@@ -233,7 +232,7 @@ async function views() {
         if (tab === 'az' || tab === 'sp') await shot(page, `${name}-${scheme}-10catalog-${tab}`);
         await layout(page, L + ' существа: ' + tab);
       }
-      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !GLYPH[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !GLYPH['h_' + (h.look || h.id)] && !HERO_LOOK[h.look || h.id]).map((h) => h.id)));
+      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !GLYPH[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !HERO_LOOK[h.id]).map((h) => h.id)));
       ok(!noArt.length, `${L}: у каждой карты и героя есть рисунок ${noArt.join(', ')}`);
       await page.evaluate(() => showSettings(showMenu));
       await shot(page, `${name}-${scheme}-11settings`);
@@ -501,7 +500,7 @@ async function modules() {
     ok(await until(page, () => document.querySelectorAll('#sheet .modrow').length >= 3, null, 2000), `${nm}: сводка — знамение, Подвиг, Дары`);
     await shot(page, `${nm}-mods-sheet`);
     await page.evaluate(() => closeSheet());
-    // соперник: его Подвиг, Дары и реликвии — по нажатию на героя (правила версии 11)
+    // соперник: его Подвиг, Дары и реликвии — по нажатию на героя
     const opp = await page.evaluate(() => { const G = App.ctrl.G, i = G.players.findIndex((p, k) => k > 0 && p.hp > 0); const o = G.players[i]; o.perks = ['p_gold', 'f_gr1']; o.quest = { id: 'q_buy', n: 3, need: 10, r: 'p_roll', d: 1 }; App.update(); closeSheet(); playerInfo(i); return i; });
     ok(await until(page, () => document.querySelectorAll('#sheet .modrow').length >= 3 && /Рыцарская присяга/.test(document.querySelector('#sheet').textContent), null, 2000), `${nm}: у соперника видно Подвиг и Дары (игрок ${opp})`);
     await shot(page, `${nm}-mods-opp`);
@@ -548,7 +547,7 @@ async function spellsHand() {
     await until(page, () => App.screen === 'heroes');
     await page.click(HERO_BTN);
     await until(page, () => App.screen === 'game');
-    ok(await page.evaluate(() => App.view.me.shop.filter((x) => x.sp).length === 1 && !!document.querySelector('#zShop .card.spell')), `${nm}: в витрине с начала партии есть заклинание (правила версии 8)`);
+    ok(await page.evaluate(() => App.view.me.shop.filter((x) => x.sp).length === 1 && !!document.querySelector('#zShop .card.spell')), `${nm}: в витрине с начала партии есть заклинание`);
     // заклинание в витрине; на столе — Котёл изобилия (заклинание в конце хода) и Пожиратель-гуль (поглощение в конце хода)
     await page.evaluate(() => {
       const G = App.ctrl.G, P = G.players[0];
@@ -575,7 +574,7 @@ async function spellsHand() {
     ok(await until(page, (a) => App.view.me.board[0].atk === a + 1 && !App.view.me.hand.some((x) => x.sp), a0, 2000), `${nm}: «Применить» — Пир сработал, заклинание ушло из руки`);
     await shot(page, `${nm}-spell-cast`);
     await sleep(1500);
-    // заклинание на существо (правила версии 8): из руки — перетащить на нужное существо; из витрины — «Купить и применить» → выбрать
+    // заклинание на существо: из руки — перетащить на нужное существо; из витрины — «Купить и применить» → выбрать
     await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hand = [{ u: G.uid++, id: 'sp_apple', sp: 1 }]; P.shop.push({ u: G.uid++, id: 'sp_ankh', sp: 1 }); App.update(); });
     await sleep(500);
     ok(await page.evaluate(() => { const c = document.querySelector('#zShop .card.spell[data-id="sp_ankh"]'); return !!c && !!c.querySelector('.trb') && !!c.querySelector('.tgt'); }), `${nm}: у заклинания фракции — знак фракции и прицел`);
@@ -621,7 +620,7 @@ async function spellsHand() {
     ok(sp && eat, `${nm}: в конце хода видно, какое заклинание сработало и кого поглотили`);
     if (nm === 'iphone15') {
       await page.evaluate(() => { App.sheetKeep = false; closeSheet(); showCatalog(() => {}, 'sp'); });
-      ok(await until(page, () => document.querySelectorAll('.catgrid .card.spell').length === SPELL_LIST.filter((c) => !c.gone && !c.item).length, null, 3000), `справочник: все заклинания (${await page.evaluate(() => SPELL_LIST.filter((c) => !c.gone && !c.item).length)}), фракций — со знаком`);
+      ok(await until(page, () => document.querySelectorAll('.catgrid .card.spell').length === SPELL_LIST.filter((c) => !c.item).length, null, 3000), `справочник: все заклинания (${await page.evaluate(() => SPELL_LIST.filter((c) => !c.item).length)}), фракций — со знаком`);
     }
     ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
     await ctx.close();
@@ -743,6 +742,10 @@ async function network() {
   await H.evaluate(() => { App.ctrl.leave(); showMenu(); });
   await H.click('#mNetCont');
   ok(await until(H, () => App.screen === 'game' && App.view.round === 3), 'хозяин вернулся в партию');
+  // у хозяина другая версия правил: гость не пытается её рисовать, а говорит об этом
+  await until(G, () => App.screen === 'game' && !App.view.me.ready);
+  await H.evaluate(() => { App.ctrl.G.v = GAME_V - 1; App.ctrl.act({ t: 'ready' }); });
+  ok(await until(G, () => App.screen === 'menu' && /другая версия/.test(document.querySelector('#toast').textContent) && !store.get('net', null)), 'у хозяина другая версия игры — гость в меню, с объяснением');
   ok(!A.errs.length && !B.errs.length, `без ошибок JS ${A.errs.concat(B.errs).join('; ')}`);
   await A.ctx.close(); await B.ctx.close();
 }
@@ -782,6 +785,41 @@ async function wifi() {
   }
   ok(!A.errs.length && !B.errs.length, `без ошибок JS ${A.errs.concat(B.errs).join('; ')}`);
   await A.ctx.close(); await B.ctx.close();
+}
+
+// незаконченные партии по прежним правилам (до версии 12): убираются молча, рейтинг не меняется, ошибок нет
+async function oldSaves() {
+  console.log('Сохранённые партии прежних версий правил:');
+  const { ctx, page, errs } = await open(393, 852);
+  const put3 = (v) => page.evaluate((ver) => {
+    const G = newGame({ players: Array.from({ length: 8 }, (_, i) => ({ name: 'И' + i, bot: i ? 2 : 0 })), rated: true, autoHeroes: true });
+    if (ver) G.v = ver; else delete G.v;
+    G.players[0].board = [{ u: 900, id: 'in_matsya', atk: 2, hp: 3, g: 0, kw: {}, dr: [] }]; // карты, которых больше нет
+    G.players[0].hand = [{ u: 901, id: 'sp_samsara', sp: 1 }];
+    store.set('solo', G);
+    store.set('net', { role: 'host', mode: 'net', code: 'ABCDE', G, members: [], level: 2 });
+  }, v);
+  for (const v of [11, 7, 0]) {
+    await put3(v);
+    await page.reload();
+    await until(page, () => typeof App !== 'undefined' && App.screen);
+    ok(await page.evaluate(() => App.screen === 'menu' && !document.querySelector('#mCont') && !document.querySelector('#mNetCont') && !store.get('solo', null) && !store.get('net', null)), `партия версии ${v || 1}: меню, «Продолжить» нет, сохранение убрано`);
+    ok(await page.evaluate(() => { const r = store.get('rating', null); return !r || (!r.n && !(r.hist || []).length); }), `партия версии ${v || 1}: рейтинг не изменился`);
+  }
+  // гость сетевой партии прежней версии
+  await page.evaluate(() => store.set('net', { role: 'guest', mode: 'net', code: 'ABCDE', name: 'И', v: { v: 11, phase: 'recruit', round: 4 }, gid: 'x' }));
+  await page.reload();
+  await until(page, () => typeof App !== 'undefined' && App.screen);
+  ok(await page.evaluate(() => App.screen === 'menu' && !store.get('net', null)), 'гость сетевой партии прежней версии: сохранение убрано');
+  // комната без партии (ещё не начали) и партия нынешней версии остаются
+  await page.evaluate(() => {
+    store.set('net', { role: 'host', mode: 'net', code: 'ABCDE', G: null, members: [], level: 2 });
+    store.set('solo', newGame({ players: Array.from({ length: 8 }, (_, i) => ({ name: 'И' + i, bot: i ? 2 : 0 })), autoHeroes: true }));
+  });
+  await page.reload();
+  ok(await until(page, () => typeof App !== 'undefined' && App.screen === 'game' && !!store.get('net', null)), 'партия нынешней версии продолжается, комната на месте');
+  ok(!errs.length, `без ошибок JS ${errs.join('; ')}`);
+  await ctx.close();
 }
 
 async function selfUpdate() {
@@ -963,7 +1001,7 @@ async function splash() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, selfUpdate };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();

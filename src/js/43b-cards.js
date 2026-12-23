@@ -85,6 +85,6 @@ cscStyles();
 // значки свойств — эмалевые кружки своего цвета (и на карточке, и в подсказках)
 const KWB = {
   k_stone: '#8C7F6C', k_hunt: '#B0522A', k_poison: '#2FA04C', k_reborn: '#C99A2E', k_wind: '#3C8FD0', k_thorns: '#A2502E', k_split: '#8A56C8',
-  k_regen: '#D2506E', k_morph: '#C2417E', k_merge: '#3C9A6A', k_dr: '#5E3E96', k_fx: '#C07E14',
+  k_regen: '#D2506E', k_merge: '#3C9A6A', k_dr: '#5E3E96', k_fx: '#C07E14',
 };
 const kwBadge = (k) => `<i class="kwb" style="--k:${KWB[k] || '#555'}">${glyph(k)}</i>`;

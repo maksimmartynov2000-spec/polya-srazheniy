@@ -6,10 +6,10 @@
 Object.assign(PAL, {
   a2_squirrel: ['#C8572A', '#F6A07A', '#F4E9CC'],
   a2_ice: ['#A9DCF4', '#E6F6FF', '#2F6FB8'], a2_ghost: ['#C9C3F2', '#F1EEFF', '#5FE3C8'], a2_snow: ['#ECEFF4', '#FFFFFF', '#E8B83A'],
-  a2_winter: ['#BFE3F5', '#EAF8FF', '#E8B83A'], a2_hive: ['#C98A2E', '#F2D49A', '#FFD84A'], a2_sprout: ['#E2CF52', '#F6EFAA', '#B5401C'],
+  a2_hive: ['#C98A2E', '#F2D49A', '#FFD84A'], a2_sprout: ['#E2CF52', '#F6EFAA', '#B5401C'],
   a2_gapple: ['#E5A920', '#FFE28A', '#4E9A3A'], a2_sky: ['#7FC0F0', '#D6ECFF', '#F2C84A'], a2_lilac: ['#A57BD8', '#E3D2F8', '#FFE07A'],
   a2_brass: ['#C9963A', '#F2D49A', '#8A4E1E'], a2_cream: ['#F2E6C8', '#FFF8E6', '#E8A92A'], a2_moon: ['#C8CDEA', '#EEF0FF', '#F2C84A'],
-  a2_oak: ['#9A6A3A', '#D9B07A', '#F2C84A'], a2_golden: ['#E0A82E', '#FFE08A', '#E8553A'], a2_shaman: ['#7E5030', '#D3A273', '#7CF0C8'],
+  a2_oak: ['#9A6A3A', '#D9B07A', '#F2C84A'], a2_shaman: ['#7E5030', '#D3A273', '#7CF0C8'],
   a2_shield: ['#C8743A', '#F0C29A', '#F2C84A'], a2_horn: ['#E8D7AE', '#FFF4DA', '#B86E2E'], a2_ancient: ['#8F9488', '#D8DCCF', '#F2C84A'],
 });
 
@@ -34,8 +34,6 @@ Object.assign(GLYPH, {
   no_herald: '<path d="M9 37c5 6 17 7 25-6"/><path d="M5 31c12 0 22-7 27-20l9 4c-5 16-20 24-36 22z" class="fo"/><ellipse cx="36.5" cy="13" rx="5" ry="2.6" transform="rotate(24 36.5 13)" class="fo"/><path d="M14 31l1 5M22 28l2 5M28 23l3 4"/><path d="M3 31h3v6H3z" class="f"/>',
   no_fenrir: '<path d="M42 44l2-4-4-3 3-5-4-3 2-5-3-3 1-15-8 7-3-8-5 9c-4 1-9 2-13 4l-5 2c-2 1-2 4 0 5l10 1-7 5c3 3 8 3 12 1 2 4 4 8 4 13z" class="fo"/><path d="M21 15l7 2M9 24l1 3M13 25l1 2M11 30l1-2"/><circle cx="25" cy="19" r="1.7" class="f"/>',
   no_jormungand: '<path d="M18 37c0-8 3-13 7-13s7 5 7 13h-4c0-5-1-8-3-8s-3 3-3 8z" class="fo"/><path d="M34 37c0-6 2-9 5-9s5 3 5 9h-3c0-3-1-5-2-5s-2 2-2 5z" class="fo"/><path d="M5 37c0-10 1-17 4-22 2-4 6-7 11-7 4 0 7 2 7 5l-8 3c-2 0-4 1-4 4 0 6 0 11-1 17z" class="fo"/><path d="M10 9l-3-5 5 2 2-4 2 5M3 41c4-3 8 3 12 0s8 3 12 0 8 3 12 0 4 2 6 1"/><circle cx="18" cy="12" r="1.6" class="f"/>',
-  no_winterking: '<path d="M12 15l1-11 5 5 6-7 6 7 5-5 1 11z" class="f"/><path d="M12 17c0-1 1-2 2-2h20c1 0 2 1 2 2v8c0 4-2 7-5 8H17c-3-1-5-4-5-8z" class="fo"/><path d="M14 31l2 11 3-6 2 8 3-7 3 7 2-8 3 6 2-11z" class="fo"/><circle cx="19" cy="23" r="2.8"/><circle cx="29" cy="23" r="2.8"/><path d="M24 26l-2 3h4z"/>',
-  no_jotun: '<path d="M41 44V20" /><path d="M37 21c-1-8 0-14 4-16 4 2 5 8 4 16z" class="fo"/><path d="M10 22c0-10 6-15 14-15s14 5 14 15v6c0 8-6 13-14 13s-14-5-14-13z" class="fo"/><path d="M11 28c0 10 6 16 13 16s13-6 13-16c-3 3-7 4-13 4s-10-1-13-4z" class="fo"/><path d="M14 11l2-8 4 4 4-5 4 5 4-4 2 8c-6-2-14-2-20 0z" class="f"/><path d="M15 20c3-2 6-2 8 0M25 20c2-2 5-2 8 0M19 24h1M28 24h1M24 23v5M20 35c3 1 5 1 8 0M17 39l2 3M31 39l-2 3"/>',
 
   // ---------- Эльфы ----------
   sl_domovoy: '<path d="M6 40h36v4H6z" class="fo"/><path d="M8 40c0-16 7-28 16-28s16 12 16 28z" class="fo"/><path d="M10 33h28M12 25h24M17 18h14M20 40v-4a4 4 0 0 1 8 0v4"/><ellipse cx="38" cy="8" rx="4" ry="3" class="f"/><path d="M37 5l-2-3M40 5l1-3M38 5v6"/>',
@@ -57,8 +55,6 @@ Object.assign(GLYPH, {
   sl_gorynych: '<path d="M10 3c14 9 14 33 0 42 7-12 7-30 0-42z" class="fo"/><path d="M10 3v42M10 24l25.5-9.9M10 24h27M10 24l25.5 9.9"/><path d="M42 11.6l-7.8 -.8 2.6 6.6zM44 24l-7-3.5v7zM42 36.4l-5.2-5.8-2.6 6.6z" class="f"/>',
   sl_koschei: '<path d="M17 44c3-4 4-10 3-18h8c-1 8 0 14 3 18z" class="fo"/><path d="M17 44H8M31 44h9M20 40l-7 1M28 40l7 1"/><path d="M5 23c-3-5 0-11 6-11 1-5 6-8 11-6 3-4 9-4 12 0 6-1 10 4 9 9 4 3 3 9-2 10-2 4-8 5-12 3-4 3-9 3-13 0-5 2-10 0-11-5z" class="fo"/><path d="M24 29c-1-4-3-7-6-9M24 29c1-4 3-7 6-9"/><ellipse cx="24" cy="35" rx="2" ry="3" class="f"/>',
   sl_svyatogor: '<path d="M18 14C14 10 11 7 9 3M13 9c0-3 1-5 3-7M11 8c-3 0-5 1-7 3M30 14c4-4 7-7 9-11M35 9c0-3-1-5-3-7M37 8c3 0 5 1 7 3"/><path d="M6 17c-2-3-1-6 2-7 2 3 1 6-2 7zM42 17c2-3 1-6-2-7-2 3-1 6 2 7z" class="fo"/><path d="M14 22c0-7 4-11 10-11s10 4 10 11-4 13-10 13-10-6-10-13z" class="fo"/><path d="M15 26c0 9 4 15 9 18 5-3 9-9 9-18-3 3-6 4-9 4s-6-1-9-4z" class="fo"/><path d="M15 16c6-2 12-2 18 0M19 21h2M27 21h2M24 22v4M21 34l3 2 3-2"/><circle cx="24" cy="14" r="2" class="f"/>',
-  sl_mothertree: '<path d="M12 44c4-4 6-10 6-20h12c0 10 2 16 6 20z" class="fo"/><path d="M12 44H4M36 44h8M15 41l-8-3M33 41l8-3"/><path d="M5 22c-3-5 1-10 6-10 0-5 5-8 10-7 2-3 6-3 8 0 5-1 10 2 10 7 5 0 8 5 6 10-1 4-5 6-9 5-2 3-6 4-10 3-3 2-7 2-10 0-4 1-8-1-9-4-1-1-2-2-2-4z" class="fo"/><path d="M19 31c1 1 3 1 4 0M25 31c1 1 3 1 4 0M22 37c1 1 3 1 4 0"/><circle cx="13" cy="18" r="2.3" class="f"/><circle cx="24" cy="11" r="2.3" class="f"/><circle cx="35" cy="18" r="2.3" class="f"/>',
-  sl_queen: '<path d="M12 24c-2 8-2 14 0 20h24c2-6 2-12 0-20-2-8-6-12-12-12s-10 4-12 12z" class="fo"/><path d="M17.5 24l-9-6 6 10zM30.5 24l9-6-6 10z" class="fo"/><path d="M14 44c1-6 5-9 10-9s9 3 10 9z" class="fo"/><ellipse cx="24" cy="25" rx="7" ry="8.5" class="fo"/><path d="M24 15c-3-3-3-8 0-11 3 3 3 8 0 11zM20 16c-5-1-8-5-8-9 4 0 7 4 8 9zM28 16c5-1 8-5 8-9-4 0-7 4-8 9z" class="f"/><path d="M16 18c5-2 11-2 16 0M21.4 25h.1M26.5 25h.1M22.6 29.6c.8.6 2 .6 2.8 0"/>',
   no_surt: '<path d="M24 2c4 6 10 10 10 18 0 4-2 7-4 9 0-3-1-5-3-6 1 4 0 7-3 9-3-2-4-5-3-9-2 1-3 3-3 6-2-2-4-5-4-9 0-8 6-12 10-18z" class="fo"/><path d="M24 6l2.5 4v22h-5V10z" class="f"/><path d="M14 31h20v4H14z" class="fo"/><path d="M24 35v6"/><circle cx="24" cy="43" r="2.2" class="fo"/>',
   sl_leshy: '<path d="M16 24c-4-2-7-6-8-10M9 16l-4-1M32 24c4-2 7-6 8-10M39 16l4-1M15 42l-4 2M33 42l4 2M21 42v2M27 42v2"/><path d="M8 13c-3-2-4-5-3-8 3 1 5 4 3 8zM40 13c3-2 4-5 3-8-3 1-5 4-3 8z" class="fo"/><path d="M15 42c2-6 2-14 1-22 0-6 4-10 8-10s8 4 8 10c-1 8-1 16 1 22z" class="fo"/><path d="M24 10c-2-3-2-6 0-8 2 2 2 5 0 8zM24 10c2-2 5-3 8-2-2 3-5 3-8 2z" class="fo"/><path d="M21 26c2 1 4 1 6 0M20 32l1 6M28 32l-1 6"/><circle cx="20.5" cy="20" r="1.7" class="f"/><circle cx="27.5" cy="20" r="1.7" class="f"/>',
 });
@@ -68,9 +64,9 @@ Object.assign(PAL_ID, {
   no_valkyrie: 'a2_shield', no_svartalf: 'a2_shaman', no_troll: 'white', no_einherjar: 'wolf', no_eir: 'forest', sp_rune: 'stone',
   no_geri: 'wolf', no_volva: 'royal', no_jarl: 'red', no_mimir: 'clay', no_dwarf: 'bronze', no_frost: 'a2_ice',
   no_sleipnir: 'a2_snow', no_firegiant: 'fire', sp_valhalla: 'gold', no_herald: 'a2_horn', no_fenrir: 'night', no_jormungand: 'sea',
-  no_surt: 'fire', no_winterking: 'a2_winter', no_jotun: 'stone',
+  no_surt: 'fire',
   sl_domovoy: 'a2_hive', sl_kolobok: 'a2_sprout', sl_polevik: 'gold', sp_apple: 'a2_gapple', sl_kikimora: 'maiden', sl_bannik: 'clay',
   sl_leshy: 'a2_oak', sl_skazitel: 'sand', sl_rusalka: 'a2_sky', sl_bayun: 'a2_lilac', sl_bogatyr: 'gold', sl_emelya: 'a2_brass',
   sl_znakharka: 'stone', sl_sirin: 'a2_snow', sl_vodyanoy: 'sand', sl_sivka: 'a2_cream', sl_volkh: 'night', sp_dusk: 'night',
-  sl_firebird: 'a2_moon', sl_gorynych: 'brown', sl_koschei: 'a2_ancient', sl_svyatogor: 'bronze', sl_mothertree: 'a2_golden', sl_queen: 'a2_moon',
+  sl_firebird: 'a2_moon', sl_gorynych: 'brown', sl_koschei: 'a2_ancient', sl_svyatogor: 'bronze',
 });

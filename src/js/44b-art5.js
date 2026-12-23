@@ -19,11 +19,8 @@ Object.assign(GLYPH, {
   sp_wave: '<path d="M4 42c2-14 8-26 20-31 10-4 19 0 20 7 1 5-3 8-7 7-3-1-4-4-2-7-5-1-10 2-12 7-3 7-2 13 2 17z" class="fo"/><path d="M26 12c2-2 6-2 8 0M31 18c-5 0-9 4-10 10"/><path d="M40 14c2-3 1-6-2-7 0 3-1 5-3 6z" class="f"/><circle cx="42" cy="34" r="2" class="f"/><circle cx="36" cy="40" r="1.6" class="f"/>',
 });
 
-
 // краски: яблоко — красное с зелёным листом, обсидиан — чёрное с красным, омела — зелень с белыми ягодами, раковина
 Object.assign(PAL, {
-  apple: ['#D8342B', '#FF9A7A', '#4E9A3A'], obsidian: ['#34303F', '#8E88A6', '#D9342B'],
-  mistle: ['#4E9A3A', '#C8E89A', '#F4F1E4'], shell: ['#E8967A', '#FFE0CC', '#B8306A'],
 });
 Object.assign(PAL_ID, {
 });

@@ -15,7 +15,7 @@ function showFight(v) {
   const opp = f.ghost ? { name: 'Тень: ' + f.ghost.name, hero: f.ghost.hero, hp: null } : { name: oppP ? oppP.name : '—', hero: oppP && oppP.hero, hp: oppP ? oppP.hp : null };
   // здоровье до боя: если проиграл — прибавить полученный урон
   const lostMe = f.w === 1 - s, lostOpp = f.w === s;
-  // до боя: здоровье и броня (в старых партиях брони нет — прибавляем урон)
+  // до боя: здоровье и броня
   const pre = f.pre || {};
   const oppId = s === 0 ? f.b : f.a;
   const hpMeBefore = pre[me.pid] ? pre[me.pid][0] : me.hp + (lostMe ? f.dmg : 0);
@@ -38,7 +38,7 @@ function showFight(v) {
   FX = { v, f, s, rows: [init.b[0].map((m) => clone(m)), init.b[1].map((m) => clone(m))], i: 1, skip: false, done: false, after: { me: me.hp, opp: opp.hp, arMe: me.armor || 0, arOpp: oppP ? oppP.armor || 0 : 0 } };
   // кто есть кто: герои сторон, номера существ → карты (снаряд по карте), где погибли (откуда летит Посмертие)
   FX.heroes = { [s]: me.hero, [1 - s]: opp.hero };
-  FX.pws = { [s]: me.pw || 0, [1 - s]: oppP ? oppP.pw || 0 : (v.ghost && v.ghost.pw) || 0 }; // какая сила героя выбрана (правила версии 7)
+  FX.pws = { [s]: me.pw || 0, [1 - s]: oppP ? oppP.pw || 0 : (v.ghost && v.ghost.pw) || 0 }; // какая сила героя выбрана
   FX.ids = {}; FX.pos = {}; FX.src = null; FX.lastAtt = null;
   for (const row of init.b) for (const m of row) FX.ids[m.u] = m.id;
   syncRow(0); syncRow(1);
@@ -148,7 +148,7 @@ function bornFx(el) {
   });
 }
 
-// замедление показа боя: 1 — как было в версии 1; ×2 ускоряет вдвое; «Уменьшение движения» — короче
+// замедление показа боя: 1 — самый быстрый показ; ×2 ускоряет вдвое; «Уменьшение движения» — короче
 const FSLOW = 2.6;
 const fms = (ms) => ms * FSLOW * (RM() ? 0.6 : 1) / (SET.speed || 1);
 const W8 = (ms) => (FX.skip ? Promise.resolve() : sleep(fms(ms)));
@@ -479,7 +479,7 @@ async function stepFight(e) {
       break;
     }
     case 'perm': {
-      // правила версии 12: усиление останется и после боя (Охота, закалка, Вождь павших)
+      // усиление останется и после боя (Охота, закалка, Вождь павших)
       const el = cardEl(e.u);
       if (el && !FX.skip) { const c = ctr(el); fxFloat(c.x, c.y - c.r.height * 0.42, 'навсегда', 'gold', fms(520)); fxRing(c.x, c.y, c.r.width * 1.35, 'rgba(255,214,102,.9)', fms(220), 3); }
       else { const p = FX.pos[e.u]; if (p && !FX.skip) fxFloat(p.x, p.y, 'навсегда +' + e.a + '/+' + e.h, 'gold', fms(520)); }
