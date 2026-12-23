@@ -2636,6 +2636,33 @@ eq(bad, 0, `${N} партий: золото ≥ 0, стол ≤ 7, рука ≤ 
   while (b.phase === 'recruit') resolveRound(b);
   eq(JSON.stringify(a) === JSON.stringify(b), true, 'Партия с тем же зерном идёт одинаково');
 }
+// сильные боты (30b-smart): играют сильнее средних, ходят по правилам, бой без журнала считает то же самое
+{
+  const SK = [0.95, 0.75, 0.45], pl = [0, 0, 0], cnt = [0, 0, 0];
+  let stuck = 0, badRun = 0;
+  const M = Math.max(24, Math.min(60, N));
+  for (let g = 0; g < M; g++) {
+    const G = newGame({ seed: 91000 + g, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 3, botSk: SK[(i + g) % 3], botStyle: 'bal' })), mods: g % 2 ? { q: 1, b: 1, o: 1, r: 1 } : null });
+    let k = 0;
+    while (G.phase === 'recruit' && k++ < 80) {
+      const [a, b] = G.players.filter((p) => p.alive && p.board.length).slice(0, 2);
+      if (a && b) {
+        const s = (p) => E.clone({ board: p.board, tier: p.tier, hero: p.hero, pw: E.pkey(p), tide: p.tide || 0, perk: E.perkSide(G, p), casts: p.casts || 0 });
+        const x = runCombat(s(a), s(b), 77 + k), y = runCombat(s(a), s(b), 77 + k, true);
+        if (JSON.stringify([x.w, x.dmg, x.perm, x.prey]) !== JSON.stringify([y.w, y.dmg, y.perm, y.prey])) badRun++;
+      }
+      // после хода у сильного бота нет ни невыбранных Раскопок, ни Дара, а живой стол к 5-му ходу не пуст
+      for (const p of G.players) if (p.alive && p.botSk >= E.SMART_SK && (p.disc || p.choice || (G.round >= 5 && !p.board.length))) stuck++;
+      resolveRound(G);
+    }
+    for (const p of G.players) { const i = SK.indexOf(p.botSk); pl[i] += p.place; cnt[i]++; }
+  }
+  const av = pl.map((x, i) => x / cnt[i]);
+  eq(stuck, 0, 'Сильный бот заканчивает ход: всё выбрано, стол не пуст');
+  eq(badRun, 0, 'Бой без журнала: тот же победитель, урон, рост навсегда и Добыча');
+  ok(av[1] < av[2] - 0.8 && av[0] < av[2] - 0.8, `Сильные боты заметно сильнее средних: места ${av.map((x) => x.toFixed(2)).join(' / ')} (умение ${SK.join(' / ')})`);
+  console.log(`  среднее место по умению ${SK.join(' / ')}: ${av.map((x) => x.toFixed(2)).join(' / ')} (${M} партий)`);
+}
 const pct = (o) => Object.keys(o).sort((x, y) => o[y] - o[x]).map((k) => `${k} ${Math.round((100 * o[k]) / N)}%`).join(', ');
 console.log(`  ходов в партии: в среднем ${(rounds / N).toFixed(1)}, самое большее ${maxR}; ${Date.now() - t0} мс`);
 console.log('  победы по уровню бота: ' + pct(Object.fromEntries(Object.entries(won).map(([k, v]) => [E.BOT_LEVELS[k], v]))));

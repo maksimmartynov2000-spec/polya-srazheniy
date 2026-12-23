@@ -8,7 +8,7 @@ const NAMES = ['RULES', 'TRIBES', 'TRIBE_IDS', 'KW', 'KW_IDS', 'CARD', 'CARD_LIS
   'SPELL', 'SPELL_LIST', 'buyCost', 'buysLeft', 'buyMax', 'discover', 'takeDisc', 'recruitCtx', 'poolReturn', 'rollShop', 'TERMS', 'GAME_V', 'gameOk', 'nextOpp', 'PERK', 'PERK_LIST', 'QUEST', 'QUEST_LIST', 'OMEN', 'OMEN_LIST', 'perkN', 'grantPerk', 'questEv', 'offerQuests', 'offerBoons', 'takeChoice', 'perkSide',
   'pkey', 'maxTier', 'upLock', 'nextTier', 'POOL7_IDS', 'TIDE_MAX', 'TIDE_START', 'hasMods', 'RELIC', 'RELIC_LIST', 'makeBotPool', 'pickOpponents', 'eloDelta', 'rateGame', 'leagueOf', 'abandonPlace', 'formSk', 'skLevel', 'LEAGUES', 'RATING_START', 'RATING_CALIB', 'BOT_STYLES',
   'omenOn', 'tribePerk', 'perkFx', 'fightStats', 'offerRelics', 'attachRelic', 'relicBonus', 'relicText', 'relLv', 'QUEST_MAX', 'QUEST_GOLD', 'OMEN2_ROUND', 'OMEN2_NO', 'tribeCount', 'castSpell', 'perkValue', 'questEase', 'relicValue', 'botChoose',
-  'sellGold', 'ITEM', 'ITEM_LIST', 'ITEM_RAND', 'equipItem', 'tideMax', 'eqN'];
+  'sellGold', 'ITEM', 'ITEM_LIST', 'ITEM_RAND', 'equipItem', 'tideMax', 'eqN', 'SMART_SK', 'SMART', 'SMART_BIAS'];
 function load(extra, glob) {
   const dir = path.join(__dirname, '..', 'src', 'js');
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f < '4').sort();
