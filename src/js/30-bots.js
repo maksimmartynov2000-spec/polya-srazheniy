@@ -13,7 +13,7 @@
 // верный одной фракции, охотник за тройками, уравновешенный.
 
 const BOT_STYLES = { bal: 'Уравновешенный', tempo: 'Напористый', eco: 'Экономист', tribe: 'Верный фракции', triple: 'Охотник за тройками' };
-const LVL_SK = { 1: 0.12, 2: 0.45, 3: 0.75 };
+const LVL_SK = { 1: 0.12, 2: 0.45, 3: 0.95 };
 function botProf(P) { return { sk: P.botSk != null ? P.botSk : (LVL_SK[P.bot] || 0.45), st: P.botStyle || 'bal' }; }
 // сила стола «на глаз»: атака и здоровье с поправкой на свойства
 function boardPow(board) {
@@ -516,6 +516,7 @@ function sacSpot(G, P, m) {
 
 function botTurn(G, P) {
   const { sk, st } = botProf(P);
+  if (sk >= SMART_SK) { smartTurn(G, P); return; } // сильные играют по-своему — 30b-smart
   const r = gameRng(G);
   const amp = 9 * (1 - sk) * (1 - sk); // ошибки в оценке: у слабых большие, у самых сильных нет
   const noise = () => (amp ? (r.next() * 2 - 1) * amp : 0);
@@ -646,21 +647,23 @@ function oppSideFor(G, P) {
 function botArrangeSim(G, P, sk) {
   const opp = oppSideFor(G, P);
   if (!opp) return;
+  const full = sk >= SMART_SK ? { om: omenFight(G), casts: P.casts || 0 } : null; // сильные учитывают и знамения боя
+  if (full) opp.om = full.om;
   const r = gameRng(G);
-  const mk = (board) => ({ board, tier: P.tier, hero: P.hero, pw: pkey(P), tide: tideExp(G, P), perk: perkSide(G, P) });
+  const mk = (board) => Object.assign({ board, tier: P.tier, hero: P.hero, pw: pkey(P), tide: tideExp(G, P), perk: perkSide(G, P) }, full);
   const seeds = [];
   for (let i = 0; i < (sk >= 0.85 ? 4 : 3); i++) seeds.push(r.int(1e9));
   const score = (board) => {
     let t = 0;
     for (const sd of seeds) {
-      const res = runCombat(mk(board), opp, sd);
+      const res = runCombat(mk(board), opp, sd, true);
       t += res.w === 0 ? 10 + res.dmg : res.w === 1 ? -10 - res.dmg : 0;
     }
     return t;
   };
   const base = P.board.slice();
   let best = base, bs = score(base);
-  const tries = Math.round(4 + 12 * sk);
+  const tries = Math.round((4 + 12 * sk) * (sk >= SMART_SK ? SMART.sim : 1));
   for (let k = 0; k < tries; k++) {
     const b = best.slice();
     const i = r.int(b.length), j = r.int(b.length);
