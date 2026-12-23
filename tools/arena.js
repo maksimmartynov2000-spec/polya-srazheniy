@@ -26,7 +26,7 @@ function loadDuel(old) {
     code += t + '\n';
   }
   const ctx = vm.createContext({ console, crypto: require('crypto').webcrypto, __clock: () => performance.now(), __time: (i, d) => { T[i] += d; C[i]++; if (d > MX[i]) MX[i] = d; } });
-  const E = vm.runInContext(code + '\n;({ newGame, resolveRound, CARD, CARD_LIST, SPELL_LIST, TRIBES, TRIBE_IDS, SMART, SMART_BIAS })', ctx);
+  const E = vm.runInContext(code + '\n;({ newGame, resolveRound, CARD, CARD_LIST, SPELL_LIST, TRIBES, TRIBE_IDS, SMART, SMART_BIAS, tribesOf })', ctx);
   return { E, T, C, MX };
 }
 function oldBots(rev) {

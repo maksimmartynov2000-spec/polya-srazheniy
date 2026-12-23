@@ -8,6 +8,7 @@ const CSC_SKY = {
   gr: ['#3E97E6', '#CFE9FF'], no: ['#0B4353', '#45C3CF'], eg: ['#E99A1C', '#FFF0BE'], sl: ['#0F6B3B', '#A9E8A6'],
   jp: ['#2B1454', '#A877E6'], az: ['#33500F', '#BFE063'], ce: ['#053D38', '#37CFA8'], cn: ['#45200A', '#F79A3E'],
   me: ['#B72C63', '#FFD0B8'], pe: ['#3D0C12', '#FF8145'], in: ['#1F1610', '#A5764A'], po: ['#2C4FCF', '#A9D2FF'],
+  gb: ['#2E4A12', '#C6DE6A'],
   ne: ['#545C6E', '#D3D9E2'], sp: ['#3B1246', '#D763B2'], it: ['#6B2446', '#F0A9B4'],
 };
 const CSC = {
@@ -55,6 +56,12 @@ const CSC = {
   po: '<circle cx="24" cy="24" r="10" fill="#FFF7D6"/><circle cx="24" cy="24" r="16" fill="#FFF3C0" opacity=".3"/><path d="M50 18q7-7 14-1 5-3 9 1 4 0 4 3H48q0-3 2-3z" fill="#fff" opacity=".7"/>'
     + '<path d="M58 58h32l-5 9H63z" fill="#1B2C80"/><path d="M66 58V28M80 58V34" stroke="#1B2C80" stroke-width="2"/><path d="M67 30q12 9 0 20zM81 36q9 7 0 16zM65 31q-9 8 0 18z" fill="#F4F7FF"/>'
     + '<path d="M0 62q8-5 16 0t16 0 16 0 16 0 16 0 20 0v22H0z" fill="#3A63E0"/><path d="M0 69q9-5 18 0t18 0 18 0 18 0 18 0 10 0v15H0z" fill="#2747BD"/><path d="M0 77q10-5 20 0t20 0 20 0 20 0 20 0v7H0z" fill="#182F92"/><path d="M4 65q5-3 10 0M40 72q5-3 10 0M74 66q5-3 10 0" stroke="#BFD8FF" stroke-width="1.3" fill="none"/>',
+  // Гоблины: лагерь на свалке — шатры из лоскутов, гирлянда, грибы, груда монет и кубиков
+  gb: '<circle cx="74" cy="20" r="10" fill="#FBFFD0"/><circle cx="74" cy="20" r="17" fill="#F2FFA8" opacity=".25"/><path d="M0 56q18-12 40-5t60-9v42H0z" fill="#7FA32E"/>'
+    + '<path d="M4 66l17-34 17 34z" fill="#B4562A"/><path d="M21 32l-6 34h12z" fill="#E9C24A"/><path d="M21 34v-9l9 3-9 3" fill="#7A3FB0"/><path d="M62 66l13-24 13 24z" fill="#6A3E9A"/><path d="M75 42l-4 24h9z" fill="#D8E07A"/>'
+    + '<path d="M-2 22q26 14 52 2t52 2" stroke="#3A2A12" stroke-width="1.200" fill="none"/><path d="M10 26l6 2-4 5zM28 29l6-1-2 6zM46 26l6-3-1 7zM84 21l6 2-4 5z" fill="#E9603A"/>'
+    + '<path d="M0 68q26-9 52-3t48-3v22H0z" fill="#48631A"/><path d="M0 77q30-7 56-1t44-2v10H0z" fill="#2C400E"/><path d="M8 74v-6M90 76v-7" stroke="#F0EBC0" stroke-width="2.600"/><path d="M2 69q6-9 12 0zM84 70q6-9 12 0z" fill="#D8453A"/>'
+    + '<path d="M40 74l6-3 6 3v6l-6 3-6-3z" fill="#F4F1EA"/><path d="M46 77v6M40 74l6 3 6-3" stroke="#6A6458" stroke-width="1" fill="none"/>',
   ne: '<path d="M10 16q6-6 13-1 5-3 9 1 5 0 4 4H8q-1-3 2-4z" fill="#fff" opacity=".6"/><path d="M0 60l18-24 14 14 18-26 20 28 12-12 18 20v24H0z" fill="#98A2B4"/><path d="M50 24l7 10-4-1-3 4-4-4-3 1z" fill="#fff"/>'
     + '<path d="M0 66q26-10 52-4t48-5v27H0z" fill="#5E6778"/><path d="M66 70l14-20 14 20z" fill="#D9C39A"/><path d="M80 50l-5 20h10z" fill="#6B563A"/><path d="M80 50v-8l7 3-7 3" fill="#C8493F"/>'
     + '<path d="M0 76q26-7 52-1t48-2v11H0z" fill="#3E4555"/><path d="M12 76l10-3M12 73l10 3" stroke="#6B4A2E" stroke-width="2.4" stroke-linecap="round"/><path d="M13 73q-1-6 4-10 5 4 4 10z" fill="#FF9F3C"/><path d="M15 73q0-3 2-5 2 2 2 5z" fill="#FFE58A"/>',
@@ -78,13 +85,13 @@ function cscStyles() {
   if (typeof document === 'undefined') return;
   let st = document.getElementById('cscenes');
   if (!st) { st = document.createElement('style'); st.id = 'cscenes'; document.head.appendChild(st); }
-  st.textContent = Object.keys(CSC).map((t) => `.card.tr-${t} .scn{background-image:url("${cscURL(t)}")}`).join('\n') + `\n.card.item .scn{background-image:url("${cscURL('it')}")}`;
+  st.textContent = Object.keys(CSC).map((t) => `.card.tr-${t} .scn,.hp-port.tr-${t}{background-image:url("${cscURL(t)}")}`).join('\n') + `\n.card.item .scn{background-image:url("${cscURL('it')}")}`;
 }
 cscStyles();
 
 // значки свойств — эмалевые кружки своего цвета (и на карточке, и в подсказках)
 const KWB = {
   k_stone: '#8C7F6C', k_hunt: '#B0522A', k_poison: '#2FA04C', k_reborn: '#C99A2E', k_wind: '#3C8FD0', k_thorns: '#A2502E', k_split: '#8A56C8',
-  k_regen: '#D2506E', k_merge: '#3C9A6A', k_dr: '#5E3E96', k_fx: '#C07E14',
+  k_regen: '#D2506E', k_merge: '#3C9A6A', k_dr: '#5E3E96', k_fx: '#C07E14', k_last: '#C2362B', k_grow: '#2E9A4A',
 };
 const kwBadge = (k) => `<i class="kwb" style="--k:${KWB[k] || '#555'}">${glyph(k)}</i>`;

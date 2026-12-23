@@ -75,7 +75,7 @@ async function main() {
   if (set !== 'cards') for (const t of E.TRIBE_IDS) if (t !== 'ne') { add('t:' + t, SIG_T * big); add('f:' + t, SIG_F * big); }
   if (all) {
     for (const k in SIG) add(k, SIG[k]);
-    for (const c of E.CARD_LIST) if (!c.token) add(c.id, SIG_CARD);
+    for (const c of E.CARD_LIST) if (!c.token && !c.grown) add(c.id, SIG_CARD);
     for (const s of E.SPELL_LIST) if (!s.item) add(s.id, SIG_CARD);
   }
   const W = Math.max(1, os.cpus().length);

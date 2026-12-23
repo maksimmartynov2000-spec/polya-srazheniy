@@ -195,7 +195,10 @@ function omenIntro(v, gid) {
   if (ks.length > 30) delete seen[ks[0]];
   store.set('omenSeen', seen);
   const id = two ? v.omen2 : v.omen, o = OMEN[id];
-  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">${two ? 'Второе знамение' : 'Знамение партии'}: ${esc(o.name)}</h2><p style="text-align:center">${esc(o.text)}</p><p class="muted" style="text-align:center">${two ? `Теперь действуют оба: и «${esc(OMEN[v.omen].name)}», и это.` : 'Действует на всех до конца партии.'} Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`);
+  const s = openSheet(`<div class="omenbig">${glyph('i_omen')}</div><h2 style="text-align:center">${two ? 'Второе знамение' : 'Знамение партии'}: ${esc(o.name)}</h2><p style="text-align:center">${esc(o.text)}</p><p class="muted" style="text-align:center">${two ? `Теперь действуют оба: и «${esc(OMEN[v.omen].name)}», и это.` : 'Действует на всех до конца партии.'} Посмотреть ещё раз — в «Меню».</p><div class="acts"><button class="btn" data-close>Понятно</button></div>`, {
+    // закрыли — следующее окно начала хода (Раскопки, выбор, реликвия), если оно ждёт
+    onClose: () => setTimeout(() => { if (App.screen === 'game' && !sheetOpen()) App.update(); }, 60),
+  });
   sfx('discover');
   if (!RM()) { const g = $('.omenbig', s.el); if (g) g.animate([{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'ease-out' }); }
   return true;

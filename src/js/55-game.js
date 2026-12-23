@@ -53,7 +53,7 @@ function showGame(v) {
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
         ${v.mods ? modsBtnHTML(v) : ''}
-        <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(pow ? pow.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : '<small>сила</small>'}</button>
+        <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(pow ? pow.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : (me.pwc ? `<small class="cnt">${me.pwc}</small>` : '<small>сила</small>')}</button>
         <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
         <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
         <i class="brk"></i>
@@ -100,11 +100,11 @@ function gameSheets(v) {
   const netWait = c.kind !== 'solo' && me.ready;
   const discMin = !!(me.disc && me.disc.length && App.discMin === me.disc[0].u);
   const chMin = !!(me.choice && !(me.disc && me.disc.length) && App.choiceMin === choiceKey(v));
+  // новое знамение (показывается один раз) — первым: оно может сразу что-то дать («Дары небес» — Раскопки), и должно быть понятно откуда
+  if (v.omen && !sheetOpen() && omenIntro(v, c.gid)) return;
   if (me.disc && me.disc.length && !discMin) showDiscover(me.disc, me.discT);
   else if (me.choice && !chMin && !netWait) showChoice(v);
   else {
-    // знамение (показывается один раз) — раньше ждущей реликвии: реликвия может ждать сколько угодно ходов
-    if (v.omen && !sheetOpen()) omenIntro(v, c.gid);
     if ((me.relq || []).length && me.board.length && !netWait && !sheetOpen() && App.relMin !== relicKey(v)) relicSheet(v);
   }
 }
@@ -604,5 +604,5 @@ function gameMenu() {
 
 window.addEventListener('resize', () => {
   if (App.screen === 'game' && App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => showGame(App.view), 120); }
-  if (App.screen === 'fight') layoutFight();
+  if (App.screen === 'fight') { layoutFight(); if (App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => bakeArena(arenaOf(App.view).id), 200); } }
 });

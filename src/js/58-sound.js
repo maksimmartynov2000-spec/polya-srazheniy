@@ -125,6 +125,7 @@ function clang(f, dur, o) {
 }
 
 const SFX = {
+  dice() { [0, 0.07, 0.13, 0.2].forEach((t, i) => { tone(420 - i * 45, 0.05, { f2: 240, vol: 0.12, at: t }); hiss(0.03, { ft: 'bandpass', f: 1800, vol: 0.12, at: t }); }); },
   coin() { clang(1900, 0.22, { vol: 0.07 }); clang(2350, 0.3, { vol: 0.055, at: 0.07 }); },
   // вещь надета: два удара молота по наковальне
   forge() { clang(760, 0.32, { vol: 0.1 }); clang(1140, 0.28, { vol: 0.08, at: 0.11 }); },

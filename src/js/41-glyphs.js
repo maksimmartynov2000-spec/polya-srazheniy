@@ -1,42 +1,56 @@
-// ===================== РИСУНКИ: Оборотни, Пираты, новые свойства, реликвии (17.12.2026) =====================
-// Тот же стиль, что в 40-art, 41-art2, 42-art3: знак 48×48, линии; f — заливка (акцент), fo — тело.
-// На карточке знак становится «наклейкой» (artURL в 43-color): белая кайма, тело цветом краски, тёмный контур.
-
-Object.assign(GLYPH, {
-  // Пираты: Прилив
-  po_crab: '<path d="M10 30c0-6 6-10 14-10s14 4 14 10-6 8-14 8-14-2-14-8z" class="fo"/><path d="M12 14c-5-1-7-6-4-10l3 4 3-3c2 4 1 8-2 9zM36 14c5-1 7-6 4-10l-3 4-3-3c-2 4-1 8 2 9z" class="fo"/><path d="M14 22l-2-8M34 22l2-8M20 21v-5M28 21v-5M10 31l-6 2M11 35l-5 5M38 31l6 2M37 35l5 5M19 31c3 2 7 2 10 0"/><circle cx="20" cy="15" r="2" class="f"/><circle cx="28" cy="15" r="2" class="f"/>',
-  po_mako: '<path d="M6 26c8-8 22-10 33-5l6 5-6 4c-11 5-25 3-33-4z" class="fo"/><path d="M8 26L2 17c2 4 3 6 6 9-3 3-4 5-6 9z" class="fo"/><path d="M20 19l4-10 6 11" class="fo"/><path d="M24 31l-3 6 7-4M30 22v7M33 22v7M38 28h4"/><circle cx="37" cy="24" r="1.6" class="f"/>',
-  po_honu: '<path d="M16 18c-6-5-11-5-13-2 3 4 7 6 13 6zM32 18c6-5 11-5 13-2-3 4-7 6-13 6z" class="fo"/><path d="M20 10c0-4 2-6 4-6s4 2 4 6" class="fo"/><ellipse cx="24" cy="25" rx="10" ry="13" class="fo"/><path d="M17 35l-6 5M31 35l6 5M24 38v4M24 18l5 4v6l-5 4-5-4v-6zM24 13v5M24 32v6M14 21l5 1M34 21l-5 1M14 30l5-2M34 30l-5-2"/><path d="M24 20l3 3v4l-3 3-3-3v-4z" class="f"/>',
-  po_mano: '<path d="M20 9l4-7 4 7" class="fo"/><path d="M4 22c4-9 12-14 20-14s16 5 20 14c-2 11-10 18-20 18S6 33 4 22z" class="fo"/><path d="M11 25c5-4 21-4 26 0-4 9-22 9-26 0z" class="f"/><path d="M12 25l3 3 3-3 3 3 3-3 3 3 3-3 3 3 3-3M15 31l3-2 3 2 3-2 3 2 3-2 3 2M5 26l3 2M43 26l-3 2"/><circle cx="12" cy="17" r="1.8" class="f"/><circle cx="36" cy="17" r="1.8" class="f"/>',
-  po_whale: '<path d="M4 30c0-8 7-13 17-13 9 0 15 5 18 11l4-6 3 1-3 8 4 5-4 1-5-4c-4 6-11 8-19 8C10 41 4 37 4 30z" class="fo"/><path d="M8 33c6 3 14 3 20 1M11 37h12M17 17c-1-4 0-7 2-9M17 17c-3-3-6-4-9-3M17 17c3-3 6-4 9-3"/><circle cx="12" cy="27" r="1.6" class="f"/>',
-  tk_wave: '<path d="M4 40c0-16 10-30 26-30 8 0 13 6 11 13-2 5-9 5-11 0 4 1 6-2 5-5-1-2-4-3-6-2-10 2-16 12-16 24z" class="fo"/><path d="M4 44h40M16 40c0-8 3-14 8-16"/><circle cx="38" cy="36" r="2" class="f"/><circle cx="32" cy="38" r="1.4" class="f"/>',
-
-  // прежние фракции: новые существа
-  no_frost: '<path d="M11 24c0-11 6-17 13-17s13 6 13 17z" class="fo"/><path d="M11 24l3 15 3-9 3 13 4-13 4 13 3-13 3 9 3-15z" class="fo"/><path d="M14 9l-4-6M34 9l4-6M15 16l6 2M33 16l-6 2M24 7V2M24 19v4M20 27h8"/><circle cx="18" cy="20" r="1.8" class="f"/><circle cx="30" cy="20" r="1.8" class="f"/>',
-  eg_scorpion: '<ellipse cx="24" cy="28" rx="6" ry="8" class="fo"/><path d="M20 21c-4-2-6-6-6-11M28 21c4-2 6-6 6-11M14 10l-4-3M14 10l1-5M34 10l4-3M34 10l-1-5M18 26l-7-2M18 30l-7 2M18 33l-6 5M30 26l7-2M30 30l7 2M30 33l6 5M24 36c0 6 4 9 9 8s6-7 2-10"/><path d="M35 34l-4-4 5 0z" class="f"/>',
-  jp_tsuchigumo: '<ellipse cx="24" cy="31" rx="9" ry="10" class="fo"/><circle cx="24" cy="17" r="6" class="fo"/><path d="M19 15l-8-6-5 3M18 18l-10-2-4 6M17 22l-9 2-4 7M17 26l-8 6-2 8M29 15l8-6 5 3M30 18l10-2 4 6M31 22l9 2 4 7M31 26l8 6 2 8M20 30l8 6M28 30l-8 6"/><circle cx="21.5" cy="16" r="1.4" class="f"/><circle cx="26.5" cy="16" r="1.4" class="f"/>',
-  ne_bog: '<path d="M8 42c-3-5-1-11 3-13-1-6 4-12 10-12 3-4 9-5 12-1 6 1 8 7 6 11 4 3 5 9 1 13l-1 2H9z" class="fo"/><path d="M14 42v3M30 42v3M21 32c2 2 6 2 8 0M40 16V4M40 8l3-3M44 16V9"/><circle cx="20" cy="26" r="2" class="f"/><circle cx="30" cy="26" r="2" class="f"/><circle cx="8" cy="18" r="2"/>',
-  ne_thief: '<path d="M8 44c0-20 6-33 16-33s16 13 16 33zM16 30c0-6 3-10 8-10s8 4 8 10-3 9-8 9-8-3-8-9z" class="fo" fill-rule="evenodd"/><path d="M13 24c4-2 18-2 22 0v6c-4 2-18 2-22 0zM17 26h5v3h-5zM26 26h5v3h-5z" class="f" fill-rule="evenodd"/><path d="M21 35h6M18 11c2-6 10-6 12 0"/>',
-  ne_spring: '<path d="M20 22c0 8-2 12-4 16h16c-2-4-4-8-4-16z" class="fo"/><circle cx="24" cy="14" r="7" class="fo"/><path d="M21 14h1M26 14h1M22 18c1 1 3 1 4 0M20 25c-6-2-11 2-12 9M28 25c6-2 11 2 12 9M4 42c4-3 8 3 12 0s8 3 12 0 8 3 12 0 4 1 4 1"/><circle cx="8" cy="36" r="2" class="f"/><circle cx="40" cy="36" r="2" class="f"/>',
-
-  // герои
-  h_maui: '<path d="M30 4v26c0 8-6 12-12 11s-8-8-4-12l5 4 0-6"/><path d="M27 4h6v4h-6z" class="f"/><circle cx="11" cy="11" r="5" class="fo"/><path d="M11 2v2M3 11h2M5 5l1.5 1.5M17 5l-1.5 1.5"/>',
-  h_pele: '<path d="M8 23l26-9 4 12-26 9z" class="fo"/><circle cx="17" cy="34" r="7" class="fo"/><circle cx="17" cy="34" r="2" class="f"/><path d="M38 20l5-2M8 43h20M40 8c2-2 4-2 6 0"/><circle cx="43" cy="12" r="1.8" class="f"/>',
-
-  // фракции
+// ===================== ЗНАЧКИ =====================
+// Простые знаки 48×48 в одном стиле: линии, класс f — заливка, fo — полупрозрачная заливка. Знаки фракций, свойств, таверны и реликвий.
+// Существа, заклинания, вещи и герои — персонажи и предметы из 44-figure….
+const GLYPH = {
+  // знаки фракций
+  t_gr: '<path d="M10 8h28v14c0 10-6 16-14 20-8-4-14-10-14-20z" class="fo"/><path d="M24 4v34M18 12h12"/>',
+  t_no: '<path d="M11 31c0-10 5-17 13-17s13 7 13 17z" class="fo"/><path d="M13 24c-6-2-9-8-8-15 3 4 6 7 10 8M35 24c6-2 9-8 8-15-3 4-6 7-10 8M9 31h30M24 14v17M17 37v4M31 37v4"/>',
+  t_eg: '<path d="M20 6h8l-1 12 12-1v8l-12-1 1 17h-8l1-17-12 1v-8l12 1z" class="fo"/>',
+  t_sl: '<path d="M24 4c10 8 14 18 10 28-3 6-7 9-10 12-3-3-7-6-10-12-4-10 0-20 10-28z" class="fo"/><path d="M24 12v32M24 22l-6-4M24 22l6-4M24 30l-7-4M24 30l7-4"/>',
+  t_jp: '<path d="M10 23c0-10 6-17 14-17s14 7 14 17c0 5-2 8-5 9v8H15v-8c-3-1-5-4-5-9z" class="fo"/><circle cx="18" cy="23" r="3.5" class="f"/><circle cx="30" cy="23" r="3.5" class="f"/><path d="M24 28l-2 4h4zM20 35v5M24 35v5M28 35v5"/>',
+  t_az: '<path d="M8 20h32c0 12-6 20-16 20S8 32 8 20z" class="fo"/><path d="M6 20h36M14 39l-2 5M34 39l2 5"/><circle cx="18" cy="13" r="3"/><circle cx="27" cy="9" r="2"/><circle cx="32" cy="15" r="1.6" class="f"/>',
+  t_ne: '<path d="M9 9l25 25M39 9L14 34M30 38l8-8M10 30l8 8M34 34l6 6M14 34l-6 6"/><circle cx="24" cy="21" r="4" class="fo"/>',
+  t_sp: '<path d="M12 10h22a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H14"/><path d="M12 10a4 4 0 0 0-4 4v2h8v-2a4 4 0 0 0-4-4zM14 42a4 4 0 0 1-4-4v-2h8v2"/><path d="M20 18h12M20 24h12M20 30h8"/>',
+  t_ce: '<path d="M6 38c6 3 30 3 36 0-3-2-7-3-10-3L26 6c-1-2-3-2-4 0l-6 29c-3 0-7 1-10 3z" class="fo"/><path d="M17 31c4 1 10 1 14 0"/><path d="M24 15l1.4 3.2 3.4.3-2.6 2.2.8 3.3-3-1.8-3 1.8.8-3.3-2.6-2.2 3.4-.3z" class="f"/>',
+  t_cn: '<path d="M14 9h20l8 11-18 22L6 20z" class="fo"/><path d="M6 20h36M14 9l4 11 6 22M34 9l-4 11-6 22M18 20l6-11 6 11"/>',
+  t_me: '<circle cx="16" cy="16" r="10" class="fo"/><circle cx="16" cy="16" r="3.4"/><path d="M23 23l18 18M33 33l4-4M37 37l4-4"/>',
+  t_pe: '<path d="M6 41c4-14 12-27 27-35l-2 10 8-4-2 10 8-2c-4 10-12 17-25 19-4 0-8 1-14 2z" class="fo"/><path d="M6 41L30 15M18 29l11 1M12 35l11 4"/>',
   t_in: '<path d="M31 5a17 17 0 1 0 12 27A19 19 0 0 1 31 5z" class="fo"/><path d="M11 15l6 19M18 11l6 21M25 9l5 19"/>',
   t_po: '<circle cx="24" cy="9" r="4"/><path d="M24 13v29M16 20h16M8 30c2 8 8 12 16 12s14-4 16-12M8 30l-3 4M8 30l4 1M40 30l3 4M40 30l-4 1"/>',
-
-  // свойства боя (значки на карточке) и новые механики
+  t_gb: '<path d="M14 22Q5 23 1 11q9-1 14 5 3-7 9-7t9 7q5-6 14-5-4 12-13 11 0 13-10 15Q14 35 14 22z" class="fo"/><circle cx="19" cy="21" r="2.4" class="f"/><circle cx="29" cy="21" r="2.4" class="f"/><path d="M24 22l-2 5h4M18 31q6 4 12 0"/>',
+  // свойства
+  k_taunt: '<path d="M24 5l15 6v12c0 9-6 16-15 20-9-4-15-11-15-20V11z" class="fo"/>',
+  k_shield: '<circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="9" class="fo"/>',
+  k_poison: '<path d="M24 6c6 10 12 16 12 23a12 12 0 0 1-24 0c0-7 6-13 12-23z" class="fo"/>',
+  k_reborn: '<path d="M24 22c-4-2-6-6-6-9a6 6 0 0 1 12 0c0 3-2 7-6 9zM24 22v20M15 28h18"/>',
+  k_wind: '<path d="M6 18h22a5 5 0 1 0-5-5M6 26h30a5 5 0 1 1-5 5M6 34h14"/>',
+  k_dr: '<path d="M12 22a12 12 0 0 1 24 0c0 5-2 8-4 10v6H16v-6c-2-2-4-5-4-10z" class="fo"/><circle cx="19" cy="23" r="3" class="f"/><circle cx="29" cy="23" r="3" class="f"/>',
+  k_fx: '<path d="M27 4L12 27h11l-3 17 16-24H25z" class="fo"/>',
+  k_merge: '<path d="M10 8l10 12v20M38 8L28 20v20"/><path d="M20 20h8v6h-8z" class="fo"/>',
   k_thorns: '<circle cx="24" cy="24" r="8" class="fo"/><path d="M20.9 14.5L24 4L27.1 14.5zM28.5 15.1L38.1 9.9L32.9 19.5zM33.5 20.9L44 24L33.5 27.1zM32.9 28.5L38.1 38.1L28.5 32.9zM27.1 33.5L24 44L20.9 33.5zM19.5 32.9L9.9 38.1L15.1 28.5zM14.5 27.1L4 24L14.5 20.9zM15.1 19.5L9.9 9.9L19.5 15.1z" class="f"/>',
   k_split: '<circle cx="24" cy="10" r="6" class="fo"/><path d="M21 16l-7 12M27 16l7 12"/><circle cx="12" cy="35" r="7" class="fo"/><circle cx="36" cy="35" r="7" class="fo"/>',
   k_stealth: '<path d="M5 20c8 9 30 9 38 0"/><path d="M11 26l-4 5M19 29l-2 6M29 29l2 6M37 26l4 5"/>',
   k_regen: '<path d="M24 41C10 32 5 24 5 16a9 9 0 0 1 19-3 9 9 0 0 1 19 3c0 8-5 16-19 25z" class="fo"/><path d="M24 17v14M17 24h14"/>',
+  k_hunt: '<path d="M13 5l5 1-7 36-4-2z" class="fo"/><path d="M24 4h5l-4 38h-4z" class="fo"/><path d="M35 5l5 1-3 35-4 1z" class="fo"/>',
+  k_stone: '<path d="M6 33l5-15 12-9 14 5 6 14-7 10H13z" class="fo"/><path d="M12 19l10 6 15-10M22 25l-3 13M22 25l12 7"/>',
+  k_last: '<path d="M7 43L27 20"/><path d="M20 12q12-8 20 2 4 10-4 20-4-8-9-13-4-5-7-9z" class="fo"/><path d="M41 38l2 5 4 1M33 40l-1 5" stroke-width="2.6"/>',
+  k_grow: '<path d="M24 41V22"/><path d="M24 25Q8 25 6 9 23 8 24 25zM24 21Q26 6 42 6 41 22 24 21z" class="fo"/><path d="M12 42h24"/>',
+  // значки таверны и интерфейса
+  i_cart: '<path d="M5 8h6l5 22h22l5-15H13"/><circle cx="19" cy="38" r="3.4" class="f"/><circle cx="34" cy="38" r="3.4" class="f"/><path d="M16 22h24" class="fo"/>',
+  i_gold: '<circle cx="24" cy="24" r="17" class="fo"/><circle cx="24" cy="24" r="12"/><path d="M24 15l2.6 6 6.4.5-4.9 4.1 1.6 6.3-5.7-3.4-5.7 3.4 1.6-6.3-4.9-4.1 6.4-.5z" class="f"/>',
+  i_up: '<path d="M24 8L10 24h8v16h12V24h8z" class="fo"/>',
+  i_roll: '<path d="M38 20a15 15 0 0 0-27-5M10 28a15 15 0 0 0 27 5"/><path d="M11 6v9h9M37 42v-9h-9"/>',
+  i_freeze: '<path d="M24 5v38M8 14l32 20M8 34l32-20M19 8l5 5 5-5M19 40l5-5 5 5M7 20l7 1-2 6M41 28l-7-1 2-6M7 28l7-1-2-6M41 20l-7 1 2 6"/>',
+  i_armor: '<path d="M24 5l16 6v11c0 10-7 17-16 21C15 39 8 32 8 22V11z" class="fo"/><path d="M24 12v24"/>',
+  i_heart: '<path d="M24 41C10 32 5 24 5 16a9 9 0 0 1 19-3 9 9 0 0 1 19 3c0 8-5 16-19 25z" class="fo"/>',
+  i_bank: '<path d="M8 20h32v20H8z" class="fo"/><path d="M8 20c0-8 6-12 16-12s16 4 16 12M8 28h32M21 25h6v7h-6z"/>',
+  i_cheap: '<path d="M6 24L22 8h18v18L24 42z" class="fo"/><circle cx="33" cy="15" r="3"/>',
   i_tide: '<path d="M4 16c4-4 8 4 12 0s8 4 12 0 8 4 12 0M4 26c4-4 8 4 12 0s8 4 12 0 8 4 12 0M4 36c4-4 8 4 12 0s8 4 12 0 8 4 12 0"/>',
-  // заклинание на выбранное существо
   i_target: '<circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="6" class="f"/><path d="M24 2v10M24 36v10M2 24h10M36 24h10"/>',
   i_relic: '<circle cx="24" cy="6" r="3.5"/><circle cx="24" cy="27" r="16" class="fo"/><path d="M24 16l3.1 6.6 7.2.9-5.3 5 1.4 7.1-6.4-3.5-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" class="f"/>',
-
+  i_item: '<path d="M33 5h10v10L23 35l-10-10z" class="fo"/><path d="M10 26l12 12M7 41l9-9"/><circle cx="7" cy="41" r="3" class="f"/>',
+  i_dice: '<path d="M24 4l17 9v21l-17 10L7 34V13z" class="fo"/><path d="M7 13l17 9 17-9M24 22v22"/><circle cx="24" cy="13" r="2.2" class="f"/><circle cx="13" cy="25" r="2" class="f"/><circle cx="18" cy="35" r="2" class="f"/><circle cx="33" cy="30" r="2.2" class="f"/>',
+  i_hero: '<path d="M8 44c0-10 7-15 16-15s16 5 16 15z" class="fo"/><circle cx="24" cy="17" r="10" class="fo"/>',
   // реликвии
   rl_sword: '<path d="M24 3l4 6v21h-8V9z" class="fo"/><path d="M14 30h20M24 30v9M24 12v15"/><circle cx="24" cy="42" r="3" class="f"/>',
   rl_shield: '<circle cx="24" cy="24" r="18" class="fo"/><circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="4.5" class="f"/><circle cx="24" cy="9" r="1.4" class="f"/><circle cx="24" cy="39" r="1.4" class="f"/><circle cx="9" cy="24" r="1.4" class="f"/><circle cx="39" cy="24" r="1.4" class="f"/>',
@@ -60,15 +74,5 @@ Object.assign(GLYPH, {
   rl_lantern: '<path d="M18 4h12M24 4v5M15 13h18l2 4v20l-2 4H15l-2-4V17z" class="fo"/><path d="M15 13l3-4h12l3 4M13 41h22"/><path d="M24 19c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z" class="f"/>',
   rl_tower: '<path d="M10 5h28v24c0 8-6 13-14 15-8-2-14-7-14-15z" class="fo"/><path d="M10 13h28M24 5v39M10 21h28"/><path d="M16 5v8M32 5v8" class="f"/><circle cx="24" cy="30" r="4" class="f"/>',
   rl_crownw: '<path d="M6 16l9 8 9-14 9 14 9-8-4 22H10z" class="fo"/><path d="M10 38h28v5H10z" class="f"/><circle cx="6" cy="15" r="2.6" class="f"/><circle cx="24" cy="9" r="2.6" class="f"/><circle cx="42" cy="15" r="2.6" class="f"/><path d="M17 31l7-5 7 5"/>',
-});
-
-// краски: Оборотни — шафран на малиновом, Пираты — лагуна на лаймовом
-Object.assign(PAL, {
-  saffron: ['#E8862A', '#FFD48A', '#2F6FB8'], lagoon: ['#1E96B4', '#A6E8F0', '#F2734A'],
-  maize: ['#C0392B', '#F6A07A', '#F2C84A'], crane: ['#8C98A8', '#FFFFFF', '#D9342B'],
-  azure: ['#3A6FD0', '#B8D0FF', '#F2C84A'],
-  thief: ['#5E4A80', '#C8B8E8', '#1E1A24'],
-});
-Object.assign(TRIBE_PAL, { in: 'saffron', po: 'lagoon' });
-Object.assign(PAL_ID, {
-});
+  rl_axe: '<path d="M12 43L28 9"/><path d="M24 12q14-8 18 4 0 10-10 14-1-8-13-9z" class="fo"/>',
+};

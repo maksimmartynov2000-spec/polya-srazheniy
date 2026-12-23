@@ -29,10 +29,15 @@ function smartValue(G, P, m, inShop) {
   if (m.g) v += sw(P, 'gold');
   v += c.tier * (sw(P, 'tier') + sw(P, 'tierL') * late);
   if (c.fx.eot || c.fx.sot) v += sw(P, 'grow') * (1 - late) + sw(P, 'growL') * late;
+  // двойное существо — как лучшая из двух своих фракций
   if (c.tribe !== 'ne' && !c.token) {
-    let n = 0;
-    for (const x of P.board) if (x !== m && tribeOf(x) === c.tribe) n++;
-    v += sbias(P, 't:' + c.tribe) + n * sbias(P, 'f:' + c.tribe) + (n >= 3 ? sw(P, 'core') : 0);
+    let bv = -Infinity;
+    for (const t of tribesOf(c)) {
+      let n = 0;
+      for (const x of P.board) if (x !== m && isTribe(x, t)) n++;
+      bv = Math.max(bv, sbias(P, 't:' + t) + n * sbias(P, 'f:' + t) + (n >= 3 ? sw(P, 'core') : 0));
+    }
+    v += bv;
   }
   if (inShop && !m.g) {
     let own = 0;
@@ -76,7 +81,6 @@ function smartTurn(G, P) {
     return G.round - sw(P, 'up' + P.tier) + 0.5 + sw(P, 'upGold') * (P.gold - c - 2) + sw(P, 'upPow') * (ratio() - 1) - (hp() <= 12 ? sw(P, 'upLow') : 0)
       + (st === 'eco' ? 0.8 : st === 'tempo' ? -0.8 : 0);
   };
-  const holdInHand = (m) => m.id === 'ne_egg' && m.atk < 4 * (m.g ? 2 : 1) && P.board.length >= 2 && P.hand.length < RULES.maxHand - 1;
   const usable = (sp, inHand) => { // можно ли применить заклинание сейчас
     const s = SPELL[sp.id];
     if (!s.can) return true;
@@ -99,7 +103,7 @@ function smartTurn(G, P) {
       if (go({ t: 'play', u: m.u, onto: host.u })) return true;
     }
     if (P.board.length >= RULES.maxBoard) return false;
-    return go({ t: 'play', u: m.u, at: SAC_LEFT.includes(m.id) ? sacSpot(G, P, m) : P.board.length });
+    return go({ t: 'play', u: m.u, at: playSpot(G, P, m) });
   };
 
   let rolls = 0;
@@ -110,7 +114,7 @@ function smartTurn(G, P) {
     const hs = P.hand.find((m) => m.sp && usable(m, true));
     if (hs && go({ t: 'play', u: hs.u, tg: aim(hs) })) continue;
     // рука — на стол: золотые первыми (Раскопки), дальше по ценности
-    const inHand = P.hand.filter((m) => !m.sp && !holdInHand(m));
+    const inHand = P.hand.filter((m) => !m.sp);
     if (inHand.length) {
       const h = best(inHand, (m) => val(m) + (m.g ? 100 : 0));
       if (playMinion(h.m)) continue;
@@ -152,6 +156,7 @@ function smartTurn(G, P) {
         .filter((x) => (fxOf(x.m).gone || pay >= 4 || (CARD[x.m.id].token && (pay >= 2 || P.board.length >= 6))) && x.gain > 0).sort((a, b) => b.gain - a.gain)[0];
       if (cand) { go({ t: 'sell', u: cand.m.u }); continue; }
     }
+    botPrepPower(G, P);
     const ps = powerState(G, P);
     if (ps.active && ps.can && botPowerOk(G, P) && go({ t: 'power' })) continue;
     if (upScore() + sw(P, 'upRest') > 0 && go({ t: 'up' })) continue;

@@ -37,6 +37,7 @@
   --pe: #E2473F; --pe2: #A82822;
   --in: #9A6B3E; --in2: #634222;
   --po: #4568E6; --po2: #2A44A8;
+  --gb: #C9B81F; --gb2: #7E7110;
   --ne: #8B93A3; --ne2: #5B6272;
   --sp: #D14FA6; --sp2: #8E2A70;
   --ivory: #F7EFDC;
@@ -148,7 +149,7 @@ input { -webkit-user-select: text; user-select: text; }
 /* меню — тот же деревянный стол, веер карт и золотая корона */
 .page.menu { background: none; }
 .menu {
-  --text: #FBEFD6; --muted: #DCC59C; --gold: #FFD87E; --gold2: #F2C04E; --line: rgba(255, 205, 120, .4); --surface: rgba(30, 15, 5, .62);
+  --text: #FBEFD6; --muted: #DCC59C; --gold: #FFD87E; --gold-text: #40260A; --gold2: #F2C04E; --line: rgba(255, 205, 120, .4); --surface: rgba(30, 15, 5, .62);
   color: var(--text); display: flex; align-items: center; justify-content: center;
 }
 .menu .wrap { width: 100%; max-width: 560px; }
@@ -286,6 +287,7 @@ input { -webkit-user-select: text; user-select: text; }
 .tr-pe { --tc: var(--pe); --tc2: var(--pe2); }
 .tr-in { --tc: var(--in); --tc2: var(--in2); }
 .tr-po { --tc: var(--po); --tc2: var(--po2); }
+.tr-gb { --tc: var(--gb); --tc2: var(--gb2); }
 .tr-ne { --tc: var(--ne); --tc2: var(--ne2); }
 .tr-sp { --tc: var(--sp); --tc2: var(--sp2); }
 /* окно со сценой и рисунок: картинка чуть выше окна — существо «выходит» из рамки */
@@ -293,19 +295,11 @@ input { -webkit-user-select: text; user-select: text; }
 .card .scn { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: var(--tc2) center / cover no-repeat; box-shadow: 0 0 0 1px var(--edge); }
 .card .scn::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 3px 6px rgba(0, 0, 0, .35); }
 .card .art .gl { width: 76%; height: 76%; color: var(--ivory); }
-.card .art img.ci { position: relative; width: auto; height: 104%; aspect-ratio: 1; max-width: none; flex: 0 0 auto; pointer-events: none; -webkit-user-drag: none; user-select: none; }
-.gl.cg { overflow: visible; }
-.gl.cg .cg-h * { stroke: #FFF8E8; stroke-width: 7.4; fill: none; }
-.gl.cg .cg-h .fo, .gl.cg .cg-h .f { fill: #FFF8E8; fill-opacity: 1; }
-.gl.cg .cg-u * { stroke: var(--c1); stroke-width: 4.8; fill: none; }
-.gl.cg .cg-u .fo, .gl.cg .cg-u .f { fill: var(--c1); fill-opacity: 1; }
-.gl .cg-o * { stroke: var(--ink); stroke-width: 1.8; fill: none; }
-.gl .cg-o .fo { fill: var(--c2); fill-opacity: 1; }
-.gl .cg-o .f { fill: var(--c3); stroke: var(--ink); stroke-width: 1; }
+.card .art img.ci { position: relative; width: auto; height: 112%; margin-top: -3%; aspect-ratio: 1; max-width: none; flex: 0 0 auto; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 /* портрет героя (43-color.js) — во весь кружок; предмет героя — на крупных портретах */
 .hp-port { overflow: hidden; }
-.hp-port .gl.hart { width: 100%; height: 100%; stroke: none; }
-.lbi .hattr, .pow .hattr, .game.pp .hattr { display: none; }
+.hp-port { background: center / cover no-repeat; }
+.hp-port .hart { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 /* имя — лента под окном; шрифт узкий и встроенный, поэтому на всех устройствах помещается одинаково */
 .card .nm {
   position: absolute; left: 0; right: 0; top: 62%; height: max(15px, calc(var(--cw, 90px) * .185)); padding: 0 2px;
@@ -336,6 +330,30 @@ input { -webkit-user-select: text; user-select: text; }
   background: radial-gradient(circle at 40% 28%, #fff, #EFE3C6 80%); box-shadow: 0 0 0 1.5px var(--tc2), 0 2px 3px rgba(0, 0, 0, .4);
 }
 .card .trb .gl { width: 74%; height: 74%; color: var(--tc2); stroke-width: 3.4; }
+/* двойное существо: рамка двух цветов по диагонали и два знака */
+.card.duo:not(.gold):not(.stn) { background: linear-gradient(118deg, color-mix(in srgb, var(--tc) 60%, #fff) 0%, var(--tc) 14%, var(--tc2) 49.5%, var(--dc2) 50.5%, var(--dc) 88%, color-mix(in srgb, var(--dc) 70%, #fff) 100%); }
+.d-gr { --dc: var(--gr); --dc2: var(--gr2); }
+.d-no { --dc: var(--no); --dc2: var(--no2); }
+.d-eg { --dc: var(--eg); --dc2: var(--eg2); }
+.d-sl { --dc: var(--sl); --dc2: var(--sl2); }
+.d-jp { --dc: var(--jp); --dc2: var(--jp2); }
+.d-az { --dc: var(--az); --dc2: var(--az2); }
+.d-ce { --dc: var(--ce); --dc2: var(--ce2); }
+.d-cn { --dc: var(--cn); --dc2: var(--cn2); }
+.d-me { --dc: var(--me); --dc2: var(--me2); }
+.d-pe { --dc: var(--pe); --dc2: var(--pe2); }
+.d-in { --dc: var(--in); --dc2: var(--in2); }
+.d-po { --dc: var(--po); --dc2: var(--po2); }
+.d-gb { --dc: var(--gb); --dc2: var(--gb2); }
+.card.duo .trb { left: 38.5%; }
+.card.duo .trb.t2 { left: 61.5%; }
+/* Всход — сколько ходов до взрослого */
+.card .grw {
+  position: absolute; left: -4%; top: 27%; width: max(17px, calc(var(--cw, 90px) * .21)); height: max(17px, calc(var(--cw, 90px) * .21)); z-index: 3;
+  border-radius: 50% 50% 50% 8%; display: flex; align-items: center; justify-content: center; font: 700 max(12px, calc(var(--cw, 90px) * .15))/1 var(--fc);
+  color: #fff; background: radial-gradient(circle at 38% 28%, #8FE07A, #2E8A3C); box-shadow: 0 0 0 1.5px #F2FFE6, 0 1px 3px rgba(0, 0, 0, .5); text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+}
+.card .grw ~ .rlc, .card .rlc ~ .grw, .card .eqb ~ .grw { top: 45%; }
 /* уровень таверны — вымпел слева сверху */
 .card .tier {
   position: absolute; left: 7%; top: calc(var(--cw, 90px) * -.03); width: max(17px, calc(var(--cw, 90px) * .2)); height: max(21px, calc(var(--cw, 90px) * .255));
@@ -444,13 +462,14 @@ html.ing #table { display: block; }
   linear-gradient(180deg, rgba(27, 16, 8, .5) 0, rgba(27, 16, 8, 0) 16%, rgba(27, 16, 8, 0) 74%, var(--tend) 100%),
   radial-gradient(80% 60% at 50% 34%, rgba(255, 190, 96, .3), rgba(255, 170, 70, .1) 48%, rgba(0, 0, 0, 0) 72%),
   radial-gradient(120% 95% at 50% 42%, rgba(12, 5, 0, 0) 42%, rgba(12, 5, 0, .72) 100%); }
+/* арена боя (44f-arena): своя у каждой партии; сверху и снизу темнее — там подписи и кнопки */
+#table.arena { background: #4A2D17 var(--arena, var(--wood, none)) 50% 50% / 100% 100% no-repeat; }
 #table.arena::before { background:
-  linear-gradient(180deg, rgba(110, 18, 14, .5) 0, rgba(60, 14, 10, .12) 40%, rgba(12, 26, 54, .12) 60%, rgba(14, 36, 82, .42) 88%, var(--tend) 100%),
-  radial-gradient(70% 26% at 50% 50%, rgba(255, 196, 104, .36), rgba(255, 170, 70, 0) 100%),
-  radial-gradient(120% 95% at 50% 50%, rgba(12, 5, 0, .12) 40%, rgba(12, 5, 0, .76) 100%); }
+  linear-gradient(180deg, rgba(70, 12, 10, .62) 0, rgba(60, 14, 10, .1) 24%, rgba(12, 26, 54, .06) 66%, rgba(10, 22, 52, .5) 88%, var(--tend) 100%),
+  radial-gradient(120% 95% at 50% 50%, rgba(12, 5, 0, .06) 45%, rgba(12, 5, 0, .5) 100%); }
 /* в таверне и бою палитра своя, одна для светлой и тёмной темы: светлый текст на тёмном дереве */
 .game, .fight {
-  --text: #FBEFD6; --muted: #DCC59C; --gold: #FFD87E; --gold2: #F2C04E; --danger: #FF8E7C; --good: #8FE6A2; --line: #6B4A2A;
+  --text: #FBEFD6; --muted: #DCC59C; --gold: #FFD87E; --gold-text: #40260A; --gold2: #F2C04E; --danger: #FF8E7C; --good: #8FE6A2; --line: #6B4A2A;
   --surface: #4C2F19; --surface2: #5E3C21; --bg: #2A1A0D; --shadow: 0 2px 5px rgba(0, 0, 0, .4);
   color: var(--text);
 }
@@ -655,9 +674,12 @@ html.ing #table { display: block; }
 #fxl > .bolt { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#FFF6D0, #F2B33D 60%, rgba(242, 179, 61, 0)); box-shadow: 0 0 16px 6px rgba(255, 190, 80, .55); }
 #fxl > .fxdrop { width: 20px; height: 26px; background: radial-gradient(circle at 40% 35%, #D9FFD9, #3DBE5C 55%, #167A32); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: 0 0 10px rgba(80, 220, 110, .7); }
 #fxl > .fxbadge { width: 64px; height: 64px; }
+#fxl > .fxdice { width: 58px; height: 58px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
+#fxl > .fxdice svg { display: block; width: 100%; height: 100%; }
 #fxl > .dmg.hero { color: #fff; font-size: 20px; text-shadow: 0 0 6px var(--c, #FFD66B), 0 0 16px var(--c, #FFD66B), 0 2px 0 rgba(0, 0, 0, .55); }
 #fxl > .dmg.wind { color: #EAF7FF; font-size: 22px; text-shadow: 0 0 6px #2C7FB8, 0 2px 0 #1D5F8E, 0 0 14px rgba(120, 200, 255, .8); }
 #fxl > .dmg.sleep { color: #F1E6FF; font-size: 20px; text-shadow: 0 0 6px #5B2E9E, 0 2px 0 #4A2384, 0 0 14px rgba(170, 120, 255, .8); }
+#fxl > .dmg.last { color: #FFE9DC; font-size: 19px; text-shadow: 0 0 6px #A32A14, 0 2px 0 #7A1E0E; }
 #fxl > .dmg.dr { color: #F3E8FF; font-size: 19px; text-shadow: 0 0 6px #4A2384, 0 2px 0 #3A1C68; }
 #fxl > .dmg.lbd { font-size: 18px; }
 #fxl > .beam { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(#fff, var(--c) 55%, transparent 72%); box-shadow: 0 0 14px 5px color-mix(in srgb, var(--c) 60%, transparent); }
@@ -798,7 +820,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 /* узкая строка сверху (iPhone SE боком и т. п.): значки не сжимаются, кнопки плотнее */
 .tb .gl, .tb .hp-port { flex: 0 0 auto; }
 @media (max-width: 760px), (max-height: 500px) {
-  .bar .pow.passive small { display: none; }
+  .bar .pow.passive small:not(.cnt) { display: none; }
   .bar { gap: 6px; }
   .bar .tb { padding: 4px 8px; gap: 3px; }
   .bar .tb.go { padding: 4px 13px; font-size: 17px; }
