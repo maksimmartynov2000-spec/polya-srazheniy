@@ -1186,7 +1186,24 @@ async function polish() {
   await Promise.all([rot('iphone15-land', 852, 393), rot('iphone15', 393, 852), rot('ipad', 834, 1194)]);
   await Promise.all([minus(), strip(), about()]);
   await Promise.all([bar(667, 375), bar(852, 393), bar(852, 393, 59), bar(852, 393, 59, true), bar(667, 375, 0, true), bar(393, 852, 0, true)]);
-  await Promise.all([heroes(852, 393), heroes(667, 375), calm()]);
+  // планшет: ни у одного героя подписи не вылезают из карточки
+  const wide = (w, h) => part('герои на планшете', async () => {
+    const { ctx, page } = await open(w, h);
+    const bad = await page.evaluate(async () => {
+      const out = [], ids = HERO_LIST.map((x) => x.id);
+      for (let i = 0; i < ids.length; i += 3) {
+        const o = ids.slice(i, i + 3); while (o.length < 3) o.push(ids[out.length]);
+        store.del('solo'); startSolo(); App.ctrl.G.players[0].heroOpts = o; showHeroPick(App.ctrl.view());
+        await new Promise((r) => requestAnimationFrame(r));
+        for (const c of document.querySelectorAll('.hcard')) if (c.scrollWidth > c.clientWidth + 1) out.push(c.querySelector('h3').textContent + ' ' + (c.scrollWidth - c.clientWidth));
+        if (document.documentElement.scrollWidth > innerWidth) out.push('страница ' + document.documentElement.scrollWidth);
+      }
+      return out;
+    });
+    ok(!bad.length, `${w}×${h}, выбор героя: подписи всех героев — внутри карточек ${bad.slice(0, 8).join(', ')}`);
+    await ctx.close();
+  });
+  await Promise.all([heroes(852, 393), heroes(667, 375), wide(744, 1133), wide(834, 1194), wide(1133, 744), calm()]);
   await Promise.all([tips(393, 852), tips(852, 393), tips(667, 375)]);
   await repair();
 }

@@ -940,6 +940,8 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 /* выбор героя: портрет рядом с именем; на телефоне — компактно, чтобы все три героя были видны сразу */
 .hhd { display: flex; align-items: center; gap: 12px; }
 .hhd > div:last-child { min-width: 0; }
+/* iPad mini стоя: рядом с крупным портретом длинной подписи («смотрительница кладбища») не хватало места */
+@media (min-width: 700px) and (max-width: 819px) and (min-height: 600px) { .hpick .hcard .hp-port { width: 58px; height: 58px; } .hpick .hhd { gap: 10px; } .hpick .hcard h3 { font-size: 20px; } .hpick .hcard { padding: 14px 12px; } }
 @media (max-width: 600px) {
   .hpick { padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 14px); }
   .hpick .topbar { margin-bottom: 6px; min-height: 44px; } .hpick .topbar h1 { font-size: 23px; }
