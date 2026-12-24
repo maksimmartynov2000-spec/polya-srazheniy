@@ -900,7 +900,7 @@ async function openSplash(w, h, q, extra) {
 const splashAt = (page, t) => page.evaluate((t) => {
   document.getAnimations().forEach((a) => { try { a.pause(); a.currentTime = t; } catch (e) { /* */ } });
   const el = document.getElementById('splash');
-  if (el) el.classList.toggle('ready', t >= 5400);
+  if (el) el.classList.add('ready');
   document.getAnimations().forEach((a) => { if (a.transitionProperty) a.finish(); }); // «Коснитесь» — сразу в конечном виде
 }, t);
 
@@ -945,13 +945,13 @@ async function splash() {
       const r = (s) => el.querySelector(s).getBoundingClientRect();
       const rgb = (c) => { const d = document.createElement('i'); d.style.color = c; document.body.appendChild(d); const x = getComputedStyle(d).color; d.remove(); return x; };
       const meta = document.querySelector('meta[name="theme-color"]');
-      const h1 = r('.z-h1'), tap = r('.spl-tap'), bar = r('.spl-bar'), crown = r('.z-cr svg, .z-cr');
+      const h1 = r('.z-h1'), tap = r('.spl-tap'), cap = r('.z-cap'), bar = r('.spl-bar'), crown = r('.z-cr svg, .z-cr');
       const caps = [...el.querySelectorAll('.z-cap span')];
       return {
         on: S.on && S.scene === 1,
         noX: de.scrollWidth <= innerWidth + 1 && document.body.scrollWidth <= innerWidth + 1,
         bottom: el.getBoundingClientRect().bottom >= innerHeight && getComputedStyle(de).backgroundColor === rgb(meta.content),
-        fits: h1.top > innerHeight * 0.5 && h1.left >= 0 && h1.right <= innerWidth && tap.top >= h1.bottom - 8 && bar.top >= tap.bottom - 1 && bar.bottom <= innerHeight,
+        fits: h1.top > innerHeight * 0.5 && h1.left >= 0 && h1.right <= innerWidth && cap.top >= h1.bottom - 8 && tap.top >= cap.bottom - 7 && tap.bottom <= innerHeight + 2 && bar.top >= cap.bottom - 1 && bar.bottom <= innerHeight,
         text: caps.length === 4 && caps.every((s) => s.scrollWidth <= innerWidth),
         crown: Math.abs(crown.left + crown.width / 2 - innerWidth / 2) < 6 && crown.bottom < h1.top + 10,
       };
@@ -970,17 +970,27 @@ async function splash() {
   ok(res.every((x) => x[1].crown), `корона легла на престол, над названием ${badAt('crown')}`);
   ok(res.every((x) => !x[2].length), `без ошибок JS ${res.map((x) => x[2].join('; ')).join('')}`);
 
-  // касание: до «Коснитесь, чтобы начать» — ничего; после — сразу игра, касание не проваливается в меню под заставкой
-  r = await openSplash(393, 852, '?splash=9000');
-  let { page, errs } = r;
+  // касание: пока не загружено — ничего; загрузилось — сразу игра, даже посреди сцены; касание не проваливается в меню под заставкой
+  const ctx0 = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, hasTouch: true });
+  let page = await ctx0.newPage(), errs = [];
+  r = { ctx: ctx0 };
+  page.on('pageerror', (e) => errs.push(String(e)));
+  // «загрузку» держим сами: игра готова, а рисунки — когда скажем
+  await page.addInitScript(() => {
+    let S; const gate = new Promise((ok) => { window.__openGate = ok; });
+    Object.defineProperty(window, '__SPLASH', { configurable: true, get: () => S, set: (v) => { S = v; let f; Object.defineProperty(S, 'load', { configurable: true, get: () => f && ((p) => f(Promise.all([p, gate]))), set: (g) => { f = g; } }); } });
+  });
+  await page.goto(url + '?splash=20000');
   await page.waitForFunction(() => typeof App !== 'undefined' && App.screen === 'menu');
   await sleep(300);
   const box = await page.evaluate(() => { const b = document.getElementById('mNew').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
   await page.mouse.click(box.x, box.y);
   await sleep(300);
-  ok(await page.evaluate(() => window.__SPLASH.on && !document.getElementById('splash').classList.contains('ready')), 'касание раньше времени — заставка остаётся');
-  ok(await page.evaluate(() => window.__SPLASH.booted), 'игра загрузилась под заставкой');
-  ok(await until(page, () => document.getElementById('splash').classList.contains('ready'), null, 12000), 'через 5,4 с — «Коснитесь, чтобы начать»');
+  ok(await page.evaluate(() => window.__SPLASH.on && !document.getElementById('splash').classList.contains('ready')), 'не загружено: касание ничего не делает');
+  ok(await page.evaluate(() => window.__SPLASH.booted) && await page.isVisible('.spl-bar') && !(await page.isVisible('.spl-tap')), 'не загружено: полоса есть, «Коснитесь» нет');
+  await page.evaluate(() => window.__openGate());
+  ok(await until(page, () => document.getElementById('splash').classList.contains('ready'), null, 9000), 'загрузилось — сразу «Коснитесь, чтобы начать»');
+  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#splash .z-cap span')]; return window.__SPLASH.on && c.length === 4 && c.every((e) => getComputedStyle(e).visibility === 'visible'); }), 'сцена идёт дальше, её подписи остаются');
   ok(await page.isVisible('.spl-tap'), 'надпись видна');
   await page.mouse.click(box.x, box.y);
   ok(await page.evaluate(() => !window.__SPLASH.on && !document.documentElement.classList.contains('spl-on')), 'касание — заставка уходит сразу');
@@ -1206,9 +1216,15 @@ async function polish() {
   const wide = (w, h) => part('герои на планшете', async () => {
     const { ctx, page } = await open(w, h);
     const bad = await page.evaluate(async () => {
-      const out = [], ids = HERO_LIST.map((x) => x.id);
-      for (let i = 0; i < ids.length; i += 3) {
-        const o = ids.slice(i, i + 3); while (o.length < 3) o.push(ids[out.length]);
+      const out = [], ids = HERO_LIST.map((x) => x.id), sets = [];
+      for (let i = 0; i < ids.length; i += 3) { const o = ids.slice(i, i + 3); while (o.length < 3) o.push(ids[o.length]); sets.push(o); }
+      // самые широкие вместе: по самому длинному слову в имени, подписи и силах — все тройки из десяти первых; и пример, где страница ездила вбок
+      const g = document.createElement('canvas').getContext('2d'); g.font = '16px sans-serif';
+      const wd = (h) => Math.max(...JSON.stringify(h).replace(/[^А-Яа-яЁё-]+/g, ' ').split(/\s+/).map((x) => g.measureText(x).width));
+      const top = HERO_LIST.slice().sort((a, b) => wd(b) - wd(a)).slice(0, 10).map((x) => x.id).concat('gretta', 'frederika', 'maui', 'hercules').filter((x, i, a) => HERO[x] && a.indexOf(x) === i);
+      for (let a = 0; a < top.length; a++) for (let b = a + 1; b < top.length; b++) for (let c = b + 1; c < top.length; c++) sets.push([top[a], top[b], top[c]]);
+      if (HERO.ranulf && HERO.thoth && HERO.maui) sets.push(['ranulf', 'thoth', 'maui']);
+      for (const o of sets) {
         store.del('solo'); startSolo(); App.ctrl.G.players[0].heroOpts = o; showHeroPick(App.ctrl.view());
         await new Promise((r) => requestAnimationFrame(r));
         for (const c of document.querySelectorAll('.hcard')) if (c.scrollWidth > c.clientWidth + 1) out.push(c.querySelector('h3').textContent + ' ' + (c.scrollWidth - c.clientWidth));
@@ -1216,7 +1232,7 @@ async function polish() {
       }
       return out;
     });
-    ok(!bad.length, `${w}×${h}, выбор героя: подписи всех героев — внутри карточек ${bad.slice(0, 8).join(', ')}`);
+    ok(!bad.length, `${w}×${h}, выбор героя: подписи всех героев — внутри карточек, страница не ездит вбок ${[...new Set(bad)].slice(0, 8).join(', ')}`);
     await ctx.close();
   });
   await Promise.all([heroes(852, 393), heroes(667, 375), wide(744, 1133), wide(834, 1194), wide(1133, 744), calm()]);

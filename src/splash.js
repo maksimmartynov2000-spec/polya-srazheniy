@@ -217,10 +217,10 @@ html.spl-on, html.spl-on body { background: ${BASE} !important; overflow: hidden
 .z-cap span { position: absolute; inset: 0; opacity: 0; animation: zCap var(--l) ease var(--d) both; } .z-cap span:last-child { opacity: 1; animation: zCapL .5s ease var(--d) both; }
 @keyframes zCap { 0%, 100% { opacity: 0; } 18%, 84% { opacity: 1; } }
 @keyframes zCapL { from { opacity: 0; } to { opacity: 1; } }
-#splash.ready .z-cap span:last-child { visibility: hidden; }
-.spl-tap { position: absolute; inset: 0; opacity: 0; visibility: hidden; font-weight: 700; color: #FFE9A8; }
-#splash.ready { cursor: pointer; } #splash.ready .z-cap span { visibility: hidden; }
-#splash.ready .spl-tap { visibility: visible; opacity: 1; animation: zTap 2.4s ease-in-out infinite alternate; }
+.spl-foot { position: relative; width: 100%; display: grid; justify-items: center; }
+.spl-tap { position: absolute; left: 0; right: 0; top: -7px; opacity: 0; visibility: hidden; font: 700 16px/24px -apple-system, system-ui, sans-serif; color: #FFE9A8; text-align: center; text-shadow: 0 1px 3px #000, 0 0 12px rgba(0,0,0,.9); }
+#splash.ready { cursor: pointer; } #splash.ready .spl-bar { visibility: hidden; }
+#splash.ready .spl-tap { visibility: visible; opacity: 1; animation: zTap 1.6s ease-in-out infinite alternate; }
 @keyframes zTap { 0% { opacity: 0; } 25%, 70% { opacity: 1; } 100% { opacity: .62; } }
 .spl-bar { position: relative; width: min(64vw, 300px); height: 5px; border-radius: 5px; overflow: hidden; background: rgba(255,235,190,.16); box-shadow: 0 0 0 1px rgba(232,195,116,.4); }
 .spl-bar i { position: absolute; inset: 0; border-radius: 5px; transform-origin: 0 50%; background: linear-gradient(90deg, #B07A22, #F0C65A 70%, #FFF6D0); animation: zBar var(--dur, 10s) linear both; }
@@ -248,7 +248,7 @@ function control(C) {
   var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var now = function () { return window.performance && performance.now ? performance.now() : 0; };
   var t0 = now(); // часы сцены идут с появления заставки, а не с начала загрузки страницы
-  var loaded = false, gone = false, readyAt = Math.min(C.readyMs, ms);
+  var loaded = false, gone = false;
   function finish(fast) {
     if (gone) return;
     gone = true; S.on = false;
@@ -266,15 +266,14 @@ function control(C) {
   function tick() {
     if (gone) return;
     var t = now() - t0;
-    if (loaded && t >= readyAt - 30) el.classList.add('ready');
+    if (loaded) el.classList.add('ready'); // всё загружено: вместо полосы — «Коснитесь», касание открывает игру
     if (t >= ms - 30) { if (loaded) finish(); else el.classList.add('wait'); }
   }
-  // касание открывает игру, только когда внизу появилось «Коснитесь, чтобы начать»; до этого — ничего
+  // касание открывает игру, как только всё загружено (в тот же миг появляется «Коснитесь, чтобы начать»); до этого — ничего
   // (click, а не pointerdown: касание целиком достаётся заставке и не «проваливается» в кнопку под ней)
   el.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (el.classList.contains('ready')) finish(); });
   function onKey(e) { if (!el.classList.contains('ready') || ['Enter', ' ', 'Escape'].indexOf(e.key) < 0) return; e.preventDefault(); e.stopPropagation(); finish(); }
   document.addEventListener('keydown', onKey, true);
-  setTimeout(tick, readyAt);
   setTimeout(tick, ms);
   S.load = function (p) {
     S.booted = true;
@@ -289,7 +288,7 @@ function control(C) {
 
 const ban = BANNERS.flatMap(([x, y, w, h, a, b], i) => [-1, 1].map((s) => `<div class="z-ban" style="--x:${s * x};--y:${y};--w:${w};--h:${h};--d:${(1.2 + i * 0.22 + (s > 0 ? 0.08 : 0)).toFixed(2)}s">${banner(x, y, w, h, a, b).svg}</div>`)).join('');
 const L = (s) => `<svg class="L" viewBox="-1100 -200 2200 1400">${s}</svg>`;
-const cfg = { ms: T.all * 1000, readyMs: T.ready * 1000, capMs: 45000, base: BASE };
+const cfg = { ms: T.all * 1000, capMs: 45000, base: BASE };
 const clean = (s) => s.replace(/(\d\.\d)00\b/g, '$1').replace(/\n\s*/g, '');
 const html = `<style>${css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*/g, ' ').trim()}</style>
 <div id="splash" role="img" aria-label="Престол — загрузка">${clean(`
@@ -298,7 +297,7 @@ const html = `<style>${css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*/g, ' 
 <div class="z-lay" style="--z:1.12">${L(throne)}<div class="z-cr">${crown}</div><div class="z-hit"><u></u><s></s>${DUST}</div>${fire(0)}${fire(1)}</div>
 <div class="z-lay" style="--z:1.17">${L(guards)}</div>
 <div class="z-beam">${beams}</div><i class="z-dark"></i><i class="z-vig"></i>`)}
-<div class="z-txt"><h1 class="z-h1" aria-label="Престол">${[...'Престол'].map((c, i) => `<span style="--n:${i}">${c}</span>`).join('')}</h1><div class="z-cap">${STEPS.map(([a, b, t]) => `<span style="--d:${a}s;--l:${(b - a).toFixed(2)}s">${t}</span>`).join('')}<div class="spl-tap">Коснитесь, чтобы начать</div></div><div class="spl-bar"><i></i></div></div></div>
+<div class="z-txt"><h1 class="z-h1" aria-label="Престол">${[...'Престол'].map((c, i) => `<span style="--n:${i}">${c}</span>`).join('')}</h1><div class="z-cap">${STEPS.map(([a, b, t]) => `<span style="--d:${a}s;--l:${(b - a).toFixed(2)}s">${t}</span>`).join('')}</div><div class="spl-foot"><div class="spl-bar"><i></i></div><div class="spl-tap">Коснитесь, чтобы начать</div></div></div></div>
 <script>(${control.toString()})(${JSON.stringify(cfg)});</script>
 `;
 if (/<\/script/i.test(html.replace(/<\/script>\n$/, ''))) throw new Error('заставка: «</script» внутри фрагмента');
