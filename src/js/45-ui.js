@@ -84,7 +84,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 35;
+const APP_VER = 36;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -96,9 +96,8 @@ function show(screen, html) {
   if (screen !== 'game') for (const d of $$('.turnb')) d.remove(); // «Ход N» не остаётся поверх другого экрана
   const ing = screen === 'game' || screen === 'fight';
   document.body.classList.toggle('ingame', ing);
-  const wood = ing || screen === 'menu'; // под меню, таверной и боем — деревянный стол (43c-table)
-  document.documentElement.classList.toggle('ing', wood);
-  if (wood) { bakeTable(); $('#table').className = screen === 'fight' ? 'arena' : ''; }
+  bakeTable(); // под всеми экранами — один деревянный стол (43c-table), в бою — арена
+  $('#table').className = screen === 'fight' ? 'arena' : '';
   // арена боя рисуется заранее, пока игрок в таверне, — к первому бою она уже готова
   if (screen === 'game' && !same) setTimeout(() => { if (App.screen === 'game' && App.view) bakeArena(arenaOf(App.view).id); }, 1500);
   const app = $('#app');

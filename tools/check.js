@@ -1224,6 +1224,74 @@ async function polish() {
   await repair();
 }
 
+// Единый вид (версия 36): под каждым экраном — деревянный стол, текст читается в обеих темах (контраст не ниже 4,5; крупный — 3)
+async function look() {
+  console.log('Единый вид:');
+  const one = async (scheme, w, h) => {
+    const { ctx, page, errs } = await open(w, h, scheme);
+    const L = `${w}×${h} ${scheme}`;
+    const see = async (name) => {
+      await sleep(450);
+      await shot(page, `look-${w}-${scheme}-${name}`);
+      const r = await page.evaluate(() => {
+        const rgb = (c) => { const m = c.match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); if (/^color\(srgb/.test(c)) return [v[0] * 255, v[1] * 255, v[2] * 255, v[3] == null ? 1 : v[3]]; return [v[0], v[1], v[2], v[3] == null ? 1 : v[3]]; };
+        const lum = (c) => { const f = c.slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+        const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const over = (a, b) => a.slice(0, 3).map((x, i) => x * a[3] + b[i] * (1 - a[3]));
+        // на чём лежит текст: ближайший сплошной фон или все цвета сплошного градиента; ничего нет — самое светлое место дерева
+        const under = (el) => {
+          const veil = [];
+          for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+            const s = getComputedStyle(e), stops = (s.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(rgb).filter(Boolean), c = rgb(s.backgroundColor);
+            let base = null;
+            if (stops.length && stops.every((x) => x[3] === 1)) base = stops; else if (c && c[3] === 1) base = [c]; else if (c && c[3] > 0) veil.push(c);
+            if (!base && stops.length) veil.push(stops.reduce((m, x) => (x[3] < m[3] ? x : m))); // полупрозрачный градиент — по самому прозрачному месту
+            if (base) return base.map((b) => veil.reduceRight((acc, v) => over(v, acc), b));
+          }
+          return [veil.reduceRight((acc, v) => over(v, acc), [122, 80, 46])];
+        };
+        const bad = [];
+        for (const el of document.querySelectorAll('#app *, #sheet *')) {
+          if (el.closest('.card, svg, .hp-port, [disabled], [hidden]') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+          const b = el.getBoundingClientRect(), s = getComputedStyle(el);
+          if (!b.width || !b.height || s.webkitTextFillColor === 'rgba(0, 0, 0, 0)' || +s.opacity < 0.5) continue;
+          const px = parseFloat(s.fontSize), big = px >= 24 || (px >= 18.5 && +s.fontWeight >= 700), col = rgb(s.color);
+          const k = Math.min(...under(el).map((u) => con(col, u)));
+          if (k < (big ? 3 : 4.5) - 0.02) bad.push(`${(el.className || el.tagName).toString().slice(0, 14)} «${el.textContent.trim().slice(0, 14)}» ${k.toFixed(1)}`);
+        }
+        const pg = document.querySelector('.page'), t = getComputedStyle(document.querySelector('#table'));
+        return { bad: [...new Set(bad)], wood: t.display !== 'none' && /blob:/.test(t.backgroundImage) && (!pg || (getComputedStyle(pg).backgroundImage === 'none' && rgb(getComputedStyle(pg).backgroundColor)[3] === 0)), body: rgb(getComputedStyle(document.body).backgroundColor)[3] === 0 };
+      });
+      ok(r.wood && r.body, `${L}, ${name}: под экраном — деревянный стол`);
+      ok(!r.bad.length, `${L}, ${name}: текст читается ${r.bad.slice(0, 6).join('; ')}`);
+    };
+    await until(page, () => /blob:/.test(getComputedStyle(document.querySelector('#table')).backgroundImage));
+    await see('меню');
+    const go = async (name, fn, arg) => { await page.evaluate(fn, arg); await see(name); };
+    await go('рейтинг', () => showRating(showMenu));
+    await go('правила', () => showRules(showMenu));
+    await go('существа', () => showCatalog(showMenu, 'gb'));
+    await go('герои', () => showCatalog(showMenu, 'heroes'));
+    await go('реликвии', () => showCatalog(showMenu, 'rel'));
+    await go('настройки', () => showSettings(showMenu));
+    await go('сеть', () => netMenu('mqtt'));
+    await go('новая партия', () => { showMenu(); SET.mods = { q: true, b: true }; newGameSheet(); });
+    await go('рейтинговая', () => { closeSheet(); ratedSheet(); });
+    await go('вопрос', () => { closeSheet(); confirmSheet('Сбросить рейтинг?', 'Рейтинг вернётся к 1000.', 'Сбросить', () => {}, true); });
+    await go('выбор героя', () => { closeSheet(); startSolo(); });
+    await go('фракции', () => document.querySelector('.ptribes').click());
+    await page.evaluate(() => { closeSheet(); App.ctrl.act({ t: 'hero', id: App.ctrl.view().me.heroOpts[0], pw: 0 }); });
+    await until(page, () => App.screen === 'game');
+    await go('существо', () => { const G = App.ctrl.G, P = G.players[0]; P.disc = null; P.discQ = []; P.board = [mkMinion(G, 'gr_centaur', 0)]; App.update(); closeSheet(); cardTap('board', P.board[0].u); });
+    await go('соперник', () => { closeSheet(); playerInfo(1); });
+    await go('Подвиг', () => { closeSheet(); const G = App.ctrl.G; offerQuests(G, G.players[0]); App.sotWait = 0; App.update(); });
+    await go('итоги', () => { closeSheet(); const G = App.ctrl.G; for (const p of G.players) { p.place = p.pid + 1; p.alive = !p.pid; } G.phase = 'over'; showEnd(App.ctrl.view()); });
+    ok(!errs.length, `${L}: без ошибок JS ${errs.join('; ')}`);
+    await ctx.close();
+  };
+  await Promise.all([one('light', 393, 852), one('dark', 393, 852), one('light', 1440, 900)]);
+}
+
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   url = `http://127.0.0.1:${server.address().port}/`;
@@ -1231,7 +1299,7 @@ async function polish() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();
