@@ -23,14 +23,12 @@ function showFight(v) {
   const hpOppBefore = opp.hp == null ? null : pre[oppId] ? pre[oppId][0] : opp.hp + (lostOpp ? f.dmg : 0);
   const arMe = pre[me.pid] ? pre[me.pid][1] : 0, arOpp = pre[oppId] ? pre[oppId][1] : 0;
   const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
-  const portrait = window.innerWidth < window.innerHeight;
-  const pp = portrait && window.innerWidth <= 600; // телефон стоя: ряды по 4
   bakeArena(arenaOf(v).id);
-  show('fight', `<div class="fight${portrait ? ' portrait two' : ''}${pp ? ' pp' : ''}" id="fight">
-    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
+  show('fight', `<div class="fight" id="fight">
+    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
-    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpMeBefore}</span>${arm(arMe, 'arMe')}</div></div>
+    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpShow(hpMeBefore)}</span>${arm(arMe, 'arMe')}</div></div>
     <div class="fctl"><button type="button" class="tb${SET.speed > 1 ? ' on' : ''}" id="fSpeed" aria-label="Скорость боя: ×${SET.speed || 1}">×${SET.speed || 1}</button><button type="button" class="tb" id="fSkip" aria-label="Пропустить"><span>Пропустить</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 11l14 13L7 37zM22 11l14 13-14 13zM37 11h4v26h-4z" fill="currentColor"/></svg></button></div>
   </div>`);
   closeSheet();
@@ -61,7 +59,12 @@ function showFight(v) {
 function layoutFight() {
   const el = $('#fight');
   if (!el) return;
-  if (el.classList.contains('two')) {
+  // вид — под нынешний экран: телефон могли повернуть посреди боя
+  const portrait = innerWidth < innerHeight;
+  el.classList.toggle('portrait', portrait);
+  el.classList.toggle('two', portrait);
+  el.classList.toggle('pp', portrait && innerWidth <= 600); // телефон стоя: ряды по 4
+  if (portrait) {
     // экран стоя: у каждой стороны два ряда по 4; первые четыре — ближе к середине
     const W = el.clientWidth - 16;
     const hd = $$('.fh, .fctl', el).reduce((a, x) => a + x.offsetHeight, 0);
@@ -75,6 +78,7 @@ function layoutFight() {
     el.style.setProperty('--pi', Math.max(4, Math.floor((el.clientWidth - (4 * cw + 3 * gap)) / 2) - 2) + 'px');
     return;
   }
+  el.style.removeProperty('--pi');
   // ширина ряда — что осталось между героями слева и кнопками справа (и без полей под вырез экрана)
   const cs = getComputedStyle(el), px = (x) => parseFloat(x) || 0, wide = (s) => Math.max(0, ...$$(s, el).map((x) => x.offsetWidth));
   const W = el.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight) - 2 * px(cs.columnGap) - Math.max(76, wide('.fh')) - wide('.fctl') - 8;
@@ -574,7 +578,7 @@ async function heroStrike(F) {
   if (arEl) { const n = loserMe ? F.after.arMe : F.after.arOpp; $('b', arEl).textContent = n; arEl.classList.toggle('none', !n); }
   // здоровье уменьшается на глазах
   if (hpEl) {
-    const to = loserMe ? F.after.me : F.after.opp;
+    const to = loserMe ? hpShow(F.after.me) : F.after.opp == null ? null : hpShow(F.after.opp);
     const from = +hpEl.textContent;
     if (to != null && !Number.isNaN(from)) {
       const steps = Math.min(12, Math.max(1, from - to));
@@ -607,8 +611,8 @@ function finishFight(F) {
   const f = F.f, s = F.s;
   const win = f.w === s, lose = f.w === 1 - s;
   const hm = $('#hpMe'), ho = $('#hpOpp');
-  if (hm) hm.textContent = F.after.me;
-  if (ho && F.after.opp != null) ho.textContent = F.after.opp;
+  if (hm) hm.textContent = hpShow(F.after.me);
+  if (ho && F.after.opp != null) ho.textContent = hpShow(F.after.opp);
   for (const [id, n] of [['#arMe', F.after.arMe], ['#arOpp', F.after.arOpp]]) { const e = $(id); if (e) { $('b', e).textContent = n; e.classList.toggle('none', !n); } }
   const opp = $('#fhOpp .fn') ? $('#fhOpp .fn').textContent : 'Соперник';
   const title = win ? 'Победа!' : lose ? 'Поражение' : 'Ничья';

@@ -8,6 +8,8 @@
 const tidePips = (n, max) => `<i class="tdp">${Array.from({ length: Math.max(TIDE_MAX, max || 0) }, (_, i) => `<i${i < n ? ' class="on"' : ''}${i >= TIDE_MAX ? ' data-x' : ''}></i>`).join('')}</i>`;
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
+// кнопка улучшения: «★2→3», цена — отдельно за чертой, чтобы уровень и цена не читались одним числом
+const tierLabel = (t, top) => `<span class="tnum"><i>★</i>${t}${t < top ? `<em>→${t + 1}</em>` : ''}</span>`;
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
 function showGame(v) {
@@ -34,7 +36,7 @@ function showGame(v) {
 
   const lb = order.map((p) => {
     const off = c.offline && c.offline(p.pid);
-    return `<button type="button" class="lbi${p.pid === me.pid ? ' me' : ''}${p.pid === v.opp ? ' opp' : ''}${p.alive ? '' : ' dead'}" data-pl="${p.pid}" aria-label="${esc(p.name)}">`
+    return `<button type="button" class="lbi${p.pid === me.pid ? ' me' : ''}${p.pid === v.opp ? ' opp' : ''}${p.alive ? '' : ' dead'}" data-pl="${p.pid}" aria-label="${esc(p.name)}${p.alive ? '' : ', выбыл, ' + p.place + '-е место'}">`
       + heroPortrait(p.hero)
       + (p.alive && p.armor ? `<span class="lba" title="Броня">${p.armor}</span>` : '')
       + (c.kind !== 'solo' && !p.bot && p.alive ? `<i class="rdy${off ? ' off' : p.ready ? '' : ' wait'}"></i>` : '')
@@ -43,12 +45,13 @@ function showGame(v) {
 
   const lay = App.lay && App.lay.key === innerWidth + 'x' + innerHeight + (pp ? 'p' : '') ? App.lay : null;
   const topT = me.upMax || 6; // высший уровень таверны для меня: 6 или 7
+  const upTitle = me.tier >= topT ? 'Это высший уровень' : me.upLock ? esc(me.upLock) : `Улучшить до ${me.tier + 1}-го уровня за ${me.upCost} ${plural(me.upCost, 'золотой', 'золотых', 'золотых')}`;
   const html = `<div class="game${portrait ? ' portrait two' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}${lay ? ' ' + lay.cls : ''}" id="game"${lay ? ` style="${lay.st}"` : ''}>
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
         <button type="button" class="tb mnb" id="bMenu" aria-label="Меню, ход ${v.round}">${ICON_MENU}<small class="rnd">ход ${v.round}</small></button>
-        <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${me.tier >= topT || me.upLock || me.gold < me.upCost || netWait ? 'disabled' : ''} title="${me.upLock && me.tier < topT ? esc(me.upLock) : 'Улучшить таверну'}">${glyph('i_up')}<span class="tnum">${me.tier}</span>${me.tier < topT ? goldCost(me.upCost) : ''}</button>
+        <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${me.tier >= topT || me.upLock || me.gold < me.upCost || netWait ? 'disabled' : ''} title="${upTitle}" aria-label="Таверна ${me.tier}-го уровня. ${upTitle}">${tierLabel(me.tier, topT)}${me.tier < topT ? goldCost(me.upCost) : ''}</button>
         <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>

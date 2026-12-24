@@ -23,7 +23,7 @@ process.on('exit', () => { try { fs.rmSync(SITE, { recursive: true, force: true 
 fs.mkdirSync(SITE, { recursive: true });
 const FILES = ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'vendor-qr.js', 'vendor-jsqr.js'];
 for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
-const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const SRC = fs.readFileSync(process.env.PAGE || path.join(ROOT, 'index.html'), 'utf8');
 const put = (build) => fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
@@ -89,6 +89,8 @@ async function tableFits(page, label) {
     for (const c of document.querySelectorAll('#game .card')) { if (strip && strip.contains(c)) continue; const b = c.getBoundingClientRect(); if (b.bottom > H + 1 || b.right > W + 1 || b.left < -1) bad.push('карта ' + c.dataset.id); }
     const nm = [...document.querySelectorAll('#game .card .nm')].filter((n) => getComputedStyle(n).display !== 'none' && n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent);
     const cw = parseFloat(getComputedStyle(document.querySelector('#game')).getPropertyValue('--cw'));
+    // содержимое кнопок верхней строки не вылезает из кнопок (иначе цена или счётчик обрезаны соседом)
+    for (const t of document.querySelectorAll('#game .bar .tb')) { const b = t.getBoundingClientRect(); for (const k of t.children) { const q = k.getBoundingClientRect(); if (q.width && (q.right > b.right + 1.5 || q.left < b.left - 1.5)) { bad.push('в кнопке ' + (t.id || t.className) + ' тесно'); break; } } }
     return { bad, nm, cw };
   });
   ok(!r.bad.length, `${label}: всё помещается на экран ${r.bad.slice(0, 4).join(', ')}`);
@@ -1012,6 +1014,183 @@ async function splash() {
   await r.ctx.close();
 }
 
+// Полировка (версия 35): поворот телефона посреди боя, здоровье без минуса, выбывшие в полосе соперников, перечень фракций,
+// кнопка улучшения, выбор героя без прокрутки, подсказки мимо кнопок, закреплённые кнопки окон, итоги, докачка офлайн-копии.
+// Против прежней страницы: PAGE=путь/к/index.html node tools/check.js only=polish
+async function polish() {
+  console.log('Полировка:');
+  const start = async (w, h, extra) => {
+    const r = await open(w, h, 'light', extra);
+    await r.page.evaluate(() => { startSolo(); App.ctrl.act({ t: 'hero', id: App.ctrl.view().me.heroOpts[0], pw: 0 }); });
+    await until(r.page, () => App.screen === 'game');
+    return r;
+  };
+  const part = (name, fn) => fn().catch((e) => ok(false, `${name}: ${String(e).split('\n')[0]}`));
+
+  // А. поворот посреди боя: карты и кнопки на экране, карты не мельче, чем если бы бой начался уже так
+  const rot = (name, w, h) => part('поворот ' + name, async () => {
+    const { ctx, page, errs } = await start(w, h);
+    await page.evaluate(() => {
+      const G = App.ctrl.G; SET.speed = 1; G.players[0].disc = null; G.players[0].discQ = [];
+      for (const Q of G.players) Q.board = ['dd_icegolem', 'gr_centaur', 'gr_medusa', 'ne_carto', 'gb_king', 'eg_cat', 'nv_berserk'].map((id) => { const m = mkMinion(G, id, 0); m.hp += 90; return m; });
+      closeSheet(); App.ctrl.act({ t: 'ready' });
+    });
+    await until(page, () => App.screen === 'fight', null, 20000);
+    const state = () => page.evaluate(() => {
+      const c = [...document.querySelectorAll('#fight .card')].map((e) => e.getBoundingClientRect());
+      return { n: c.length, out: c.filter((b) => b.right > innerWidth + 1 || b.left < -1 || b.bottom > innerHeight + 1 || b.top < -1).length, cw: Math.round(document.querySelector('#fight .card').offsetWidth),
+        btn: ['#fSpeed', '#fSkip'].every((s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.right <= innerWidth && b.bottom <= innerHeight && b.left >= 0 && b.top >= 0 && b.width > 43; }) };
+    });
+    for (const [a, b] of [[h, w], [w, h]]) {
+      await page.setViewportSize({ width: a, height: b });
+      const fits = await until(page, () => ![...document.querySelectorAll('#fight .card')].some((c) => { const r = c.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1 || r.top < -1; }), null, 4000);
+      await sleep(500); // вход экрана (сдвиг на 14 px) закончился
+      const s = await state();
+      // эталон — та же раскладка с нуля: классы как у нового боя
+      const want = await page.evaluate(() => { const p = innerWidth < innerHeight; return document.querySelector('#fight').className.includes('two') === p; });
+      ok(fits && s.btn && want && s.n === 14 && s.cw >= 58, `${name}: повернули на ${a}×${b} — все карты и кнопки на экране (карта ${s.cw} px, за краем ${s.out}, карт ${s.n}, кнопки ${s.btn ? 'на месте' : 'за краем'}, раскладка ${want ? 'новая' : 'прежняя'})`);
+    }
+    await shot(page, 'polish-rot-' + name);
+    ok(!errs.length, `${name}: без ошибок JS ${errs.join('; ')}`);
+    await ctx.close();
+  });
+
+  // Б. здоровье в бою не уходит в минус: ни у существ, ни у героя
+  const minus = () => part('здоровье', async () => {
+    const { ctx, page, errs } = await start(852, 393);
+    await page.evaluate(() => {
+      const G = App.ctrl.G, P = G.players[0]; SET.speed = 3; P.disc = null; P.discQ = []; P.hp = 1; P.armor = 0;
+      P.board = ['gr_centaur', 'gr_medusa', 'ne_carto'].map((id) => { const m = mkMinion(G, id, 0); m.hp = 1; return m; });
+      for (const Q of G.players.slice(1)) Q.board = ['gr_centaur', 'gr_medusa', 'gb_king', 'ne_carto'].map((id) => { const m = mkMinion(G, id, 0); m.atk += 40; m.hp += 40; return m; });
+      window.__neg = []; // каждое изменение чисел на экране
+      new MutationObserver(() => { for (const e of document.querySelectorAll('#fight .st.hp, #hpMe, #hpOpp')) if (/^[-−]/.test(e.textContent)) window.__neg.push((e.id || 'существо') + ' ' + e.textContent); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      closeSheet(); App.ctrl.act({ t: 'ready' });
+    });
+    await until(page, () => !!document.querySelector('#fNext'), null, 40000);
+    const r = await page.evaluate(() => ({ neg: [...new Set(window.__neg)], me: document.querySelector('#hpMe').textContent, real: App.view.me.hp, low: App.view.fight.log.filter((e) => e.hp < 0).length }));
+    ok(!r.neg.length && r.me === '0' && r.real < 0 && r.low > 0, `здоровье на экране не меньше нуля (герой ${r.me}, в партии ${r.real}; ударов в минус ${r.low}) ${r.neg.slice(0, 5).join(', ')}`);
+    // место считается по прежним правилам, итоги — с портретом и последним столом
+    await page.evaluate(() => document.querySelector('#fNext').click());
+    await until(page, () => App.screen === 'end');
+    await sleep(1800);
+    const e = await page.evaluate(() => ({ port: !!document.querySelector('.place .hp-port img'), cards: document.querySelectorAll('.ecards .card').length, crown: !!document.querySelector('.pcrown'), place: App.view.me.place }));
+    ok(e.port && e.cards === 3 && !e.crown && e.place > 1, `итоги: портрет героя, последний стол, без короны (${JSON.stringify(e)})`);
+    await shot(page, 'polish-end');
+    await layout(page, 'итоги');
+    await page.evaluate(() => { const G = App.ctrl.G; for (const p of G.players) { p.place = p.pid + 1; p.alive = !p.pid; } G.phase = 'over'; showEnd(App.ctrl.view()); });
+    ok(await page.evaluate(() => !!document.querySelector('.pcrown') && /Победа/.test(document.querySelector('.place').textContent)), 'итоги: за победу — корона');
+    ok(!errs.length, `здоровье и итоги: без ошибок JS ${errs.join('; ')}`);
+    await ctx.close();
+  });
+
+  // В. телефон стоя: у выбывших подписи не налезают ни друг на друга, ни на соседей. Кнопка улучшения: уровень и цена — порознь
+  const strip = () => part('полоса соперников', async () => {
+    const { ctx, page, errs } = await start(393, 852);
+    const r = await page.evaluate(() => {
+      const G = App.ctrl.G; G.players.slice(4).forEach((p, i) => { p.alive = false; p.hp = -4; p.place = 5 + i; }); App.update(); closeSheet();
+      const bad = [], box = (e) => e.getBoundingClientRect();
+      for (const l of document.querySelectorAll('#lb .lbi')) {
+        const t = [...l.querySelectorAll('.lbh, .lbt')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
+        if (t.some((b) => b.left < box(l).left - 0.5 || b.right > box(l).right + 0.5) || (t[1] && t[0].right > t[1].left && t[0].bottom > t[1].top + 2)) bad.push(l.textContent);
+      }
+      return { bad, dead: document.querySelectorAll('#lb .lbi.dead').length };
+    });
+    ok(!r.bad.length && r.dead === 4, `iPhone стоя: подписи выбывших не налезают ${r.bad.join(', ')}`);
+    await shot(page, 'polish-strip');
+    const lv = [];
+    for (let t = 1; t <= 7; t++) lv.push(await page.evaluate((x) => { const G = App.ctrl.G, P = G.players[0]; P.tier = x; P.t7 = 1; P.upCost = 12; P.gold = 12; App.update(); closeSheet(); const b = document.querySelector('#bUp'), n = b.querySelector('.tnum').textContent, c = b.querySelector('.cost'); const bar = [...document.querySelectorAll('#game .bar .tb')].every((e) => { const q = e.getBoundingClientRect(); return q.right <= innerWidth && q.left >= 0; }); return n.startsWith('★' + x) && (x === App.view.me.upMax ? !c : (n.includes('→' + (x + 1)) || innerWidth <= 600) && !!c && parseFloat(getComputedStyle(c).borderLeftWidth) > 0) && bar ? '' : x + ': ' + b.textContent; }, t));
+    ok(lv.every((x) => !x), `кнопка улучшения: уровни 1–7, цена 12 — отдельно от уровня ${lv.filter(Boolean).join('; ')}`);
+    ok(!errs.length, `полоса соперников: без ошибок JS ${errs.join('; ')}`);
+    await ctx.close();
+  });
+
+  // строка кнопок на телефоне боком: вырез, модуль, запас золота, цена 12 — ничего не обрезано
+  const bar = (w, h, pad, mods) => part('строка кнопок', async () => {
+    const { ctx, page } = await start(w, h);
+    if (pad) await page.addStyleTag({ content: `.game{padding-left:${pad}px!important;padding-right:${pad}px!important}` });
+    await page.evaluate((mods) => { const G = App.ctrl.G, P = G.players[0]; G.round = 12; P.tier = 5; P.upCost = 12; P.gold = 12; P.maxGold = 10; P.armor = 12; P.pw = 0; P.hero = (HERO_LIST.find((h) => h.power.cost) || {}).id; if (mods) { G.mods = { q: true, b: true, o: false, r: false }; } App.update(); closeSheet(); }, mods);
+    ok(await page.evaluate(() => Math.abs(document.querySelector('#bGo').getBoundingClientRect().top - document.querySelector('#bMenu').getBoundingClientRect().top) < 8), `${w}×${h}${mods ? ' с модулем' : ''}: «В бой» — в первой строке`);
+    await tableFits(page, `${w}×${h}${pad ? ' с вырезом' : ''}${mods ? ' с модулем' : ''}, строка кнопок`);
+    await shot(page, `polish-bar-${w}${pad ? '-notch' : ''}${mods ? '-mods' : ''}`);
+    await ctx.close();
+  });
+
+  // Г. «О приложении» называет все фракции; номер версии — целое число
+  const about = () => part('о приложении', async () => {
+    const { ctx, page } = await open(393, 852);
+    const r = await page.evaluate(() => {
+      const menu = document.querySelector('#ver').textContent;
+      showSettings(showMenu);
+      const t = [...document.querySelectorAll('.panel')].pop().textContent.toLowerCase();
+      const by = { gr: 'рыцар', no: 'северян', eg: 'орден', sl: 'эльф', jp: 'нежит', az: 'ведьм', ce: 'маг', cn: 'гном', me: 'гильди', pe: 'дракон', in: 'оборотн', po: 'пират', gb: 'гоблин' };
+      return { menu, lost: TRIBE_IDS.filter((x) => !by[x] || !t.includes(by[x])), rows: [...document.querySelectorAll('.seg')].filter((s) => { const y = [...s.children].map((b) => Math.round(b.getBoundingClientRect().top)), n = {}; y.forEach((v) => { n[v] = (n[v] || 0) + 1; }); return new Set(Object.values(n)).size > 1; }).length };
+    });
+    ok(!r.lost.length, `«О приложении»: названы все 13 фракций ${r.lost.join(', ')}`);
+    ok(/^Версия \d+$/.test(r.menu), `в меню — номер версии (${r.menu})`);
+    ok(!r.rows, 'iPhone стоя: переключатели — ровными строками');
+    await page.evaluate(() => showCatalog(showMenu, 'rel'));
+    ok(await page.evaluate(() => { const s = document.querySelector('#catSeg'), c = s.querySelector('[aria-pressed="true"]').getBoundingClientRect(), b = s.getBoundingClientRect(); return b.height < 60 && c.left >= b.left - 1 && c.right <= b.right + 1; }), 'справочник: вкладки — лентой, выбранная видна');
+    await ctx.close();
+  });
+
+  // выбор героя: боком — все трое на экране без прокрутки, у любых героев; фракции — по нажатию подробно
+  const heroes = (w, h) => part('герои', async () => {
+    const { ctx, page } = await open(w, h);
+    await page.evaluate(() => startSolo());
+    const r = await page.evaluate(() => { const P = App.ctrl.G.players[0], bad = []; for (let i = 0; i < HERO_LIST.length; i += 3) { P.heroOpts = HERO_LIST.slice(i, i + 3).map((x) => x.id); App.update(); if (Math.max(...[...document.querySelectorAll('.hcard')].map((e) => e.getBoundingClientRect().bottom)) > innerHeight) bad.push(P.heroOpts.join('+')); } return bad; });
+    ok(!r.length, `${w}×${h}: три героя видны без прокрутки ${r.join(', ')}`);
+    await page.click('.ptribes');
+    ok(await page.evaluate(() => !document.querySelector('#sheet').hidden && document.querySelectorAll('#sheet .ptrow').length === 6), `${w}×${h}: о фракциях — по нажатию`);
+    await ctx.close();
+  });
+
+  // подсказки: шире, не на кнопках и золоте; уходят, когда открылось окно. Кнопки длинных окон закреплены внизу
+  const tips = (w, h) => part('подсказки', async () => {
+    const { ctx, page } = await start(w, h);
+    const hit = () => page.evaluate(() => { const t = document.querySelector('#toast').getBoundingClientRect(); return [...document.querySelectorAll('#game .bar .tb, #lb .lbi')].filter((e) => { const b = e.getBoundingClientRect(); return b.right > t.left && b.left < t.right && b.bottom > t.top && b.top < t.bottom; }).map((e) => e.id || e.className).concat(t.left < 0 || t.right > innerWidth ? ['край'] : []); });
+    await page.evaluate(() => { closeSheet(); toast('Окно свёрнуто. Вернуться — кнопка «К выбору» справа вверху', 9000); });
+    await sleep(600);
+    const bad = await hit();
+    ok(!bad.length, `${w}×${h}: подсказка не закрывает кнопки и золото ${bad.join(', ')}`);
+    await page.evaluate(() => openSheet('<h2>Окно</h2>'));
+    ok(await page.evaluate(() => document.querySelector('#toast').hidden), `${w}×${h}: открылось окно — подсказка ушла`);
+    await page.evaluate(() => { closeSheet(); App.ctrl.leave(); showMenu(); });
+    for (const [name, sel] of [['newGameSheet', '#ngGo'], ['ratedSheet', '#rgGo']]) {
+      await page.evaluate((n) => { closeSheet(); (n === 'ratedSheet' ? ratedSheet : newGameSheet)(); }, name);
+      await sleep(550);
+      const top = await page.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(), S = document.querySelector('#sheet'); const a = b.bottom <= innerHeight && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).closest(s); S.scrollTop = 9999; const l = [...S.querySelectorAll('.modtg button')].pop().getBoundingClientRect(), c = document.querySelector(s).getBoundingClientRect(); return { top: !!a, end: l.bottom <= c.top + 1 }; }, sel);
+      ok(top.top && top.end, `${w}×${h}: ${name === 'ratedSheet' ? '«Рейтинговая партия»' : '«Новая партия»'} — кнопки видны сразу, последний переключатель не закрыт`);
+    }
+    await ctx.close();
+  });
+
+  // офлайн-копия: файл пропал с устройства — при следующем открытии докачивается сам, страница та же
+  const repair = () => part('офлайн-копия', async () => {
+    const { ctx, page } = await open(852, 393);
+    await until(page, () => navigator.serviceWorker.controller, null, 10000);
+    const lost = await page.evaluate(async () => { const c = await caches.open('pan-v1'); await c.delete('vendor-qr.js'); await c.delete('icon-192.png'); return !(await c.match('vendor-qr.js')); });
+    await page.reload();
+    const back = await page.waitForFunction(async () => { const c = await caches.open('pan-v1'); return !!(await c.match('vendor-qr.js')) && !!(await c.match('icon-192.png')) && !!(await c.match('./')); }, null, { timeout: 8000, polling: 300 }).then(() => true, () => false);
+    ok(lost && back, 'офлайн-копия: пропавшие файлы докачались при следующем открытии');
+    await ctx.close();
+  });
+
+  // «Уменьшение движения»: итоги — сразу готовые, без анимаций
+  const calm = () => part('без движения', async () => {
+    const { ctx, page } = await start(393, 852, { reducedMotion: 'reduce' });
+    const n = await page.evaluate(() => { const G = App.ctrl.G; for (const p of G.players) { p.place = p.pid + 1; p.alive = !p.pid; } G.phase = 'over'; App.endSnd = null; showEnd(App.ctrl.view()); return document.getAnimations().filter((a) => a.effect.target && a.effect.target.closest && a.effect.target.closest('.place, .elast, .standings')).length; });
+    ok(n === 0, `«Уменьшение движения»: итоги без анимаций (${n})`);
+    await ctx.close();
+  });
+
+  await Promise.all([rot('iphone15-land', 852, 393), rot('iphone15', 393, 852), rot('ipad', 834, 1194)]);
+  await Promise.all([minus(), strip(), about()]);
+  await Promise.all([bar(667, 375), bar(852, 393), bar(852, 393, 59), bar(852, 393, 59, true), bar(667, 375, 0, true), bar(393, 852, 0, true)]);
+  await Promise.all([heroes(852, 393), heroes(667, 375), calm()]);
+  await Promise.all([tips(393, 852), tips(852, 393), tips(667, 375)]);
+  await repair();
+}
+
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   url = `http://127.0.0.1:${server.address().port}/`;
@@ -1019,7 +1198,7 @@ async function splash() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();

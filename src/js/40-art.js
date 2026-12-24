@@ -9,6 +9,9 @@ function glyph(key, cls) {
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// здоровье на экране не бывает меньше нуля (в партии минус остаётся: по нему считаются места)
+const hpShow = (n) => Math.max(0, n);
+
 // вымпел с уровнем таверны
 const tierFlag = (t) => `<div class="tier${t >= 7 ? ' t7' : ''}" title="Уровень таверны: ${t}"><b>${t}</b></div>`;
 
@@ -118,7 +121,7 @@ function cardHTML(m, opts) {
     + (c.tribe2 ? `<div class="trb t2 tr-${c.tribe2}">${glyph('t_' + c.tribe2)}</div>` : '')
     + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
     + `<div class="st atk${m.atk > 99 ? ' n3' : ''}${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
-    + `<div class="st hp${m.hp > 99 ? ' n3' : ''}${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${m.hp}</div>`
+    + `<div class="st hp${m.hp > 99 ? ' n3' : ''}${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${hpShow(m.hp)}</div>`
     + (opts.cost != null ? `<div class="scost cheap">${opts.cost}</div>` : '')
     + '</div>';
 }

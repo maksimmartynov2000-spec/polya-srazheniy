@@ -23,14 +23,31 @@ function toast(text, ms) {
   const el = $('#toast');
   el.textContent = text;
   el.hidden = false;
+  toastPlace(el);
   clearTimeout(toastTm);
-  toastTm = setTimeout(() => { el.hidden = true; }, ms || 2200);
+  toastTm = setTimeout(hideToast, ms || 2200);
+}
+function hideToast() { clearTimeout(toastTm); $('#toast').hidden = true; }
+// место подсказки: под верхней строкой экрана, а если там кнопки, поле ввода или золото — ниже, где свободно
+function toastPlace(el) {
+  el.style.top = el.style.left = el.style.maxWidth = '';
+  const box = sheetOpen() ? $('#sheet') : $('#app');
+  const tav = sheetOpen() ? null : $('.tav', box); // в таверне — над столом, а не над списком соперников слева
+  const bar = sheetOpen() ? null : $('.game .bar, .topbar', box);
+  if (tav) { const t = tav.getBoundingClientRect(); el.style.left = t.left + t.width / 2 + 'px'; el.style.maxWidth = Math.min(620, t.width - 20) + 'px'; }
+  const base = Math.max(parseFloat(getComputedStyle(el).top) || 12, bar ? bar.getBoundingClientRect().bottom + 8 : 0);
+  const w = el.offsetWidth, h = el.offsetHeight, x0 = el.offsetLeft - w / 2, x1 = x0 + w;
+  const busy = $$('button, input, textarea, .goldb, .hpb', box).map((b) => b.getBoundingClientRect()).filter((r) => r.width && r.right > x0 && r.left < x1);
+  let top = base;
+  for (let y = base; y <= innerHeight - h - 12; y += 6) if (!busy.some((r) => r.bottom > y - 4 && r.top < y + h + 4)) { top = y; break; }
+  el.style.top = Math.round(top) + 'px';
 }
 
 // ---------- окно (sheet) ----------
 let sheetClose = null;
 function openSheet(html, opts) {
   opts = opts || {};
+  hideToast(); // подсказка относилась к тому, что теперь под окном
   const sh = $('#sheet'), veil = $('#veil');
   sh.innerHTML = html;
   sh.hidden = false; veil.hidden = false;
@@ -65,6 +82,9 @@ function confirmSheet(title, text, yes, onYes, danger) {
   const s = openSheet(`<h2>${esc(title)}</h2><p>${text}</p><div class="acts"><button class="btn sec" data-close>Отмена</button><button class="btn ${danger ? 'danger' : ''}" id="cfYes">${esc(yes)}</button></div>`);
   $('#cfYes').addEventListener('click', () => { s.close(); onYes(); });
 }
+
+// номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
+const APP_VER = 35;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 

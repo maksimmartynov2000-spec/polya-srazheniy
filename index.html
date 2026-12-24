@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-23·d812b3a3">
+<meta name="app-build" content="2026-12-24·c679137a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EFE8DA" media="(prefers-color-scheme: light)">
@@ -236,6 +236,12 @@ input { -webkit-user-select: text; user-select: text; }
 /* переключатель вариантов */
 .seg { display: flex; flex-wrap: wrap; gap: 6px; background: var(--surface2); border-radius: 14px; padding: 4px; }
 .seg button { flex: 1 1 auto; min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--muted); font-weight: 600; cursor: pointer; padding: 6px 10px; }
+/* телефон стоя: три варианта — в одну строку, четыре — ровно два на два, слово не падает на вторую строку */
+@media (max-width: 480px) {
+  .seg.n2, .seg.n3 { flex-wrap: nowrap; }
+  .seg.n2 button, .seg.n3 button { padding: 6px 4px; font-size: 16px; white-space: nowrap; }
+  .seg.n4 { display: grid; grid-template-columns: 1fr 1fr; }
+}
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
 .field { margin-bottom: 14px; }
 .field label { display: block; font-weight: 650; margin-bottom: 6px; }
@@ -254,6 +260,8 @@ input { -webkit-user-select: text; user-select: text; }
 .sheet h2 { margin: 0 0 12px; font-size: 21px; }
 .sheet .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .sheet .acts .btn { flex: 1 1 140px; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+/* кнопки закреплены внизу окна: длинное окно листается под ними */
+.sheet .acts.stick { position: sticky; z-index: 2; margin-bottom: calc(-1 * (var(--sab) + 18px)); padding: 10px 0 calc(var(--sab) + 14px); background: var(--surface); box-shadow: 0 -1px 0 var(--line); bottom: calc(-1 * (var(--sab) + 18px)); }
 /* окно выезжает снизу и мягко уходит; .sheet-out — его уходящая копия (45-ui) */
 .sheet { animation: sheetIn .42s var(--spr) backwards; }
 .veil { animation: veilIn .25s ease backwards; }
@@ -281,7 +289,7 @@ input { -webkit-user-select: text; user-select: text; }
 .toast {
   animation: toastIn .4s var(--spr);
   position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translateX(-50%);
-  max-width: calc(100% - 32px); z-index: 80; padding: 10px 18px; border-radius: 14px;
+  width: max-content; max-width: min(620px, calc(100% - 32px)); text-align: center; text-wrap: balance; z-index: 80; padding: 10px 18px; border-radius: 14px;
   background: var(--text); color: var(--bg); font-size: 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); pointer-events: none;
 }
 @keyframes toastIn { from { translate: 0 -24px; opacity: 0; } }
@@ -559,7 +567,10 @@ html.ing #table { display: block; }
 .tb.go.pick { animation: goPick 1.6s ease-in-out infinite; }
 @keyframes goPick { 50% { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .tb.go.pick { animation: none; } }
-.tierb .tnum { font: 700 22px/1 var(--fd); color: var(--gold); }
+.tierb .tnum { font: 700 21px/1 var(--fd); color: var(--gold); display: inline-flex; align-items: center; }
+.tierb .tnum i { font-style: normal; font-size: 16px; margin-right: 1px; }
+.tierb .tnum em { font-style: normal; font-size: 17px; opacity: .85; }
+.tierb .cost { margin-left: 3px; padding-left: 8px; border-left: 1.5px solid rgba(255, 226, 170, .4); min-height: 24px; }
 .goldb, .hpb { background: transparent; box-shadow: none; cursor: default; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
 .goldb { font-size: 19px; color: var(--gold); padding: 4px 6px; }
 .goldb .gl { width: 26px; height: 26px; }
@@ -617,15 +628,25 @@ html.ing #table { display: block; }
 .mini.disc { gap: 14px calc(var(--cw) * .14); }
 
 /* ---------- выбор героя ---------- */
-.ptribes { margin: 4px 0 16px; }
-.ptribes h2 { font-size: 17px; margin: 0 0 8px; }
-.ptl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-.ptr { display: flex; align-items: center; gap: 9px; padding: 7px 10px 7px 7px; border-radius: 12px; border: 2px solid var(--tc); background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 18%, transparent), transparent 80%); min-width: 0; }
-.ptr .pti { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--tc); color: #fff; }
-.ptr .pti svg { width: 22px; height: 22px; }
-.ptr .ptx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.ptr .ptx b { font-size: 15px; }
-.ptr .ptx small { font-size: 12px; opacity: .75; }
+/* фракции партии — узкая полоса «знак и имя», вся она — кнопка; на больших экранах — с пояснениями */
+.ptribes { display: block; width: 100%; min-height: 44px; margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--text); text-align: center; cursor: pointer; }
+.ptl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.ptr { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 1px 4px; border-radius: 11px; border: 1.5px solid var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); min-width: 0; }
+.pti { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--tc); color: #fff; }
+.pti svg { width: 18px; height: 18px; }
+.ptr .ptx { display: block; min-width: 0; max-width: 100%; line-height: 1.15; }
+.ptr .ptx b { display: block; font: 700 14px/1.1 var(--fc); }
+.ptr .ptx small { display: none; }
+.ptrow { display: flex; gap: 12px; align-items: center; padding: 9px 0; }
+.ptrow .pti { width: 36px; height: 36px; } .ptrow .pti svg { width: 24px; height: 24px; }
+.ptrow div { display: flex; flex-direction: column; line-height: 1.3; } .ptrow div span { font-size: 15px; color: var(--muted); }
+@media (min-width: 700px) and (min-height: 600px) {
+  .ptl { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ptr { flex-direction: row; gap: 9px; padding: 7px 10px 7px 7px; text-align: left; }
+  .ptr .pti { width: 34px; height: 34px; } .ptr .pti svg { width: 22px; height: 22px; }
+  .ptr .ptx b { font: 700 15px/1.2 -apple-system, system-ui, sans-serif; }
+  .ptr .ptx small { display: block; font-size: 12px; opacity: .75; }
+}
 .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .hcard { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 16px; border: 2px solid transparent; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 8px; color: var(--text); }
 .hcard:active { border-color: var(--gold2); }
@@ -755,7 +776,17 @@ html.ing #table { display: block; }
 
 /* ---------- итог партии ---------- */
 .place { text-align: center; margin: 8px 0 16px; }
-.place .big { font-size: 64px; font-weight: 800; color: var(--gold); line-height: 1; }
+.place h1 { margin: 10px 0 0; font-size: 34px; line-height: 1.1; color: var(--gold); }
+.phero { position: relative; width: 124px; margin: 0 auto; }
+.phero .hp-port { width: 124px; height: 124px; }
+.phero .pnum { position: absolute; right: -8px; bottom: -6px; min-width: 46px; height: 46px; border-radius: 23px; display: grid; place-items: center; font-size: 28px; font-weight: 700; color: #40260A; background: linear-gradient(180deg, #FFEFB4, #F3BE4A 48%, #C98A1E); box-shadow: 0 0 0 2px #5A3608, 0 3px 8px rgba(0, 0, 0, .4); }
+.place.win { padding-top: 40px; }
+.phero .pcrown { position: absolute; z-index: 1; left: 50%; top: -47px; margin-left: -36px; width: 72px; height: 72px; color: #F2B632; stroke-width: 2.6; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
+.place:not(.win) .hp-port { filter: saturate(.75); }
+/* последний стол: до семи карт, на телефоне стоя — 4 и 3 */
+.elast h2 { text-align: center; }
+.ecards { --cw: 84px; --cr: 1.28; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 10px; padding-bottom: 8px; }
+@media (max-width: 480px) { .ecards { --cw: min(72px, 17.5vw); } .elast { padding-left: 10px; padding-right: 10px; } }
 .standings { display: grid; gap: 6px; }
 .stand { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: var(--surface2); }
 .stand.me { box-shadow: inset 0 0 0 2px var(--gold2); }
@@ -767,6 +798,12 @@ html.ing #table { display: block; }
 
 /* ---------- справочник ---------- */
 .cat-tabs { margin-bottom: 12px; }
+/* вкладки на телефоне — лентой; край тает, чтобы было видно, что дальше есть ещё */
+@media (max-width: 699px), (max-height: 500px) {
+  .cat-tabs .seg { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, transparent, #000 18px calc(100% - 18px), transparent); mask: linear-gradient(90deg, transparent, #000 18px calc(100% - 18px), transparent); padding: 4px 18px; }
+  .cat-tabs .seg::-webkit-scrollbar { display: none; }
+  .cat-tabs .seg button { flex: 0 0 auto; white-space: nowrap; padding: 6px 13px; }
+}
 .catgrid { display: flex; flex-wrap: wrap; gap: 16px 12px; --cw: 84px; justify-content: center; padding-top: 6px; }
 @media (min-width: 700px) and (min-height: 600px) { .catgrid { --cw: 118px; gap: 22px 18px; } }
 .tierh { font-weight: 800; color: var(--muted); margin: 14px 0 4px; font-size: 15px; }
@@ -926,6 +963,82 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 
 .lbl .lbx.pr { color: #FFC48A; }
 .lbl .tdp > i[data-x] { border-style: dashed; }
+
+/* выбор героя: портрет рядом с именем; на телефоне — компактно, чтобы все три героя были видны сразу */
+.hhd { display: flex; align-items: center; gap: 12px; }
+.hhd > div:last-child { min-width: 0; }
+@media (max-width: 600px) {
+  .hpick { padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 14px); }
+  .hpick .topbar { margin-bottom: 6px; min-height: 44px; } .hpick .topbar h1 { font-size: 23px; }
+  .hpick .ptribes { margin-bottom: 9px; }
+  .hpick .heroes { gap: 9px; }
+  .hpick .hcard { padding: 9px 10px 10px; gap: 7px; }
+  .hpick .hcard .hp-port { width: 46px; height: 46px; }
+  .hpick .hcard h3 { font-size: 20px; line-height: 1.1; } .hpick .hcard .trb { font-size: 13px; line-height: 1.2; }
+  .hpick .pws { gap: 6px; }
+  .hpick .pwb { display: block; padding: 6px 10px; line-height: 1.25; } .hpick .pwb small { margin-left: 2px; }
+  .hpick .pwb span { display: block; font-size: 14px; line-height: 1.25; }
+  .hpick .pw.t7 { font-size: 13px; line-height: 1.2; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .hpick { padding: calc(env(safe-area-inset-top) + 5px) max(10px, env(safe-area-inset-right)) calc(var(--sab) + 6px) max(10px, env(safe-area-inset-left)); }
+  .hptop { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .hptop .topbar { margin: 0; min-height: 44px; flex: none; } .hptop .topbar h1 { font-size: 20px; } .hptop h1 span { display: none; }
+  .hptop .ptribes { margin: 0; flex: 1; min-width: 0; }
+  .hptop .ptr { padding: 2px 1px; gap: 1px; } .hptop .pti { width: 23px; height: 23px; } .hptop .pti svg { width: 16px; height: 16px; }
+  .hpick .heroes { gap: 8px; }
+  .hpick .hcard { padding: 7px 8px 8px; gap: 6px; }
+  .hpick .hcard .hp-port { width: 42px; height: 42px; }
+  .hpick .hhd { gap: 9px; } .hpick .hcard h3 { font-size: 18px; line-height: 1.05; } .hpick .hcard .trb { font-size: 12px; line-height: 1.15; }
+  .hpick .pws { gap: 6px; flex: 1; }
+  .hpick .pwb { display: block; flex: 1 1 auto; padding: 4px 9px 5px; line-height: 1.15; } .hpick .pwb b { font-size: 15px; } .hpick .pwb small { margin-left: 2px; font-size: 12px; }
+  .hpick .pwb span { display: block; font: 700 15px/1.14 var(--fc); }
+  .hpick .pw.t7 { font-size: 12px; line-height: 1.15; }
+}
+.hpick .pwb small { white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
+  .hpick .heroes { gap: 6px; } .hpick .hcard { padding: 5px 6px 6px; gap: 4px; } .hpick .pws { gap: 5px; }
+  .hpick .hcard .hp-port { width: 34px; height: 34px; } .hpick .hhd { gap: 7px; }
+  .hpick .pwb { padding: 3px 7px 4px; } .hpick .pwb span { font: 700 14px/1.15 var(--fc); } .hpick .pwb b { font-size: 14px; }
+}
+
+/* телефон: в строке кнопок тесно (вырез, модуль, запас золота) — «★5 | 10» понятно и без «→6» */
+@media (max-width: 600px), (max-height: 500px) { .tierb .tnum em { display: none; } .tierb .cost { padding-left: 6px; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .bar { gap: 5px; } .bar .tb { padding: 4px 6px; gap: 2px; } .bar .tb.go { padding: 4px 10px; font-size: 17px; }
+  .bar .pow { padding: 3px 4px 3px 3px; } .bar .pow .hp-port { width: 36px; height: 36px; }
+  .bar .hpb { padding: 4px 0; font-size: 16px; } .bar .hpb .gl { width: 18px; height: 18px; } .bar .hpb .arm { margin-left: 2px; } .bar .hpb .arm .gl { width: 14px; height: 14px; }
+  .bar .goldb { padding: 4px 0; font-size: 17px; } .bar .goldb > .gl { width: 21px; height: 21px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
+  .bar { gap: 4px; } .bar .tb { padding: 4px; } .bar .tb.go { padding: 4px 7px; font-size: 16px; } .bar .pow { padding: 3px; } .bar .pow .hp-port { width: 32px; height: 32px; }
+  .bar .tierb .tnum { font-size: 19px; } .bar .tb .cost .gl { width: 14px; height: 14px; } .bar .tierb .cost { margin-left: 1px; padding-left: 4px; } .bar .hpb, .bar .goldb { padding: 4px 0; }
+}
+/* iPhone стоя: у выбывшего — только место, крупно; «выбыл» видно по серому портрету (и сказано в подписи для VoiceOver) */
+.game.pp .lbi.dead .lbt { display: none; }
+
+/* компьютер: соперники и подписи крупнее */
+@media (min-width: 1280px) and (min-height: 760px) {
+  .lb { gap: 9px; padding: 8px 6px 8px 10px; }
+  .lbi { min-height: 62px; min-width: 124px; gap: 10px; padding: 3px 12px 3px 3px; border-radius: 32px; }
+  .lbi .hp-port { width: 56px; height: 56px; }
+  .lbi .lbh { font-size: 24px; } .lbi .lbt { font-size: 17px; }
+  .lbi .lba { left: 36px; top: 36px; min-width: 23px; height: 23px; line-height: 23px; font-size: 16px; }
+  .lbi .rdy { left: 42px; width: 15px; height: 15px; }
+  .zone .lbl { font-size: 18px; } .zone .lbl:has(.lbx + .lbx) { font-size: 14px; }
+  .zone .empty { font-size: 18px; }
+  .bar { gap: 11px; min-height: 54px; }
+  .tb { min-height: 50px; padding: 5px 15px; } .tb .cost { font-size: 18px; } .tb .cost .gl { width: 19px; height: 19px; } .tb small { font-size: 15px; } .tb .gl { width: 25px; height: 25px; }
+  .tb.mnb .rnd { font-size: 14px; }
+  .tierb .tnum { font-size: 25px; } .tierb .tnum i { font-size: 19px; } .tierb .tnum em { font-size: 21px; }
+  .goldb { font-size: 23px; } .goldb .buyc, .goldb .buyc small { font-size: 15px; } .hpb { font-size: 22px; } .tb.go { font-size: 22px; padding: 5px 24px; }
+}
+@media (min-width: 1700px) and (min-height: 960px) {
+  .lb { gap: 12px; }
+  .lbi { min-height: 76px; min-width: 146px; } .lbi .hp-port { width: 70px; height: 70px; }
+  .lbi .lbh { font-size: 28px; } .lbi .lbt { font-size: 19px; } .lbi .lba { left: 46px; top: 47px; }
+  .zone .lbl { font-size: 20px; }
+}
 </style>
 </head>
 <body>
@@ -5269,6 +5382,9 @@ function glyph(key, cls) {
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// здоровье на экране не бывает меньше нуля (в партии минус остаётся: по нему считаются места)
+const hpShow = (n) => Math.max(0, n);
+
 // вымпел с уровнем таверны
 const tierFlag = (t) => `<div class="tier${t >= 7 ? ' t7' : ''}" title="Уровень таверны: ${t}"><b>${t}</b></div>`;
 
@@ -5378,7 +5494,7 @@ function cardHTML(m, opts) {
     + (c.tribe2 ? `<div class="trb t2 tr-${c.tribe2}">${glyph('t_' + c.tribe2)}</div>` : '')
     + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
     + `<div class="st atk${m.atk > 99 ? ' n3' : ''}${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
-    + `<div class="st hp${m.hp > 99 ? ' n3' : ''}${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${m.hp}</div>`
+    + `<div class="st hp${m.hp > 99 ? ' n3' : ''}${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${hpShow(m.hp)}</div>`
     + (opts.cost != null ? `<div class="scost cheap">${opts.cost}</div>` : '')
     + '</div>';
 }
@@ -5511,15 +5627,14 @@ function preloadArt() {
     c.getContext('2d').drawImage(im, 0, 0, w, h);
     c.toBlob((b) => { if (b) done(URL.createObjectURL(b)); ok(); }, type, 0.92);
   })).catch(() => {});
-  // Сначала — то, без чего не начать: сцены и карты 1-го уровня (их ждёт заставка). Следом, в фоне, по одной —
-  // портреты героев, карты 2-го уровня и остальные: пока картинка не растрирована, показывается её SVG.
+  // Сначала — то, без чего не начать: сцены и карты 1-го уровня (их ждёт заставка). Остальные — потом, в паузах (bakeRest):
+  // пока картинка не растрирована, показывается её SVG.
   const cards = Object.keys(CARD).filter((id) => FIGS[id]);
   const pic = (id) => () => bake(artSrc(id), ART_PX, ART_PX, 'image/png', (u) => { ART_URL.set(id, u); return warm(u); });
   const first = Object.keys(CSC).map((t) => () => bake(cscURL(t), 300, 252, 'image/jpeg', (u) => { CSC_URL[t] = u; }))
     .concat([() => cscStyles()])
     .concat(cards.filter((id) => CARD[id].tier <= 1).map(pic));
-  const rest = HERO_LIST.map((h) => pic('h:' + h.id))
-    .concat(cards.filter((id) => !(CARD[id].tier <= 1)).sort((a, b) => (CARD[a].tier || 9) - (CARD[b].tier || 9)).map(pic));
+  const rest = HERO_LIST.map((h) => 'h:' + h.id).concat(cards.filter((id) => !(CARD[id].tier <= 1)).sort((a, b) => (CARD[a].tier || 9) - (CARD[b].tier || 9)));
   const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
   // очередь берёт следующую работу и между работами отдаёт кадр анимациям
   const queue = (jobs, n, ms) => {
@@ -5528,8 +5643,59 @@ function preloadArt() {
     return Promise.all(Array.from({ length: n }, run));
   };
   const p1 = queue(first, 3, 0);
-  p1.then(() => queue(rest, 1, 30));
+  p1.then(() => bakeRest(rest, load, warm)).catch(() => {});
   return (preloadArt.p = p1.then(() => {}));
+}
+
+// Остальные рисунки — в фоне и только в паузах: не во время боя, показа «В конце хода», перетаскивания, эффектов
+// и сразу после касания. Сначала — герои и карты этой партии (ближние уровни таверны раньше), прочие — совсем редко.
+// Один рисунок целиком — это до 0,1 с на слабом устройстве (фильтр каймы), поэтому рисуем его полосами по одной за кадр.
+const BAKE_STRIPS = 8;
+let bakeTouch = 0;
+if (typeof window !== 'undefined' && window.addEventListener) for (const e of ['pointerdown', 'pointerup', 'keydown', 'wheel', 'scroll', 'touchmove']) window.addEventListener(e, () => { bakeTouch = performance.now(); }, { passive: true, capture: true });
+function bakeCalm() {
+  if (document.visibilityState !== 'visible' || performance.now() - bakeTouch < 700) return false;
+  if (App.screen === 'fight' || App.eotBusy || App.eotShow || drag) return false;
+  const fx = $('#fxl');
+  return !(fx && fx.childElementCount);
+}
+// насколько рисунок нужен сейчас: 0 — уже на экране или вот-вот, 3 — не из этой партии
+function bakeNeed(id) {
+  const v = App.ctrl && App.view;
+  if (!v || !v.me || !v.tribes) return 3;
+  if (id.startsWith('h:')) { const h = id.slice(2); return (v.me.heroOpts || []).includes(h) || v.players.some((p) => p.hero === h) ? 0 : 3; }
+  const c = CARD[id];
+  if (!(c.spell ? !c.tr || v.tribes.includes(c.tr) : cardIs(c, 'ne') || v.tribes.some((t) => cardIs(c, t)))) return 3;
+  return (c.tier || 9) <= (v.me.tier || 1) + 1 ? 1 : 2;
+}
+async function bakeRest(todo, load, warm) {
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  let cost = 0;
+  while (todo.length) {
+    while (!bakeCalm()) await wait(200);
+    let at = 0, need = 9;
+    for (let i = 0; i < todo.length && need; i++) { const n = bakeNeed(todo[i]); if (n < need) { need = n; at = i; } }
+    const id = todo.splice(at, 1)[0];
+    try {
+      const im = await load(artSrc(id));
+      const c = document.createElement('canvas'); c.width = c.height = ART_PX;
+      const g = c.getContext('2d', { willReadFrequently: true }), h = ART_PX / BAKE_STRIPS;
+      for (let k = 0; k < BAKE_STRIPS; k++) {
+        await wait(Math.max(24, cost * 1.5)); // слабое устройство — передышка длиннее
+        while (!bakeCalm()) await wait(120);
+        const t = performance.now();
+        g.save(); g.beginPath(); g.rect(0, k * h, ART_PX, h); g.clip();
+        g.drawImage(im, 0, 0, ART_PX, ART_PX);
+        g.restore();
+        g.getImageData(0, 0, 1, 1); // полоса рисуется сейчас, а не копится до конца
+        cost = performance.now() - t;
+      }
+      await wait(24);
+      const b = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+      if (b) { const u = URL.createObjectURL(b); ART_URL.set(id, u); await warm(u); }
+    } catch (e) { /* останется SVG */ }
+    await wait(need < 3 ? 60 : 400);
+  }
 }
 
 /* ===== js/43b-cards.js ===== */
@@ -6800,14 +6966,31 @@ function toast(text, ms) {
   const el = $('#toast');
   el.textContent = text;
   el.hidden = false;
+  toastPlace(el);
   clearTimeout(toastTm);
-  toastTm = setTimeout(() => { el.hidden = true; }, ms || 2200);
+  toastTm = setTimeout(hideToast, ms || 2200);
+}
+function hideToast() { clearTimeout(toastTm); $('#toast').hidden = true; }
+// место подсказки: под верхней строкой экрана, а если там кнопки, поле ввода или золото — ниже, где свободно
+function toastPlace(el) {
+  el.style.top = el.style.left = el.style.maxWidth = '';
+  const box = sheetOpen() ? $('#sheet') : $('#app');
+  const tav = sheetOpen() ? null : $('.tav', box); // в таверне — над столом, а не над списком соперников слева
+  const bar = sheetOpen() ? null : $('.game .bar, .topbar', box);
+  if (tav) { const t = tav.getBoundingClientRect(); el.style.left = t.left + t.width / 2 + 'px'; el.style.maxWidth = Math.min(620, t.width - 20) + 'px'; }
+  const base = Math.max(parseFloat(getComputedStyle(el).top) || 12, bar ? bar.getBoundingClientRect().bottom + 8 : 0);
+  const w = el.offsetWidth, h = el.offsetHeight, x0 = el.offsetLeft - w / 2, x1 = x0 + w;
+  const busy = $$('button, input, textarea, .goldb, .hpb', box).map((b) => b.getBoundingClientRect()).filter((r) => r.width && r.right > x0 && r.left < x1);
+  let top = base;
+  for (let y = base; y <= innerHeight - h - 12; y += 6) if (!busy.some((r) => r.bottom > y - 4 && r.top < y + h + 4)) { top = y; break; }
+  el.style.top = Math.round(top) + 'px';
 }
 
 // ---------- окно (sheet) ----------
 let sheetClose = null;
 function openSheet(html, opts) {
   opts = opts || {};
+  hideToast(); // подсказка относилась к тому, что теперь под окном
   const sh = $('#sheet'), veil = $('#veil');
   sh.innerHTML = html;
   sh.hidden = false; veil.hidden = false;
@@ -6842,6 +7025,9 @@ function confirmSheet(title, text, yes, onYes, danger) {
   const s = openSheet(`<h2>${esc(title)}</h2><p>${text}</p><div class="acts"><button class="btn sec" data-close>Отмена</button><button class="btn ${danger ? 'danger' : ''}" id="cfYes">${esc(yes)}</button></div>`);
   $('#cfYes').addEventListener('click', () => { s.close(); onYes(); });
 }
+
+// номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
+const APP_VER = 35;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -7036,6 +7222,8 @@ App.update = function (res) {
 const tidePips = (n, max) => `<i class="tdp">${Array.from({ length: Math.max(TIDE_MAX, max || 0) }, (_, i) => `<i${i < n ? ' class="on"' : ''}${i >= TIDE_MAX ? ' data-x' : ''}></i>`).join('')}</i>`;
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
+// кнопка улучшения: «★2→3», цена — отдельно за чертой, чтобы уровень и цена не читались одним числом
+const tierLabel = (t, top) => `<span class="tnum"><i>★</i>${t}${t < top ? `<em>→${t + 1}</em>` : ''}</span>`;
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
 function showGame(v) {
@@ -7062,7 +7250,7 @@ function showGame(v) {
 
   const lb = order.map((p) => {
     const off = c.offline && c.offline(p.pid);
-    return `<button type="button" class="lbi${p.pid === me.pid ? ' me' : ''}${p.pid === v.opp ? ' opp' : ''}${p.alive ? '' : ' dead'}" data-pl="${p.pid}" aria-label="${esc(p.name)}">`
+    return `<button type="button" class="lbi${p.pid === me.pid ? ' me' : ''}${p.pid === v.opp ? ' opp' : ''}${p.alive ? '' : ' dead'}" data-pl="${p.pid}" aria-label="${esc(p.name)}${p.alive ? '' : ', выбыл, ' + p.place + '-е место'}">`
       + heroPortrait(p.hero)
       + (p.alive && p.armor ? `<span class="lba" title="Броня">${p.armor}</span>` : '')
       + (c.kind !== 'solo' && !p.bot && p.alive ? `<i class="rdy${off ? ' off' : p.ready ? '' : ' wait'}"></i>` : '')
@@ -7071,12 +7259,13 @@ function showGame(v) {
 
   const lay = App.lay && App.lay.key === innerWidth + 'x' + innerHeight + (pp ? 'p' : '') ? App.lay : null;
   const topT = me.upMax || 6; // высший уровень таверны для меня: 6 или 7
+  const upTitle = me.tier >= topT ? 'Это высший уровень' : me.upLock ? esc(me.upLock) : `Улучшить до ${me.tier + 1}-го уровня за ${me.upCost} ${plural(me.upCost, 'золотой', 'золотых', 'золотых')}`;
   const html = `<div class="game${portrait ? ' portrait two' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}${lay ? ' ' + lay.cls : ''}" id="game"${lay ? ` style="${lay.st}"` : ''}>
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
         <button type="button" class="tb mnb" id="bMenu" aria-label="Меню, ход ${v.round}">${ICON_MENU}<small class="rnd">ход ${v.round}</small></button>
-        <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${me.tier >= topT || me.upLock || me.gold < me.upCost || netWait ? 'disabled' : ''} title="${me.upLock && me.tier < topT ? esc(me.upLock) : 'Улучшить таверну'}">${glyph('i_up')}<span class="tnum">${me.tier}</span>${me.tier < topT ? goldCost(me.upCost) : ''}</button>
+        <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${me.tier >= topT || me.upLock || me.gold < me.upCost || netWait ? 'disabled' : ''} title="${upTitle}" aria-label="Таверна ${me.tier}-го уровня. ${upTitle}">${tierLabel(me.tier, topT)}${me.tier < topT ? goldCost(me.upCost) : ''}</button>
         <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
@@ -9124,14 +9313,12 @@ function showFight(v) {
   const hpOppBefore = opp.hp == null ? null : pre[oppId] ? pre[oppId][0] : opp.hp + (lostOpp ? f.dmg : 0);
   const arMe = pre[me.pid] ? pre[me.pid][1] : 0, arOpp = pre[oppId] ? pre[oppId][1] : 0;
   const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
-  const portrait = window.innerWidth < window.innerHeight;
-  const pp = portrait && window.innerWidth <= 600; // телефон стоя: ряды по 4
   bakeArena(arenaOf(v).id);
-  show('fight', `<div class="fight${portrait ? ' portrait two' : ''}${pp ? ' pp' : ''}" id="fight">
-    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpOppBefore}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
+  show('fight', `<div class="fight" id="fight">
+    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
-    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpMeBefore}</span>${arm(arMe, 'arMe')}</div></div>
+    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpShow(hpMeBefore)}</span>${arm(arMe, 'arMe')}</div></div>
     <div class="fctl"><button type="button" class="tb${SET.speed > 1 ? ' on' : ''}" id="fSpeed" aria-label="Скорость боя: ×${SET.speed || 1}">×${SET.speed || 1}</button><button type="button" class="tb" id="fSkip" aria-label="Пропустить"><span>Пропустить</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 11l14 13L7 37zM22 11l14 13-14 13zM37 11h4v26h-4z" fill="currentColor"/></svg></button></div>
   </div>`);
   closeSheet();
@@ -9162,7 +9349,12 @@ function showFight(v) {
 function layoutFight() {
   const el = $('#fight');
   if (!el) return;
-  if (el.classList.contains('two')) {
+  // вид — под нынешний экран: телефон могли повернуть посреди боя
+  const portrait = innerWidth < innerHeight;
+  el.classList.toggle('portrait', portrait);
+  el.classList.toggle('two', portrait);
+  el.classList.toggle('pp', portrait && innerWidth <= 600); // телефон стоя: ряды по 4
+  if (portrait) {
     // экран стоя: у каждой стороны два ряда по 4; первые четыре — ближе к середине
     const W = el.clientWidth - 16;
     const hd = $$('.fh, .fctl', el).reduce((a, x) => a + x.offsetHeight, 0);
@@ -9176,6 +9368,7 @@ function layoutFight() {
     el.style.setProperty('--pi', Math.max(4, Math.floor((el.clientWidth - (4 * cw + 3 * gap)) / 2) - 2) + 'px');
     return;
   }
+  el.style.removeProperty('--pi');
   // ширина ряда — что осталось между героями слева и кнопками справа (и без полей под вырез экрана)
   const cs = getComputedStyle(el), px = (x) => parseFloat(x) || 0, wide = (s) => Math.max(0, ...$$(s, el).map((x) => x.offsetWidth));
   const W = el.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight) - 2 * px(cs.columnGap) - Math.max(76, wide('.fh')) - wide('.fctl') - 8;
@@ -9675,7 +9868,7 @@ async function heroStrike(F) {
   if (arEl) { const n = loserMe ? F.after.arMe : F.after.arOpp; $('b', arEl).textContent = n; arEl.classList.toggle('none', !n); }
   // здоровье уменьшается на глазах
   if (hpEl) {
-    const to = loserMe ? F.after.me : F.after.opp;
+    const to = loserMe ? hpShow(F.after.me) : F.after.opp == null ? null : hpShow(F.after.opp);
     const from = +hpEl.textContent;
     if (to != null && !Number.isNaN(from)) {
       const steps = Math.min(12, Math.max(1, from - to));
@@ -9708,8 +9901,8 @@ function finishFight(F) {
   const f = F.f, s = F.s;
   const win = f.w === s, lose = f.w === 1 - s;
   const hm = $('#hpMe'), ho = $('#hpOpp');
-  if (hm) hm.textContent = F.after.me;
-  if (ho && F.after.opp != null) ho.textContent = F.after.opp;
+  if (hm) hm.textContent = hpShow(F.after.me);
+  if (ho && F.after.opp != null) ho.textContent = hpShow(F.after.opp);
   for (const [id, n] of [['#arMe', F.after.arMe], ['#arOpp', F.after.arOpp]]) { const e = $(id); if (e) { $('b', e).textContent = n; e.classList.toggle('none', !n); } }
   const opp = $('#fhOpp .fn') ? $('#fhOpp .fn').textContent : 'Соперник';
   const title = win ? 'Победа!' : lose ? 'Поражение' : 'Ничья';
@@ -9761,7 +9954,7 @@ function showMenu() {
       <div class="row2"><button class="btn sec" id="mRules">Как играть</button><button class="btn sec" id="mCat">Существа</button></div>
       <button class="btn ghost" id="mSet">Настройки</button>
     </div>
-    <div class="ver">Версия <span id="ver">${esc(window.__BUILD || '')}</span> <button class="btn ghost" id="mUpd">проверить обновление</button></div>
+    <div class="ver"><span id="ver">Версия ${APP_VER}</span> <button class="btn ghost" id="mUpd">проверить обновление</button></div>
   </div></div>`);
   if ($('#mCont')) $('#mCont').onclick = () => { if (!resumeSolo()) showMenu(); };
   if ($('#mNetCont')) $('#mNetCont').onclick = () => netResume();
@@ -9779,7 +9972,7 @@ function showMenu() {
 
 const BOT_CHOICE = [[1, 'Лёгкие'], [2, 'Средние'], [3, 'Сильные'], [4, 'Вперемешку']];
 function segHTML(id, opts, cur) {
-  return `<div class="seg" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
+  return `<div class="seg n${opts.length}" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
 }
 // модуль «Подвиги, Дары, Знамения, Реликвии»: четыре независимых переключателя (SET.mods)
 const MOD_CHOICE = [['q', 'Подвиги', 'на 3-м ходу — задача с наградой: лёгкая, средняя или трудная'], ['b', 'Дары', 'на 6-м и 9-м ходу — бонус за золото'], ['o', 'Знамения', 'особое правило для всех; второе — на 8-м ходу'], ['r', 'Реликвии', 'на 4, 7 и 10-м ходу — предмет на существо']];
@@ -9812,7 +10005,7 @@ function newGameSheet() {
     <div class="field"><label for="nmIn">Ваше имя</label><input type="text" id="nmIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
     <div class="field"><label>Боты</label>${segHTML('botSeg', BOT_CHOICE, SET.bots)}<div class="hint">7 ботов. Сильные собирают связки и тройки, вовремя улучшают таверну и продумывают расстановку.</div></div>
     <div class="field"><label>Дополнительно</label>${modsHTML('ngMods')}</div>
-    <div class="acts"><button class="btn sec" data-close>Отмена</button><button class="btn" id="ngGo">Начать</button></div>`);
+    <div class="acts stick"><button class="btn sec" data-close>Отмена</button><button class="btn" id="ngGo">Начать</button></div>`);
   bindSeg('botSeg', (v) => { SET.bots = +v; saveSettings(); });
   bindMods('ngMods');
   $('#nmIn').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
@@ -9825,26 +10018,31 @@ function newGameSheet() {
 }
 
 // Фракции партии — видно ещё до первого хода (выбираются при создании партии).
+// Узкая полоса «знак и имя»; о чём каждая фракция — по нажатию (на больших экранах видно сразу).
 function tribeStrip(tribes) {
   if (!tribes || !tribes.length) return '';
-  return `<div class="ptribes"><h2 class="serif">Фракции в партии</h2><div class="ptl">${tribes.concat(['ne']).map((t) =>
-    `<div class="ptr tr-${t}" title="${esc(TRIBES[t].hint)}"><span class="pti">${glyph('t_' + t)}</span><span class="ptx"><b>${TRIBES[t].name}</b><small>${esc(TRIBES[t].hint)}</small></span></div>`).join('')}</div></div>`;
+  return `<button type="button" class="ptribes" data-tribes="${tribes.join()}" aria-label="Фракции в партии: ${tribes.map((t) => TRIBES[t].name).join(', ')}. Подробнее"><span class="ptl">${tribes.concat(['ne']).map((t) =>
+    `<span class="ptr tr-${t}"><span class="pti">${glyph('t_' + t)}</span><span class="ptx"><b>${TRIBES[t].name}</b><small>${esc(TRIBES[t].hint)}</small></span></span>`).join('')}</span></button>`;
+}
+function bindTribes(el) {
+  $$('.ptribes', el).forEach((b) => b.addEventListener('click', () => openSheet(`<h2 class="serif">Фракции в партии</h2>${b.dataset.tribes.split(',').concat(['ne']).map((t) =>
+    `<div class="ptrow tr-${t}"><span class="pti">${glyph('t_' + t)}</span><div><b>${TRIBES[t].name}</b><span>${esc(TRIBES[t].hint)}</span></div></div>`).join('')}<div class="acts stick"><button class="btn" data-close>Понятно</button></div>`)));
 }
 
 const powerCost = (P0, turn) => (P0.cost == null ? 'действует сама' : !P0.cost ? 'бесплатно' + (turn ? ', раз в ход' : '') : P0.cost + ' ' + plural(P0.cost, 'золотой', 'золотых', 'золотых') + (turn ? ', раз в ход' : ''));
 function showHeroPick(v) {
-  const el = show('heroes', `<div class="page"><div class="wrap" style="max-width:980px">
-    <div class="topbar">${BACK}<h1 class="serif">Выберите героя и силу</h1></div>
-    ${tribeStrip(v.tribes)}
+  const el = show('heroes', `<div class="page hpick"><div class="wrap" style="max-width:980px">
+    <div class="hptop"><div class="topbar">${BACK}<h1 class="serif">Выберите героя<span> и силу</span></h1></div>${tribeStrip(v.tribes)}</div>
     <div class="heroes">${v.me.heroOpts.map((id) => {
       const h = HERO[id];
-      const head = `${heroPortrait(id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`;
+      const head = `<div class="hhd">${heroPortrait(id)}<div><h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня&nbsp;${h.armor || 0}</div></div></div>`;
       return `<div class="hcard two">${head}<div class="pws">${[h.power, h.power2].map((P0, i) =>
-          `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b><small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div>${t7Note(h)}</div>`;
+          `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b> <small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div>${t7Note(h)}</div>`;
     }).join('')}</div>
     <p class="muted" style="margin-top:14px">Нажмите на силу, с которой хотите играть: у каждого героя их две. Брать можно любых существ. Фракция героя — для красоты, кроме героев, чья сила держится на своей фракции (Каменная кожа Гномов, Прилив Пиратов): они выпадают, только когда эта фракция есть в партии.</p>
   </div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
+  bindTribes(el);
   $$('.pwb', el).forEach((b) => b.addEventListener('click', () => App.ctrl.act({ t: 'hero', id: b.dataset.h, pw: +b.dataset.pw })));
 }
 
@@ -9856,6 +10054,7 @@ function showWaitHeroes(v) {
   const el = show('wait', `<div class="page"><div class="wrap"><div class="topbar">${BACK}<h1 class="serif">Ждём остальных</h1></div>
     <div class="panel"><p>Вы выбрали: <b>${esc(HERO[v.me.hero].name)}</b> · сила «${esc(powerOf(v.me.hero, v.me.pw).name)}».</p><p class="muted">Ещё выбирают героя: ${left.join(', ') || '—'}</p></div>${tribeStrip(v.tribes)}</div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
+  bindTribes(el);
 }
 
 function showEnd(v) {
@@ -9865,13 +10064,18 @@ function showEnd(v) {
   const c = App.ctrl;
   const rr = c.kind === 'solo' && c.G.rated ? rateFinish(c.G) : null;
   const rateLine = rr ? `<div class="rres"><b class="serif">${rr.r}</b> <span class="${rr.d >= 0 ? 'rup' : 'rdn'}">${rr.d >= 0 ? '+' : ''}${rr.d}</span> ${leagueTag(rr.r)}${rr.up ? `<div>${rr.up > 0 ? 'Новая лига' : 'Лига ниже'}: ${leagueOf(rr.r).name}</div>` : ''}${rr.calib ? `<div class="muted">Калибровка: ${Math.min(ratingState().n, RATING_CALIB)} из ${RATING_CALIB}</div>` : ''}</div>` : '';
+  const last = ((v.boards || {})[me.pid] || {}).board || []; // стол, с которым герой вышел в последний бой
   const el = show('end', `<div class="page"><div class="wrap">
-    <div class="place"><div class="big serif">${me.place || '—'}</div><div>${me.place === 1 ? 'Победа! Вы — последний герой на поле.' : `место из ${v.players.length}`}</div>${over ? '' : '<p class="muted">Партия ещё идёт у других игроков.</p>'}${rateLine}</div>
+    <div class="place${me.place === 1 ? ' win' : ''}">
+      <div class="phero">${me.place === 1 ? glyph('logo', 'pcrown') : ''}${heroPortrait(me.hero)}<span class="pnum serif">${me.place || '—'}</span></div>
+      <h1 class="serif">${me.place === 1 ? 'Победа!' : `${me.place || '—'}-е место`}</h1><div>${me.place === 1 ? 'Вы — последний герой на поле.' : `${HERO[me.hero] ? esc(HERO[me.hero].name) + ' · ' : ''}из ${v.players.length} героев`}</div>${over ? '' : '<p class="muted">Партия ещё идёт у других игроков.</p>'}${rateLine}</div>
+    ${last.length ? `<div class="panel elast"><h2 class="serif">Ваш последний стол</h2><div class="ecards">${last.map((m) => cardHTML(m)).join('')}</div></div>` : ''}
     <div class="panel"><div class="standings">${list.map((p) => `<div class="stand${p.pid === me.pid ? ' me' : ''}"><span class="pl">${p.place || '·'}</span>${heroPortrait(p.hero)}<span class="nmx"><b>${esc(p.name)}</b><span>${HERO[p.hero] ? esc(HERO[p.hero].name) : ''}${p.alive ? ' · здоровье ' + p.hp : ''}${p.bot ? (p.rating != null ? ' · ' + p.rating : ' · бот') : ''}</span></span></div>`).join('')}</div></div>
     <div class="mbtns">${c.kind === 'solo' ? `<button class="btn" id="eNew">${c.G.rated ? 'Ещё рейтинговая' : 'Новая партия'}</button>` : ''}<button class="btn sec" id="eMenu">В меню</button></div>
   </div></div>`);
-  // лютня на итогах — один раз за партию
-  if (me.place && App.endSnd !== c.gid) { App.endSnd = c.gid; setTimeout(() => sfx(me.place <= 4 ? 'feast' : 'dirge'), 350); }
+  $$('.ecards .card', el).forEach((x) => x.addEventListener('click', () => openSheet(infoHTML(last.find((m) => String(m.u) === x.dataset.u)) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>')));
+  // лютня и появление итогов — один раз за партию (по сети экран обновляется, пока доигрывают другие)
+  if (me.place && App.endSnd !== c.gid) { App.endSnd = c.gid; setTimeout(() => sfx(me.place <= 4 ? 'feast' : 'dirge'), 350); endFx(el, me.place); }
   if ($('#eNew')) $('#eNew').onclick = () => { const rated = c.G && c.G.rated; App.ctrl = null; if (rated) startRated(); else startSolo(); };
   $('#eMenu').onclick = () => {
     if (c.kind === 'host' && !over) { confirmSheet('Партия ещё идёт', 'Вы ведёте эту партию: если выйти, остальные будут ждать вас. Вернуться можно из меню.', 'Выйти', () => { c.leave(); showMenu(); }); return; }
@@ -9879,6 +10083,19 @@ function showEnd(v) {
     showMenu();
   };
   return el;
+}
+
+// появление итогов: портрет, за победу — корона сверху и искры, потом стол и места по одному
+function endFx(el, place) {
+  if (RM()) return; // «Уменьшение движения» — готовый экран
+  const go = (x, from, delay, dur, easing) => x && x.animate([from, { opacity: 1, transform: 'none' }], { duration: dur, delay, easing: easing || 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+  const port = $('.phero .hp-port', el);
+  go(port, { opacity: 0, transform: 'scale(.5)' }, 120, 520, SPRING);
+  go($('.pnum', el), { opacity: 0, transform: 'scale(0)' }, 420, 380, SPRING);
+  go($('.pcrown', el), { opacity: 0, transform: 'translateY(-70px) rotate(-14deg)' }, 620, 560, SPRING);
+  $$('.ecards .card', el).forEach((x, i) => go(x, { opacity: 0, transform: 'translateY(26px) scale(.8)' }, 500 + i * 60, 420));
+  $$('.stand', el).forEach((x, i) => go(x, { opacity: 0, transform: 'translateX(-18px)' }, 600 + i * 45, 320));
+  if (place === 1) setTimeout(() => { if (port.isConnected && App.screen === 'end') { const c = ctr(port); fxBurst(c.x, c.y - c.r.height * 0.4, '#FFD66B', 26, 130, 1100); fxRing(c.x, c.y, c.r.width * 1.9, 'rgba(255,205,90,.9)', 700, 5); } }, 900);
 }
 
 function showRules(back) {
@@ -9996,11 +10213,16 @@ function showCatalog(back, tab) {
     // Гильдия: вещи, которые куют её мастера
     if (tab === 'me') body += `<div class="tierh">Вещи — куют мастера Гильдии, надеваются на существо</div><div class="catgrid">${ITEM_LIST.map((c, i) => cardHTML({ u: 975000 + i, id: c.id, sp: 1 })).join('')}</div>`;
   }
+  const x0 = $('#catSeg') ? $('#catSeg').scrollLeft : 0;
   const el = show('catalog', `<div class="page"><div class="wrap" style="max-width:900px">
     <div class="topbar">${BACK}<h1 class="serif">Существа и герои</h1></div>
     <div class="cat-tabs">${segHTML('catSeg', tabs, tab)}</div>
     <div class="panel">${body}</div></div></div>`);
   onBack(el, back);
+  // на телефоне вкладки — лента: остаётся там, где её оставили, выбранная вкладка видна
+  const seg = $('#catSeg'), cur = $('[aria-pressed="true"]', seg);
+  seg.scrollLeft = x0;
+  if (cur) { const a = cur.offsetLeft - seg.offsetLeft; if (a < seg.scrollLeft + 30 || a + cur.offsetWidth > seg.scrollLeft + seg.clientWidth - 30) seg.scrollLeft = a - (seg.clientWidth - cur.offsetWidth) / 2; }
   bindSeg('catSeg', (v) => showCatalog(back, v));
   $$('.catgrid .card', el).forEach((c) => c.addEventListener('click', () => {
     const card = CARD[c.dataset.id];
@@ -10022,7 +10244,7 @@ function showSettings(back) {
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, '×1'], [2, '×2'], [3, '×3']], SET.speed)}</div>
       <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
-    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${esc(window.__BUILD || '')}</p></div>
+    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты, гоблины с игральными костями. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p></div>
   </div></div>`);
   onBack(el, back);
   $('#sName').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
@@ -10089,7 +10311,7 @@ function ratedSheet() {
     <p class="muted">7 ботов из постоянного пула: пятеро близко к вашему рейтингу, один заметно сильнее, один слабее. Места 1–4 поднимают рейтинг, 5–8 — опускают; сколько — зависит от рейтингов соперников.${cal ? ' В калибровке изменения вдвое больше.' : ''} Если бросить партию, засчитается худшее из возможных мест.</p>
     <div class="field"><label for="rnIn">Ваше имя</label><input type="text" id="rnIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
     <div class="field"><label>Дополнительно</label>${modsHTML('rgMods')}</div>
-    <div class="acts"><button class="btn sec" data-close>Отмена</button><button class="btn" id="rgGo">Начать</button></div>`);
+    <div class="acts stick"><button class="btn sec" data-close>Отмена</button><button class="btn" id="rgGo">Начать</button></div>`);
   bindMods('rgMods');
   $('#rnIn').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
   $('#rgGo').onclick = () => {

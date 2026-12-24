@@ -27,7 +27,7 @@ function showMenu() {
       <div class="row2"><button class="btn sec" id="mRules">Как играть</button><button class="btn sec" id="mCat">Существа</button></div>
       <button class="btn ghost" id="mSet">Настройки</button>
     </div>
-    <div class="ver">Версия <span id="ver">${esc(window.__BUILD || '')}</span> <button class="btn ghost" id="mUpd">проверить обновление</button></div>
+    <div class="ver"><span id="ver">Версия ${APP_VER}</span> <button class="btn ghost" id="mUpd">проверить обновление</button></div>
   </div></div>`);
   if ($('#mCont')) $('#mCont').onclick = () => { if (!resumeSolo()) showMenu(); };
   if ($('#mNetCont')) $('#mNetCont').onclick = () => netResume();
@@ -45,7 +45,7 @@ function showMenu() {
 
 const BOT_CHOICE = [[1, 'Лёгкие'], [2, 'Средние'], [3, 'Сильные'], [4, 'Вперемешку']];
 function segHTML(id, opts, cur) {
-  return `<div class="seg" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
+  return `<div class="seg n${opts.length}" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
 }
 // модуль «Подвиги, Дары, Знамения, Реликвии»: четыре независимых переключателя (SET.mods)
 const MOD_CHOICE = [['q', 'Подвиги', 'на 3-м ходу — задача с наградой: лёгкая, средняя или трудная'], ['b', 'Дары', 'на 6-м и 9-м ходу — бонус за золото'], ['o', 'Знамения', 'особое правило для всех; второе — на 8-м ходу'], ['r', 'Реликвии', 'на 4, 7 и 10-м ходу — предмет на существо']];
@@ -78,7 +78,7 @@ function newGameSheet() {
     <div class="field"><label for="nmIn">Ваше имя</label><input type="text" id="nmIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
     <div class="field"><label>Боты</label>${segHTML('botSeg', BOT_CHOICE, SET.bots)}<div class="hint">7 ботов. Сильные собирают связки и тройки, вовремя улучшают таверну и продумывают расстановку.</div></div>
     <div class="field"><label>Дополнительно</label>${modsHTML('ngMods')}</div>
-    <div class="acts"><button class="btn sec" data-close>Отмена</button><button class="btn" id="ngGo">Начать</button></div>`);
+    <div class="acts stick"><button class="btn sec" data-close>Отмена</button><button class="btn" id="ngGo">Начать</button></div>`);
   bindSeg('botSeg', (v) => { SET.bots = +v; saveSettings(); });
   bindMods('ngMods');
   $('#nmIn').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
@@ -91,26 +91,31 @@ function newGameSheet() {
 }
 
 // Фракции партии — видно ещё до первого хода (выбираются при создании партии).
+// Узкая полоса «знак и имя»; о чём каждая фракция — по нажатию (на больших экранах видно сразу).
 function tribeStrip(tribes) {
   if (!tribes || !tribes.length) return '';
-  return `<div class="ptribes"><h2 class="serif">Фракции в партии</h2><div class="ptl">${tribes.concat(['ne']).map((t) =>
-    `<div class="ptr tr-${t}" title="${esc(TRIBES[t].hint)}"><span class="pti">${glyph('t_' + t)}</span><span class="ptx"><b>${TRIBES[t].name}</b><small>${esc(TRIBES[t].hint)}</small></span></div>`).join('')}</div></div>`;
+  return `<button type="button" class="ptribes" data-tribes="${tribes.join()}" aria-label="Фракции в партии: ${tribes.map((t) => TRIBES[t].name).join(', ')}. Подробнее"><span class="ptl">${tribes.concat(['ne']).map((t) =>
+    `<span class="ptr tr-${t}"><span class="pti">${glyph('t_' + t)}</span><span class="ptx"><b>${TRIBES[t].name}</b><small>${esc(TRIBES[t].hint)}</small></span></span>`).join('')}</span></button>`;
+}
+function bindTribes(el) {
+  $$('.ptribes', el).forEach((b) => b.addEventListener('click', () => openSheet(`<h2 class="serif">Фракции в партии</h2>${b.dataset.tribes.split(',').concat(['ne']).map((t) =>
+    `<div class="ptrow tr-${t}"><span class="pti">${glyph('t_' + t)}</span><div><b>${TRIBES[t].name}</b><span>${esc(TRIBES[t].hint)}</span></div></div>`).join('')}<div class="acts stick"><button class="btn" data-close>Понятно</button></div>`)));
 }
 
 const powerCost = (P0, turn) => (P0.cost == null ? 'действует сама' : !P0.cost ? 'бесплатно' + (turn ? ', раз в ход' : '') : P0.cost + ' ' + plural(P0.cost, 'золотой', 'золотых', 'золотых') + (turn ? ', раз в ход' : ''));
 function showHeroPick(v) {
-  const el = show('heroes', `<div class="page"><div class="wrap" style="max-width:980px">
-    <div class="topbar">${BACK}<h1 class="serif">Выберите героя и силу</h1></div>
-    ${tribeStrip(v.tribes)}
+  const el = show('heroes', `<div class="page hpick"><div class="wrap" style="max-width:980px">
+    <div class="hptop"><div class="topbar">${BACK}<h1 class="serif">Выберите героя<span> и силу</span></h1></div>${tribeStrip(v.tribes)}</div>
     <div class="heroes">${v.me.heroOpts.map((id) => {
       const h = HERO[id];
-      const head = `${heroPortrait(id)}<h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня ${h.armor || 0}</div>`;
+      const head = `<div class="hhd">${heroPortrait(id)}<div><h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня&nbsp;${h.armor || 0}</div></div></div>`;
       return `<div class="hcard two">${head}<div class="pws">${[h.power, h.power2].map((P0, i) =>
-          `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b><small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div>${t7Note(h)}</div>`;
+          `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b> <small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div>${t7Note(h)}</div>`;
     }).join('')}</div>
     <p class="muted" style="margin-top:14px">Нажмите на силу, с которой хотите играть: у каждого героя их две. Брать можно любых существ. Фракция героя — для красоты, кроме героев, чья сила держится на своей фракции (Каменная кожа Гномов, Прилив Пиратов): они выпадают, только когда эта фракция есть в партии.</p>
   </div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
+  bindTribes(el);
   $$('.pwb', el).forEach((b) => b.addEventListener('click', () => App.ctrl.act({ t: 'hero', id: b.dataset.h, pw: +b.dataset.pw })));
 }
 
@@ -122,6 +127,7 @@ function showWaitHeroes(v) {
   const el = show('wait', `<div class="page"><div class="wrap"><div class="topbar">${BACK}<h1 class="serif">Ждём остальных</h1></div>
     <div class="panel"><p>Вы выбрали: <b>${esc(HERO[v.me.hero].name)}</b> · сила «${esc(powerOf(v.me.hero, v.me.pw).name)}».</p><p class="muted">Ещё выбирают героя: ${left.join(', ') || '—'}</p></div>${tribeStrip(v.tribes)}</div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
+  bindTribes(el);
 }
 
 function showEnd(v) {
@@ -131,13 +137,18 @@ function showEnd(v) {
   const c = App.ctrl;
   const rr = c.kind === 'solo' && c.G.rated ? rateFinish(c.G) : null;
   const rateLine = rr ? `<div class="rres"><b class="serif">${rr.r}</b> <span class="${rr.d >= 0 ? 'rup' : 'rdn'}">${rr.d >= 0 ? '+' : ''}${rr.d}</span> ${leagueTag(rr.r)}${rr.up ? `<div>${rr.up > 0 ? 'Новая лига' : 'Лига ниже'}: ${leagueOf(rr.r).name}</div>` : ''}${rr.calib ? `<div class="muted">Калибровка: ${Math.min(ratingState().n, RATING_CALIB)} из ${RATING_CALIB}</div>` : ''}</div>` : '';
+  const last = ((v.boards || {})[me.pid] || {}).board || []; // стол, с которым герой вышел в последний бой
   const el = show('end', `<div class="page"><div class="wrap">
-    <div class="place"><div class="big serif">${me.place || '—'}</div><div>${me.place === 1 ? 'Победа! Вы — последний герой на поле.' : `место из ${v.players.length}`}</div>${over ? '' : '<p class="muted">Партия ещё идёт у других игроков.</p>'}${rateLine}</div>
+    <div class="place${me.place === 1 ? ' win' : ''}">
+      <div class="phero">${me.place === 1 ? glyph('logo', 'pcrown') : ''}${heroPortrait(me.hero)}<span class="pnum serif">${me.place || '—'}</span></div>
+      <h1 class="serif">${me.place === 1 ? 'Победа!' : `${me.place || '—'}-е место`}</h1><div>${me.place === 1 ? 'Вы — последний герой на поле.' : `${HERO[me.hero] ? esc(HERO[me.hero].name) + ' · ' : ''}из ${v.players.length} героев`}</div>${over ? '' : '<p class="muted">Партия ещё идёт у других игроков.</p>'}${rateLine}</div>
+    ${last.length ? `<div class="panel elast"><h2 class="serif">Ваш последний стол</h2><div class="ecards">${last.map((m) => cardHTML(m)).join('')}</div></div>` : ''}
     <div class="panel"><div class="standings">${list.map((p) => `<div class="stand${p.pid === me.pid ? ' me' : ''}"><span class="pl">${p.place || '·'}</span>${heroPortrait(p.hero)}<span class="nmx"><b>${esc(p.name)}</b><span>${HERO[p.hero] ? esc(HERO[p.hero].name) : ''}${p.alive ? ' · здоровье ' + p.hp : ''}${p.bot ? (p.rating != null ? ' · ' + p.rating : ' · бот') : ''}</span></span></div>`).join('')}</div></div>
     <div class="mbtns">${c.kind === 'solo' ? `<button class="btn" id="eNew">${c.G.rated ? 'Ещё рейтинговая' : 'Новая партия'}</button>` : ''}<button class="btn sec" id="eMenu">В меню</button></div>
   </div></div>`);
-  // лютня на итогах — один раз за партию
-  if (me.place && App.endSnd !== c.gid) { App.endSnd = c.gid; setTimeout(() => sfx(me.place <= 4 ? 'feast' : 'dirge'), 350); }
+  $$('.ecards .card', el).forEach((x) => x.addEventListener('click', () => openSheet(infoHTML(last.find((m) => String(m.u) === x.dataset.u)) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>')));
+  // лютня и появление итогов — один раз за партию (по сети экран обновляется, пока доигрывают другие)
+  if (me.place && App.endSnd !== c.gid) { App.endSnd = c.gid; setTimeout(() => sfx(me.place <= 4 ? 'feast' : 'dirge'), 350); endFx(el, me.place); }
   if ($('#eNew')) $('#eNew').onclick = () => { const rated = c.G && c.G.rated; App.ctrl = null; if (rated) startRated(); else startSolo(); };
   $('#eMenu').onclick = () => {
     if (c.kind === 'host' && !over) { confirmSheet('Партия ещё идёт', 'Вы ведёте эту партию: если выйти, остальные будут ждать вас. Вернуться можно из меню.', 'Выйти', () => { c.leave(); showMenu(); }); return; }
@@ -145,6 +156,19 @@ function showEnd(v) {
     showMenu();
   };
   return el;
+}
+
+// появление итогов: портрет, за победу — корона сверху и искры, потом стол и места по одному
+function endFx(el, place) {
+  if (RM()) return; // «Уменьшение движения» — готовый экран
+  const go = (x, from, delay, dur, easing) => x && x.animate([from, { opacity: 1, transform: 'none' }], { duration: dur, delay, easing: easing || 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+  const port = $('.phero .hp-port', el);
+  go(port, { opacity: 0, transform: 'scale(.5)' }, 120, 520, SPRING);
+  go($('.pnum', el), { opacity: 0, transform: 'scale(0)' }, 420, 380, SPRING);
+  go($('.pcrown', el), { opacity: 0, transform: 'translateY(-70px) rotate(-14deg)' }, 620, 560, SPRING);
+  $$('.ecards .card', el).forEach((x, i) => go(x, { opacity: 0, transform: 'translateY(26px) scale(.8)' }, 500 + i * 60, 420));
+  $$('.stand', el).forEach((x, i) => go(x, { opacity: 0, transform: 'translateX(-18px)' }, 600 + i * 45, 320));
+  if (place === 1) setTimeout(() => { if (port.isConnected && App.screen === 'end') { const c = ctr(port); fxBurst(c.x, c.y - c.r.height * 0.4, '#FFD66B', 26, 130, 1100); fxRing(c.x, c.y, c.r.width * 1.9, 'rgba(255,205,90,.9)', 700, 5); } }, 900);
 }
 
 function showRules(back) {
@@ -262,11 +286,16 @@ function showCatalog(back, tab) {
     // Гильдия: вещи, которые куют её мастера
     if (tab === 'me') body += `<div class="tierh">Вещи — куют мастера Гильдии, надеваются на существо</div><div class="catgrid">${ITEM_LIST.map((c, i) => cardHTML({ u: 975000 + i, id: c.id, sp: 1 })).join('')}</div>`;
   }
+  const x0 = $('#catSeg') ? $('#catSeg').scrollLeft : 0;
   const el = show('catalog', `<div class="page"><div class="wrap" style="max-width:900px">
     <div class="topbar">${BACK}<h1 class="serif">Существа и герои</h1></div>
     <div class="cat-tabs">${segHTML('catSeg', tabs, tab)}</div>
     <div class="panel">${body}</div></div></div>`);
   onBack(el, back);
+  // на телефоне вкладки — лента: остаётся там, где её оставили, выбранная вкладка видна
+  const seg = $('#catSeg'), cur = $('[aria-pressed="true"]', seg);
+  seg.scrollLeft = x0;
+  if (cur) { const a = cur.offsetLeft - seg.offsetLeft; if (a < seg.scrollLeft + 30 || a + cur.offsetWidth > seg.scrollLeft + seg.clientWidth - 30) seg.scrollLeft = a - (seg.clientWidth - cur.offsetWidth) / 2; }
   bindSeg('catSeg', (v) => showCatalog(back, v));
   $$('.catgrid .card', el).forEach((c) => c.addEventListener('click', () => {
     const card = CARD[c.dataset.id];
@@ -288,7 +317,7 @@ function showSettings(back) {
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, '×1'], [2, '×2'], [3, '×3']], SET.speed)}</div>
       <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
-    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${esc(window.__BUILD || '')}</p></div>
+    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты, гоблины с игральными костями. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p></div>
   </div></div>`);
   onBack(el, back);
   $('#sName').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
