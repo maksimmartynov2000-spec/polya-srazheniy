@@ -31,18 +31,20 @@ function preloadArt() {
   const cards = Object.keys(CARD).filter((id) => FIGS[id]);
   const pic = (id) => () => bake(artSrc(id), ART_PX, ART_PX, 'image/png', (u) => { ART_URL.set(id, u); return warm(u); });
   const first = Object.keys(CSC).map((t) => () => bake(cscURL(t), 300, 252, 'image/jpeg', (u) => { CSC_URL[t] = u; }))
-    .concat([() => cscStyles()])
-    .concat(cards.filter((id) => CARD[id].tier <= 1).map(pic));
+    .concat([() => cscStyles()]);
+  const tier1 = cards.filter((id) => CARD[id].tier <= 1);
+  // целиком (60–80 мс за рисунок на слабом устройстве) — только под заставкой; открылось меню — остаток спокойно, полосами
+  const under = () => !!(window.__SPLASH && window.__SPLASH.on);
   const rest = HERO_LIST.map((h) => 'h:' + h.id).concat(cards.filter((id) => !(CARD[id].tier <= 1)).sort((a, b) => (CARD[a].tier || 9) - (CARD[b].tier || 9)));
   const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
   // очередь берёт следующую работу и между работами отдаёт кадр анимациям
-  const queue = (jobs, n, ms) => {
-    let i = 0;
-    const run = async () => { while (i < jobs.length) { const j = jobs[i++]; try { await j(); } catch (e) { /* останется SVG */ } await pause(ms); } };
+  const queue = (jobs, n, ms, go) => {
+    const run = async () => { while (jobs.length && (!go || go())) { const j = jobs.shift(); try { await j(); } catch (e) { /* останется SVG */ } await pause(ms); } };
     return Promise.all(Array.from({ length: n }, run));
   };
-  const p1 = queue(first, 3, 0);
-  p1.then(() => bakeRest(rest, load, warm)).catch(() => {});
+  const one = tier1.map((id) => { const j = pic(id); j.id = id; return j; });
+  const p1 = queue(first, 3, 0).then(() => queue(one, 3, 0, under));
+  p1.then(() => bakeRest(one.map((j) => j.id).concat(rest), load, warm)).catch(() => {});
   return (preloadArt.p = p1.then(() => {}));
 }
 

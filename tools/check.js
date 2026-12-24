@@ -1183,8 +1183,24 @@ async function polish() {
     await ctx.close();
   });
 
+  // подготовка рисунков: вне заставки ни один рисунок не рисуется целиком (это рывок до 0,1 с), только полосами
+  const strips = () => part('рисунки полосами', async () => {
+    const { ctx, page } = await open(834, 1194);
+    await page.addInitScript(() => {
+      window.__whole = 0; window.__done = 0;
+      const n = new WeakMap(), gi = CanvasRenderingContext2D.prototype.getImageData, tb = HTMLCanvasElement.prototype.toBlob;
+      CanvasRenderingContext2D.prototype.getImageData = function (...a) { n.set(this.canvas, (n.get(this.canvas) || 0) + 1); return gi.apply(this, a); };
+      HTMLCanvasElement.prototype.toBlob = function (...a) { if (this.width === 264 && this.height === 264) { window.__done++; if ((n.get(this) || 0) < 8) window.__whole++; } return tb.apply(this, a); };
+    });
+    await page.reload();
+    await until(page, () => window.__done >= 4, null, 15000);
+    const r = await page.evaluate(() => [window.__done, window.__whole]);
+    ok(r[0] >= 4 && !r[1], `в меню рисунки готовятся полосами: готово ${r[0]}, целиком ${r[1]}`);
+    await ctx.close();
+  });
+
   await Promise.all([rot('iphone15-land', 852, 393), rot('iphone15', 393, 852), rot('ipad', 834, 1194)]);
-  await Promise.all([minus(), strip(), about()]);
+  await Promise.all([minus(), strip(), about(), strips()]);
   await Promise.all([bar(667, 375), bar(852, 393), bar(852, 393, 59), bar(852, 393, 59, true), bar(667, 375, 0, true), bar(393, 852, 0, true)]);
   // планшет: ни у одного героя подписи не вылезают из карточки
   const wide = (w, h) => part('герои на планшете', async () => {
