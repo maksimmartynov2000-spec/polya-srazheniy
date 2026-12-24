@@ -54,7 +54,7 @@ function ratedSheet() {
     <p class="muted">7 ботов из постоянного пула: пятеро близко к вашему рейтингу, один заметно сильнее, один слабее. Места 1–4 поднимают рейтинг, 5–8 — опускают; сколько — зависит от рейтингов соперников.${cal ? ' В калибровке изменения вдвое больше.' : ''} Если бросить партию, засчитается худшее из возможных мест.</p>
     <div class="field"><label for="rnIn">Ваше имя</label><input type="text" id="rnIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
     <div class="field"><label>Дополнительно</label>${modsHTML('rgMods')}</div>
-    <div class="acts"><button class="btn sec" data-close>Отмена</button><button class="btn" id="rgGo">Начать</button></div>`);
+    <div class="acts stick"><button class="btn sec" data-close>Отмена</button><button class="btn" id="rgGo">Начать</button></div>`);
   bindMods('rgMods');
   $('#rnIn').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
   $('#rgGo').onclick = () => {

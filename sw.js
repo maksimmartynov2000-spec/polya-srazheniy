@@ -34,6 +34,18 @@ async function page(e, v) {
   }
 }
 
+// Копию на устройстве стёрли частично (так бывает, когда кончается место) — докачиваем то, чего нет: иначе пропажа
+// обнаружилась бы уже без интернета. Страница сюда не входит: её кладут page() и сама игра (95-boot).
+let repairing = null;
+async function repair() {
+  const cache = await caches.open(CACHE);
+  await Promise.all(FILES.filter((f) => f !== './').map(async (f) => {
+    if (await cache.match(f)) return;
+    const r = await fetch(f, { cache: 'reload' });
+    if (r.status === 200) await cache.put(f, r);
+  }));
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -43,7 +55,13 @@ self.addEventListener('fetch', (e) => {
   const scope = new URL('./', self.location.href).pathname;
   if (!url.pathname.startsWith(scope)) return;
   const isPage = req.mode === 'navigate' || url.pathname === scope || url.pathname === scope + 'index.html';
-  if (isPage) { e.respondWith(page(e, url.searchParams.get('v'))); return; }
+  if (isPage) {
+    const answer = page(e, url.searchParams.get('v'));
+    e.respondWith(answer);
+    // сначала страница, потом проверка копии — открытие её не ждёт
+    if (req.mode === 'navigate') e.waitUntil(answer.catch(() => {}).then(() => (repairing = repairing || repair().catch(() => {}).then(() => { repairing = null; }))));
+    return;
+  }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((r) => {
     if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return r;
