@@ -2764,6 +2764,54 @@ eq(bad, 0, `${N} партий: золото ≥ 0, стол ≤ 7, рука ≤ 
   ok(av[1] < av[2] - 0.8 && av[0] < av[2] - 0.8, `Сильные боты заметно сильнее средних: места ${av.map((x) => x.toFixed(2)).join(' / ')} (умение ${SK.join(' / ')})`);
   console.log(`  среднее место по умению ${SK.join(' / ')}: ${av.map((x) => x.toFixed(2)).join(' / ')} (${M} партий)`);
 }
+// прогресс с двух устройств (32-progress): рейтинг — цепочка партий, партия с ботами — цельная
+{
+  const { mergeRating, mergeProgress, soloStrip, soloNamed } = E;
+  let T = 1000, S = 1;
+  const play = (st, d, g, t) => { const x = JSON.parse(JSON.stringify(st)); const h = { g: g || S++, t: t || (T += 10), d, before: x.r, r: x.r + d, place: d > 0 ? 2 : 6 }; x.r += d; x.n++; x.best = Math.max(x.best, x.r); x.hist = x.hist.concat([h]).slice(-100); return x; };
+  const zero = { r: 1000, n: 0, best: 1000, hist: [] };
+  const M = (a, b) => mergeRating(a, b).st, J = JSON.stringify;
+  const base = play(play(zero, 80), -30);
+  const a = play(base, 60), b = play(base, -45);
+  const ab = M(a, b);
+  eq([ab.r, ab.n, ab.hist.length], [1065, 4, 4], 'Рейтинг: по партии на двух устройствах без связи — засчитаны обе');
+  eq(J(ab), J(M(b, a)), 'Рейтинг: порядок объединения не важен');
+  eq(J(M(ab, a)), J(ab), 'Рейтинг: повторное объединение ничего не прибавляет');
+  ok(ab.hist.every((h, i) => h.r === h.before + h.d && (!i || h.before === ab.hist[i - 1].r)), 'Рейтинг: история — одна непрерывная цепочка');
+  const one = play(base, 50, 777, 5000), two = play(base, -70, 777, 6000);
+  eq([M(one, two).r, M(two, one).r, M(one, two).n], [1100, 1100, 3], 'Рейтинг: одна партия, доигранная на двух устройствах, — один раз');
+  let long = zero; for (let i = 0; i < 130; i++) long = play(long, i % 2 ? 7 : -5);
+  const l1 = play(long, 20), l2 = play(long, 30), l = M(l1, l2);
+  eq([l.r, l.n, l.hist.length], [long.r + 50, 132, 100], 'Рейтинг: длинная история обрезана — прежние партии не считаются заново');
+  eq(M(long, l).r, l.r, 'Рейтинг: отставшее устройство ничего не портит');
+  const reset = { z: T + 5 }; T += 10;
+  eq([M(reset, ab).r, M(ab, reset).n], [1000, 0], 'Рейтинг: сброс — и на другом устройстве');
+  eq(M(reset, play(ab, 40)).r, 1040, 'Рейтинг: партия, сыгранная после сброса, засчитана');
+  let bad = 0; const R = E.rngFrom({ s: 5 }, 's');
+  for (let k = 0; k < 200; k++) {
+    const dev = [base, base, base]; let sum = base.r, n = base.n;
+    for (let i = 0; i < 9; i++) { const j = R.int(3), d = R.int(121) - 60; dev[j] = play(dev[j], d); sum += d; n++; if (R.int(3) === 0) { const q = R.int(3); dev[j] = M(dev[j], dev[q]); } }
+    const x = M(M(dev[0], dev[1]), dev[2]), y = M(dev[2], M(dev[1], dev[0]));
+    if (x.r !== sum || x.n !== n || J(x) !== J(y)) bad++;
+  }
+  eq(bad, 0, 'Рейтинг: три устройства, связь пропадает как попало — ни одна партия не потеряна (200 случаев)');
+
+  const NAME = 'Ягуар-77', mk = (seed, mt, name) => { const G = newGame({ seed, players: [{ name: name || NAME, bot: 0 }].concat(Array.from({ length: 7 }, (_, i) => ({ name: 'Б' + i, bot: 2 }))) }); act(G, 0, { t: 'hero', id: G.players[0].heroOpts[0], pw: 0 }); G.mt = mt; return G; };
+  const g1 = mk(1, 100), g2 = mk(2, 200);
+  for (let i = 0; i < 3; i++) resolveRound(g1);
+  ok(J(g1).includes(NAME) && !J(soloStrip(g1)).includes(NAME), 'Партия для отправки — без имени игрока');
+  eq(soloNamed(soloStrip(g1), 'Гость').players.map((p) => p.name), ['Гость'].concat(g1.players.slice(1).map((p) => p.name)), 'На другом устройстве — тамошнее имя, боты прежние');
+  eq(J(soloNamed(soloStrip(g1), NAME)), J(g1), 'Туда и обратно партия не изменилась');
+  const P = (solo, done, rating) => ({ solo, done, rating });
+  eq(mergeProgress(P(g1), P(g2)).solo.seed, 2, 'Остаётся партия, в которой ходили последней');
+  eq(mergeProgress(P(g2), P(g1)).solo.seed, 2, 'И в другом порядке');
+  eq(mergeProgress(P(null, [[2, 150]]), P(g2)).solo, null, 'Доигранная партия с другого устройства не возвращается');
+  eq(mergeProgress(P(g1, [[2, 150]]), P(g2)).solo.seed, 1, 'Начали новую — брошенная не вытесняет её');
+  eq(mergeProgress(P(g2), P(null, [], play(zero, 30, 2))).solo, null, 'Засчитанная в рейтинге партия не продолжается');
+  eq(mergeProgress(null, P(g1)).solo.seed, 1, 'Пустое устройство получает партию');
+  const pool = (r) => [{ id: 0, r, n: 1 }];
+  eq(mergeProgress({ rating: a, rbots: pool(1) }, { rating: play(b, 10), rbots: pool(2) }).rbots[0].r, 2, 'Пул ботов — от рейтинга, где больше партий');
+}
 const pct = (o) => Object.keys(o).sort((x, y) => o[y] - o[x]).map((k) => `${k} ${Math.round((100 * o[k]) / N)}%`).join(', ');
 console.log(`  ходов в партии: в среднем ${(rounds / N).toFixed(1)}, самое большее ${maxR}; ${Date.now() - t0} мс`);
 console.log('  победы по уровню бота: ' + pct(Object.fromEntries(Object.entries(won).map(([k, v]) => [E.BOT_LEVELS[k], v]))));

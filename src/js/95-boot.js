@@ -132,6 +132,7 @@
   const solo = store.get('solo', null);
   if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
   else showMenu();
+  cloud.start(); // прогресс по личному коду (78-cloud-own); без кода в сеть не ходит
   // заставка (src/splash.js) ждёт, пока игра запустилась и всё подготовлено под ней: рисунки раскодированы, шрифты готовы;
   // рисунки ждём не дольше 8 с: карта без готовой картинки показывается своим SVG
   if (window.__SPLASH && window.__SPLASH.load) {

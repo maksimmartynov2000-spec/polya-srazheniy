@@ -1,10 +1,11 @@
 // ===================== ИНТЕРФЕЙС: общее =====================
 // Хранилище (ключи pan:…), тема, настройки, окна, подсказки, переходы между экранами.
 
+let storeWatch = null; // облако следит, что поменялось (78-cloud-own)
 const store = {
   get(k, def) { try { const v = localStorage.getItem('pan:' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-  set(k, v) { try { localStorage.setItem('pan:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-  del(k) { try { localStorage.removeItem('pan:' + k); } catch (e) { /* нет хранилища */ } },
+  set(k, v) { try { localStorage.setItem('pan:' + k, JSON.stringify(v)); if (storeWatch) storeWatch(k); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem('pan:' + k); if (storeWatch) storeWatch(k); } catch (e) { /* нет хранилища */ } },
 };
 
 const $ = (s, el) => (el || document).querySelector(s);
@@ -84,7 +85,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 36;
+const APP_VER = 37;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 

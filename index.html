@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·13453508">
+<meta name="app-build" content="2026-12-25·4dcf20b9">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -277,6 +277,35 @@ input { -webkit-user-select: text; user-select: text; }
   .sheet.sheet-out { animation-name: veilOut; }
   .fan .card { animation: none; }
 }
+/* «Прогресс в облаке» (57-cloud, 78-cloud-own) */
+.cl h4 { margin: 0 0 6px; font: 700 18px/1.25 var(--fd); }
+.cl p { margin: 0 0 10px; }
+.cl-f { display: flex; gap: 10px; }
+.cl .cl-in { flex: 1 1 auto; min-width: 0; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--text); padding: 10px 14px; font-size: 18px; outline: none; text-transform: uppercase; letter-spacing: .06em; }
+.cl .cl-in:focus { border-color: var(--gold); }
+.cl .cl-in::placeholder { color: var(--muted); opacity: .75; }
+.cl-f .btn { flex: none; }
+.cl-f.ask { flex-wrap: wrap; }
+.cl-f.ask .cl-in, .cl-f.ask .btn { flex: 1 0 100%; }
+.cl .cl-msg { margin: 8px 0 10px; color: var(--muted); }
+.cl .cl-msg.bad { color: var(--danger); }
+.cl .cl-msg:empty { display: none; }
+.cl-st { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.cl-st svg { flex: none; width: 28px; height: 28px; color: var(--muted); }
+.cl-st.ok svg { color: var(--good); }
+.cl-st.bad svg { color: var(--danger); }
+.cl-c { white-space: nowrap; letter-spacing: .04em; -webkit-user-select: text; user-select: text; }
+.cl-c.big { font-size: 26px; font-weight: 700; letter-spacing: .08em; }
+.cl-b { display: flex; flex-wrap: wrap; gap: 10px; }
+/* .btn.ghost.danger из общего окна — как обычная опасная кнопка */
+.cl-b .btn { flex: 1 1 140px; }
+.cl-b .btn.danger { background: #A9302B; color: #fff; }
+.cl-s { display: flex; flex-wrap: wrap; gap: 0 16px; margin-bottom: 6px; }
+.cl-s button { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.clbad { display: inline-block; min-width: 22px; border-radius: 11px; background: #A9302B; color: #fff; font-style: normal; font-size: 15px; line-height: 22px; text-align: center; }
+.clpick { display: grid; gap: 10px; }
+.clpick .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 14px; }
+.clpick .btn span { font: 500 14px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; }
 @media (min-width: 700px) and (min-height: 600px) { .sheet { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 22px; } }
 @media (orientation: landscape) and (max-height: 500px) { .sheet { width: min(620px, 92vw); max-height: 96vh; max-height: 96dvh; border-radius: 18px; bottom: auto; top: 50%; transform: translate(-50%, -50%); } }
 
@@ -5357,7 +5386,7 @@ function rateGame(G, st, pool, when) {
     b.n = (b.n || 0) + 1;
   });
   const opp = Math.round(rs.filter((_, i) => i !== me).reduce((a, x) => a + x, 0) / (ps.length - 1));
-  const h = { t: when || 0, place: places[me], d, r: st.r, before, opp, hero: ps[me].hero, calib };
+  const h = { t: when || 0, place: places[me], d, r: st.r, before, opp, hero: ps[me].hero, calib, g: G.seed };
   st.hist = (st.hist || []).concat([h]).slice(-100);
   return h;
 }
@@ -5370,6 +5399,77 @@ function abandonPlace(G) {
   // у остальных живых места не важны для подсчёта: считаем их выше вас
   let k = 1;
   for (const p of G.players) if (p !== me && p.alive) p.place = k++;
+}
+
+/* ===== js/32-progress.js ===== */
+// ===================== ПРОГРЕСС С ДВУХ УСТРОЙСТВ (версия 37) =====================
+// Здесь только расчёты, без экрана и сети (их проверяет tests/engine.js). Прогресс — { rating, rbots, solo, done }:
+//   rating — как в pan:rating; у записи истории g — номер партии (зерно), z у рейтинга — когда его сбросили;
+//   solo — незаконченная партия с ботами без имени игрока, G.mt — время последнего хода;
+//   done — [номер, время] партий, которые доиграли или бросили: с другого устройства они не возвращаются.
+// Рейтинг = начальный + изменения всех партий. Поэтому партии, сыгранные порознь без связи, складываются в одну цепочку,
+// а одна и та же партия, доигранная на двух устройствах, считается один раз (та, что закончена раньше).
+
+const HIST_MAX = 100, DONE_MAX = 30;
+const gameKey = (h) => (h.g != null ? 'g' + h.g : 't' + h.t);
+const histSort = (l) => l.sort((x, y) => x.t - y.t || (gameKey(x) < gameKey(y) ? -1 : 1));
+
+function mergeRating(a, b) {
+  const norm = (s) => Object.assign({ r: RATING_START, n: 0, best: RATING_START, hist: [], z: 0 }, s || {});
+  let A = norm(a), B = norm(b);
+  const last = (s) => (s.hist.length ? s.hist[s.hist.length - 1].t : 0);
+  // основа — позже сброшенный рейтинг, иначе тот, где больше партий
+  if ((B.z - A.z || B.n - A.n || last(B) - last(A) || B.r - A.r) > 0) [A, B] = [B, A];
+  const mine = new Map(A.hist.map((h) => [gameKey(h), h]));
+  const cut = A.n > A.hist.length && A.hist.length ? A.hist[0].t : 0; // раньше этого история основы уже обрезана
+  let r = A.r, n = A.n;
+  for (const h of B.hist) {
+    const k = gameKey(h), m = mine.get(k);
+    if (m) { if (h.t < m.t) { r += h.d - m.d; mine.set(k, h); } continue; }
+    if (h.t < cut || h.t <= A.z) continue;
+    mine.set(k, h); r += h.d; n++;
+  }
+  const hist = histSort([...mine.values()]).map((h) => Object.assign({}, h));
+  r = Math.max(0, r);
+  let x = r, best = Math.max(A.best || 0, B.z === A.z ? B.best || 0 : 0, r);
+  for (let i = hist.length - 1; i >= 0; i--) { const h = hist[i]; h.r = x; best = Math.max(best, x); x = Math.max(0, x - h.d); h.before = x; }
+  const out = { r, n, best, hist: hist.slice(-HIST_MAX) };
+  if (A.z) out.z = A.z;
+  return { st: out, first: A === a || JSON.stringify(A) === JSON.stringify(norm(a)) };
+}
+
+const isMe = (p) => !p.bot && p.rid == null; // в партии с ботами человек один
+// партия для отправки: без имени игрока; и обратно — с именем, как на этом устройстве
+function soloStrip(G) {
+  if (!G) return null;
+  const c = clone(G), me = c.players.find(isMe);
+  if (!me) return null; // не партия одного игрока с ботами
+  const was = me.name;
+  me.name = '';
+  if (was && !c.players.some((p) => p !== me && p.name === was)) for (const x of [c.ghost].concat((c.fights || []).map((f) => f.ghost), c.players.map((p) => p.fight && p.fight.ghost))) if (x && x.name === was) x.name = '';
+  return c;
+}
+function soloNamed(G, name) {
+  if (!G) return null;
+  const c = clone(G);
+  for (const p of c.players) if (isMe(p)) p.name = name || 'Вы';
+  return c;
+}
+
+function mergeProgress(a, b) {
+  a = a || {}; b = b || {};
+  const m = mergeRating(a.rating, b.rating);
+  const done = new Map();
+  for (const [g, t] of (a.done || []).concat(b.done || [])) done.set(g, Math.max(done.get(g) || 0, t));
+  const over = (G) => done.has(G.seed) || m.st.hist.some((h) => h.g === G.seed);
+  // партия цельная: остаётся та, в которой ходили последней
+  const live = [a.solo, b.solo].filter((G) => G && G.phase !== 'over' && !over(G));
+  live.sort((x, y) => (y.mt || 0) - (x.mt || 0) || y.round - x.round || (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1));
+  return {
+    rating: m.st, rbots: (m.first ? a.rbots || b.rbots : b.rbots || a.rbots) || null, // пул ботов — от того рейтинга, что взят за основу
+    solo: live[0] || null,
+    done: [...done].sort((x, y) => x[1] - y[1] || x[0] - y[0]).slice(-DONE_MAX),
+  };
 }
 
 /* ===== js/40-art.js ===== */
@@ -5559,6 +5659,7 @@ const GLYPH = {
   k_last: '<path d="M7 43L27 20"/><path d="M20 12q12-8 20 2 4 10-4 20-4-8-9-13-4-5-7-9z" class="fo"/><path d="M41 38l2 5 4 1M33 40l-1 5" stroke-width="2.6"/>',
   k_grow: '<path d="M24 41V22"/><path d="M24 25Q8 25 6 9 23 8 24 25zM24 21Q26 6 42 6 41 22 24 21z" class="fo"/><path d="M12 42h24"/>',
   // значки таверны и интерфейса
+  i_cloud: '<path d="M14 37a9 9 0 0 1-1-18 12 12 0 0 1 23 2 8 8 0 0 1-1 16z" class="fo"/>',
   i_cart: '<path d="M5 8h6l5 22h22l5-15H13"/><circle cx="19" cy="38" r="3.4" class="f"/><circle cx="34" cy="38" r="3.4" class="f"/><path d="M16 22h24" class="fo"/>',
   i_gold: '<circle cx="24" cy="24" r="17" class="fo"/><circle cx="24" cy="24" r="12"/><path d="M24 15l2.6 6 6.4.5-4.9 4.1 1.6 6.3-5.7-3.4-5.7 3.4 1.6-6.3-4.9-4.1 6.4-.5z" class="f"/>',
   i_up: '<path d="M24 8L10 24h8v16h12V24h8z" class="fo"/>',
@@ -6948,10 +7049,11 @@ function bakeArena(k) {
 // ===================== ИНТЕРФЕЙС: общее =====================
 // Хранилище (ключи pan:…), тема, настройки, окна, подсказки, переходы между экранами.
 
+let storeWatch = null; // облако следит, что поменялось (78-cloud-own)
 const store = {
   get(k, def) { try { const v = localStorage.getItem('pan:' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-  set(k, v) { try { localStorage.setItem('pan:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-  del(k) { try { localStorage.removeItem('pan:' + k); } catch (e) { /* нет хранилища */ } },
+  set(k, v) { try { localStorage.setItem('pan:' + k, JSON.stringify(v)); if (storeWatch) storeWatch(k); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem('pan:' + k); if (storeWatch) storeWatch(k); } catch (e) { /* нет хранилища */ } },
 };
 
 const $ = (s, el) => (el || document).querySelector(s);
@@ -7031,7 +7133,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 36;
+const APP_VER = 37;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -7134,21 +7236,30 @@ function soloCtrl(G) {
         const P = playerOf(G, 0);
         if (!P.alive && G.phase !== 'over') finishGame(G);
       }
+      if (r.ok) G.mt = Date.now(); // время последнего хода: по нему выбирается партия с двух устройств
       c.save();
       App.update(r);
       return r;
     },
     // рейтинговая партия: итог считается один раз, когда партия закончилась (G.rateRes)
-    save() { if (G.phase === 'over') { if (G.rated) rateFinish(G); store.del('solo'); } else store.set('solo', G); },
+    save() { if (G.phase === 'over') { if (G.rated) rateFinish(G); soloDone(G); store.del('solo'); } else store.set('solo', G); },
     leave() { c.save(); App.ctrl = null; },
-    resign() { rateAbandon(G); store.del('solo'); App.ctrl = null; },
+    resign() { rateAbandon(G); soloDone(G); store.del('solo'); App.ctrl = null; },
   };
   return c;
+}
+
+// партию доиграли или бросили: с другого устройства она уже не вернётся
+function soloDone(G) {
+  if (!G || G.seed == null) return;
+  const l = store.get('done', []);
+  if (!l.some((x) => x[0] === G.seed)) store.set('done', l.concat([[G.seed, Date.now()]]).slice(-DONE_MAX));
 }
 
 function startSolo() {
   const old = store.get('solo', null);
   if (old && gameOk(old)) rateAbandon(old);
+  soloDone(old);
   const lvl = SET.bots;
   const names = BOT_NAMES.slice();
   const r = rngFrom({ s: newSeed() }, 's');
@@ -7156,6 +7267,7 @@ function startSolo() {
   const players = [{ name: SET.name || 'Вы', bot: 0 }];
   for (let i = 0; i < 7; i++) players.push({ name: names[i], bot: lvl === 4 ? 1 + (i % 3) : lvl });
   const G = newGame({ players, mods: modsOpt() });
+  G.mt = Date.now();
   App.ctrl = soloCtrl(G);
   App.ctrl.save();
   App.update();
@@ -9094,6 +9206,236 @@ function animateLb(v, s) {
   }
 }
 
+/* ===== js/57-cloud.js ===== */
+// ===================== Облако: прогресс по личному коду (общий файл — его можно взять в другую игру как есть) =====================
+// Своё у каждой игры — объект own (в Sandbox — 78a-cloud-own.js): что хранить и как объединять. Здесь — связь, очередь, состояния и окно.
+// Сервер: POST, тело — JSON строкой (text/plain).
+//   Прочитать: { code, app, device } → { ok, rev, data, part, parts }; большая запись — частями: ещё запросы с part: 1, 2…; у частей разный rev — читать заново.
+//   Записать:  { code, app, device, rev, data } → { ok, rev }; запись успела измениться — ошибка rev: прочитать, объединить, записать снова.
+//   data — упакованный текст (deflate и base64url), до CLOUD_MAX знаков.
+// Правило: в облако уходит не «то, что на устройстве», а объединение «запись + устройство» (own.join). Поэтому два устройства,
+// обрыв связи, повторный вход ничего не стирают и не удваивают: повтор даёт ту же запись, и писать её незачем.
+//
+// own = {
+//   app       — имя игры на сервере
+//   get(k), set(k, v), del(k) — хранилище игры; облако держит в нём ключи cloud (код и состояние) и dev (номер устройства)
+//   parse(s)  — текст записи → объект; 'new' — запись сделала более новая версия игры; null — не читается
+//   text(d)   — объект → текст; одинаковые записи — одинаковый текст
+//   join(d)   — новая запись: d (может быть null) плюс всё, что есть на устройстве
+//   take(d)   — добавить из записи на устройство: { any: что-то прибавилось, full: не хватило места }
+//   count(d), less(d, n) — сколько в записи того, чем можно пожертвовать, и запись, где этого только n (когда всё не помещается)
+//   busy()    — сейчас нельзя занимать процессор: идёт заезд
+//   empty()   — на устройстве прогресса нет
+//   fresh()   — на устройстве появилось новое из облака: перерисовать экран
+// }
+// В хранилище cloud: { code — код, was — подпись последнего кода, w — когда писали, d — есть несохранённое, e — ошибка, cut — сколько не поместилось }.
+const CLOUD_URL = 'https://trainer-sync.math-trainers.workers.dev/v1/sync';
+const CLOUD_MAX = 100000;       // знаков в записи
+const CLOUD_GAP = 60000;        // пока игра на экране, пишем не чаще
+const CLOUD_GAP_HIDE = 0;       // игру сворачивают — сразу
+const CLOUD_WAIT = 15000;       // сколько ждём ответа
+// тексты — одни на все приложения владельца; не помещается, не читается и прочее редкое — свои
+const CLOUD_TXT = {
+  ok: 'Сохранено в облаке', go: 'Сохраняю в облаке…', offline: 'Сохранится, когда будет интернет',
+  net: 'Нет связи с облаком. Прогресс сохранён на устройстве и отправится сам.', busy: 'Облако сейчас не отвечает. Прогресс сохранён на устройстве и отправится сам.',
+  code: 'Такого личного кода нет. Проверьте код.', off: 'Этот личный код отключён.',
+  app: 'Облако пока не знает эту игру. Прогресс остался на устройстве.', data: 'Облако не приняло запись. Прогресс остался на устройстве.',
+  size: 'Прогресс не помещается в облако. Он остался на устройстве — сохраните его в файл.', bad: 'Запись в облаке не читается. Прогресс остался на устройстве.',
+  new: 'В облаке прогресс из новой версии игры. Обновите игру.', full: 'На устройстве не хватило места для прогресса из облака.'
+};
+const CLOUD_IN = {   // при входе: код ещё не подключён, поэтому «отправится сам» здесь было бы неправдой
+  form: 'В личном коде 8 букв и цифр, например ABCD-2345. Букв O, I, L и цифр 0, 1 в нём не бывает.', code: CLOUD_TXT.code, off: CLOUD_TXT.off,
+  net: 'Нет связи с облаком. Попробуйте ещё раз, когда будет интернет.', often: 'Облако сейчас не отвечает. Попробуйте через минуту.', busy: 'Облако сейчас не отвечает. Попробуйте чуть позже.',
+  data: 'Облако сейчас не отвечает. Попробуйте чуть позже.', app: 'Облако пока не знает эту игру.', bad: 'Запись в облаке не читается.', new: 'В облаке прогресс из новой версии игры. Сначала обновите игру.',
+  full: 'Браузер не даёт сохранять данные на этом устройстве.', old: 'Этот браузер слишком старый для облака. Сохраняйте прогресс в файл.'
+};
+const CLOUD_ADD = 'Прогресс с этого устройства добавится к коду.';
+const cloudErr = (key) => Object.assign(new Error('cloud ' + key), { key });
+const cloudNap = (ms) => new Promise((r) => setTimeout(r, ms));
+// код: 8 букв и цифр без 0, O, 1, I, L; строчные, пробелы, тире и русские двойники букв — не ошибка. Не код — ''
+function cloudCode(s) {
+  const t = String(s).toUpperCase().replace(/[АВСЕНКМРТХУ]/g, (c) => 'ABCEHKMPTXY'['АВСЕНКМРТХУ'.indexOf(c)]).replace(/[\s\-‐-―−_.]/g, '');
+  return /^[A-HJKMNP-Z2-9]{8}$/.test(t) ? t.slice(0, 4) + '-' + t.slice(4) : '';
+}
+const cloudSig = (s) => { let h = 5381; for (let k = 0; k < s.length; k++) h = (h * 33 + s.charCodeAt(k)) % 4294967296; return h.toString(36); };
+const cloudCan = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function' && typeof AbortController === 'function';
+async function cloudPack(text) {
+  const b = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  let s = ''; for (let k = 0; k < b.length; k += 32768) s += String.fromCharCode.apply(null, b.subarray(k, k + 32768));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function cloudUnpack(data) {
+  const s = atob(data.replace(/-/g, '+').replace(/_/g, '/')), b = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) b[k] = s.charCodeAt(k);
+  const rd = new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), dec = new TextDecoder(); let out = '';
+  for (;;) { const x = await rd.read(); if (x.done) return out + dec.decode(); out += dec.decode(x.value, { stream: true }); if (out.length > 2e7) { rd.cancel(); throw new Error('too big'); } }
+}
+
+function cloudMake(own) {
+  // base — последняя известная запись: { code, rev, doc, text }; gen — номер входа: ответы, пришедшие после отключения или другого входа, не нужны
+  let base = null, gen = 0, run = null, more = null, tm = 0, back = 0, seen = 0, edits = 0, act = '';
+  const waits = new Set(), wake = () => { for (const f of [...waits]) f(); };
+  const st = () => own.get('cloud', null) || {}, on = () => !!st().code;
+  const put = (o) => { own.set('cloud', Object.assign(st(), o)); C.changed(); };
+  const device = () => {
+    let d = own.get('dev', null); if (typeof d === 'string' && /^[a-z0-9]{8,32}$/.test(d)) return d;
+    d = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => (x % 36).toString(36)).join(''); own.set('dev', d); return d;
+  };
+
+  async function ask(code, body) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), CLOUD_WAIT), text = JSON.stringify(Object.assign({ code, app: own.app, device: device() }, body));
+    let r = null, j = null;
+    try {
+      // игру сворачивают — запрос должен дойти и без неё (keepalive; браузеры разрешают его до 64 КБ)
+      r = await fetch(CLOUD_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text, cache: 'no-store', credentials: 'omit', keepalive: document.hidden && text.length < 60000, signal: ctl.signal });
+      j = await r.json();
+    } catch (e) { if (!r || ctl.signal.aborted) throw cloudErr('net'); } finally { clearTimeout(t); }
+    if (j && j.ok) return j;
+    const e = (j && j.error) || { 403: 'off', 404: 'code', 409: 'rev', 413: 'size', 429: 'often' }[r.status] || 'busy';
+    throw cloudErr(e === 'rev' || e === 'part' || e === 'often' || CLOUD_TXT[e] ? e : 'data');
+  }
+  // вся запись целиком: { rev, data }
+  async function read(code) {
+    for (let k = 0; k < 4; k++) {
+      const a = await ask(code, {}), n = a.parts || 1; if (a.data === null || a.data === undefined) return { rev: a.rev || 0, data: null };
+      let data = a.data, ok = true;
+      for (let p = 1; p < n && ok; p++) {
+        let b = null; try { b = await ask(code, { part: p }); } catch (e) { if (e.key !== 'part') throw e; }
+        if (b && b.rev === a.rev && typeof b.data === 'string') data += b.data; else ok = false;   // запись поменялась, пока читали
+      }
+      if (ok) return { rev: a.rev, data };
+    }
+    throw cloudErr('busy');
+  }
+  async function open(r, code) {
+    if (r.data === null) return { code, rev: r.rev, doc: null, text: '' };
+    let d = null; try { d = own.parse(await cloudUnpack(r.data)); } catch (e) { /* не распаковалась */ }
+    if (!d || d === 'new') throw cloudErr(d || 'bad');
+    return { code, rev: r.rev, doc: d, text: own.text(d) };
+  }
+  // упаковать; не помещается — убрать часть того, чем можно пожертвовать (шагами по 25)
+  async function fit(doc, max) {
+    const all = await cloudPack(own.text(doc)); if (all.length <= max) return { doc, data: all, cut: 0 };
+    const n = own.count(doc); let lo = 0, hi = Math.ceil(n / 25), best = null;
+    while (lo < hi) { const m = (lo + hi) >> 1, d = own.less(doc, m * 25), s = await cloudPack(own.text(d)); if (s.length <= max) { best = { doc: d, data: s, cut: n - m * 25 }; lo = m + 1; } else hi = m; }
+    if (!best) throw cloudErr('size');
+    return best;
+  }
+  // идёт заезд — подождать; игру свернули — уже можно
+  const calm = () => new Promise((res) => {
+    const free = () => document.hidden || !own.busy(); if (free()) { res(); return; }
+    const look = () => { if (free()) { clearInterval(t); waits.delete(look); res(); } }, t = setInterval(look, 700); waits.add(look);
+  });
+  const left = () => { const x = (st().w || 0) + (document.hidden ? CLOUD_GAP_HIDE : CLOUD_GAP) - Date.now(); return x > 0 && x <= CLOUD_GAP ? x : 0; };   // часы перевели назад — не ждём
+  function later(ms) { clearTimeout(tm); tm = setTimeout(() => sync({}), ms); }
+
+  async function pass(o, my) {
+    const code = st().code, live = () => my === gen; let fresh = o.read || !base || base.code !== code, max = own.max || CLOUD_MAX, tries = 0;
+    try {
+      for (;;) {
+        if (fresh) { const r = await read(code); if (!live()) return; seen = Date.now(); if (!base || base.code !== code || base.rev !== r.rev) { const b = await open(r, code); if (!live()) return; base = b; } fresh = false; }
+        await calm(); if (!live()) return;
+        const got = own.take(base.doc), was = edits, doc = own.join(base.doc); let n = { doc, data: '', cut: 0 }, text = own.text(doc);
+        if (got.any) { C.got = got; own.fresh(); }
+        if (text !== base.text) { n = await fit(doc, max); if (!live()) return; if (n.cut) text = own.text(n.doc); }
+        const done = () => { back = 0; put({ d: edits === was ? 0 : 1, e: got.full ? 'full' : '', cut: n.cut }); };
+        if (text === base.text) { done(); return; }
+        const ms = o.now ? 0 : left(); if (ms) { put({ d: 1, e: '' }); later(ms + 50); return; }
+        act = 'go'; put({ d: 1 });   // сохранено — только когда сервер ответил: закроют игру раньше — отправит при следующем запуске
+        try { const r = await ask(code, { rev: base.rev, data: n.data }); if (!live()) return; base = { code, rev: r.rev, doc: n.doc, text }; act = ''; put({ w: Date.now() }); done(); return; } catch (e) {
+          if (!live()) return; act = '';
+          if (++tries > 5) throw e.key === 'rev' ? cloudErr('busy') : e;
+          if (e.key === 'rev') { fresh = true; await cloudNap(150 + Math.random() * 600 * tries); if (!live()) return; } else if (e.key === 'size' && max > 20000) max = Math.floor(max * 0.7); else throw e;
+        }
+      }
+    } catch (e) {
+      if (!live()) return; act = '';
+      const k = CLOUD_TXT[e.key] || e.key === 'often' ? e.key : 'busy';
+      put({ e: k });
+      if (k === 'often') later(60000); else if (k === 'net' || k === 'busy') { back = Math.min(600000, Math.max(60000, back * 2)); later(back); }   // остальное само не пройдёт: пробуем при возвращении в игру
+    }
+  }
+  // o.read — сначала прочитать запись заново, o.now — запуск игры: что не ушло в прошлый раз, отправить не дожидаясь минуты. Одновременно идёт один проход; просьбы за это время — ещё один после него
+  function sync(o) {
+    if (!on() || !cloudCan()) return Promise.resolve();
+    if (run) { more = { read: !!(o.read || (more && more.read)) }; return run; }
+    clearTimeout(tm);
+    const my = gen, p = pass(o, my).then(() => { if (run !== p) return; run = null; act = ''; const m = more; more = null; C.changed(); if (m && my === gen) sync(m); });
+    run = p; return p;
+  }
+  function reset() { gen++; base = null; run = null; more = null; back = 0; act = ''; clearTimeout(tm); wake(); }
+
+  const C = {
+    on, sync, empty: own.empty, got: null, changed: () => { /* окно закрыто */ },
+    get code() { return st().code || ''; },
+    get cut() { return st().cut || 0; },
+    // ключ в CLOUD_TXT и вид: ok, wait (сделается само) или bad (нужно внимание); слишком часто (often) — молча ждём минуту
+    get state() { const s = st(), e = s.e; if (e && !['net', 'often', 'busy'].includes(e)) return [e, 'bad']; if (act) return [act, 'wait']; if (!s.d) return ['ok', 'ok']; return [e === 'busy' ? e : e === 'net' ? (navigator.onLine === false ? 'offline' : 'net') : 'go', 'wait']; },
+    // что-то на устройстве поменялось (сама запись уйдёт при сворачивании или по save)
+    touch() { edits++; const s = st(); if (s.code && !s.d) put({ d: 1 }); },
+    again() { put({ d: 1, e: '' }); sync({ read: 1 }); },
+    save() { if (on() && !run) { const ms = left(); if (ms) later(ms + 50); else later(1500); } else if (on()) sync({}); },
+    // войти: '' — готово, 'other' — на устройстве прогресс другого кода (спросить и повторить с sure), иначе — ключ в CLOUD_IN
+    async login(text, sure) {
+      const code = cloudCode(text); if (!code) return 'form'; if (!cloudCan()) return 'old';
+      reset(); const my = gen, s = st(); let b;
+      const stay = (r) => { if (on()) later(1000); return r; };   // не вошли — прежний код, если был, остаётся
+      try { b = await open(await read(code), code); } catch (e) { return my !== gen ? null : stay(CLOUD_IN[e.key] ? e.key : 'busy'); }
+      if (my !== gen) return null;
+      if (!sure && s.was && s.was !== cloudSig(code) && !own.empty()) return stay('other');
+      own.set('cloud', { code, was: cloudSig(code), d: 1 }); if (!on()) return 'full';
+      base = b; C.got = null; seen = Date.now(); await sync({}); return '';
+    },
+    // отключить: прогресс остаётся и на устройстве, и в облаке
+    out() { reset(); own.set('cloud', { was: st().was }); C.changed(); },
+    start() {
+      if (on()) sync({ read: 1, now: 1 });
+      const hide = () => { wake(); const s = st(); if (s.code && s.d) sync({}); }, show = () => { if (on() && Date.now() - seen > 5000) sync({ read: 1 }); };
+      document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else show(); });
+      window.addEventListener('pageshow', (e) => { if (e.persisted) show(); });
+      window.addEventListener('online', () => { const s = st(); if (s.code && (s.d || s.e)) sync({ read: 1 }); });
+    }
+  };
+  return C;
+}
+
+// ---------- окно: вход по коду, состояние, «Показать код», «Ввести другой код», «Отключить код» ----------
+// el — пустой блок; o.done(вошли) — вошли или отключили (перерисовать всё окно), o.ico — значок облака. Классы — .cl-… в style.css
+function cloudBox(el, C, o) {
+  let sure = '', view = '';   // view: '' — состояние, 'code' — показан код, 'form' — ввод другого кода, 'out' — «Отключить?»
+  const say = (t, bad) => { const m = el.querySelector('.cl-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } };
+  const link = (k, t) => `<button type="button" data-cl="${k}">${t}</button>`;
+  function form() {
+    el.innerHTML = `<h4>Личный код</h4><p class="muted">С ним прогресс сохраняется и виден на всех ваших устройствах.</p>
+      <form class="cl-f"><input type="text" class="cl-in" placeholder="ABCD-2345" aria-label="Личный код" maxlength="14" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="submit" class="btn">Войти</button></form>
+      <p class="cl-msg" role="status"></p>${C.on() ? `<div class="cl-s">${link('back', 'Назад')}</div>` : ''}`;
+    const f = el.querySelector('form'), i = el.querySelector('input'), b = f.querySelector('button'), hint = () => say(C.empty() ? '' : CLOUD_ADD);
+    hint();
+    i.addEventListener('input', () => { sure = ''; b.textContent = 'Войти'; f.classList.remove('ask'); hint(); });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); if (b.disabled) return;
+      const v = i.value; b.disabled = i.readOnly = true; say('Проверяю…');
+      const r = await C.login(v, sure && sure === cloudCode(v)); if (r === null) return;
+      if (r === '') { if (o.done) o.done(true); return; }
+      b.disabled = i.readOnly = false;
+      if (r === 'other') { sure = cloudCode(v); b.textContent = 'Войти и объединить'; f.classList.add('ask'); say('На этом устройстве прогресс с другого личного кода. Если войти, он добавится к этому коду.', true); } else say(CLOUD_IN[r], true);
+    });
+  }
+  function draw() {
+    if (!C.on() || view === 'form') { form(); return; }
+    const [k, tone] = C.state, cut = k === 'ok' && C.cut;
+    el.innerHTML = `<h4>Личный код</h4><p class="cl-st ${tone}" role="status">${o.ico || ''}<span>${CLOUD_TXT[k]}${cut ? `<small>Не поместилось машинок: ${cut}. Они остались на этом устройстве.</small>` : ''}</span></p>${
+      view === 'out' ? `<p>Подключиться снова можно тем же кодом: <b class="cl-c">${C.code}</b>. Запишите его, если он нигде не сохранён.</p><div class="cl-b"><button type="button" class="btn ghost sm danger" data-cl="yes">Отключить</button><button type="button" class="btn ghost sm" data-cl="back">Не отключать</button></div>`
+        : `${view === 'code' ? `<p class="cl-c big">${C.code}</p><p class="muted">Введите этот код на другом устройстве — там появится тот же прогресс.</p>` : ''}
+      <div class="cl-s">${tone === 'bad' ? link('again', 'Повторить') : ''}${view === 'code' ? '' : link('code', 'Показать код')}${link('form', 'Ввести другой код')}${link('out', 'Отключить код')}</div>`}`;
+  }
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-cl]'), a = b && b.dataset.cl; if (!a) return;
+    if (a === 'again') C.again(); else if (a === 'yes') { C.out(); if (o.done) o.done(false); } else { view = a === 'back' ? '' : a; draw(); if (a === 'form') el.querySelector('input').focus(); }
+  };
+  C.changed = () => { if (!el.isConnected) C.changed = () => { /* окно закрыто */ }; else if (C.on() && !el.querySelector('form')) draw(); };
+  draw(); if (C.on() && C.state[1] === 'wait') C.save();   // окно открыли, а новое ещё не ушло — отправить, как только можно
+}
+
 /* ===== js/58-sound.js ===== */
 // ===================== ЗВУК =====================
 // Все звуки синтезируются в самой игре (Web Audio): файлов нет, сайт не тяжелеет.
@@ -9955,7 +10297,7 @@ function showMenu() {
       <div class="row2"><button class="btn${hasSolo || net ? ' sec' : ''}" id="mRated">Рейтинговая партия</button><button class="btn sec" id="mNew">Партия с ботами</button></div>
       <div class="row2"><button class="btn sec" id="mNet">Игра по сети</button><button class="btn sec" id="mWifi">По Wi‑Fi</button></div>
       <div class="row2"><button class="btn sec" id="mRules">Как играть</button><button class="btn sec" id="mCat">Существа</button></div>
-      <button class="btn ghost" id="mSet">Настройки</button>
+      <div class="row2"><button class="btn ghost" id="mSet">Настройки</button>${cloudBtn()}</div>
     </div>
     <div class="ver"><span id="ver">Версия ${APP_VER}</span> <button class="btn ghost" id="mUpd">проверить обновление</button></div>
   </div></div>`);
@@ -9968,6 +10310,7 @@ function showMenu() {
   $('#mWifi').onclick = () => netMenu('wifi');
   $('#mRules').onclick = () => showRules(showMenu);
   $('#mCat').onclick = () => showCatalog(showMenu);
+  $('#mCloud').onclick = cloudSheet;
   $('#mSet').onclick = () => showSettings(showMenu);
   $('#mUpd').onclick = () => { if (window.__upd) window.__upd.manual(); };
   return el;
@@ -10247,7 +10590,7 @@ function showSettings(back) {
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, '×1'], [2, '×2'], [3, '×3']], SET.speed)}</div>
       <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
-    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты, гоблины с игральными костями. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p></div>
+    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты, гоблины с игральными костями. Существа, герои и рисунки — свои. Партия и рейтинг хранятся на этом устройстве, а если ввести личный код («Прогресс в облаке» в меню) — ещё и в облаке.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p></div>
   </div></div>`);
   onBack(el, back);
   $('#sName').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
@@ -10279,6 +10622,9 @@ const leagueTag = (r) => `<span class="lg lg-${leagueOf(r).id}">${leagueOf(r).na
 function rateFinish(G) {
   if (!G || !G.rated || G.rateRes) return G && G.rateRes;
   const st = ratingState(), pool = ratingPool();
+  // эту же партию уже доиграли на другом устройстве — второй раз не считаем
+  const was = (st.hist || []).find((h) => h.g != null && h.g === G.seed);
+  if (was) return (G.rateRes = Object.assign({ up: 0 }, was));
   const lg0 = leagueOf(st.r).id;
   const h = rateGame(G, st, pool, Date.now());
   store.set('rating', st); store.set('rbots', pool);
@@ -10295,12 +10641,14 @@ function rateAbandon(G) {
 function startRated() {
   const old = store.get('solo', null);
   if (old && gameOk(old)) rateAbandon(old);
+  soloDone(old);
   const st = ratingState(), pool = ratingPool();
   const r = rngFrom({ s: newSeed() }, 's');
   const opps = pickOpponents(pool, st.r, r);
   const players = [{ name: SET.name || 'Вы', bot: 0, rating: st.r }];
   for (const b of opps) players.push({ name: b.name, bot: skLevel(b.sk), botSk: formSk(b, r), botStyle: b.st, botFav: b.fav, rid: b.id, rating: b.r });
   const G = newGame({ players, mods: modsOpt(), rated: true });
+  G.mt = Date.now();
   App.ctrl = soloCtrl(G);
   App.ctrl.save();
   App.update();
@@ -10369,7 +10717,7 @@ function showRating(back) {
   </div></div>`);
   onBack(el, back || showMenu);
   $('#rtPlay').onclick = ratedSheet;
-  $('#rtReset').onclick = () => confirmSheet('Сбросить рейтинг?', 'Рейтинг вернётся к 1000, история и рейтинги ботов — к началу. Партия, если идёт, не пропадёт.', 'Сбросить', () => { store.del('rating'); store.del('rbots'); showRating(back); }, true);
+  $('#rtReset').onclick = () => confirmSheet('Сбросить рейтинг?', 'Рейтинг вернётся к 1000, история и рейтинги ботов — к началу. Партия, если идёт, не пропадёт.', 'Сбросить', () => { store.set('rating', { z: Date.now() }); store.del('rbots'); showRating(back); }, true);
   return el;
 }
 
@@ -11285,6 +11633,207 @@ async function wifiGuestJoin(saved) {
   };
 }
 
+/* ===== js/78-cloud-own.js ===== */
+// ===================== ОБЛАКО «ПРЕСТОЛА»: что хранить и как объединять (версия 37) =====================
+// Связь, очередь, состояния и окно кода — 57-cloud.js (общий файл всех игр владельца), расчёты объединения — 32-progress.js.
+// Запись — JSON:
+//   v: 1
+//   r: рейтинг, как в pan:rating (последние 100 партий с номерами — по ним две цепочки складываются в одну)
+//   b: рейтинги пула ботов [[рейтинг, партий], …] по номеру бота — от того же рейтинга, что взят за основу
+//   s: незаконченная партия с ботами, mt — время последнего хода; имя игрока вычищено (soloStrip)
+//   w: [показанный бой, знамение, второе знамение] — что из партии s уже показывали
+//   e: [[номер, время], …] партии, которые доиграли или бросили
+//   n: закрытые подсказки
+// Не отправляется никогда: имя игрока, сетевая партия, настройки, тема, звук, номер устройства из сетевой игры
+// (у облака свой случайный номер — pan:cldev). Незнакомые поля (из новой версии игры) остаются в записи как были.
+const CL_V = 1, CL_MAX = 40000, CL_HINTS = ['hinted', 'hintMin'];
+// в Престоле нет сохранения в файл — тексты без него
+CLOUD_TXT.size = 'Прогресс не помещается в облако. Он остался на устройстве.';
+CLOUD_IN.old = 'Этот браузер слишком старый для облака. Прогресс остаётся на устройстве.';
+
+const clObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const clKey = (G) => G.seed + ':' + (G.mt || 0);
+const clGid = (G) => 'solo-' + G.seed;
+const clLive = (G) => !!G && G.phase !== 'over';
+
+function clParse(text) {
+  const d = JSON.parse(text);
+  if (!clObj(d) || !(d.v >= 1)) return null;
+  if (d.v > CL_V) return 'new';
+  const num = Number.isFinite;
+  if (clObj(d.r) && num(d.r.r) && num(d.r.n)) d.r = Object.assign({}, d.r, { hist: (Array.isArray(d.r.hist) ? d.r.hist : []).filter((h) => clObj(h) && num(h.t) && num(h.d)) }); else d.r = null;
+  if (!Array.isArray(d.b) || !d.b.every((x) => Array.isArray(x) && num(x[0]) && num(x[1]))) d.b = null;
+  if (!clObj(d.s) || !num(d.s.seed) || !num(d.s.round) || !Array.isArray(d.s.players) || !d.s.players.some(isMe)) d.s = null;
+  d.w = Array.isArray(d.w) ? [0, 1, 2].map((i) => +d.w[i] || 0) : [0, 0, 0];
+  d.e = (Array.isArray(d.e) ? d.e : []).filter((x) => Array.isArray(x) && num(x[0]) && num(x[1]));
+  d.n = (Array.isArray(d.n) ? d.n : []).filter((x) => typeof x === 'string');
+  return d;
+}
+
+const clPool = (b) => (b ? makeBotPool().map((p, i) => (b[i] ? Object.assign(p, { r: b[i][0], n: b[i][1] }) : p)) : null);
+const clRead = (d) => ({ rating: d ? d.r : null, rbots: d ? d.b : null, solo: d ? d.s : null, done: d ? d.e : [] });
+function clLocal() {
+  const r = store.get('rating', null), b = store.get('rbots', null), G = store.get('solo', null), has = !!r && (r.n > 0 || r.z > 0);
+  return {
+    rating: has ? r : null, rbots: has && r.n && Array.isArray(b) ? b.map((x) => [x.r, x.n || 0]) : null,
+    solo: gameOk(G) && clLive(G) ? soloStrip(G) : null, done: store.get('done', []),
+  };
+}
+const clShown = (G) => { const o = store.get('omenSeen', {}), id = clGid(G); return [seenFight(id), +!!o[id], +!!o[id + ':2']]; };
+
+// партия, про которую надо спросить: { k: 'ask', solo } — какую продолжить; { k: 'done', solo } — открытую уже закончили на другом устройстве
+let clPend = null, clQuiet = false, clTm = 0;
+const clSplash = () => !!(window.__SPLASH && window.__SPLASH.on);
+// партия «под руками»: открыта и заставка уже ушла
+const clOpen = () => !!App.ctrl && App.ctrl.kind === 'solo' && App.ctrl.G.phase !== 'over' && !clSplash();
+// какие партии записи уже знакомы этому устройству: видели или отправили сами
+const clKnow = (G) => { const l = store.get('clkeys', []), k = clKey(G); if (!l.includes(k)) store.set('clkeys', l.concat(k).slice(-12)); };
+
+// запись + всё, что есть на устройстве
+function clJoin(was) {
+  const c = clRead(was), l = clLocal(), m = mergeProgress(c, l), d = Object.assign({ v: CL_V }, was);
+  // игрок ещё не выбрал — партия в облаке остаётся на месте
+  const s = clPend && clPend.k === 'ask' && l.solo && c.solo && !m.done.some((x) => x[0] === c.solo.seed) ? c.solo : m.solo;
+  d.r = m.rating.n || m.rating.z ? m.rating : null;
+  d.b = d.r ? m.rbots : null;
+  d.s = s;
+  d.w = [0, 0, 0];
+  if (s) {
+    const own = l.solo && l.solo.seed === s.seed ? clShown(s) : [0, 0, 0], old = c.solo && c.solo.seed === s.seed ? was.w : [0, 0, 0];
+    d.w = own.map((x, i) => Math.max(x, old[i]));
+    clKnow(s);
+  }
+  d.e = m.done;
+  d.n = [...new Set((was ? was.n : []).concat(CL_HINTS.filter((k) => store.get(k, false))))].sort();
+  return d;
+}
+
+// добавить на устройство то, чего здесь нет
+function clTake(d) {
+  clPend = null;
+  if (!d) { store.del('cljoin'); return { any: false, full: false }; }
+  const c = clRead(d), l = clLocal(), m = mergeProgress(c, l), set = {}, del = [];
+  const over = (G) => m.done.some((x) => x[0] === G.seed) || m.rating.hist.some((h) => h.g != null && h.g === G.seed);
+  if (m.rating.n || m.rating.z) {
+    const st = store.get('rating', null);
+    if (JSON.stringify(st) !== JSON.stringify(m.rating)) set.rating = m.rating;
+    if (JSON.stringify(l.rbots) !== JSON.stringify(m.rbots)) { if (m.rbots) set.rbots = clPool(m.rbots); else if (m.rating.z) del.push('rbots'); }
+  }
+  if (JSON.stringify(l.done) !== JSON.stringify(m.done)) set.done = m.done;
+  for (const k of CL_HINTS) if (d.n.includes(k) && !store.get(k, false)) set[k] = true;
+
+  // партия: другой версии правил — не берём, свою ею не затираем
+  const mine = l.solo, rec = c.solo && gameOk(c.solo) && clLive(c.solo) && !over(c.solo) ? c.solo : null, open = clOpen();
+  const news = !!rec && !!mine && clKey(rec) !== clKey(mine), foreign = !!rec && !store.get('clkeys', []).includes(clKey(rec));
+  let swap = false;
+  if (mine && open && over(mine)) clPend = { k: 'done', solo: rec, w: d.w };
+  else if (news && !over(mine) && ((store.get('cljoin', 0) && rec.seed !== mine.seed) || (open && foreign))) clPend = { k: 'ask', solo: rec, w: d.w };
+  else {
+    const bad = mine && over(mine);
+    if (rec && (!mine || bad || (m.solo && news && clKey(m.solo) === clKey(rec)))) { set.solo = soloNamed(rec, SET.name); swap = true; } else if (bad) { del.push('solo'); swap = true; }
+    if (rec) clKnow(rec);
+    store.del('cljoin');
+  }
+  let ok = true;
+  clQuiet = true;
+  try {
+    if (set.solo) clMarks(rec, d.w);
+    for (const k in set) ok = store.set(k, set[k]) && ok;
+    for (const k of del) store.del(k);
+  } finally { clQuiet = false; }
+  // партия открылась сама под заставкой, игрок её ещё не видел — ставим свежую
+  if (swap && ok && App.ctrl && App.ctrl.kind === 'solo' && clSplash()) { App.ctrl = null; if (!resumeSolo()) showMenu(); }
+  if (clPend) clAskSoon(300);
+  return { any: ok && (Object.keys(set).length + del.length > 0), full: !ok };
+}
+// что в этой партии уже показывали на другом устройстве — здесь не повторяем
+function clMarks(G, w) {
+  const id = clGid(G);
+  if (w[0] > seenFight(id)) markFight(id, w[0]);
+  const o = store.get('omenSeen', {});
+  if (w[1]) o[id] = 1;
+  if (w[2]) o[id + ':2'] = 1;
+  if (w[1] || w[2]) store.set('omenSeen', o);
+}
+
+// ---------- вопрос о партии ----------
+function clAskSoon(ms) { clearTimeout(clTm); clTm = setTimeout(clAsk, ms); }
+const clBusy = () => App.screen === 'fight' || !!App.eotBusy || !!drag;
+function clAsk() {
+  const p = clPend;
+  if (!p) return;
+  // окно кода уступает место вопросу, остальные окна, бой и заставка — нет
+  if (clBusy() || clSplash() || document.hidden || (sheetOpen() && !$('#clBox'))) { clAskSoon(700); return; }
+  const mine = App.ctrl && App.ctrl.kind === 'solo' ? App.ctrl.G : store.get('solo', null), rec = p.solo;
+  const line = (G) => { const me = G.players.find(isMe), h = me && HERO[me.hero]; return `ход ${G.round}${h ? ' · ' + esc(h.name) : ''}${G.rated ? ' · рейтинговая' : ''}`; };
+  if (p.k === 'ask' && !clLive(mine)) { clPend = null; cloud.sync({ read: 1 }); return; }
+  if (p.k === 'done') {
+    const s = openSheet(`<h2>Партия уже закончена</h2><p>Её доиграли или начали новую на другом устройстве.</p>
+      <div class="acts">${rec ? '<button class="btn sec" id="clMenu">В меню</button><button class="btn" id="clGo">Продолжить новую</button>' : '<button class="btn" id="clMenu">В меню</button>'}</div>`, { modal: true });
+    const go = (on) => { s.close(); clPend = null; if (rec) clPut(rec, p.w); else store.del('solo'); App.ctrl = null; if (!on || !resumeSolo()) showMenu(); cloud.sync({}); };
+    $('#clMenu').onclick = () => go(false);
+    if (rec) $('#clGo').onclick = () => go(true);
+    return;
+  }
+  const same = rec.seed === mine.seed;
+  const s = openSheet(`<h2>Какую партию продолжить?</h2><p>${same ? 'В эту партию играли и на другом устройстве.' : 'Незаконченная партия есть и здесь, и в облаке. Останется одна.'}</p>
+    <div class="clpick"><button class="btn sec" id="clHere"><b>На этом устройстве</b><span>${line(mine)}</span></button><button class="btn sec" id="clThere"><b>Из облака</b><span>${line(rec)}</span></button></div>`, { modal: true });
+  const end = () => { clPend = null; store.del('cljoin'); clKnow(rec); cloud.touch(); cloud.sync({}); };
+  $('#clHere').onclick = () => {
+    s.close();
+    mine.mt = Math.max(Date.now(), (rec.mt || 0) + 1);
+    store.set('solo', mine);
+    if (!same) soloDone(rec);
+    end();
+    if (App.ctrl) App.update();
+  };
+  $('#clThere').onclick = () => {
+    const was = !!App.ctrl;
+    s.close();
+    if (!same) soloDone(mine);
+    clPut(rec, p.w);
+    App.ctrl = null;
+    end();
+    if (!was || !resumeSolo()) showMenu();
+  };
+}
+function clPut(rec, w) { clMarks(rec, w); store.set('solo', soloNamed(rec, SET.name)); }
+
+// палец на экране — перерисуем после касания, чтобы кнопка из-под него не ушла
+let clDown = false, clLate = false;
+for (const [ev, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) document.addEventListener(ev, () => { clDown = on; if (!on && clLate) setTimeout(clFresh, 80); }, true);
+function clFresh() {
+  if (clDown) { clLate = true; return; }
+  clLate = false;
+  if (App.screen === 'menu') showMenu(); else if (App.screen === 'rating') showRating();
+}
+
+const cloud = cloudMake({
+  app: 'pan', max: CL_MAX,
+  // номер устройства у облака свой, не тот, что в сетевой игре
+  get: (k, def) => store.get(k === 'dev' ? 'cldev' : k, def),
+  set: (k, v) => {
+    // вошли по коду (или сменили его): есть партия и здесь, и в облаке — спросим
+    if (k === 'cloud' && v.code && v.code !== (store.get('cloud', null) || {}).code) { store.set('cljoin', 1); store.del('clkeys'); }
+    store.set(k === 'dev' ? 'cldev' : k, v);
+  },
+  del: (k) => store.del(k === 'dev' ? 'cldev' : k),
+  parse: clParse, text: (d) => JSON.stringify(d), join: clJoin, take: clTake,
+  count: () => 0, less: (d) => d, // жертвовать нечем: самая большая партия с полной историей занимает меньше половины места
+  busy: clBusy, fresh: clFresh,
+  empty: () => { const l = clLocal(); return !l.solo && !(l.rating && l.rating.n); },
+});
+const CL_KEYS = /^(rating|rbots|solo|done|hinted|hintMin)$/;
+storeWatch = (k) => { if (!clQuiet && CL_KEYS.test(k) && cloud.on()) { cloud.touch(); cloud.save(); } };
+
+// ---------- «Прогресс в облаке»: кнопка в меню и окно ----------
+const cloudBtn = () => `<button class="btn ghost" id="mCloud">Прогресс в облаке${cloud.on() && cloud.state[1] === 'bad' ? ' <i class="clbad">!</i>' : ''}</button>`;
+function cloudSheet() {
+  const s = openSheet('<h2>Прогресс в облаке</h2><div class="cl" id="clBox"></div><p class="muted">Сохраняются рейтинг и незаконченная партия с ботами. Имя и настройки остаются на устройстве.</p><div class="acts"><button class="btn sec" data-close>Закрыть</button></div>', { onClose: () => { if (App.screen === 'menu') showMenu(); } });
+  cloudBox($('#clBox'), cloud, { ico: glyph('i_cloud'), done: () => { if ($('#clBox')) cloudSheet(); } });
+  return s;
+}
+
 /* ===== js/95-boot.js ===== */
 // ===================== ЗАПУСК, ОБНОВЛЕНИЕ В ФОНЕ, РАБОТА БЕЗ ИНТЕРНЕТА =====================
 // В начале index.html лежит метка сборки <meta name="app-build">. При открытии, при возврате в приложение и раз в 10 минут
@@ -11420,6 +11969,7 @@ async function wifiGuestJoin(saved) {
   const solo = store.get('solo', null);
   if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
   else showMenu();
+  cloud.start(); // прогресс по личному коду (78-cloud-own); без кода в сеть не ходит
   // заставка (src/splash.js) ждёт, пока игра запустилась и всё подготовлено под ней: рисунки раскодированы, шрифты готовы;
   // рисунки ждём не дольше 8 с: карта без готовой картинки показывается своим SVG
   if (window.__SPLASH && window.__SPLASH.load) {

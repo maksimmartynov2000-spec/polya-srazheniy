@@ -25,7 +25,7 @@ function showMenu() {
       <div class="row2"><button class="btn${hasSolo || net ? ' sec' : ''}" id="mRated">Рейтинговая партия</button><button class="btn sec" id="mNew">Партия с ботами</button></div>
       <div class="row2"><button class="btn sec" id="mNet">Игра по сети</button><button class="btn sec" id="mWifi">По Wi‑Fi</button></div>
       <div class="row2"><button class="btn sec" id="mRules">Как играть</button><button class="btn sec" id="mCat">Существа</button></div>
-      <button class="btn ghost" id="mSet">Настройки</button>
+      <div class="row2"><button class="btn ghost" id="mSet">Настройки</button>${cloudBtn()}</div>
     </div>
     <div class="ver"><span id="ver">Версия ${APP_VER}</span> <button class="btn ghost" id="mUpd">проверить обновление</button></div>
   </div></div>`);
@@ -38,6 +38,7 @@ function showMenu() {
   $('#mWifi').onclick = () => netMenu('wifi');
   $('#mRules').onclick = () => showRules(showMenu);
   $('#mCat').onclick = () => showCatalog(showMenu);
+  $('#mCloud').onclick = cloudSheet;
   $('#mSet').onclick = () => showSettings(showMenu);
   $('#mUpd').onclick = () => { if (window.__upd) window.__upd.manual(); };
   return el;
@@ -317,7 +318,7 @@ function showSettings(back) {
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, '×1'], [2, '×2'], [3, '×3']], SET.speed)}</div>
       <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
-    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты, гоблины с игральными костями. Существа, герои и рисунки — свои. Партия хранится только на этом устройстве.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p></div>
+    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты, гоблины с игральными костями. Существа, герои и рисунки — свои. Партия и рейтинг хранятся на этом устройстве, а если ввести личный код («Прогресс в облаке» в меню) — ещё и в облаке.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p></div>
   </div></div>`);
   onBack(el, back);
   $('#sName').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });

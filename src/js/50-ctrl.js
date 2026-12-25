@@ -15,21 +15,30 @@ function soloCtrl(G) {
         const P = playerOf(G, 0);
         if (!P.alive && G.phase !== 'over') finishGame(G);
       }
+      if (r.ok) G.mt = Date.now(); // время последнего хода: по нему выбирается партия с двух устройств
       c.save();
       App.update(r);
       return r;
     },
     // рейтинговая партия: итог считается один раз, когда партия закончилась (G.rateRes)
-    save() { if (G.phase === 'over') { if (G.rated) rateFinish(G); store.del('solo'); } else store.set('solo', G); },
+    save() { if (G.phase === 'over') { if (G.rated) rateFinish(G); soloDone(G); store.del('solo'); } else store.set('solo', G); },
     leave() { c.save(); App.ctrl = null; },
-    resign() { rateAbandon(G); store.del('solo'); App.ctrl = null; },
+    resign() { rateAbandon(G); soloDone(G); store.del('solo'); App.ctrl = null; },
   };
   return c;
+}
+
+// партию доиграли или бросили: с другого устройства она уже не вернётся
+function soloDone(G) {
+  if (!G || G.seed == null) return;
+  const l = store.get('done', []);
+  if (!l.some((x) => x[0] === G.seed)) store.set('done', l.concat([[G.seed, Date.now()]]).slice(-DONE_MAX));
 }
 
 function startSolo() {
   const old = store.get('solo', null);
   if (old && gameOk(old)) rateAbandon(old);
+  soloDone(old);
   const lvl = SET.bots;
   const names = BOT_NAMES.slice();
   const r = rngFrom({ s: newSeed() }, 's');
@@ -37,6 +46,7 @@ function startSolo() {
   const players = [{ name: SET.name || 'Вы', bot: 0 }];
   for (let i = 0; i < 7; i++) players.push({ name: names[i], bot: lvl === 4 ? 1 + (i % 3) : lvl });
   const G = newGame({ players, mods: modsOpt() });
+  G.mt = Date.now();
   App.ctrl = soloCtrl(G);
   App.ctrl.save();
   App.update();
