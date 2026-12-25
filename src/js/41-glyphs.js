@@ -36,6 +36,7 @@ const GLYPH = {
   k_last: '<path d="M7 43L27 20"/><path d="M20 12q12-8 20 2 4 10-4 20-4-8-9-13-4-5-7-9z" class="fo"/><path d="M41 38l2 5 4 1M33 40l-1 5" stroke-width="2.6"/>',
   k_grow: '<path d="M24 41V22"/><path d="M24 25Q8 25 6 9 23 8 24 25zM24 21Q26 6 42 6 41 22 24 21z" class="fo"/><path d="M12 42h24"/>',
   // значки таверны и интерфейса
+  i_cloud: '<path d="M14 37a9 9 0 0 1-1-18 12 12 0 0 1 23 2 8 8 0 0 1-1 16z" class="fo"/>',
   i_cart: '<path d="M5 8h6l5 22h22l5-15H13"/><circle cx="19" cy="38" r="3.4" class="f"/><circle cx="34" cy="38" r="3.4" class="f"/><path d="M16 22h24" class="fo"/>',
   i_gold: '<circle cx="24" cy="24" r="17" class="fo"/><circle cx="24" cy="24" r="12"/><path d="M24 15l2.6 6 6.4.5-4.9 4.1 1.6 6.3-5.7-3.4-5.7 3.4 1.6-6.3-4.9-4.1 6.4-.5z" class="f"/>',
   i_up: '<path d="M24 8L10 24h8v16h12V24h8z" class="fo"/>',

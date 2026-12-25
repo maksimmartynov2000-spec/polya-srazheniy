@@ -19,6 +19,9 @@ const leagueTag = (r) => `<span class="lg lg-${leagueOf(r).id}">${leagueOf(r).na
 function rateFinish(G) {
   if (!G || !G.rated || G.rateRes) return G && G.rateRes;
   const st = ratingState(), pool = ratingPool();
+  // эту же партию уже доиграли на другом устройстве — второй раз не считаем
+  const was = (st.hist || []).find((h) => h.g != null && h.g === G.seed);
+  if (was) return (G.rateRes = Object.assign({ up: 0 }, was));
   const lg0 = leagueOf(st.r).id;
   const h = rateGame(G, st, pool, Date.now());
   store.set('rating', st); store.set('rbots', pool);
@@ -35,12 +38,14 @@ function rateAbandon(G) {
 function startRated() {
   const old = store.get('solo', null);
   if (old && gameOk(old)) rateAbandon(old);
+  soloDone(old);
   const st = ratingState(), pool = ratingPool();
   const r = rngFrom({ s: newSeed() }, 's');
   const opps = pickOpponents(pool, st.r, r);
   const players = [{ name: SET.name || 'Вы', bot: 0, rating: st.r }];
   for (const b of opps) players.push({ name: b.name, bot: skLevel(b.sk), botSk: formSk(b, r), botStyle: b.st, botFav: b.fav, rid: b.id, rating: b.r });
   const G = newGame({ players, mods: modsOpt(), rated: true });
+  G.mt = Date.now();
   App.ctrl = soloCtrl(G);
   App.ctrl.save();
   App.update();
@@ -109,6 +114,6 @@ function showRating(back) {
   </div></div>`);
   onBack(el, back || showMenu);
   $('#rtPlay').onclick = ratedSheet;
-  $('#rtReset').onclick = () => confirmSheet('Сбросить рейтинг?', 'Рейтинг вернётся к 1000, история и рейтинги ботов — к началу. Партия, если идёт, не пропадёт.', 'Сбросить', () => { store.del('rating'); store.del('rbots'); showRating(back); }, true);
+  $('#rtReset').onclick = () => confirmSheet('Сбросить рейтинг?', 'Рейтинг вернётся к 1000, история и рейтинги ботов — к началу. Партия, если идёт, не пропадёт.', 'Сбросить', () => { store.set('rating', { z: Date.now() }); store.del('rbots'); showRating(back); }, true);
   return el;
 }

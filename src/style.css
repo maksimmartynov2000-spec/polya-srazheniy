@@ -251,6 +251,35 @@ input { -webkit-user-select: text; user-select: text; }
   .sheet.sheet-out { animation-name: veilOut; }
   .fan .card { animation: none; }
 }
+/* «Прогресс в облаке» (57-cloud, 78-cloud-own) */
+.cl h4 { margin: 0 0 6px; font: 700 18px/1.25 var(--fd); }
+.cl p { margin: 0 0 10px; }
+.cl-f { display: flex; gap: 10px; }
+.cl .cl-in { flex: 1 1 auto; min-width: 0; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--text); padding: 10px 14px; font-size: 18px; outline: none; text-transform: uppercase; letter-spacing: .06em; }
+.cl .cl-in:focus { border-color: var(--gold); }
+.cl .cl-in::placeholder { color: var(--muted); opacity: .75; }
+.cl-f .btn { flex: none; }
+.cl-f.ask { flex-wrap: wrap; }
+.cl-f.ask .cl-in, .cl-f.ask .btn { flex: 1 0 100%; }
+.cl .cl-msg { margin: 8px 0 10px; color: var(--muted); }
+.cl .cl-msg.bad { color: var(--danger); }
+.cl .cl-msg:empty { display: none; }
+.cl-st { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.cl-st svg { flex: none; width: 28px; height: 28px; color: var(--muted); }
+.cl-st.ok svg { color: var(--good); }
+.cl-st.bad svg { color: var(--danger); }
+.cl-c { white-space: nowrap; letter-spacing: .04em; -webkit-user-select: text; user-select: text; }
+.cl-c.big { font-size: 26px; font-weight: 700; letter-spacing: .08em; }
+.cl-b { display: flex; flex-wrap: wrap; gap: 10px; }
+/* .btn.ghost.danger из общего окна — как обычная опасная кнопка */
+.cl-b .btn { flex: 1 1 140px; }
+.cl-b .btn.danger { background: #A9302B; color: #fff; }
+.cl-s { display: flex; flex-wrap: wrap; gap: 0 16px; margin-bottom: 6px; }
+.cl-s button { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.clbad { display: inline-block; min-width: 22px; border-radius: 11px; background: #A9302B; color: #fff; font-style: normal; font-size: 15px; line-height: 22px; text-align: center; }
+.clpick { display: grid; gap: 10px; }
+.clpick .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 14px; }
+.clpick .btn span { font: 500 14px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; }
 @media (min-width: 700px) and (min-height: 600px) { .sheet { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 22px; } }
 @media (orientation: landscape) and (max-height: 500px) { .sheet { width: min(620px, 92vw); max-height: 96vh; max-height: 96dvh; border-radius: 18px; bottom: auto; top: 50%; transform: translate(-50%, -50%); } }
 

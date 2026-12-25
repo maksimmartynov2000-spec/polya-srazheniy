@@ -1294,7 +1294,13 @@ async function look() {
     await go('новая партия', () => { showMenu(); SET.mods = { q: true, b: true }; newGameSheet(); });
     await go('рейтинговая', () => { closeSheet(); ratedSheet(); });
     await go('вопрос', () => { closeSheet(); confirmSheet('Сбросить рейтинг?', 'Рейтинг вернётся к 1000.', 'Сбросить', () => {}, true); });
-    await go('выбор героя', () => { closeSheet(); startSolo(); });
+    await go('облако', () => { closeSheet(); showMenu(); cloudSheet(); });
+    await go('облако, ошибка', () => { document.querySelector('.cl-in').value = 'TEST-22'; document.querySelector('.cl-f button').click(); });
+    await go('облако, вошли', () => { store.set('cloud', { code: 'TEST-2222', e: 'code' }); cloudSheet(); });
+    await go('облако, отключить', () => document.querySelector('[data-cl=out]').click());
+    await go('облако, в меню', () => { closeSheet(); showMenu(); });
+    await go('две партии', () => { store.del('cloud'); startSolo(); const G = JSON.parse(JSON.stringify(App.ctrl.G)); G.seed++; clPend = { k: 'ask', solo: G, w: [0, 0, 0] }; clAsk(); });
+    await go('выбор героя', () => { clPend = null; closeSheet(); startSolo(); });
     await go('фракции', () => document.querySelector('.ptribes').click());
     await page.evaluate(() => { closeSheet(); App.ctrl.act({ t: 'hero', id: App.ctrl.view().me.heroOpts[0], pw: 0 }); });
     await until(page, () => App.screen === 'game');

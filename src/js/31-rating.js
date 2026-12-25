@@ -116,7 +116,7 @@ function rateGame(G, st, pool, when) {
     b.n = (b.n || 0) + 1;
   });
   const opp = Math.round(rs.filter((_, i) => i !== me).reduce((a, x) => a + x, 0) / (ps.length - 1));
-  const h = { t: when || 0, place: places[me], d, r: st.r, before, opp, hero: ps[me].hero, calib };
+  const h = { t: when || 0, place: places[me], d, r: st.r, before, opp, hero: ps[me].hero, calib, g: G.seed };
   st.hist = (st.hist || []).concat([h]).slice(-100);
   return h;
 }
