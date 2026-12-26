@@ -176,7 +176,7 @@ CARD_LIST.push(
   { id: 'rp_gonf', name: 'Хоругвеносец', tribe: 'eg', tier: 3, atk: 3, hp: 5, text: 'Когда ваше существо теряет Щит, ваши существа получают +{1} к атаке до конца боя.',
     fx: { shieldLost(C, s, m, n) { for (const x of C.alive(s)) C.buff(x, n, 0); } } },
   { id: 'rp_inquis', name: 'Великий инквизитор', tribe: 'eg', tier: 5, atk: 5, hp: 7, text: '<b>В начале боя:</b> существо противника с наибольшей атакой теряет все свойства.',
-    fx: { soc(C, s, m) { const t = C.top(1 - s, (x) => (Object.keys(x.kw).length ? x.atk : -1)); if (t && Object.keys(t.kw).length) { C.point(m, t); for (const k of Object.keys(t.kw)) C.take(t, k); } } } },
+    fx: { soc(C, s, m) { const t = C.top(1 - s, (x) => (kwList(x).length ? x.atk : -1)); if (t && kwList(t).length) { C.point(m, t); for (const k of kwList(t)) C.take(t, k); } } } },
   { id: 'rp_wizcat', name: 'Кот чародея', tribe: 'ce', tier: 1, atk: 2, hp: 2, text: 'Когда вы продаёте это существо, применяет случайное заклинание.',
     fx: { sell(R) { R.castRandom(); } } },
   { id: 'rp_book', name: 'Живая книга', tribe: 'ce', tier: 3, atk: 3, hp: 3, text: '<b>Клич:</b> кладёт в вашу руку случайное заклинание.',

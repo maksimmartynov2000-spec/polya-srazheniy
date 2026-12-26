@@ -56,7 +56,7 @@ function picks(E, from, to) {
     for (const t of G.tribes) o[t][0] += 8;
     for (const p of G.players) {
       const n = {};
-      for (const x of (G.boards[p.pid] || { board: [] }).board) if (!E.CARD[x.id].token) for (const t of E.tribesOf(E.CARD[x.id])) if (t !== 'ne' && G.tribes.includes(t)) n[t] = (n[t] || 0) + 1;
+      for (const x of (G.boards[p.pid] || { board: [] }).board.flatMap((m) => (m.rd ? [m, m.rd] : [m]))) if (!E.CARD[x.id].token) for (const t of E.tribesOf(E.CARD[x.id])) if (t !== 'ne' && G.tribes.includes(t)) n[t] = (n[t] || 0) + 1;
       const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
       if (k) { o[k][1]++; o[k][2] += p.place; }
     }

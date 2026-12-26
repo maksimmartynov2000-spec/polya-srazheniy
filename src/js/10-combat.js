@@ -12,7 +12,9 @@
 
 const live = (m) => !m.dead && m.hp > 0;
 const snap = (m) => {
-  const o = { u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw: Object.assign({}, m.kw), dr: (m.dr || []).slice() };
+  const kw = {};
+  for (const k in m.kw) if (m.kw[k]) kw[k] = m.kw[k];
+  const o = { u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw, dr: (m.dr || []).slice() };
   if (m.rel && m.rel.length) o.rel = m.rel.map((x) => ({ id: x.id, lv: x.lv }));
   if (m.eq && m.eq.length) o.eq = m.eq.map((x) => ({ id: x.id }));
   if (m.nofx) o.nofx = 1;
@@ -28,13 +30,42 @@ const snap = (m) => {
 const FIGHT_FLAGS = ['fallen', 'huntX', 'silenceHunt', 'lastX', 'luck', 'guard', 'reflect', 'rush', 'lastStand', 'ambX', 'ambRushAll', 'bigAll', 'allThirst',
   'bridge', 'cover', 'chapel', 'save', 'fireUp', 'spread', 'burnWeak', 'burnAll', 'boltN', 'boltAll', 'needLess', 'attCharge'];
 
+// что карта приносит в бой: обработчики и признаки (запоминается — карты не меняются)
+const NOTES = new Map();
+function notesOf(id) {
+  let l = NOTES.get(id);
+  if (!l) {
+    const c = CARD[id];
+    l = Object.keys(c.fx).concat(FIGHT_FLAGS.filter((k) => c[k]));
+    if (id === 'no_norns') l.push('norns');
+    if (id === 'gb_fate') l.push('fate');
+    NOTES.set(id, l);
+  }
+  return l;
+}
+// свойства бойца: тоже один набор ключей, чего нет — 0. Список настоящих — kwList
+const KW_NONE = Object.fromEntries(KW_IDS.map((k) => [k, 0]));
+const kwAll = (kw) => Object.assign({}, KW_NONE, kw);
+const kwList = (m) => Object.keys(m.kw).filter((k) => m.kw[k]);
+// боец: у всех один и тот же набор полей — так бой идёт заметно быстрее (на телефоне боты ходят вдвое меньше времени)
+const fighter = (m, s, ou) => ({
+  u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw: kwAll(m.kw), dr: m.dr ? m.dr.slice() : [],
+  rel: m.rel && m.rel.length ? m.rel.map((x) => ({ id: x.id, lv: x.lv })) : undefined, eq: m.eq && m.eq.length ? m.eq.map((x) => ({ id: x.id })) : undefined,
+  nofx: m.nofx ? 1 : 0, gr: m.gr || 0, fl: m.fl || 0, sm: m.sm ? 1 : 0, burn: m.burn || 0,
+  rd: m.rd ? Object.assign({}, m.rd, { kw: Object.assign({}, m.rd.kw), dr: (m.rd.dr || []).slice(), add: m.rd.add.slice() }) : null,
+  s, att: false, mhp: m.hp, ou, dead: false, left: 0, killer: null, silent: 0, jail: null, stun: 0, bo: null, bsrc: null, bs: 0,
+  cnt: 0, kc: 0, gk: 0, gk1: 0, sv: 0, ch: 0, br: 0, ch1: 0, back1: 0, off: 0, mir: 0, cr: 0, fa: 0,
+});
+
+// все ключи, о которых спрашивает бой: заранее в одном объекте — так быстрее
+const FIGHT_ON = Object.fromEntries(FIGHT_FLAGS.concat(['norns', 'fate', 'rel', 'storm', 'fires', 'healed', 'hheal', 'luckyC', 'sum', 'offed', 'bolt', 'ambF', 'shieldLost', 'foeDie', 'fkill', 'struck', 'burnt', 'friendDie', 'reborned', 'nbAtt', 'soc']).map((k) => [k, 0]));
 const KW_BODY = ['build', 'big', 'ride', 'amb']; // это не «свойство», которое можно смыть: чем существо является
 // quiet — без журнала (пробные бои ботов): итог тот же
 function runCombat(sideA, sideB, seed, quiet) {
   const st = { s: seed >>> 0 };
   const r = rngFrom(st, 's');
   const sides = [sideA, sideB];
-  const B = sides.map((S, s) => (S.board || []).map((m) => Object.assign(snap(m), { s, att: false, mhp: m.hp, ou: m.u })));
+  const B = sides.map((S, s) => (S.board || []).map((m) => fighter(m, s, m.u)));
   // что останется навсегда (по номеру существа на столе), Добыча, «сразу атакуют», Вождь павших
   const perm = [{}, {}], prey = [0, 0], rush = [];
   const flag = (m, k) => !m.nofx && CARD[m.id][k];
@@ -43,7 +74,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   const PW = sides.map((S) => S.pws || (S.pw || S.hero ? { [S.pw || S.hero]: 1 } : {}));
   const pw = (s, k) => PW[s][k] || 0;
   // Засада: кто ещё сидит в руке и сколько уже вышло; грабёж — золото на следующий ход; сколько здоровья вернула Жажда
-  const amb = sides.map((S, s) => (S.hand || []).map((m) => Object.assign(snap(m), { s, att: false, mhp: m.hp, ou: m.u }))), ambN = [0, 0];
+  const amb = sides.map((S, s) => (S.hand || []).map((m) => fighter(m, s, m.u))), ambN = [0, 0];
   const loot = [0, 0], healed = [0, 0], kills = [0, 0], gone = [0, 0], struck1 = [0, 0];
   const has = (m, key) => !m.nofx && (CARD[m.id].fx[key] || (m.rd && CARD[m.rd.id].fx[key]));
   // признак самого существа или его всадника; сколько всего даёт признак k у живых стороны s (золотые — вдвое)
@@ -59,8 +90,8 @@ function runCombat(sideA, sideB, seed, quiet) {
   const deadLog = [[], []]; // кто погиб, по порядку (для Гретты)
   const log = quiet ? { push() {} } : [];
   // on — какие обработчики и признаки вообще есть в этом бою
-  const on = Object.create(null);
-  const note = (m) => { const c = CARD[m.id]; for (const k in c.fx) on[k] = 1; for (const k of FIGHT_FLAGS) if (c[k]) on[k] = 1; if (m.id === 'no_norns') on.norns = 1; if (m.id === 'gb_fate') on.fate = 1; if (m.rel && m.rel.length) on.rel = 1; if (m.kw.build) on.build = 1; if (m.rd) { const q2 = CARD[m.rd.id]; for (const k in q2.fx) on[k] = 1; } };
+  const on = Object.assign({}, FIGHT_ON);
+  const note = (m) => { for (const k of notesOf(m.id)) on[k] = 1; if (m.rel && m.rel.length) on.rel = 1; if (m.rd) for (const k of notesOf(m.rd.id)) on[k] = 1; };
   for (const l of B) l.forEach(note);
   for (const l of amb) l.forEach(note);
   const q = []; // отложенные срабатывания: «получив урон», «потеряло Щит»
@@ -132,7 +163,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     turnInto(m, t, id) {
       const c = CARD[id];
       C.point(m, t);
-      t.id = id; t.g = 0; t.atk = c.atk; t.hp = c.hp; t.mhp = c.hp; t.kw = {}; t.dr = []; t.nofx = 1; delete t.rel; delete t.eq; delete t.gr; delete t.rd; delete t.bo; if (t.kw.build) t.fl = 1; else delete t.fl;
+      t.id = id; t.g = 0; t.atk = c.atk; t.hp = c.hp; t.mhp = c.hp; t.kw = kwAll({}); t.dr = []; t.nofx = 1; t.rel = undefined; t.eq = undefined; t.gr = 0; t.rd = null; t.bo = null; t.fl = 0;
       if (!quiet) log.push({ e: 'xf', u: t.u, m: snap(t) });
     },
     // Небесный паладин: Щит выдерживает два удара
@@ -160,7 +191,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     copyOf(m, t) {
       m.id = t.id; m.g = t.g; m.atk = t.atk; m.hp = t.hp; m.mhp = t.hp; m.kw = Object.assign({}, t.kw); m.dr = (t.dr || []).slice();
       if (t.nofx) m.nofx = 1;
-      if (t.fl) m.fl = t.fl; else delete m.fl;
+      m.fl = t.fl;
       if (t.rd) { m.rd = Object.assign({}, t.rd); m.bo = Object.assign({}, t.bo); }
       fitBig(onBoard(m.s), m);
       note(m);
@@ -208,8 +239,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     },
     give(m, k) { if (m.kw[k]) return; m.kw[k] = 1; log.push({ e: 'kw', u: m.u, k, v: 1 }); },
     // смыть все свойства (кроме того, чем существо является: Постройка, Громадина)
-    strip(m) { for (const k of Object.keys(m.kw)) if (!KW_BODY.includes(k)) C.take(m, k); },
-    take(m, k) { if (!m.kw[k]) return; delete m.kw[k]; log.push({ e: 'kw', u: m.u, k, v: 0 }); },
+    strip(m) { for (const k of kwList(m)) if (!KW_BODY.includes(k)) C.take(m, k); },
+    take(m, k) { if (!m.kw[k]) return; m.kw[k] = 0; log.push({ e: 'kw', u: m.u, k, v: 0 }); },
     dmg(src, t, amt, heroSide) {
       if (!t || !live(t)) return;
       log.push({ e: 'zap', f: src ? src.u : null, s: src ? src.s : heroSide, t: t.u });
@@ -259,8 +290,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     const c = CARD[id], k = g ? 2 : 1;
     const kw = {};
     for (const x of c.kw) kw[x] = 1;
-    const m = { u: uid++, id, atk: c.atk * k, hp: c.hp * k, mhp: c.hp * k, g: g ? 1 : 0, kw, dr: [], s, att: false };
-    if (kw.build) m.fl = 1;
+    const m = fighter({ u: uid++, id, atk: c.atk * k, hp: c.hp * k, g: g ? 1 : 0, kw, fl: kw.build ? 1 : 0 }, s, undefined);
     note(m);
     return m;
   }
@@ -293,7 +323,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     const to = hop ? C.nearDead(d).find(canCarry) : null;
     if (to) { if (!CARD[rd.id].hop) log.push({ e: 'hero', s }); C.seat(to, r2); return; }
     if (hop && !CARD[rd.id].hop) cnt[s].hop--; // не на кого — попытка не потрачена
-    const t = C.summonFor(s, d, rd.id, rd.g, 1, true, (x) => { x.atk = rd.atk; x.hp = rd.hp; x.mhp = rd.hp; x.kw = r2.kw; x.dr = r2.dr; x.off = 1; })[0];
+    const t = C.summonFor(s, d, rd.id, rd.g, 1, true, (x) => { x.atk = rd.atk; x.hp = rd.hp; x.mhp = rd.hp; x.kw = kwAll(r2.kw); x.dr = r2.dr; x.off = 1; })[0];
     if (!t) return;
     const pb = pk(s, 'offB');
     if (pb) { C.buff(t, 8 * pb, 8 * pb); C.give(t, 'shield'); }
@@ -350,7 +380,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (amt <= 0 || !live(t)) return 0;
     if (t.kw.shield) {
       if (t.kw.shield > 1) { t.kw.shield--; log.push({ e: 'kw', u: t.u, k: 'shield', v: t.kw.shield }); return 0; }
-      delete t.kw.shield;
+      t.kw.shield = 0;
       log.push({ e: 'kw', u: t.u, k: 'shield', v: 0 });
       const s = t.s;
       if (pw(s, 'ra') && nth(s, 'ra', pw(s, 'ra'))) q.push(() => { if (live(t)) { log.push({ e: 'hero', s }); C.give(t, 'shield'); } });
@@ -367,7 +397,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (src && src.kw && src.kw.poison) {
       if (t.hp > 0) { t.hp = 0; log.push({ e: 'hit', u: t.u, d: 0, hp: 0, poison: 1 }); }
       // Яд одноразовый — пропадает, как только нанёс урон существу (Щит его не тратит)
-      delete src.kw.poison; log.push({ e: 'kw', u: src.u, k: 'poison', v: 0 });
+      src.kw.poison = 0; log.push({ e: 'kw', u: src.u, k: 'poison', v: 0 });
     }
     // Кафедральный собор: сосед остаётся с 1 здоровьем
     if (t.hp <= 0 && on.save) {
@@ -433,7 +463,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     const s = d.s, lv = sides[s].tier || 1, k = d.killer && d.killer.s !== s && live(d.killer) ? d.killer : null;
     const h1 = () => log.push({ e: 'hero', s });
     if (pw(s, 'susanoo2') && k && lead[s].slice(0, pw(s, 'susanoo2')).includes(d)) { h1(); C.point(d, k); C.buff(k, -Math.floor(k.atk / 2), -Math.floor(k.hp / 2)); }
-    if (pw(s, 'baltazar2') && nth(s, 'ash', pw(s, 'baltazar2')) && k && Object.keys(k.kw).some((x) => !KW_BODY.includes(x))) { h1(); C.point(d, k); C.strip(k); }
+    if (pw(s, 'baltazar2') && nth(s, 'ash', pw(s, 'baltazar2')) && k && kwList(k).some((x) => !KW_BODY.includes(x))) { h1(); C.point(d, k); C.strip(k); }
     if (pw(s, 'zhil') && nth(s, 'shot', pw(s, 'zhil')) && k) { h1(); C.dmg(null, k, 3 * lv, s); }
     if (pw(s, 'pele2') && C.alive(1 - s).length && nth(s, 'boom', pw(s, 'pele2'))) { h1(); for (const t of C.alive(1 - s)) C.dmg(null, t, lv, s); }
     if (pw(s, 'ursula2') && isBig(d) && C.alive(1 - s).length && nth(s, 'fall', pw(s, 'ursula2'))) { const t = r.pick(C.alive(1 - s)), n = Math.max(1, Math.ceil((d.mhp || 1) / 2)), l = [t].concat(C.near(t)); h1(); for (const x of l) C.dmg(d, x, n); }
@@ -499,7 +529,7 @@ function runCombat(sideA, sideB, seed, quiet) {
         if (d.rd) {
           if (d.bo && d.bo.bone) { const lv = (sides[s].tier || 1) * d.bo.bone; C.summonFor(s, d, 'tk_hito', 0, 1, false, (t) => { t.atk = lv; t.hp = lv; t.mhp = lv; }); }
           d.atk = Math.max(0, d.atk - d.rd.atk);
-          for (const k of d.rd.add) delete d.kw[k];
+          for (const k of d.rd.add) d.kw[k] = 0;
           dismount(d);
         }
         // Придорожная часовня: первый погибший сосед возвращается
@@ -514,14 +544,14 @@ function runCombat(sideA, sideB, seed, quiet) {
         // Расщепление: две копии с половиной атаки и здоровья, без свойств и эффектов
         if (d.kw.split && !mute) {
           const a2 = Math.ceil(d.atk / 2), h2 = Math.max(1, Math.ceil((d.mhp || 1) / 2));
-          C.summonFor(s, d, d.id, d.g, 2, false, (t) => { t.atk = a2; t.hp = h2; t.mhp = h2; t.kw = {}; t.nofx = 1; });
+          C.summonFor(s, d, d.id, d.g, 2, false, (t) => { t.atk = a2; t.hp = h2; t.mhp = h2; t.kw = kwAll({}); t.nofx = 1; });
         }
         if (d.kw.reborn && !mute) {
           const c = CARD[d.id];
           const t = C.summonFor(s, d, d.id, d.g, 1, true)[0];
           if (t) {
             if (!c.rebornFull) t.hp = 1;
-            delete t.kw.reborn;
+            t.kw.reborn = 0;
             if (c.rebornShield || (sides[s].perk && sides[s].perk.rebSh)) t.kw.shield = 1;
             if (!quiet) { const e = log[log.length - 1]; e.m = snap(t); e.reborn = 1; }
             // «Когда ваше существо возрождается» (Аббат монастыря)
@@ -679,7 +709,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (pw(s, 'jadwiga2')) firsts('jadwiga2', en().sort((a, b) => b.hp - a.hp), (t) => C.buff(t, -Math.min(lv, t.atk), -Math.min(lv, t.hp - 1)));
     // герои 26.12.2026
     if (pw(s, 'ranulf')) firsts('ranulf', my().filter((x) => !x.kw.hunt && !isBuild(x)).sort((a, b) => b.atk - a.atk), (t) => C.give(t, 'hunt'));
-    if (pw(s, 'tlaloc2')) { const kws = (x) => Object.keys(x.kw).filter((k) => !KW_BODY.includes(k)).length; firsts('tlaloc2', en().filter(kws).sort((a, b) => kws(b) - kws(a)), (t) => C.strip(t)); }
+    if (pw(s, 'tlaloc2')) { const kws = (x) => kwList(x).filter((k) => !KW_BODY.includes(k)).length; firsts('tlaloc2', en().filter(kws).sort((a, b) => kws(b) - kws(a)), (t) => C.strip(t)); }
     if (pw(s, 'veles2') && hasRoom(onBoard(s))) { const n = 2 * lv * pw(s, 'veles2'); h1(); C.summonFor(s, null, 'tk_beast', 0, 1, false, (t) => { t.atk = n; t.hp = n; t.mhp = n; }); }
     if (pw(s, 'brigitta') && hasRoom(onBoard(s))) { const n = 3 * lv * pw(s, 'brigitta'); h1(); C.summonFor(s, 'first', 'tk_wall', 0, 1, false, (t) => { t.hp = n; t.mhp = n; }); }
     if (pw(s, 'osvin2')) firsts('osvin2', r.shuffle(en().filter((x) => x.atk > 0 && !isBuild(x))), (t) => { t.stun = 1; log.push({ e: 'stun', u: t.u, v: 1 }); });

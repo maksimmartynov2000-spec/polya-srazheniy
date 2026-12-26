@@ -54,9 +54,9 @@ function play(E, seed, mode, mods, relics, acc) {
   for (const p of G.players) {
     const b = (G.boards[p.pid] || { board: [] }).board;
     const cnt = {};
-    for (const x of b) { const c = E.CARD[x.id]; if (c.token) continue; for (const t of E.tribesOf(c)) if (t !== 'ne' && (G.tribes || []).includes(t)) cnt[t] = (cnt[t] || 0) + 1; }
+    for (const x of b.concat(b.filter((m) => m.rd).map((m) => m.rd))) { const c = E.CARD[x.id]; if (c.token) continue; for (const t of E.tribesOf(c)) if (t !== 'ne' && (G.tribes || []).includes(t)) cnt[t] = (cnt[t] || 0) + 1; }
     const tr = Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'none';
-    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), relCh: RELS.get(p) || [], perkSrc: PERKS.get(p) || [], quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, qd: p.quest ? p.quest.d || 0 : null, omen2: G.omen2 || null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, ally: E.allyOn(G, b).length, grow: p.balGrow || null, guest: p.balGuest || [], place0: E.placeOf(G), buy: BUY.get(p) || {} });
+    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), relCh: RELS.get(p) || [], perkSrc: PERKS.get(p) || [], quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, qd: p.quest ? p.quest.d || 0 : null, omen2: G.omen2 || null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.concat(b.filter((m) => m.rd).map((m) => m.rd)).filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, grow: p.balGrow || null, guest: p.balGuest || [], place0: E.placeOf(G), buy: BUY.get(p) || {} });
   }
   return out;
 }
@@ -116,7 +116,6 @@ if (!isMainThread) {
     const pick = {}, present = {};
     for (const r of all) { for (const t of r.tribes) present[t] = (present[t] || 0) + 1; if (r.tribe !== 'none') pick[r.tribe] = (pick[r.tribe] || 0) + 1; }
     console.log('\nКак часто берут фракцию, когда она в партии: ' + E.TRIBE_IDS.map((t) => `${E.TRIBES[t].name} ${(100 * (pick[t] || 0) / (present[t] || 1)).toFixed(0)}%`).join(', '));
-    console.log('Союзов на последнем столе: ' + [0, 1, 2, 3].map((n) => { const l = all.filter((r) => r.ally === n); return `${n} — ${(100 * l.length / all.length).toFixed(0)}% (топ-4 ${(100 * l.filter((r) => r.place <= 4).length / Math.max(1, l.length)).toFixed(0)}%)`; }).join(', '));
     console.log('\nГерои:');
     console.log(fmt(agg((r) => r.hero), (k) => E.HERO[k].name));
     console.log('\nСилы героев (вторая — с «2»):');

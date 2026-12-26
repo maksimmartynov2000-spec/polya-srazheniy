@@ -102,14 +102,16 @@ function smartTurn(G, P) {
       const host = best(P.board, (x) => x.atk + x.hp + (x.kw.wind ? x.atk : 0)).m;
       if (go({ t: 'play', u: m.u, onto: host.u })) return true;
     }
+    if (isRider(m)) { const b = wantMount(G, P, m); if (b && go({ t: 'play', u: m.u, onto: b.m.u })) return true; }
     if (!hasRoom(P.board, m)) return false;
     return go({ t: 'play', u: m.u, at: playSpot(G, P, m) });
   };
 
   // ради кого-то на k мест: самые слабые на столе, чьих мест хватит ({ list, v } или null)
+  let ranked = null; // оценки стола, пока на нём ничего не изменилось
   const outFor = (k) => {
     if (k <= 0) return { list: [], v: 0 };
-    const l = P.board.map((m) => ({ m, v: val(m) })).sort((a, b) => a.v - b.v);
+    const l = ranked || (ranked = P.board.map((m) => ({ m, v: val(m) })).sort((a, b) => a.v - b.v));
     if (k === 1) return l.length ? { list: [l[0].m], v: l[0].v } : null;
     const big = l.find((x) => isBig(x.m)), two = l.slice(0, 2);
     if (two.length === 2 && (!big || two[0].v + two[1].v < big.v)) return { list: two.map((x) => x.m), v: two[0].v + two[1].v };
@@ -118,6 +120,7 @@ function smartTurn(G, P) {
   let rolls = 0;
   const maxRolls = Math.round(sw(P, 'rolls') + sw(P, 'rollsL') * phase) + (st === 'tempo' || st === 'triple' ? 1 : 0);
   for (let guard = 0; guard < 120; guard++) {
+    ranked = null;
     if (P.disc) { pickDisc(); continue; }
     if (P.choice) { botChoose(G, P); continue; }
     const hs = P.hand.find((m) => m.sp && usable(m, true));
@@ -129,7 +132,7 @@ function smartTurn(G, P) {
       const h = best(inHand, (m) => val(m) + (m.g ? 100 : 0));
       if (playMinion(h.m)) continue;
       const w = outFor(slotsOf(P.board) + slotsN(h.m) - RULES.maxBoard), hv = val(h.m);
-      if (w && w.list.length && !CARD[h.m.id].merge && hv > w.v + 1) { if (!w.list.some((m) => !go({ t: 'sell', u: m.u }))) continue; }
+      if (w && w.list.length && !CARD[h.m.id].merge && hv > w.v + 1) { ranked = null; if (!w.list.some((m) => !go({ t: 'sell', u: m.u }))) continue; }
     }
     // что купить: выигрыш существа — против пустого места или против самых слабых на столе
     const canBuy = buysLeft(G, P) > 0;
@@ -138,12 +141,12 @@ function smartTurn(G, P) {
     const need = sw(P, 'need') + sw(P, 'needL') * phase;
     let pick = null, gain = -1, pc = cost; // pick: кого берём (m) и кого ради него продаём (out)
     if (canBuy && P.hand.length < RULES.maxHand) for (const m of mins()) {
-      const c = buyCost(P, m, G), bl = bloodOf(m);
+      const c = buyCost(P, m, G), bl = bloodOf(m, P);
       if (bl && !bloodOk(P, bl)) continue;
       const v = val(m, true), over = taken + slotsN(m) - RULES.maxBoard;
       const three = P.board.concat(P.hand).filter((x) => x.id === m.id && !x.g).length >= 2;
       // место не нужно: есть свободное, Слияние, тройка или Засада, где ещё есть куда спрятать
-      if (over <= 0 || CARD[m.id].merge || three || (isAmb(m) && keep.length < ambCap(P))) {
+      if (over <= 0 || CARD[m.id].merge || three || (isRider(m) && P.board.some(canCarry)) || (isAmb(m) && keep.length < ambCap(P))) {
         const g = v - sw(P, 'slot') * P.board.length - sw(P, 'fill') * P.tier;
         if (P.gold >= c && g > gain && g > 0) { pick = { m, out: [] }; gain = g; pc = c; }
         continue;
@@ -188,6 +191,7 @@ function smartTurn(G, P) {
   }
   if (!P.frozen && freezeGain() > 0) go({ t: 'freeze' });
   wearRelics();
+  mountAll(G, P, go);
   botArrange(G, P);
   if (P.board.length >= 2) botArrangeSim(G, P, sk);
 }

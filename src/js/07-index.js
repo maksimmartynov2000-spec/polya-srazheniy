@@ -2,7 +2,10 @@
 // CARD — существа, призванные и заклинания по id; POOL_IDS — кто входит в общий пул (без призванных и заклинаний).
 
 const CARD = {};
-for (const c of CARD_LIST) { c.kw = c.kw || []; c.fx = c.fx || {}; CARD[c.id] = c; }
+// у всех карт — один и тот же набор полей (чего нет — undefined): бой спрашивает о признаках тысячи раз, и так он быстрее
+const CARD_KEYS = {};
+for (const c of CARD_LIST) for (const k in c) CARD_KEYS[k] = undefined;
+CARD_LIST.forEach((c, i) => { c = CARD_LIST[i] = Object.assign({}, CARD_KEYS, c); c.kw = c.kw || []; c.fx = c.fx || {}; CARD[c.id] = c; });
 // заклинания — тоже в CARD (их показывают те же витрина и окна), но с пометкой spell
 for (const sp of SPELL_LIST) { Object.assign(sp, { spell: true, tribe: 'sp', atk: 0, hp: 0, kw: [], fx: {} }); CARD[sp.id] = sp; }
 const SPELL = {};
