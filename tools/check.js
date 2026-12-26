@@ -1296,8 +1296,8 @@ async function v14() {
     ok(t.cost && t.cost.startsWith(t.blood), `${L}: на карте — цена Кровью (${t.cost})`);
     // покупка за здоровье
     const hp = await page.evaluate(() => { const P = App.ctrl.G.players[0], u = P.shop.find((x) => x.id === 'va_ancient').u; cardTap('shop', u); return [P.hp, P.gold]; });
-    await sleep(300);
-    ok(await page.evaluate(() => { const s = document.querySelector('#sheet'), b = document.querySelector('#aBuy').getBoundingClientRect(); return !!s && b.bottom <= innerHeight + 1 && b.top >= 0; }), `${L}: «Купить» видно без прокрутки`);
+    // окно выезжает снизу — ждём, пока встанет на место
+    ok(await until(page, () => { const s = document.querySelector('#sheet'), q = document.querySelector('#aBuy'), b = q && q.getBoundingClientRect(); return !!s && !!b && b.bottom <= innerHeight + 1 && b.top >= 0; }, null, 4000), `${L}: «Купить» видно без прокрутки`);
     await layout(page, `${L}: окно вампира`);
     await shot(page, name + '-blood');
     await page.click('#aBuy');
@@ -1509,8 +1509,9 @@ async function counters() {
       const bad = await page.evaluate(async (n) => {
         const G = App.ctrl.G, P = G.players[0]; P.volt = 88; P.prey = 137; P.tide = 5; P.tier = 6;
         P.shop = Array.from({ length: n - 1 }, () => mkMinion(G, 'gr_muse', 0)).concat({ u: G.uid++, id: 'sp_coin', sp: 1 }); App.update();
-        const B = (e) => e.getBoundingClientRect(), at = () => [...document.querySelectorAll('#zShop .card')].map((e) => Math.round(B(e).right)).join();
-        for (let i = 0, was = ''; i < 24; i++) { await new Promise((r) => setTimeout(r, 150)); if (was === (was = at()) && i > 2) break; } // карточки долетели
+        const B = (e) => e.getBoundingClientRect(), pause = (ms) => new Promise((r) => setTimeout(r, ms));
+        // карточки долетели: ни одной незаконченной анимации (по неподвижности судить нельзя — перед вылетом карточка тоже стоит)
+        await pause(150); for (let i = 0; i < 80 && [...document.querySelectorAll('#zShop .card')].some((e) => e.getAnimations().some((a) => a.playState !== 'finished' && a.effect.getComputedTiming().iterations !== Infinity)); i++) await pause(100);
         const z = B(document.querySelector('#zShop')), cards = [...document.querySelectorAll('#zShop .card')].map(B), out = [], l = [...document.querySelectorAll('#zShop .lbx')];
         if (l.length !== 3) out.push('подписей ' + l.length);
         for (const e of l) {
