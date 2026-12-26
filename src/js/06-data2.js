@@ -100,7 +100,7 @@ CARD_LIST.push(
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tribe: 'gr' }); } } },
   { id: 'gr_midas', name: 'Королевский казначей', tribe: 'gr', tier: 3, atk: 3, hp: 4, text: '<b>В конце хода:</b> в следующем ходу вы получаете ещё {1} золотой.',
     fx: { eot(R, m, n) { R.bank(n); } } },
-  { id: 'gr_talos', name: 'Живые доспехи', tribe: 'gr', tier: 4, atk: 3, hp: 4, kw: ['shield'], merge: true, text: '<b>Слияние.</b>' },
+  { id: 'gr_talos', name: 'Живые доспехи', tribe: 'gr', tier: 4, atk: 3, hp: 3, kw: ['shield'], merge: true, text: '<b>Слияние.</b>' },
   { id: 'eg_thoth', name: 'Монах-переписчик', tribe: 'eg', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> Раскопки: существо Ордена.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.discover({ tribe: 'eg' }); } } },
   { id: 'eg_canopic', name: 'Святые мощи', tribe: 'eg', tier: 3, atk: 1, hp: 4, kw: ['reborn'], merge: true, text: '<b>Слияние.</b>' },

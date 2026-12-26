@@ -534,7 +534,7 @@ function soloT(seed, hero) {
   for (const id of ['t_cry', 't_undead', 'eg_scarab', 'jp_tanuki', 'jp_kodama', 'az_eagle']) put(G, P, id, 0);
   const ta = put(G, P, 'gr_talos', 0, P.hand);
   ok(act(G, 0, { t: 'play', u: ta.u, onto: h.u }).ok, 'Слияние: можно и при полном столе');
-  ok(h.atk === 2 + 3 && h.hp === 3 + 4 && h.kw.shield && P.board.length === 7 && !P.hand.includes(ta), 'Талос: отдаёт атаку, здоровье и Щит');
+  ok(h.atk === 2 + CARD.gr_talos.atk && h.hp === 3 + CARD.gr_talos.hp && h.kw.shield && P.board.length === 7 && !P.hand.includes(ta), 'Талос: отдаёт атаку, здоровье и Щит');
   const ei = put(G, P, 'gr_talos', 1, P.hand);
   act(G, 0, { t: 'play', u: ei.u, onto: h.u });
   ok(P.disc && P.disc.length === 3 && P.discT === 'gold', 'Слияние золотого — тоже награда: Раскопки уровнем выше');
@@ -1644,8 +1644,8 @@ console.log('Яд, Прилив:');
     play('po_menehune'); eq(P.tide, 1, 'Юнга: Клич — Прилив +1');
     const y = P.board[0], y0 = y.atk;
     play('po_hee'); ok(P.tide === 2 && y.atk === y0 + 2, 'Боцман: Прилив +1, затем другому +2/+2 (Прилив 2)');
-    const cook = play('po_moo'); ok(P.tide === 0 && cook.atk === 6 && cook.hp === 8, 'Корабельный кок: Отлив 2 — +3/+3');
-    const cook2 = play('po_moo'); ok(P.tide === 0 && cook2.atk === 3, 'Кок без Прилива 2: ничего');
+    const cook = play('po_moo'); ok(P.tide === 0 && cook.atk === CARD.po_moo.atk + 3 && cook.hp === CARD.po_moo.hp + 3, 'Корабельный кок: Отлив 2 — +3/+3');
+    const cook2 = play('po_moo'); ok(P.tide === 0 && cook2.atk === CARD.po_moo.atk, 'Кок без Прилива 2: ничего');
     P.board = P.board.filter((x) => x !== cook2);
     const boat = put(G, P, 'po_waka', 0);
     P.tide = 1;
@@ -2483,7 +2483,7 @@ console.log('Версия 13: Последний удар, Всходы, куб�
     ok(P.gold === 1 + TX('gb_thief') && gm.atk === x0[0] + TX('gb_gambler') + TX('gb_drum') && ch.atk === x0[1] + TX('gb_cheat') + TX('gb_drum') && br.atk === x0[2] + TX('gb_drum'), 'Удача в таверне: Карманник — золото, Игрок и Шулер растут, Барабанщик — всем Гоблинам');
     P.board = P.board.filter((x) => x.id === 'gb_fate'); const g0 = put(G, P, 't_guard', 0), ck = P.board.map((x) => [x, x.atk, x.hp]); void g0; play(G, P, 'gb_cook'); ok(ck.some(([x, a, h]) => x.atk === a + 6 && x.hp === h + 6), 'Гоблин-повар: +6/+6 другому');
     P.board = P.board.filter((x) => x.id === 'gb_fate'); const kg = put(G, P, 'gb_king', 0), k0 = kg.atk, sh = put(G, P, 'gb_shroom', 0); P.gold = 0; put(G, P, 'gb_banker', 0); next(G);
-    ok(kg.atk >= k0 + 4, 'Король гоблинов: при удаче +4/+4'); eq(P.gold - P.maxGold, 3, 'Гоблин-ростовщик: при удаче 3 золотых в начале хода');
+    ok(kg.atk >= k0 + 4, 'Король гоблинов: при удаче +4/+4'); eq(P.gold - P.maxGold, TX('gb_banker'), 'Гоблин-ростовщик: при удаче золото в начале хода');
     P.board = [P.board.find((x) => x.id === 'gb_fate')]; const sm = put(G, P, 'dd_smuggler', 0); act(G, 0, { t: 'sell', u: sm.u }); ok(P.disc && P.disc.every((x) => CARD[x.id].tier === P.tier), 'Гоблин-контрабандист: при удаче — Раскопки'); act(G, 0, { t: 'pick', u: P.disc[0].u });
     P.hand = []; put(G, P, 'dd_tinker', 0); next(G); eq(P.hand.filter((x) => E.ITEM[x.id]).length, 2, 'Гоблин-механик: вещь, при удаче — ещё одна');
   }
@@ -2492,7 +2492,7 @@ console.log('Версия 13: Последний удар, Всходы, куб�
     const t1 = dummy(), r1 = F([fate(), m('gb_sling', { atk: 0, hp: 50 })], [t1]); ok(ev(r1, 'dice').some((d) => d.n === 6 && d.s === 0) && ev(r1, 'hit').some((h) => h.u === t1.u && h.d === 6), 'Гоблин с рогаткой: урон по кубику');
     const r2 = F([m('gb_cracker', { atk: 0, hp: 1, kw: { taunt: 1 } }), fate()], [m('t_guard', { atk: 1, hp: 99, kw: {} })]); ok(ev(r2, 'hit').some((h) => h.d === 6), 'Гоблин с петардой: Посмертие — урон по кубику');
     const r3 = F([m('gb_cart', { atk: 0, hp: 1, kw: { taunt: 1 } }), fate()], [m('t_guard', { atk: 1, hp: 99, kw: {} })]); eq(ev(r3, 'sum').filter((x) => x.m.id === 'tk_goblin').length, 6, 'Гоблинская телега: Гоблинят — сколько выпало (6, но не больше места)');
-    const rk = m('gb_rocket', { atk: 1, hp: 99 }), r4 = F([rk, fate()], [dummy({ hp: 60 })]); ok(ev(r4, 'hit').filter((h) => h.d === 6).length >= 1, 'Гоблин-ракетчик: после атаки — урон по кубику');
+    const rk = m('gb_rocket', { atk: 1, hp: 99 }), r4 = F([rk, fate()], [dummy({ hp: 60 })]); ok(ev(r4, 'hit').filter((h) => h.d === 12).length >= 1, 'Гоблин-ракетчик: после атаки — вдвое больше, чем на кубике');
     const fs3 = [dummy(), dummy(), dummy(), dummy()], r5 = F([m('gb_catapult', { atk: 0, hp: 50 }), fate()], fs3); eq(new Set(ev(r5, 'hit').filter((h) => h.d === 6).map((h) => h.u)).size, 3, 'Гоблинская катапульта: трём разным');
     const cc = m('gb_cheat', { atk: 0, hp: 50 }), r6 = F([cc, m('gb_sling', { atk: 0, hp: 50 }), fate()], [dummy()]); ok(ev(r6, 'perm').some((x) => x.u === cc.u), 'Король шулеров: удача в бою — +2/+2 навсегда');
     const gol = m('gb_machine', { atk: 0, hp: 50 }), r7 = F([gol, fate()], [dummy()]); ok(ev(r7, 'buf').some((x) => x.u === gol.u && x.atk === 12 && x.hp === 62), 'Железный громила: сумма кубиков (два Гоблина — 12)');
@@ -2978,7 +2978,13 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   {
     const { G, P } = fresh(15020); const h = put(G, P, 't_guard', 0), a0 = h.atk, hp0 = h.hp; const gr = put(G, P, 'na_groom', 0);
     const r = play(G, P, 'na_shield', 0, { onto: h.u }); eq([P.board.length, h.atk, h.hp, !!h.kw.shield, h.rd.id], [2, a0 + CARD.na_shield.atk + TX('na_groom'), hp0 + TX('na_groom', 1), true, 'na_shield'], 'Верхом: атака и Щит — скакуну, Конюх: паре прибавка'); void r; void gr;
-    ok(!act(G, 0, { t: 'play', u: put(G, P, 'na_squire', 0, P.hand).u, onto: h.u }).ok, 'На занятого скакуна второй не сядет'); P.hand = [];
+    // смена всадника: прежний уходит, оставив золотой; пар — не больше трёх
+    { const { G: g2, P: p2 } = fresh(15199); const hs = ['rp_envoy', 't_guard', 'pe_chick', 'gb_cart'].map((id) => put(g2, p2, id, 0));
+      const seat = (r, x) => act(g2, 0, { t: 'play', u: put(g2, p2, r, 0, p2.hand).u, onto: x.u }); p2.hand = [];
+      ok(seat('na_scout', hs[0]).ok && seat('na_shield', hs[1]).ok && seat('na_archer', hs[2]).ok, 'Три пары — можно'); const r4 = seat('na_lancer', hs[3]); ok(!r4.ok && /Больше 3 пар/.test(r4.err) && !hs[3].rd && p2.hand.length === 1, 'Четвёртая пара — нельзя, всадник остался в руке');
+      const g0 = p2.gold, a0 = hs[1].atk, n0 = g2.pool.na_shield; ok(act(g2, 0, { t: 'play', u: p2.hand[0].u, onto: hs[1].u }).ok && hs[1].rd.id === 'na_lancer' && !hs[1].kw.shield, 'Смена всадника: новый сел, свойства прежнего ушли');
+      eq([p2.gold, hs[1].atk, g2.pool.na_shield, p2.hand.length], [g0 + 1, a0 - CARD.na_shield.atk + CARD.na_lancer.atk, n0 + 1, 0], 'Смена всадника: 1 золотой, атака и пул верны'); }
+    P.hand = [];
     const f = put(G, P, 'zo_fence', 0), q = put(G, P, 'na_squire', 0, P.hand); ok(!act(G, 0, { t: 'play', u: q.u, onto: f.u }).ok && P.hand.includes(q), 'На Постройке не ездят');
     const q2 = put(G, P, 'na_scout', 0); ok(!act(G, 0, { t: 'mount', u: q2.u, onto: q2.u }).ok && act(G, 0, { t: 'mount', u: q2.u, onto: gr.u }).ok && gr.rd && !P.board.includes(q2), 'Всадник со стола тоже садится верхом');
     P.hand = []; act(G, 0, { t: 'sell', u: h.u }); ok(P.hand.length === 1 && P.hand[0].id === 'na_shield' && P.hand[0].atk === CARD.na_shield.atk && P.hand[0].kw.shield, 'Продали скакуна — всадник вернулся в руку');

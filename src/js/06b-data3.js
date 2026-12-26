@@ -42,7 +42,7 @@ CARD_LIST.push(
     fx: { cast(R, m, n) { for (const t of R.P.board) R.buff(t, n, n); } } },
 
   // ---------- Драконы: поглощение ----------
-  { id: 'pe_light', name: 'Кобольд-слуга', tribe: 'pe', tier: 1, atk: 2, hp: 4, text: 'После того как другое ваше существо что-то поглотило, получает +{1}/+{1}.',
+  { id: 'pe_light', name: 'Кобольд-слуга', tribe: 'pe', tier: 1, atk: 3, hp: 4, text: 'После того как другое ваше существо что-то поглотило, получает +{1}/+{1}.',
     fx: { ate(R, m, n, e) { if (e !== m) R.buff(m, n, n); } } },
   { id: 'pe_lion', name: 'Ящер-страж', tribe: 'pe', tier: 1, atk: 3, hp: 5, kw: ['taunt'], text: '' },
   { id: 'pe_carpet', name: 'Крылатый змей', tribe: 'pe', tier: 2, atk: 4, hp: 5, text: '<b>Клич:</b> {2} бесплатных обновления витрины в этом ходу.',
@@ -57,7 +57,7 @@ CARD_LIST.push(
     fx: { play(R, m) { const l = R.others(m, (x) => isTribe(x, 'pe')); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.consume(t); } } } },
   { id: 'pe_serpent', name: 'Линдворм', tribe: 'pe', tier: 4, atk: 7, hp: 9, text: '<b>В начале хода:</b> поглощает случайное существо из витрины.',
     fx: { sot(R, m) { R.consume(m); } } },
-  { id: 'pe_whitediv', name: 'Белый дракон', tribe: 'pe', tier: 5, atk: 6, hp: 8, text: 'Ваши существа, поглощая, получают и свойства поглощённого (Провокацию, Щит, Яд…).' },
+  { id: 'pe_whitediv', name: 'Белый дракон', tribe: 'pe', tier: 5, atk: 7, hp: 9, text: 'Ваши существа, поглощая, получают и свойства поглощённого (Провокацию, Щит, Яд…).' },
   { id: 'pe_knight', name: 'Красный дракон', tribe: 'pe', tier: 5, atk: 8, hp: 9, text: '<b>Клич:</b> поглощает самое сильное существо витрины.',
     fx: { play(R, m) { R.consume(m, 'best'); } } },
   { id: 'pe_simurgh', name: 'Королева драконов', tribe: 'pe', tier: 6, atk: 7, hp: 9, text: '<b>В конце хода:</b> два других случайных ваших существа Драконов поглощают по существу из витрины.',

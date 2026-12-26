@@ -187,6 +187,7 @@ function fixBody(G, P, m) {
 }
 // посадить всадника x на существо m: «когда вы сажаете всадника верхом» — у всех на столе
 function mountUp(G, P, m, x) {
+  if (m.rd) { poolReturn(G, dropRider(m)); recruitCtx(G, P, m.u).gold(1); } // на паре: прежний уходит, оставив золотой
   putRider(m, x);
   P.flash.push(m.u);
   fxLog(P, { s: x.u, t: m.u, k: 'mount', id: x.id });
@@ -1162,7 +1163,7 @@ function act0(G, pid, a) {
         const host = P.board.find((x) => x.u === a.onto);
         if (!host) return no('Нет такого существа на столе');
         if (ride) {
-          if (!canCarry(host)) return no(host.rd ? 'На этом существе уже едут' : isBuild(host) ? 'На Постройке не ездят' : 'Всадники друг на друге не ездят');
+          if (!canSeat(P.board, host)) return no(seatWhy(P.board, host));
           const m = P.hand.splice(i, 1)[0];
           questEv(G, P, 'play');
           mountUp(G, P, host, m);
@@ -1210,7 +1211,7 @@ function act0(G, pid, a) {
       const x = P.board.find((m) => m.u === a.u), host = P.board.find((m) => m.u === a.onto);
       if (!x || !host || x === host) return no('Нет такого существа на столе');
       if (!isRider(x)) return no('Это не всадник');
-      if (!canCarry(host)) return no(host.rd ? 'На этом существе уже едут' : isBuild(host) ? 'На Постройке не ездят' : 'Всадники друг на друге не ездят');
+      if (!canSeat(P.board, host)) return no(seatWhy(P.board, host));
       P.board.splice(P.board.indexOf(x), 1);
       mountUp(G, P, host, x);
       return { ok: true };

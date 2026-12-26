@@ -749,7 +749,7 @@ function botTurn(G, P) {
     if (canBuy && P.hand.length < RULES.maxHand && cand.length) {
       bestM = cand.slice().sort((a, b) => val(b, true) - val(a, true))[0];
       const worst = P.board.length ? P.board.slice().sort((a, b) => val(a) - val(b))[0] : null;
-      const room = slotsOf(P.board) + slotsOf(playable) + slotsN(bestM) <= RULES.maxBoard || CARD[bestM.id].merge || (isRider(bestM) && P.board.some(canCarry)) || (keep.length && isAmb(bestM) && keep.length < ambCap(P));
+      const room = slotsOf(P.board) + slotsOf(playable) + slotsN(bestM) <= RULES.maxBoard || CARD[bestM.id].merge || (isRider(bestM) && !!bestMount(G, P, bestM)) || (keep.length && isAmb(bestM) && keep.length < ambCap(P));
       // умный не берёт «на замену» почти то же самое: оставляет золото на улучшение или обновление
       const need = sk >= 0.6 ? 3 + 2 * sk : 3;
       if (room || !worst || val(bestM, true) > val(worst) + need) bv = val(bestM, true);
@@ -852,7 +852,7 @@ function botPowerOk(G, P) {
   // Мауи: брать из витрины стоит, только если там есть что-то ценное; Один и Садко — Раскопки, место в руке
   if (k === 'maui') { const t = P.shop.filter((x) => !x.sp).sort((a, b) => b.atk - a.atk)[0]; return !!t && botValue(G, P, t, true) >= 4 + P.tier; }
   if (k === 'tonatiuh2') return P.hp > 8;
-  if (k === 'eldar') return P.hand.length < RULES.maxHand && (P.board.some(canCarry) || slotsOf(P.board) < RULES.maxBoard);
+  if (k === 'eldar') return P.hand.length < RULES.maxHand && ((P.board.some(canCarry) && !pairsFull(P.board)) || slotsOf(P.board) < RULES.maxBoard);
   if (k === 'sadko2') return !SAC_LEFT.includes(P.board[0].id) && P.board[0].id !== 'rp_mimic';
   if (k === 'gretta2') return CARD[P.lastSold].tier >= P.tier - 1 || !!fxOf({ id: P.lastSold }).sell || !!fxOf({ id: P.lastSold }).play;
   if (k === 'kornelia') return P.tier >= 2 && P.gold >= 5;

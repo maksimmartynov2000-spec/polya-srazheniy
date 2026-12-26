@@ -64,8 +64,11 @@ function mountVal(G, P, host, r) {
 // на кого посадить всадника: { m, v } — v — сколько это даст сверх пешего (или null)
 function bestMount(G, P, r) {
   let b = null;
+  const own = (x) => (RIDER_VAL[x.id] || 0) * (x.g ? 2 : 1) + x.atk + x.hp * 0.7; // чего стоит сам всадник
   for (const h of P.board) {
-    if (h === r || !canCarry(h)) continue;
+    if (h === r || !canSeat(P.board, h)) continue;
+    // сменить всадника на паре — только если новый заметно лучше
+    if (h.rd) { const v = own(r) + mountVal(G, P, h, r) - own(h.rd) - mountVal(G, P, h, h.rd); if (v >= 3 && (!b || v > b.v)) b = { m: h, v }; continue; }
     const keep = CARD[h.id].token ? -4 : 0; // жетон скоро уйдёт со стола
     const v = mountVal(G, P, h, r) + keep + (h.atk + h.hp) * 0.08 + (h.id === 'na_warhorse' ? 6 * (h.g ? 2 : 1) : 0) + (h.kw.taunt ? -1 : 0)
       + (h.kw.wind ? r.atk * 0.6 : 0) + (h.kw.big ? r.atk * 0.4 : 0) + (h.kw.last ? r.atk * 0.4 : 0) - (h.kw.poison ? 3 : 0);
@@ -148,7 +151,7 @@ function spellValue15(G, P, sp, t) {
   switch (sp.id) {
     case 'sp_scaffold': return t ? 2.5 + (floorsOf(t) < FL_MAX ? floorHp(t) * 0.6 + (BLD_VAL[t.id] || 1) * (t.g ? 2 : 1) : 1) : 0;
     case 'sp_masonry': return n > 1 ? 11 : n ? 6 : 0;
-    case 'sp_saddle': return P.hand.length < RULES.maxHand && P.board.some(canCarry) ? 8 + 0.6 * pairFan(P) : 3;
+    case 'sp_saddle': return P.hand.length < RULES.maxHand && P.board.some(canCarry) && !pairsFull(P.board) ? 8 + 0.6 * pairFan(P) : 3;
     case 'sp_gallop': return 5.5 * pairs;
     case 'sp_jar': return hasStorm(P) ? 1.4 * 2 * Math.min(3, boltsExp(P)) : 0.5;
     case 'sp_tempest': return (hasStorm(P) ? 1.4 * 3 * Math.min(3, boltsExp(P)) : 0) + 4 * cntB(P, (x) => isTribe(x, 'bu'));

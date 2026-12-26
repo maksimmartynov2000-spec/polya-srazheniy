@@ -146,7 +146,7 @@ function smartTurn(G, P) {
       const v = val(m, true), over = taken + slotsN(m) - RULES.maxBoard;
       const three = P.board.concat(P.hand).filter((x) => x.id === m.id && !x.g).length >= 2;
       // место не нужно: есть свободное, Слияние, тройка или Засада, где ещё есть куда спрятать
-      if (over <= 0 || CARD[m.id].merge || three || (isRider(m) && P.board.some(canCarry)) || (isAmb(m) && keep.length < ambCap(P))) {
+      if (over <= 0 || CARD[m.id].merge || three || (isRider(m) && !!bestMount(G, P, m)) || (isAmb(m) && keep.length < ambCap(P))) {
         const g = v - sw(P, 'slot') * P.board.length - sw(P, 'fill') * P.tier;
         if (P.gold >= c && g > gain && g > 0) { pick = { m, out: [] }; gain = g; pc = c; }
         continue;

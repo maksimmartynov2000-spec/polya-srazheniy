@@ -90,7 +90,7 @@ const CARD_LIST = [
   { id: 'gr_bard', name: 'Глашатай', tribe: 'ne', tier: 5, atk: 4, hp: 7, text: '<b>Кличи</b> ваших существ срабатывают ещё раз.', gtext: '<b>Кличи</b> ваших существ срабатывают ещё 2 раза.' },
   { id: 'gr_coach', name: 'Королевский маршал', tribe: 'gr', tier: 5, atk: 5, hp: 7, text: 'После того как вы выставили существо с <b>Кличем</b>, ваши существа получают +{2}/+{2}.',
     fx: { afterPlay(R, m, n, p) { if (CARD[p.id].fx.play) for (const t of R.P.board) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'gr_hydra', name: 'Комендант крепости', tribe: 'gr', tier: 5, atk: 6, hp: 9, text: 'Получив урон и выжив, призывает Ополченца {3}/{3} с Провокацией.',
+  { id: 'gr_hydra', name: 'Комендант крепости', tribe: 'gr', tier: 5, atk: 7, hp: 9, text: 'Получив урон и выжив, призывает Ополченца {3}/{3} с Провокацией.',
     fx: { hurt(C, s, m, n) { C.summonFor(s, m, 'tk_head', n > 1); } } },
   { id: 'gr_titan', name: 'Король-воитель', tribe: 'gr', tier: 6, atk: 8, hp: 8, text: '<b>Клич:</b> другие ваши существа получают +{3}/+{3}.',
     fx: { play(R, m, n) { for (const t of R.others(m)) R.buff(t, 3 * n, 3 * n); } } },

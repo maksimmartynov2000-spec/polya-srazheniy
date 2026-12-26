@@ -285,7 +285,7 @@ function mergeTarget(x, y, d) {
   const id = cardIdOf(d), ride = ridesId(id);
   if (!id || !(ride || (CARD[id].merge && d.from !== 'board'))) return null;
   for (const c of $$('#zBoard .card')) {
-    if (+c.dataset.u === d.u || (ride && !canCarry(boardM(+c.dataset.u)))) continue;
+    if (+c.dataset.u === d.u || (ride && !canSeat(App.view.me.board, boardM(+c.dataset.u)))) continue;
     const r = c.getBoundingClientRect();
     if (x > r.left + r.width * 0.22 && x < r.right - r.width * 0.22 && y > r.top - 4 && y < r.bottom + 4) return c;
   }
@@ -303,8 +303,9 @@ function markRide(d) {
   if (!ridesId(id)) return;
   for (const c of $$('#zBoard .card')) {
     const m = boardM(+c.dataset.u);
-    if (!m || m.u === d.u || !canCarry(m) || $('.mnt', c)) continue;
+    if (!m || m.u === d.u || !canSeat(App.view.me.board, m)) continue;
     c.classList.add('can-ride');
+    if (m.rd) continue; // смена всадника: бонус уже на карточке
     c.insertAdjacentHTML('beforeend', `<div class="mnt pv">${esc(bonShort(m, id))}</div>`);
   }
 }
@@ -420,7 +421,7 @@ function cardTap(from, u) {
   // почему нельзя выставить: у Громадины не хватает второго места
   const noRoom = !room && (from === 'shop' || from === 'hand') ? `<p class="hint">${big && slotsOf(me.board) < RULES.maxBoard ? 'Громадине нужно два места на столе.' : 'На столе нет места.'}</p>` : '';
   const canMerge = card.merge && me.board.length > 0 && !busy;
-  const rides = !m.sp && isRider(m), hosts = rides && !busy ? me.board.filter((x) => x !== m && canCarry(x)) : []; // всадник: на кого можно сесть
+  const rides = !m.sp && isRider(m), hosts = rides && !busy ? me.board.filter((x) => x !== m && canSeat(me.board, x)) : []; // всадник: на кого можно сесть
   const outB = from === 'shop' && me.buyMax && (me.buys || 0) >= me.buyMax; // покупки на этот ход кончились
   let acts = '';
   if (from === 'shop' && m.sp) {
@@ -517,10 +518,10 @@ function mergePick(m, from) {
 
 // Верхом из окна: выбрать скакуна. Под каждым — бонус, который он даст
 function ridePick(m, from) {
-  const me = App.view.me, c = App.ctrl, l = me.board.filter((x) => x.u !== m.u && canCarry(x));
+  const me = App.view.me, c = App.ctrl, l = me.board.filter((x) => x.u !== m.u && canSeat(me.board, x));
   if (!l.length) { toast('Сажать не на кого: Постройки и всадники не подходят'); return; }
-  const s = openSheet(`<h2>${esc(CARD[m.id].name)}: на кого посадить?</h2><p class="muted">Скакун получит +${m.atk} к атаке, свойства и умения всадника и бонус своей фракции. Погибнет — всадник продолжит бой пешим.</p>`
-    + `<div class="mini merge-pick ride-pick" style="--cw:min(96px,22vw)">${l.map((x) => `<div class="rp">${cardHTML(x)}<small>${esc(bonShort(x, m.id))}</small></div>`).join('')}</div>`
+  const s = openSheet(`<h2>${esc(CARD[m.id].name)}: на кого посадить?</h2><p class="muted">Скакун получит +${m.atk} к атаке, свойства и умения всадника и бонус своей фракции. Погибнет — всадник продолжит бой пешим.${l.some((x) => x.rd) ? ' На паре прежний всадник уйдёт, оставив 1 золотой.' : ''}</p>`
+    + `<div class="mini merge-pick ride-pick" style="--cw:min(96px,22vw)">${l.map((x) => `<div class="rp">${cardHTML(x)}<small>${x.rd ? 'Сменить: ' + esc(SHORT_NAME[x.rd.id] || CARD[x.rd.id].name) : esc(bonShort(x, m.id))}</small></div>`).join('')}</div>`
     + '<div class="acts"><button class="btn sec" data-close>Отмена</button></div>');
   for (const el of $$('.ride-pick .card', s.el)) el.onclick = () => { s.close(); c.act({ t: from === 'shop' ? 'buy' : from === 'board' ? 'mount' : 'play', u: m.u, onto: +el.dataset.u }); };
 }

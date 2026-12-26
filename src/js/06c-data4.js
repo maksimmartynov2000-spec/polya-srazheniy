@@ -62,7 +62,7 @@ CARD_LIST.push(
     fx: { soc(C, s, m, n) { const k = C.tide(s); const t = k && C.rand(C.alive(1 - s)); if (t) { C.trig(m); C.dmg(m, t, 3 * n * k); } } } },
   { id: 'po_waka', name: 'Абордажная шлюпка', tribe: 'po', tier: 3, atk: 3, hp: 6, kw: ['taunt'], text: '<b>В конце хода:</b> ваш Прилив +{2}.',
     fx: { eot(R, m, n) { R.tideUp(2 * n); } } },
-  { id: 'po_moo', name: 'Корабельный кок', tribe: 'po', tier: 3, atk: 3, hp: 5, kw: ['regen'], text: '<b>Клич:</b> <b>Отлив 2</b> — получает +{3}/+{3}.',
+  { id: 'po_moo', name: 'Корабельный кок', tribe: 'po', tier: 3, atk: 4, hp: 5, kw: ['regen'], text: '<b>Клич:</b> <b>Отлив 2</b> — получает +{3}/+{3}.',
     fx: { play(R, m, n) { if (R.tide >= 2 && R.ebb(2)) R.buff(m, 3 * n, 3 * n); } } },
   { id: 'po_mano', name: 'Акула-людоед', tribe: 'po', tier: 4, atk: 5, hp: 6, text: '<b>В начале боя:</b> получает +{2} к атаке за каждый уровень вашего Прилива, а при Приливе 5 и выше — и <b>Ярость</b>.',
     fx: { soc(C, s, m, n) { const k = C.tide(s); if (!k) return; C.trig(m); C.buff(m, 2 * n * k, 0); if (k >= TIDE_MAX) C.give(m, 'wind'); } } },
@@ -78,7 +78,7 @@ CARD_LIST.push(
   // ---------- новые существа прежних фракций: новые свойства и лечение ----------
   { id: 'gr_spartan', name: 'Колючий стражник', tribe: 'gr', tier: 1, atk: 2, hp: 3, kw: ['thorns'], text: '<b>Клич:</b> другое случайное ваше существо с Провокацией без Шипов получает Шипы.',
     fx: { play(R, m) { R.give(R.rand(R.others(m, (x) => x.kw.taunt && !x.kw.thorns)), 'thorns'); } } },
-  { id: 'gr_asclepius', name: 'Полевой лекарь', tribe: 'gr', tier: 4, atk: 5, hp: 8, text: '<b>В начале боя:</b> два случайных ваших существа без Регенерации получают Регенерацию.',
+  { id: 'gr_asclepius', name: 'Полевой лекарь', tribe: 'gr', tier: 4, atk: 6, hp: 8, text: '<b>В начале боя:</b> два случайных ваших существа без Регенерации получают Регенерацию.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < 2 * n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.regen)); if (t) { if (!i) C.trig(m); C.give(t, 'regen'); } } } } },
   { id: 'eg_scorpion', name: 'Пустынный скорпион', tribe: 'eg', tier: 3, atk: 2, hp: 4, kw: ['poison', 'stealth'], text: '' },
   { id: 'eg_physician', name: 'Сестра милосердия', tribe: 'eg', tier: 4, atk: 5, hp: 7, text: 'После атаки этого существа все ваши существа восстанавливают по {3} здоровья.',

@@ -9,7 +9,7 @@
 // Огонь и молнии действуют только после первой атаки боя.
 
 KW.build = { name: 'Постройка', text: 'Сама не атакует, но бьёт в ответ. Каждый ход на столе вырастает на этаж (не выше трёх): получает здоровье, а её эффект становится сильнее.' };
-KW.ride = { name: 'Верхом', text: 'Всадника можно посадить на любое ваше существо, кроме Построек и других всадников. Скакун получает его атаку, свойства и умения и ещё бонус своей фракции, а место пара занимает одно. Погиб скакун — всадник дерётся дальше пешим.' };
+KW.ride = { name: 'Верхом', text: 'Всадника можно посадить на любое ваше существо, кроме Построек и других всадников. Скакун получает его атаку, свойства и умения и ещё бонус своей фракции, а место пара занимает одно. Погиб скакун — всадник дерётся дальше пешим. Пар на столе — не больше трёх. Новый всадник может сменить прежнего: тот уходит, оставив 1 золотой.' };
 KW.fire = { name: 'Поджог', text: 'Атакуя, поджигает цель: огонь равен уровню вашей таверны.' };
 KW_IDS.push('build', 'ride', 'fire');
 TERMS.push(
@@ -39,6 +39,13 @@ const floorHp = (m) => 2 * CARD[m.id].tier * (m.g ? 2 : 1);
 const isRider = (m) => !m.sp && !!(m.kw && m.kw.ride);
 // можно ли посадить всадника на существо m
 const canCarry = (m) => !!m && !m.sp && !m.rd && !isRider(m) && !isBuild(m);
+// пар на столе — не больше PAIR_MAX: иначе полный стол пар — это вдвое больше бойцов, чем у соперника.
+// Нового всадника можно посадить и на пару: прежний уходит, оставив золотой (mountUp)
+const PAIR_MAX = 3;
+const pairsFull = (board) => board.filter((x) => x.rd).length >= PAIR_MAX;
+const canSeat = (board, m) => !!m && !m.sp && !isRider(m) && !isBuild(m) && (!!m.rd || !pairsFull(board));
+// почему на m не посадить
+const seatWhy = (board, m) => (isBuild(m) ? 'На Постройке не ездят' : isRider(m) ? 'Всадники друг на друге не ездят' : `Больше ${PAIR_MAX} пар нельзя — посадите вместо прежнего всадника`);
 // посадить: атака и свойства всадника — скакуну. add — какие свойства появились только из-за всадника
 function putRider(host, r) {
   const rd = { u: r.u, id: r.id, atk: r.atk, hp: r.hp, g: r.g || 0, kw: Object.assign({}, r.kw), dr: (r.dr || []).slice(), add: [] };
@@ -124,7 +131,7 @@ CARD_LIST.push(
   { id: 'zo_mason', name: 'Каменщик', tribe: 'zo', tier: 2, atk: 3, hp: 3, text: '<b>Клич:</b> случайная ваша Постройка вырастает на этаж. Нет Построек — сам получает +{1}/+{2}.',
     fx: { play(R, m, n) { const t = R.rand(R.P.board.filter(isBuild)); if (t) R.raise(t); else R.buff(m, n, 2 * n); } } },
   { id: 'zo_bridge', name: 'Подъёмный мост', tribe: 'zo', tier: 3, atk: 0, hp: 8, kw: ['build'], bridge: 1, text: 'Когда атакует один сосед, второй сразу атакует следом. За бой — столько раз, сколько этажей.', gtext: 'Когда атакует один сосед, второй сразу атакует следом. За бой — вдвое больше раз, чем этажей.' },
-  { id: 'zo_surveyor', name: 'Землемер', tribe: 'zo', tier: 3, atk: 5, hp: 5, text: '<b>В начале хода:</b> самая низкая ваша Постройка вырастает ещё на этаж.',
+  { id: 'zo_surveyor', name: 'Землемер', tribe: 'zo', tier: 3, atk: 5, hp: 6, text: '<b>В начале хода:</b> самая низкая ваша Постройка вырастает ещё на этаж.',
     fx: { sot(R) { const t = R.P.board.filter(isBuild).reduce((b, x) => (b && floorsOf(b) <= floorsOf(x) ? b : x), null); if (t) R.raise(t); } } },
   { id: 'zo_carter', name: 'Возчик камня', tribe: 'zo', tier: 3, atk: 5, hp: 3, text: '<b>Посмертие:</b> соседи получают +{3}/+{5} до конца боя.',
     fx: { dr(C, s, m, n) { for (const t of C.nearDead(m)) C.buff(t, 3 * n, 5 * n); } } },
@@ -147,32 +154,32 @@ CARD_LIST.push(
   // ---------- НАЕЗДНИКИ: Верхом ----------
   { id: 'na_pony', name: 'Степной пони', tribe: 'na', tier: 1, atk: 3, hp: 3, text: '' },
   { id: 'na_squire', name: 'Юный наездник', tribe: 'na', tier: 1, atk: 1, hp: 2, kw: ['ride'], text: '' },
-  { id: 'na_groom', name: 'Конюх', tribe: 'na', tier: 1, atk: 1, hp: 3, text: 'Когда вы сажаете всадника верхом, пара получает +{2}/+{2}.',
+  { id: 'na_groom', name: 'Конюх', tribe: 'na', tier: 1, atk: 2, hp: 3, text: 'Когда вы сажаете всадника верхом, пара получает +{2}/+{2}.',
     fx: { mounted(R, m, n, h) { R.buff(h, 2 * n, 2 * n); } } },
   { id: 'na_scout', name: 'Разведчик степи', tribe: 'na', tier: 2, atk: 2, hp: 2, kw: ['ride'], offRush: 1, flat: true, text: 'Сойдя со скакуна в бою, сразу атакует.' },
   { id: 'na_saddler', name: 'Шорник', tribe: 'na', tier: 2, atk: 2, hp: 4, text: '<b>В конце хода:</b> ваши пары получают +{1}/+{1}.',
     fx: { eot(R, m, n) { for (const t of pairsOn(R.P.board)) R.buff(t, n, n); } } },
   { id: 'na_lancer', name: 'Конный копейщик', tribe: 'na', tier: 2, atk: 2, hp: 2, kw: ['ride'], charge1: 1, flat: true, text: 'Первая его атака за бой — без ответного урона.' },
-  { id: 'na_warhorse', name: 'Боевой конь', tribe: 'na', tier: 3, atk: 4, hp: 5, text: 'Когда на него садится всадник, получает ещё +{3}/+{3}.',
+  { id: 'na_warhorse', name: 'Боевой конь', tribe: 'na', tier: 3, atk: 5, hp: 5, text: 'Когда на него садится всадник, получает ещё +{3}/+{3}.',
     fx: { mounted(R, m, n, h) { if (h === m) R.buff(m, 3 * n, 3 * n); } } },
   { id: 'na_shield', name: 'Щитоносец в седле', tribe: 'na', tier: 3, atk: 1, hp: 2, kw: ['ride', 'shield'], text: '' },
-  { id: 'na_banner', name: 'Знаменосец конницы', tribe: 'na', tier: 3, atk: 4, hp: 4, text: '<b>В начале боя:</b> ваши пары получают +{2}/+{2}.',
-    fx: { soc(C, s, m, n) { for (const t of pairsOn(C.alive(s))) C.buff(t, 2 * n, 2 * n); } } },
+  { id: 'na_banner', name: 'Знаменосец конницы', tribe: 'na', tier: 3, atk: 4, hp: 4, text: '<b>В начале боя:</b> ваши пары получают +{4}/+{4}.',
+    fx: { soc(C, s, m, n) { for (const t of pairsOn(C.alive(s))) C.buff(t, 4 * n, 4 * n); } } },
   { id: 'na_archer', name: 'Конный лучник', tribe: 'na', tier: 4, atk: 3, hp: 3, kw: ['ride'], text: 'После своей атаки наносит {4} урона случайному врагу.',
     fx: { afterAtt(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 4 * n); } } },
-  { id: 'na_herd', name: 'Хозяйка табуна', tribe: 'na', tier: 4, atk: 6, hp: 6, text: '<b>Посмертие:</b> призывает двух Степных пони {3}/{3}.',
+  { id: 'na_herd', name: 'Хозяйка табуна', tribe: 'na', tier: 4, atk: 7, hp: 7, text: '<b>Посмертие:</b> призывает двух Степных пони {3}/{3}.',
     fx: { dr(C, s, m) { C.summonFor(s, m, 'na_pony', 0, 2); } } },
-  { id: 'na_tamer', name: 'Объездчик', tribe: 'na', tier: 4, atk: 4, hp: 5, text: '<b>Клич:</b> <b>Раскопки:</b> существо Наездников.',
+  { id: 'na_tamer', name: 'Объездчик', tribe: 'na', tier: 4, atk: 5, hp: 6, text: '<b>Клич:</b> <b>Раскопки:</b> существо Наездников.',
     fx: { play(R) { R.discover({ tribe: 'na' }); } } },
   { id: 'na_guard', name: 'Гвардеец степи', tribe: 'na', tier: 5, atk: 5, hp: 5, kw: ['ride'], bonX: 1, flat: true, text: 'Бонус скакуна у этой пары действует дважды, а ещё пара получает Щит.' },
-  { id: 'na_chief', name: 'Предводитель наездников', tribe: 'na', tier: 5, atk: 6, hp: 7, text: 'Когда ваш всадник сходит со скакуна в бою, все ваши существа получают +{2}/+{2} до конца боя.',
-    fx: { offed(C, s, m, n) { for (const t of C.alive(s)) C.buff(t, 2 * n, 2 * n); } } },
+  { id: 'na_chief', name: 'Предводитель наездников', tribe: 'na', tier: 5, atk: 7, hp: 8, text: 'Когда ваш всадник сходит со скакуна в бою, все ваши существа получают +{3}/+{3} до конца боя.',
+    fx: { offed(C, s, m, n) { for (const t of C.alive(s)) C.buff(t, 3 * n, 3 * n); } } },
   { id: 'na_lord', name: 'Владыка степи', tribe: 'na', tier: 6, atk: 7, hp: 7, kw: ['ride'], hop: 1, flat: true, text: 'Когда его скакун погибает, пересаживается на соседа, если тот без всадника.' },
-  { id: 'na_trainer', name: 'Старая наездница', tribe: 'na', tier: 6, atk: 7, hp: 9, text: '<b>В конце хода:</b> ваши пары получают +{3}/+{3}.',
-    fx: { eot(R, m, n) { for (const t of pairsOn(R.P.board)) R.buff(t, 3 * n, 3 * n); } } },
+  { id: 'na_trainer', name: 'Старая наездница', tribe: 'na', tier: 6, atk: 8, hp: 10, text: '<b>В конце хода:</b> ваши пары получают +{5}/+{5}.',
+    fx: { eot(R, m, n) { for (const t of pairsOn(R.P.board)) R.buff(t, 5 * n, 5 * n); } } },
   { id: 'na_herdqueen', name: 'Повелительница табунов', tribe: 'na', tier: 7, atk: 10, hp: 11, text: '<b>В начале боя:</b> на каждое ваше существо без всадника садится Юный наездник 5/5.', gtext: '<b>В начале боя:</b> на каждое ваше существо без всадника садится Юный наездник 10/10.',
     fx: { soc(C, s, m) { const k = m.g ? 2 : 1; if (m.cnt) return; m.cnt = 1; for (const t of C.alive(s)) if (canCarry(t)) C.seat(t, { id: 'na_squire', atk: 5 * k, hp: 5 * k, g: 0, kw: { ride: 1 }, dr: [] }); } } },
-  { id: 'na_first', name: 'Всадница тысячи земель', tribe: 'na', tier: 7, atk: 9, hp: 9, kw: ['ride'], allBon: 1, flat: true, text: 'У её пары действуют бонусы скакунов всех фракций, какие есть на вашем столе.' },
+  { id: 'na_first', name: 'Всадница тысячи земель', tribe: 'na', tier: 7, atk: 10, hp: 10, kw: ['ride'], allBon: 1, flat: true, text: 'У её пары действуют бонусы скакунов всех фракций, какие есть на вашем столе.' },
 
   // ---------- ПОВЕЛИТЕЛИ БУРИ: Гроза ----------
   { id: 'bu_spark', name: 'Искорка', tribe: 'bu', tier: 1, atk: 2, hp: 1, text: '<b>Посмертие:</b> ваша туча получает ещё {1} заряд.',
@@ -221,7 +228,7 @@ CARD_LIST.push(
   { id: 'og_coal', name: 'Угольщик', tribe: 'og', tier: 2, atk: 3, hp: 4, fireUp: 2, text: 'Ваш огонь сильнее на {2}.' },
   { id: 'og_dancer', name: 'Танцовщица с огнём', tribe: 'og', tier: 3, atk: 5, hp: 6, text: 'Атакуя, поджигает цель и её соседей: огонь {3}.',
     fx: { att(C, s, m, n, t) { for (const x of [t].concat(C.near(t))) C.ignite(m, x, 3 * n); } } },
-  { id: 'og_salam', name: 'Саламандра', tribe: 'og', tier: 3, atk: 5, hp: 4, kw: ['fire'], text: 'Когда погибает горящий враг, получает +{3}/+{3} до конца боя.',
+  { id: 'og_salam', name: 'Саламандра', tribe: 'og', tier: 3, atk: 6, hp: 4, kw: ['fire'], text: 'Когда погибает горящий враг, получает +{3}/+{3} до конца боя.',
     fx: { burnt(C, s, m, n) { C.buff(m, 3 * n, 3 * n); } } },
   { id: 'og_priest', name: 'Жрец очага', tribe: 'og', tier: 3, atk: 3, hp: 5, text: '<b>В конце хода:</b> два случайных других ваших Огнепоклонника получают +{2}/+{2}.',
     fx: { eot(R, m, n) { const l = R.others(m, (x) => isTribe(x, 'og')); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.buff(t, 2 * n, 2 * n); } } } },
@@ -271,11 +278,11 @@ CARD_LIST.push(
     fx: { bolt(C, s, m) { C.rush(m); } } },
   { id: 'dd_goblinrod', name: 'Гоблин-громоотвод', tribe: 'bu', tribe2: 'gb', tier: 2, atk: 1, hp: 4, text: 'Когда получает урон, бросает кубик: на удаче сразу бьёт ваша молния.',
     fx: { hurt(C, s, m) { if (C.dice(m, s) >= DICE_LUCK) C.bolt(s, m); } } },
-  { id: 'dd_firewyrm', name: 'Огненный змей', tribe: 'og', tribe2: 'pe', tier: 4, atk: 5, hp: 5, kw: ['fire'], text: '<b>Клич:</b> поглощает случайное существо из витрины.',
+  { id: 'dd_firewyrm', name: 'Огненный змей', tribe: 'og', tribe2: 'pe', tier: 4, atk: 6, hp: 5, kw: ['fire'], text: '<b>Клич:</b> поглощает случайное существо из витрины.',
     fx: { play(R, m) { R.consume(m); } } },
   { id: 'dd_pyrewitch', name: 'Ведьма костра', tribe: 'og', tribe2: 'az', tier: 3, atk: 3, hp: 4, kw: ['fire'], text: 'После вашей жертвы (и продажи) получает +{1}/+{1}.',
     fx: { sacr(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'dd_arsonist', name: 'Поджигатель', tribe: 'og', tribe2: 'rb', tier: 3, atk: 2, hp: 2, kw: ['amb'], text: 'Выходя из Засады, поджигает всех врагов: огонь {2}.',
+  { id: 'dd_arsonist', name: 'Поджигатель', tribe: 'og', tribe2: 'rb', tier: 4, atk: 3, hp: 3, kw: ['amb'], text: 'Выходя из Засады, поджигает всех врагов: огонь {2}.',
     fx: { amb(C, s, m, n) { for (const t of C.alive(1 - s)) C.ignite(m, t, 2 * n); } } },
   { id: 'dd_magmasmith', name: 'Кузнец подземного огня', tribe: 'og', tribe2: 'cn', tier: 4, atk: 6, hp: 6, kw: ['fire', 'stone'], text: '' },
 
