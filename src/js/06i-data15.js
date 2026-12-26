@@ -223,7 +223,7 @@ CARD_LIST.push(
     fx: { atd(C, s, m, n, a) { C.ignite(m, a, 2 * n); } } },
   { id: 'og_candle', name: 'Хранительница свечи', tribe: 'og', tier: 2, atk: 2, hp: 4, text: 'Когда погибает горящий враг, навсегда получает +{1}/+{1}.',
     fx: { burnt(C, s, m, n) { C.perm(m, n, n); } } },
-  { id: 'og_oil', name: 'Разливатель масла', tribe: 'og', tier: 2, atk: 4, hp: 2, text: '<b>Посмертие:</b> поджигает двух случайных врагов: огонь {3}.',
+  { id: 'og_oil', name: 'Разливатель масла', tribe: 'og', tier: 2, atk: 4, hp: 3, text: '<b>Посмертие:</b> поджигает двух случайных врагов: огонь {3}.',
     fx: { dr(C, s, m, n) { for (const t of C.some(1 - s, 2)) C.ignite(m, t, 3 * n); } } },
   { id: 'og_coal', name: 'Угольщик', tribe: 'og', tier: 2, atk: 3, hp: 4, fireUp: 2, text: 'Ваш огонь сильнее на {2}.' },
   { id: 'og_dancer', name: 'Танцовщица с огнём', tribe: 'og', tier: 3, atk: 5, hp: 6, text: 'Атакуя, поджигает цель и её соседей: огонь {3}.',

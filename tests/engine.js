@@ -2458,7 +2458,7 @@ console.log('Версия 13: Последний удар, Всходы, куб�
     const bee = put(G, P, 'el_bee', 0), seed = P.board[1];
     play(G, P, 'el_water'); eq(seed.gr, 1, 'Эльфийка с лейкой: Всходы на ход быстрее');
     const pr = put(G, P, 'el_prince', 0), sp = put(G, P, 'el_spring', 0); const p0 = pr.atk, b0 = bee.atk;
-    E.hurryAll(G, P, 1); ok(seed.id === 'tk_ent' && bee.atk === b0 + 2 + 3 && pr.atk === p0 + 3 && seed.atk === CARD.tk_ent.atk + TX('el_spring') + 3, 'Вырос Всход: Пчела +2/+2, Вестница весны — ему, Эльфийский князь всем Эльфам +3/+3');
+    E.hurryAll(G, P, 1); ok(seed.id === 'tk_ent' && bee.atk === b0 + 2 + TX('el_prince') && pr.atk === p0 + TX('el_prince') && seed.atk === CARD.tk_ent.atk + TX('el_spring') + TX('el_prince'), 'Вырос Всход: Пчела +2/+2, Вестница весны — ему, Эльфийский князь — всем Эльфам');
     P.board = []; const sq = put(G, P, 'el_squirrel', 0); act(G, 0, { t: 'sell', u: sq.u }); ok(P.board.length === 1 && P.board[0].id === 'tk_seed', 'Запасливая белка: при продаже — Росток');
     P.board = []; const fo = put(G, P, 'el_foal', 0); play(G, P, 'el_reaper'); ok(fo.id === 'el_unicorn' && fo.kw.wind && fo.kw.regen, 'Хранитель времён: Всход вырастает сразу');
     P.board = []; put(G, P, 'el_druid', 0); next(G); ok(P.board.some((x) => x.id === 'tk_seed'), 'Друид: в конце хода — Росток');
@@ -2649,7 +2649,7 @@ console.log('Версия 14: Засада, Громадина, Кровь, ро
     const { G, P } = fresh(14002); G.round = 3;
     const tr = put(G, P, 't_guard', 0, P.hand); const a0 = tr.atk;
     play(G, P, 'rb_trapper', 0);
-    ok(tr.kw.amb && tr.atk === a0 + 3, 'Мастер ловушек: существо в руке получило Засаду и +3/+3');
+    ok(tr.kw.amb && tr.atk === a0 + TX('rb_trapper'), 'Мастер ловушек: существо в руке получило Засаду и прибавку');
     const f = put(G, P, 'rb_fence', 0), s = put(G, P, 't_guard', 0); const a1 = tr.atk;
     act(G, 0, { t: 'sell', u: s.u }); eq(tr.atk, a1 + TX('rb_fence'), 'Скупщик краденого: прибавка засадникам в руке после продажи');
     P.board = [put(G, P, 'rb_singer', 0, []), put(G, P, 'rb_keeper', 0, []), put(G, P, 'rb_chiefess', 0, [])];

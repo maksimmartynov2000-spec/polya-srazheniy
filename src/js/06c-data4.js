@@ -76,12 +76,12 @@ CARD_LIST.push(
     fx: { dr(C, s, m, n) { const k = C.tide(s); for (const t of C.summonFor(s, m, 'tk_wave', n > 1)) if (k > 1) C.buff(t, 3 * (k - 1) * n, 3 * (k - 1) * n); } } },
 
   // ---------- новые существа прежних фракций: новые свойства и лечение ----------
-  { id: 'gr_spartan', name: 'Колючий стражник', tribe: 'gr', tier: 1, atk: 2, hp: 3, kw: ['thorns'], text: '<b>Клич:</b> другое случайное ваше существо с Провокацией без Шипов получает Шипы.',
+  { id: 'gr_spartan', name: 'Колючий стражник', tribe: 'gr', tier: 1, atk: 3, hp: 3, kw: ['thorns'], text: '<b>Клич:</b> другое случайное ваше существо с Провокацией без Шипов получает Шипы.',
     fx: { play(R, m) { R.give(R.rand(R.others(m, (x) => x.kw.taunt && !x.kw.thorns)), 'thorns'); } } },
   { id: 'gr_asclepius', name: 'Полевой лекарь', tribe: 'gr', tier: 4, atk: 6, hp: 8, text: '<b>В начале боя:</b> два случайных ваших существа без Регенерации получают Регенерацию.',
     fx: { soc(C, s, m, n) { for (let i = 0; i < 2 * n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.regen)); if (t) { if (!i) C.trig(m); C.give(t, 'regen'); } } } } },
   { id: 'eg_scorpion', name: 'Пустынный скорпион', tribe: 'eg', tier: 3, atk: 2, hp: 4, kw: ['poison', 'stealth'], text: '' },
-  { id: 'eg_physician', name: 'Сестра милосердия', tribe: 'eg', tier: 4, atk: 5, hp: 7, text: 'После атаки этого существа все ваши существа восстанавливают по {3} здоровья.',
+  { id: 'eg_physician', name: 'Сестра милосердия', tribe: 'eg', tier: 4, atk: 6, hp: 7, text: 'После атаки этого существа все ваши существа восстанавливают по {3} здоровья.',
     fx: { afterAtt(C, s, m, n) { for (const t of C.alive(s)) C.heal(t, 3 * n); } } },
   { id: 'jp_kamaitachi', name: 'Блуждающий призрак', tribe: 'jp', tier: 2, atk: 4, hp: 4, kw: ['stealth'], text: 'Когда вы призываете другое существо, получает +{1}/+{1}.',
     fx: { sumR(R, m, n, t) { if (t !== m) R.buff(m, n, n); }, sum(C, s, m, n, t) { if (t !== m && live(m)) C.buff(m, n, n); } } },
@@ -113,7 +113,7 @@ HERO_LIST.push(
   { id: 'maui', name: 'Рыжебород', title: 'гроза морей', tribe: 'po', needs: 'po', armor: 5,
     power: { name: 'Абордажный крюк', cost: 1, text: 'Существо из витрины с наибольшей атакой попадает в вашу руку.' },
     power2: { name: 'Свежий бриз', cost: null, text: 'В начале хода ваш Прилив +1, а если он уже наибольший — вы получаете 1 золотой.' } },
-  { id: 'pele', name: 'Марго', title: 'пороховая королева', tribe: 'po', armor: 6,
+  { id: 'pele', name: 'Марго', title: 'пороховая королева', tribe: 'po', armor: 4,
     power: { name: 'Пушечный залп', cost: null, text: 'В начале боя наносит 2 урона двум случайным существам противника.' },
     power2: { name: 'Пороховой погреб', cost: null, text: 'Первое ваше существо, погибшее в бою, взрывается: три случайных врага получают урон, равный уровню вашей таверны.' } },
 );
