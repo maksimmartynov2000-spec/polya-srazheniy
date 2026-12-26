@@ -93,7 +93,7 @@ function hostCtrl(opt) {
   if (T.kind === 'wifi') T.onlink = () => softUpdate();
 
   function lobbyOut() {
-    T.send(null, 'lobby', { host: SET.name || 'Хозяин', members: c.members.map((x) => x.name), level: c.level, mods: modsOpt(), started: !!c.G });
+    T.send(null, 'lobby', { host: SET.name || 'Хозяин', members: c.members.map((x) => x.name), level: c.level, mods: modsLine(), started: !!c.G });
   }
   function sendState(mem, res, n) {
     if (!c.G || mem.pid == null) return;
@@ -349,7 +349,7 @@ function showLobbyGuest() {
   const l = c.lobby;
   const el = show('lobby', `<div class="page"><div class="wrap">
     <div class="topbar">${BACK}<h1 class="serif">${c.mode === 'wifi' ? 'Игра по Wi‑Fi' : 'Комната ' + esc(c.code)}</h1>${netStatusHTML(c)}</div>
-    <div class="panel">${l ? `<h2>Игроки</h2><div class="plist"><div class="pli"><i class="dot"></i><b>${esc(l.host)}</b><span class="tag">хозяин</span></div>${l.members.map((n) => `<div class="pli"><i class="dot"></i><b>${esc(n)}</b><span class="tag">${n === c.name ? 'вы' : ''}</span></div>`).join('')}</div>${l.mods ? `<p class="muted">Дополнительно: ${MOD_CHOICE.filter(([k]) => l.mods[k]).map(([, t]) => t).join(', ')}.</p>` : ''}<p class="muted">Ждём, когда хозяин начнёт партию.</p>`
+    <div class="panel">${l ? `<h2>Игроки</h2><div class="plist"><div class="pli"><i class="dot"></i><b>${esc(l.host)}</b><span class="tag">хозяин</span></div>${l.members.map((n) => `<div class="pli"><i class="dot"></i><b>${esc(n)}</b><span class="tag">${n === c.name ? 'вы' : ''}</span></div>`).join('')}</div>${l.mods ? `<p class="muted">Дополнительно: ${esc(String(l.mods))}.</p>` : ''}<p class="muted">Ждём, когда хозяин начнёт партию.</p>`
     : `<p>Соединяюсь с хозяином…</p><p class="hint">${c.mode === 'wifi' ? 'Проверьте, что оба устройства в одной сети Wi‑Fi.' : 'Проверьте код комнаты и что у хозяина открыта комната.'}</p>`}</div>
     <div class="mbtns"><button class="btn sec" id="lgLeave">Выйти</button></div>
   </div></div>`);

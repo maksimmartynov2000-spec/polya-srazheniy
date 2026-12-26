@@ -21,6 +21,10 @@ const GLYPH = {
   t_rb: '<path d="M24 4c11 3 17 12 17 24l-3 14H10L7 28C7 16 13 7 24 4z" class="fo"/><path d="M14 27c0-8 4-12 10-12s10 4 10 12c0 4-4 7-10 7s-10-3-10-7z"/><circle cx="19.500" cy="25" r="2.300" class="f"/><circle cx="28.500" cy="25" r="2.300" class="f"/>',
   t_gi: '<path d="M14 25c0-6 4-9 10-9s11 4 11 11-4 8-4 12-3 6-7 6-7-3-7-7-3-7-3-13z" class="fo"/><circle cx="12" cy="13" r="4" class="fo"/><circle cx="20" cy="8" r="3.200"/><circle cx="28" cy="7.500" r="2.800"/><circle cx="35" cy="10" r="2.500"/><circle cx="40" cy="15" r="2.100"/>',
   t_va: '<path d="M4 16q10-7 20-1 10-6 20 1-3 16-20 16T4 16z" class="fo"/><path d="M13 15l3.500 14L21 15M27 15l4.500 14L35 15"/><path d="M31.500 34c3 4 4 6 4 7.500a4 4 0 0 1-8 0c0-1.500 1-3.500 4-7.500z" class="f"/>',
+  t_zo: '<path d="M10 42V20H6V8h7v5h7V8h8v5h7V8h7v12h-4v22z" class="fo"/><path d="M19 42V32a5 5 0 0 1 10 0v10M10 20h28"/>',
+  t_na: '<path d="M10 42c0-11 3-15 7-19l-9 2-4-5c5-7 11-12 20-13l5-4 2 6c8 4 11 12 11 21 0 5-1 9-2 12z" class="fo"/><circle cx="22" cy="15" r="2.200" class="f"/><path d="M31 9c-1 11 0 22 5 33"/>',
+  t_bu: '<path d="M12 27a8 8 0 0 1 0-16 11 11 0 0 1 21-1 9 9 0 0 1 4 17z" class="fo"/><path d="M26 22l-9 12h8l-4 11 12-15h-8l4-8z" class="f"/>',
+  t_og: '<path d="M25 4c2 8 13 13 13 25a14 14 0 0 1-28 0c0-7 4-10 6-16 3 2 4 4 5 7 3-4 4-9 4-16z" class="fo"/><path d="M24 43c-4 0-7-3-7-7 0-5 5-7 7-12 3 5 7 7 7 12 0 4-3 7-7 7z" class="f"/>',
   // свойства
   k_taunt: '<path d="M24 5l15 6v12c0 9-6 16-15 20-9-4-15-11-15-20V11z" class="fo"/>',
   k_shield: '<circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="9" class="fo"/>',
@@ -41,6 +45,10 @@ const GLYPH = {
   k_big: '<path d="M9 13h30v24H9z" class="fo"/><path d="M24 13v24M4 25h9M44 25h-9M8 21l-4 4 4 4M40 21l4 4-4 4"/>',
   k_thirst: '<path d="M12 7h24c0 12-4 18-12 18S12 19 12 7z" class="fo"/><path d="M24 25v13M15 41h18M13 13h22"/>',
   k_blood: '<path d="M24 6c6 10 12 16 12 23a12 12 0 0 1-24 0c0-7 6-13 12-23z" class="f"/>',
+  k_build: '<path d="M9 43V19H6V7h8v5h6V7h8v5h6V7h8v12h-3v24z" class="fo"/><path d="M9 27h30M9 35h30"/>',
+  k_ride: '<path d="M12 43C5 33 5 6 24 6s19 27 12 37h-7c6-9 6-28-5-28s-11 19-5 28z" class="fo"/>',
+  k_fire: '<path d="M25 4c2 8 13 13 13 25a14 14 0 0 1-28 0c0-7 4-10 6-16 3 2 4 4 5 7 3-4 4-9 4-16z" class="f"/>',
+  k_bolt: '<path d="M28 3L9 27h12l-5 18 23-26H26z" class="f"/>',
   k_grow: '<path d="M24 41V22"/><path d="M24 25Q8 25 6 9 23 8 24 25zM24 21Q26 6 42 6 41 22 24 21z" class="fo"/><path d="M12 42h24"/>',
   // значки таверны и интерфейса
   i_cloud: '<path d="M14 37a9 9 0 0 1-1-18 12 12 0 0 1 23 2 8 8 0 0 1-1 16z" class="fo"/>',

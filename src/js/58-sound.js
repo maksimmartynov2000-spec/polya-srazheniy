@@ -171,6 +171,13 @@ const SFX = {
   dirge() { [69, 67, 65, 64, 62, 64, 65, 62].forEach((n, i) => lute(n, { at: i * 0.2, vol: 0.28 })); [50, 46, 45, 50].forEach((n, i) => lute(n, { at: i * 0.4, vol: 0.22 })); },
   out() { [55, 51, 48, 43].forEach((n, i) => tone(NOTE(n), 0.4, { type: 'sawtooth', vol: 0.04, at: i * 0.12 })); },
   tick() { tone(1200, 0.03, { type: 'square', vol: 0.03 }); },
+  // стройка: два удара молотка и глухой камень; копыта; гром сильнее; набат
+  build() { clang(520, 0.16, { vol: 0.09 }); clang(560, 0.16, { vol: 0.08, at: 0.12 }); tone(95, 0.24, { f2: 50, vol: 0.34, at: 0.22 }); hiss(0.16, { ft: 'lowpass', f: 700, vol: 0.2, at: 0.22 }); },
+  hoof() { [0, 0.09, 0.2, 0.29].forEach((t, i) => { tone(i % 2 ? 190 : 230, 0.07, { f2: 95, vol: 0.3, at: t }); hiss(0.03, { f: 1100, q: 1.5, vol: 0.14, at: t }); }); },
+  storm() { hiss(0.05, { ft: 'highpass', f: 3000, vol: 0.4 }); tone(1400, 0.12, { type: 'sawtooth', f2: 160, vol: 0.09 }); hiss(1.2, { ft: 'lowpass', f: 800, f2: 90, vol: 0.45, at: 0.06 }); tone(52, 0.9, { f2: 30, vol: 0.36, at: 0.05 }); tone(70, 0.5, { f2: 36, vol: 0.22, at: 0.4 }); },
+  crackle() { hiss(0.12, { ft: 'lowpass', f: 1800, f2: 500, vol: 0.18 }); for (let i = 0; i < 3; i++) hiss(0.025, { f: 2600 + i * 500, q: 3, vol: 0.16, at: 0.03 + i * 0.05 }); },
+  bellt() { [NOTE(57), NOTE(64), NOTE(69.4)].forEach((f, i) => tone(f, 1.2 - i * 0.25, { vol: 0.13 / (i + 1), att: 0.004 })); clang(880, 0.3, { vol: 0.04 }); },
+  cage() { clang(300, 0.4, { vol: 0.11 }); clang(410, 0.3, { vol: 0.09, at: 0.09 }); tone(80, 0.25, { f2: 45, vol: 0.3, at: 0.02 }); },
   // новые фракции и механики
   sac() { tone(110, 0.28, { f2: 55, vol: 0.4 }); hiss(0.18, { ft: 'lowpass', f: 600, vol: 0.25 }); tone(NOTE(45), 0.6, { type: 'sawtooth', vol: 0.04, at: 0.12 }); },
   spell() { [79, 86, 91, 98].forEach((n, i) => tone(NOTE(n), 0.45, { vol: 0.07, at: i * 0.05 })); hiss(0.5, { ft: 'highpass', f: 5000, vol: 0.06 }); },

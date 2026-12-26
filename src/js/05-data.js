@@ -13,7 +13,7 @@
 const RULES = {
   hp: 30,              // здоровье героя (до 15.12.2026 — 40, без брони); броня — у каждого героя своя (armor)
   cap: (round) => (round <= 3 ? 5 : round <= 7 ? 10 : 15), // больше этого урона за бой не получить, пока живых больше capTop
-  capTop: 4,
+  capTop: 4, drawFrom: 20, drawDmg: 5,
   maxBoard: 7,
   maxHand: 10,
   buy: 3, sell: 1, refresh: 1,
@@ -23,7 +23,7 @@ const RULES = {
   shopSize: [0, 3, 4, 4, 5, 5, 6, 6],  // размер витрины на уровне 1…7
   copies: [0, 16, 15, 13, 11, 9, 7, 5], // копий каждого существа в общем пуле по уровням
   t7Round: 10,                         // 7-й уровень таверны — не раньше этого хода
-  tribesPerGame: 5,                    // фракций в партии (из шестнадцати) — плюс Наёмники
+  tribesPerGame: 5,                    // фракций в партии (из двадцати) — плюс Наёмники
   // покупок за ход (существа и заклинания вместе): 4 на первом ходу, дальше ×1,15 за ход, не больше 20
   // 4 5 5 6 7 8 9 11 12 14 16 19 20 … — у сильных ботов 99 % ходов укладываются в 4–6 покупок; бесконечные петли «купил — продал» обрываются
   buys: (round) => Math.min(20, Math.round(4 * Math.pow(1.15, Math.max(0, round - 1)))),
@@ -81,16 +81,16 @@ const CARD_LIST = [
   { id: 'gr_athlete', name: 'Новобранец', tribe: 'gr', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> получает +{1}/+{1} за каждое другое ваше существо Рыцарей.',
     fx: { play(R, m, n) { const k = R.others(m, (x) => isTribe(x, 'gr')).length; if (k) R.buff(m, k * n, k * n); } } },
   { id: 'gr_medusa', name: 'Арбалетчик с ядом', tribe: 'gr', tier: 3, atk: 4, hp: 5, kw: ['poison'], text: '' },
-  { id: 'gr_muse', name: 'Придворный менестрель', tribe: 'gr', tier: 3, atk: 3, hp: 5, text: '<b>В конце хода:</b> другое случайное ваше существо Рыцарей получает +{2}/+{2}.',
+  { id: 'gr_muse', name: 'Придворный менестрель', tribe: 'gr', tier: 3, atk: 5, hp: 5, text: '<b>В конце хода:</b> другое случайное ваше существо Рыцарей получает +{2}/+{2}.',
     fx: { eot(R, m, n) { const t = R.rand(R.others(m, (x) => isTribe(x, 'gr'))); if (t) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'gr_pegasus', name: 'Королевский грифон', tribe: 'gr', tier: 4, atk: 6, hp: 6, text: '<b>Клич:</b> другие ваши существа Рыцарей получают +{2}/+{2}.',
-    fx: { play(R, m, n) { for (const t of R.others(m, (x) => isTribe(x, 'gr'))) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'gr_cyclops', name: 'Осадный требушет', tribe: 'gr', tier: 4, atk: 5, hp: 5, text: '<b>В начале боя:</b> наносит {7} урона случайному существу противника.',
-    fx: { soc(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 7 * n); } } },
+  { id: 'gr_pegasus', name: 'Королевский грифон', tribe: 'gr', tier: 4, atk: 6, hp: 7, text: '<b>Клич:</b> другие ваши существа Рыцарей получают +{3}/+{3}.',
+    fx: { play(R, m, n) { for (const t of R.others(m, (x) => isTribe(x, 'gr'))) R.buff(t, 3 * n, 3 * n); } } },
+  { id: 'gr_cyclops', name: 'Осадный требушет', tribe: 'gr', tier: 4, atk: 5, hp: 6, text: '<b>В начале боя:</b> наносит по {8} урона двум случайным врагам.',
+    fx: { soc(C, s, m, n) { for (const t of C.some(1 - s, 2)) C.dmg(m, t, 8 * n); } } },
   { id: 'gr_bard', name: 'Глашатай', tribe: 'ne', tier: 5, atk: 4, hp: 7, text: '<b>Кличи</b> ваших существ срабатывают ещё раз.', gtext: '<b>Кличи</b> ваших существ срабатывают ещё 2 раза.' },
-  { id: 'gr_coach', name: 'Королевский маршал', tribe: 'gr', tier: 5, atk: 5, hp: 7, text: 'После того как вы выставили существо с <b>Кличем</b>, ваши существа получают +{1}/+{1}.',
-    fx: { afterPlay(R, m, n, p) { if (CARD[p.id].fx.play) for (const t of R.P.board) R.buff(t, n, n); } } },
-  { id: 'gr_hydra', name: 'Комендант крепости', tribe: 'gr', tier: 5, atk: 6, hp: 9, text: 'Получив урон и выжив, призывает Ополченца {3}/{3} с Провокацией.',
+  { id: 'gr_coach', name: 'Королевский маршал', tribe: 'gr', tier: 5, atk: 6, hp: 7, text: 'После того как вы выставили существо с <b>Кличем</b>, ваши существа получают +{2}/+{2}.',
+    fx: { afterPlay(R, m, n, p) { if (CARD[p.id].fx.play) for (const t of R.P.board) R.buff(t, 2 * n, 2 * n); } } },
+  { id: 'gr_hydra', name: 'Комендант крепости', tribe: 'gr', tier: 5, atk: 7, hp: 9, text: 'Получив урон и выжив, призывает Ополченца {3}/{3} с Провокацией.',
     fx: { hurt(C, s, m, n) { C.summonFor(s, m, 'tk_head', n > 1); } } },
   { id: 'gr_titan', name: 'Король-воитель', tribe: 'gr', tier: 6, atk: 8, hp: 8, text: '<b>Клич:</b> другие ваши существа получают +{3}/+{3}.',
     fx: { play(R, m, n) { for (const t of R.others(m)) R.buff(t, 3 * n, 3 * n); } } },
@@ -102,15 +102,15 @@ const CARD_LIST = [
   // ---------- ОРДЕН ----------
   { id: 'eg_scarab', name: 'Юный мученик', tribe: 'eg', tier: 1, atk: 3, hp: 1, kw: ['reborn'], text: '' },
   { id: 'eg_ushabti', name: 'Младший щитник', tribe: 'eg', tier: 1, atk: 2, hp: 1, kw: ['shield'], text: '' },
-  { id: 'eg_cat', name: 'Храмовая кошка', tribe: 'eg', tier: 1, atk: 2, hp: 3, text: 'Когда ваше существо теряет Щит, получает +{1}/+{1}.',
-    fx: { shieldLost(C, s, m, n) { C.buff(m, n, n); } } },
+  { id: 'eg_cat', name: 'Храмовая кошка', tribe: 'eg', tier: 1, atk: 2, hp: 3, text: 'Когда ваше существо теряет Щит, получает +{2}/+{2}.',
+    fx: { shieldLost(C, s, m, n) { C.buff(m, 2 * n, 2 * n); } } },
   { id: 'eg_priest', name: 'Капеллан', tribe: 'eg', tier: 2, atk: 2, hp: 3, text: '<b>Клич:</b> другое случайное ваше существо без Щита получает Щит.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) { const t = R.rand(R.others(m, (x) => !x.kw.shield)); if (t) R.give(t, 'shield'); } } } },
   { id: 'eg_jackal', name: 'Пёс-поводырь', tribe: 'eg', tier: 2, atk: 3, hp: 3, text: '<b>Посмертие:</b> случайное ваше существо без Возрождения получает Возрождение.',
     fx: { dr(C, s, m, n) { for (let i = 0; i < n; i++) { const t = C.rand(C.alive(s).filter((x) => !x.kw.reborn)); if (t) C.give(t, 'reborn'); } } } },
   { id: 'eg_guard', name: 'Страж реликвий', tribe: 'eg', tier: 3, atk: 2, hp: 6, kw: ['taunt', 'shield'], text: '' },
-  { id: 'eg_uraeus', name: 'Храмовый каратель', tribe: 'eg', tier: 3, atk: 3, hp: 4, text: 'Когда ваше существо теряет Щит, наносит {3} урона случайному существу противника.',
-    fx: { shieldLost(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 3 * n); } } },
+  { id: 'eg_uraeus', name: 'Храмовый каратель', tribe: 'eg', tier: 3, atk: 3, hp: 5, text: 'Когда ваше существо теряет Щит, наносит {4} урона случайному существу противника.',
+    fx: { shieldLost(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 4 * n); } } },
   { id: 'eg_barque', name: 'Соборный колокол', tribe: 'eg', tier: 4, atk: 4, hp: 5, text: '<b>В конце хода:</b> другое случайное ваше существо без Щита получает Щит.',
     fx: { eot(R, m, n) { for (let i = 0; i < n; i++) { const t = R.rand(R.others(m, (x) => !x.kw.shield)); if (t) R.give(t, 'shield'); } } } },
   { id: 'eg_isis', name: 'Святая целительница', tribe: 'eg', tier: 4, atk: 5, hp: 5, kw: ['reborn'], text: '<b>Клич:</b> другое случайное ваше существо без Возрождения получает Возрождение.',
@@ -131,14 +131,14 @@ const CARD_LIST = [
 // ---------- ГЕРОИ ----------
 // power.cost: число — сила героя, которую нажимают (раз в ход); null — действует сама.
 const HERO_LIST = [
-  { id: 'hercules', name: 'Эдгар', title: 'король-рыцарь', tribe: 'gr', t7: true, armor: 12, power: { name: 'Воодушевление', cost: 2, text: 'Два случайных ваших существа получают +1/+1.' } },
-  { id: 'athena', name: 'Изольда', title: 'королева-стратег', tribe: 'gr', t7: true, armor: 8, power: { name: 'Мудрое правление', cost: null, text: 'Улучшение таверны стоит на 1 золотой меньше.' } },
-  { id: 'odin', name: 'Хальвдан', title: 'старый ярл', tribe: 'no', armor: 8, power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
-  { id: 'thor', name: 'Бьёрн', title: 'кузнец грома', tribe: 'no', armor: 10, power: { name: 'Гром', cost: null, text: 'В начале боя наносит 3 урона случайному существу противника.' } },
-  { id: 'hel', name: 'Сигрун', title: 'королева мёртвых', tribe: 'no', armor: 11, power: { name: 'Царство мёртвых', cost: 1, text: 'Случайное ваше существо получает «Посмертие: призывает Тень 1/1».' } },
-  { id: 'ra', name: 'Аврелий', title: 'солнечный паладин', tribe: 'eg', armor: 8, power: { name: 'Солнечный щит', cost: 2, text: 'Случайное ваше существо без Щита получает Щит.' } },
-  { id: 'anubis', name: 'Брат Ансельм', title: 'хранитель душ', tribe: 'eg', armor: 8, power: { name: 'Десятина', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
-  { id: 'isis', name: 'Сестра Беатрис', title: 'целительница ордена', tribe: 'eg', armor: 6, power: { name: 'Ангельские крылья', cost: null, text: 'В начале боя случайное ваше существо без Возрождения получает Возрождение.' } },
-  { id: 'babayaga', name: 'Аэлин', title: 'хозяйка чащи', tribe: 'sl', armor: 11, power: { name: 'Дары леса', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
-  { id: 'veles', name: 'Тандор', title: 'владыка зверей', tribe: 'sl', armor: 9, power: { name: 'Изобилие', cost: null, text: 'Когда витрина заполняется заново, случайное существо в ней получает +1/+1.' } },
+  { id: 'hercules', name: 'Эдгар', title: 'король-рыцарь', tribe: 'gr', t7: true, armor: 3, power: { name: 'Круглый стол', cost: null, text: 'В конце хода два ваших существа разных фракций получают +1/+1.' } },
+  { id: 'athena', name: 'Изольда', title: 'королева-стратег', tribe: 'gr', t7: true, armor: 12, power: { name: 'Мудрое правление', cost: null, text: 'Улучшение таверны стоит на 1 золотой меньше.' } },
+  { id: 'odin', name: 'Хальвдан', title: 'старый ярл', tribe: 'no', armor: 2, power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
+  { id: 'thor', name: 'Бьёрн', title: 'кузнец грома', tribe: 'no', armor: 12, power: { name: 'Гром', cost: null, text: 'В начале боя наносит 3 урона случайному существу противника.' } },
+  { id: 'hel', name: 'Сигрун', title: 'королева мёртвых', tribe: 'no', armor: 3, power: { name: 'Царство мёртвых', cost: null, text: 'В начале хода случайное ваше существо без Посмертия получает «Посмертие: призывает Тень 1/1».' } },
+  { id: 'ra', name: 'Аврелий', title: 'солнечный паладин', tribe: 'eg', armor: 7, power: { name: 'Негасимый щит', cost: null, text: 'В начале боя случайное ваше существо без Щита получает его. Первый Щит, потерянный вами в бою, сразу возвращается.' } },
+  { id: 'anubis', name: 'Брат Ансельм', title: 'хранитель душ', tribe: 'eg', armor: 11, power: { name: 'Десятина', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
+  { id: 'isis', name: 'Сестра Беатрис', title: 'целительница ордена', tribe: 'eg', armor: 9, power: { name: 'Ангельские крылья', cost: null, text: 'В начале боя случайное ваше существо без Возрождения получает Возрождение.' } },
+  { id: 'babayaga', name: 'Аэлин', title: 'хозяйка чащи', tribe: 'sl', armor: 13, power: { name: 'Дары леса', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
+  { id: 'veles', name: 'Тандор', title: 'владыка зверей', tribe: 'sl', armor: 13, power: { name: 'Любимая чаща', cost: null, text: 'В каждой новой витрине одно существо — той фракции, которой на вашем столе больше всего.' } },
 ];

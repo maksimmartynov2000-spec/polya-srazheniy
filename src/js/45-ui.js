@@ -85,7 +85,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 38;
+const APP_VER = 39;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -160,7 +160,7 @@ function infoHTML(m) {
       + `<p class="txt">${txt}</p>` + kwInText(low).map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('') + terms
       + (c.tg ? '<p class="kwx"><b>На существо</b> — перетащите заклинание на нужное существо на столе или нажмите «Применить» и выберите.</p>' : '')
       + (c.tr ? `<p class="kwx"><b>Заклинание фракции</b> — бывает в витрине, только если ${esc(TRIBES[c.tr].name)} есть в партии.</p>` : '')
-      + '<p class="kwx"><b>Заклинание</b> — покупается в руку; примените его, когда нужно. В витрине всегда есть одно заклинание — новое каждый ход (обновление меняет только существ).</p>'
+      + '<p class="kwx"><b>Заклинание</b> — покупается в руку; примените его, когда нужно. В витрине всегда есть заклинание — новое с каждым обновлением.</p>'
       + '</div></div>';
   }
   return `<div class="info">${cardHTML(m)}<div>`

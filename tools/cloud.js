@@ -7,8 +7,9 @@ const { mock } = require('./cloud-mock.js');
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..'), WORK = path.join(ROOT, '.work', 'cloud');
 fs.mkdirSync(WORK, { recursive: true });
-let HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const server = http.createServer((q, r) => { const p = q.url.split('?')[0]; r.writeHead(p === '/' ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); r.end(p === '/' ? HTML : ''); });
+const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+let HTML10 = HTML; // своя страница части 10: она подменяет сборку, и страницы соседних частей не должны из-за этого обновиться
+const server = http.createServer((q, r) => { const p = q.url.split('?')[0]; const t = p === '/' ? HTML : p === '/upd/' ? HTML10 : ''; r.writeHead(t ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); r.end(t); });
 let fails = 0, oks = 0;
 const { AsyncLocalStorage } = require('async_hooks'), CUR = new AsyncLocalStorage();
 const ok = (c, t) => { if (c) { oks++; if (process.argv.includes('-v')) console.log('  ✓ ' + t); } else { fails++; const c = CUR.getStore(); if (c) c.bad++; console.log(`  ✗ ${c ? c.n + ': ' : ''}${t}`); } return !!c; };
@@ -31,11 +32,11 @@ const J = JSON.stringify;
       window.__hide = (v) => { hid = v; document.dispatchEvent(new Event('visibilitychange')); };
       window.__skip = (ms) => { const n = Date.now; Date.now = () => n() + ms; }; // часы вперёд
     }, o.name === undefined ? NAME : o.name);
-    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(String(e && e.stack || e)));
+    const p = await ctx.newPage(); p.errs = []; p.home = url + (o.upd ? 'upd/' : ''); p.on('pageerror', (e) => p.errs.push(String(e && e.stack || e)));
     if (o.init) await ctx.addInitScript(o.init);
     await load(p, o.splash); return p;
   };
-  const load = async (p, splash) => { await p.goto(url + (splash ? '?splash=1' : '?v=1')); await p.waitForFunction(() => typeof App !== 'undefined' && App.screen); };
+  const load = async (p, splash) => { await p.goto(p.home + (splash ? '?splash=1' : '?v=1')); await p.waitForFunction(() => typeof App !== 'undefined' && App.screen); };
   const close = async (...ps) => { for (const p of ps) { ok(!p.errs.length, 'без ошибок JS ' + p.errs.slice(0, 2).join(' | ')); await p.context().close(); } };
   const login = (p, code, sure) => p.evaluate(([c, s]) => cloud.login(c, s), [code, sure]);
   const sync = (p, o) => p.evaluate(async (o) => { window.__skip(61000); await Promise.race([cloud.sync(o), new Promise((r, no) => setTimeout(() => no(new Error('облако ждёт: ' + App.screen + ' ' + !!App.eotBusy)), 12000))]); await new Promise((r) => setTimeout(r, 30)); }, o);
@@ -61,7 +62,8 @@ const J = JSON.stringify;
   }, n);
   const finish = (p) => p.evaluate(() => { const G = App.ctrl.G; G.players[0].hp = 1; for (let i = 0; i < 40 && G.phase !== 'over'; i++) { const me = App.ctrl.view().me; if (me.disc) App.ctrl.act({ t: 'pick', u: me.disc[0].u }); markFight(App.ctrl.gid, G.round); App.ctrl.act({ t: 'ready' }); closeSheet(); } return { over: G.phase, res: G.rateRes }; });
   const sheet = (p, re, ms) => p.waitForFunction((re) => { const s = document.querySelector('#sheet'); return !s.hidden && new RegExp(re).test(s.textContent); }, re, { timeout: ms || 5000 }).then(() => true, () => false);
-  const noSheet = async (p) => { await nap(900); return p.evaluate(() => !sheetOpen()); };
+  // вопроса облака нет: ни окна, ни отложенного (clPend ждёт, пока закроют другое окно). Прочие окна игры не в счёт
+  const noSheet = async (p) => { await nap(900); return p.evaluate(() => !clPend && !document.querySelector('#clHere, #clThere, #clGo, #clMenu')); };
   const solo = async (p) => { const G = await get(p, 'solo'); return G && [G.seed, G.round].join(); };
   const clean = (S) => Object.values(S.db).every((d) => !zlib.inflateSync(Buffer.from(d.data, 'base64url')).toString().includes(NAME));
 
@@ -220,7 +222,7 @@ const J = JSON.stringify;
   });
 
   part('10. Прежние сохранения, заставка, обновление', async () => {
-    const S = srv(), a = await dev(S); await start(a, true); await finish(a); await start(a); await turn(a, 3); await menu(a);
+    const S = srv(), a = await dev(S, { upd: 1 }); await start(a, true); await finish(a); await start(a); await turn(a, 3); await menu(a);
     // как их писала версия 36: без времени хода и номеров партий
     const old = await a.evaluate(() => { const G = store.get('solo'), r = store.get('rating'); delete G.mt; r.hist.forEach((h) => delete h.g); localStorage.removeItem('pan:done'); store.set('solo', G); store.set('rating', r); return { G, r }; });
     await a.reload(); await a.waitForFunction(() => typeof App !== 'undefined' && App.screen);
@@ -233,7 +235,7 @@ const J = JSON.stringify;
     ok(sp && await a.evaluate(() => App.ctrl && App.ctrl.G.round) === (await get(b, 'solo')).round, 'при запуске под заставкой открывается свежая ' + J([sp, await solo(a), await solo(b), await a.evaluate(() => [App.screen, cloud.state, App.ctrl && App.ctrl.G.round, document.querySelector('#sheet').textContent])])); await a.evaluate(() => window.__SPLASH.on && window.__SPLASH.finish()); await nap(900); ok(await a.evaluate(() => { const s = document.querySelector('#sheet'); return s.hidden || !/Какую|законч/.test(s.textContent); }), 'вопроса нет');
     // обновление посреди отправки: неотправленное уйдёт после перезагрузки
     S.fail = 'net'; await turn(a, 1); await push(a); const r = await solo(a); S.fail = null;
-    HTML = HTML.replace(/(name="app-build" content=")[^"]*/, '$1' + '2030-01-01·bbbbbbbb');
+    HTML10 = HTML10.replace(/(name="app-build" content=")[^"]*/, '$1' + '2030-01-01·bbbbbbbb');
     await a.evaluate(() => window.__upd.check()); await nap(300); await menu(a); await a.waitForFunction(() => window.__BUILD === '2030-01-01·bbbbbbbb', null, { timeout: 10000 }).catch(() => {}); await nap(1500);
     ok(await a.evaluate(() => window.__BUILD) === '2030-01-01·bbbbbbbb' && await solo(a) === r && [rec(S).s.seed, rec(S).s.round].join() === r && await a.evaluate(() => cloud.on()), 'обновилось само, вход на месте, неотправленное ушло'); await close(a, b);
   });
@@ -281,7 +283,7 @@ const J = JSON.stringify;
       if (side === 'here') { await day(a); so = await start(b); await turn(b, 1); } else { so = await start(a); await turn(a, 1); await day(b); }
       await menu(a); await login(a, A); await menu(b); await login(b, A);
       ok(await sheet(b, 'Какую партию продолжить'), side + ': вопрос'); await b.click(side === 'here' ? '#clHere' : '#clThere'); await push(b); await pull(a);
-      ok(await a.evaluate(() => !sheetOpen()) && await noSheet(b), side + ': повторно не спрашивает');
+      ok(await noSheet(a) && await noSheet(b), side + ': повторно не спрашивает');
       ok((await solo(a) || '').startsWith(so + ',') && (await solo(b) || '').startsWith(so + ',') && rec(S).s.seed === so, side + ': обычная партия — везде');
       ok(await canDay(a) === 'Начать' && await canDay(b) === 'Начать', side + ': испытание можно начать на обоих устройствах');
       await pull(b); await push(a); ok(await noSheet(b) && await noSheet(a) && rec(S).s.seed === so && !rec(S).y.length, side + ': и потом не вернулось само');

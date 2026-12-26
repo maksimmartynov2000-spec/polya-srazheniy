@@ -19,7 +19,8 @@ function botProf(P) { return { sk: P.botSk != null ? P.botSk : (LVL_SK[P.bot] ||
 function boardPow(board) {
   let v = 0;
   for (const m of board) v += m.atk + m.hp + (m.kw.shield ? m.atk : 0) + (m.kw.poison ? 6 : 0) + (m.kw.reborn ? 3 : 0) + (m.kw.wind ? m.atk * 0.7 : 0) + (hasDr(m) ? 3 : 0) + (m.g ? 3 : 0)
-    + (m.kw.thorns ? 4 : 0) + (m.kw.split ? (m.atk + m.hp) * 0.4 : 0) + (m.kw.stealth ? m.atk * 0.4 : 0) + (m.kw.regen ? 4 : 0) + (m.kw.big ? m.atk * 0.5 : 0);
+    + (m.kw.thorns ? 4 : 0) + (m.kw.split ? (m.atk + m.hp) * 0.4 : 0) + (m.kw.stealth ? m.atk * 0.4 : 0) + (m.kw.regen ? 4 : 0) + (m.kw.big ? m.atk * 0.5 : 0)
+    + riderRest(m) + (m.kw.build ? 2 * CARD[m.id].tier * floorsOf(m) : 0) + (m.kw.fire ? 4 : 0);
   return v;
 }
 
@@ -198,7 +199,7 @@ function botValue(G, P, m, inShop) {
     if (TIDE_EBB[m.id]) v += TIDE_EBB[m.id] * (mates.filter((x) => TIDE_UP[x.id]).length + 0.6 * mates.filter((x) => TIDE_FAN[x.id]).length + ((P.tide || 0) >= 2 ? 1 : -1));
     if (TIDE_FAN[m.id]) v += TIDE_FAN[m.id] * (TIDE_FALL[m.id] ? 1.5 * mates.filter((x) => TIDE_EBB[x.id]).length : mates.filter((x) => TIDE_UP[x.id]).length + 0.5 * mates.filter((x) => TIDE_EBB[x.id]).length);
   }
-  v += botValueNew(G, P, m, inShop) + botValue14(G, P, m, inShop);
+  v += botValueNew(G, P, m, inShop) + botValue14(G, P, m, inShop) + botValue15(G, P, m, inShop);
   // Слияние: не занимает места на столе
   if (c.merge && slotsOf(P.board) >= 5) v += 2;
   if (inShop && !m.g) {
@@ -313,7 +314,7 @@ function botValue13(G, P, m, inShop, mates, left) {
   if (m.id === 'rp_arena') { const seen = {}; let ok = 1; for (const x of mates) for (const t of tribesOf(CARD[x.id])) if (t !== 'ne') { if (seen[t]) ok = 0; seen[t] = 1; } v += ok ? 4 * mates.length : 0; }
   return v;
 }
-// версия 14: Засада (Разбойники), Громадины (Великаны), Кровь и Жажда (Вампиры), союзы
+// версия 14: Засада (Разбойники), Громадины (Великаны), Кровь и Жажда (Вампиры)
 const AMB_FANS = { rb_dog: 2, rb_singer: 1.6, rb_king: 4.5, rb_keeper: 5, rb_fence: 0.8, rb_ataman: 1.5, rb_storm: 3, rb_shadow: 2.5 };
 const BIG_FANS = { gi_herder: 1, gi_shepherd: 1.2, gi_cook: 2.4, gi_tailor: 1.6, gi_cloud: 3, gi_king: 5, gi_sky: 3 };
 const HEAL_FANS = { va_countess: 1.4, va_singer: 1.5, va_count: 2.6 };
@@ -358,13 +359,6 @@ function botValue14(G, P, m, inShop) {
   if (m.id === 'va_cup' && inShop) v += mates.length ? 5 : 0;
   if (m.id === 'va_first') v += 0.5 * miss;
   if (inShop && c.blood) v += 6 - bloodPrice(P, c.blood);
-  // союзы: существо, с которым союз сложился (без которого распадётся), и шаг к союзу
-  if (G.ally && !c.token) for (const pr of G.ally) {
-    const t = cardIs(c, pr[0]) ? 0 : cardIs(c, pr[1]) ? 1 : -1;
-    if (t < 0) continue;
-    const a = allyCount(mates, pr[t]), b = allyCount(mates, pr[1 - t]);
-    if (a === ALLY_NEED - 1 && b >= ALLY_NEED) v += 2 + 0.9 * P.tier; else if (a < ALLY_NEED && b >= 1) v += 0.8;
-  }
   return v;
 }
 // вещь — на кого надеть: свойство — тому, у кого его нет и кому оно больше даст; Бойцу и любителям вещей — в первую очередь
@@ -454,6 +448,7 @@ function perkValue(G, P, id) {
       case 'f4_va2': return 2 + 1.2 * left * w + 3 * cnt((x) => CARD[x.id].blood);
       case 'f2_cn2': return 3 + 2.5 * P.board.filter((x) => x.kw.stone).length;
     }
+    if (id.startsWith('f5_')) return perkValue15(G, P, id, left, k);
   }
   return 2;
 }
@@ -480,6 +475,10 @@ function questEase(G, P, q) {
     case 'q_t6': return 0.45;
     case 'q_power': return 0.4;
     case 'q_amb': return P.hand.concat(P.board).some(isAmb) ? 0.7 : 0.3;
+    case 'q_floor': return P.board.filter(isBuild).length >= 2 ? 0.8 : 0.35;
+    case 'q_mount': return pairsOn(P.board).length || P.hand.concat(P.board).some(isRider) ? 0.8 : 0.4;
+    case 'q_bolt': return hasStorm(P) ? 0.75 : 0.2;
+    case 'q_burnt': return firersOn(P.board) > 2 ? 0.75 : 0.3;
     case 'q_bled': return P.hp >= 22 && botFocus(P) === 'va' ? 0.6 : 0.2;
   }
   if (q.tr) return botFocus(P) === q.tr ? 0.7 : 0.4;
@@ -627,7 +626,7 @@ function spellValueTr(G, P, sp) {
     case 'sp_ball': return 4 * cntB(P, (x) => isTribe(x, 'va')) + Math.min(3, RULES.hp - P.hp) * 1.2;
     case 'sp_wave': return 2 * tide * cntB(P, (x) => isTribe(x, 'po'));
   }
-  return 0;
+  return spellValue15(G, P, sp, t);
 }
 // цель заклинания на существо: усиления — на самое крупное (Эльфов — яблоко), жертва — на самое ненужное
 function spellTarget(G, P, sp) {
@@ -642,6 +641,7 @@ function spellTarget(G, P, sp) {
     case 'sp_rune': return top((x) => (x.kw.last ? -20 : 0) + x.atk + (x.kw.taunt ? 2 : 0));
     case 'sp_ankh': return top((x) => (CARD[x.id].atk + CARD[x.id].hp) * (x.g ? 2 : 1) + (hasDr(x) ? 8 : 0) + (x.kw.taunt ? 3 : 0));
     case 'sp_knife': return top((x) => goneValue(P, x));
+    case 'sp_scaffold': return top((x) => (floorsOf(x) < FL_MAX ? 10 + (BLD_VAL[x.id] || 1) * 2 : 0) + CARD[x.id].tier * (x.g ? 2 : 1));
     case 'sp_altar': return top((x) => -(botValue(G, P, x) - goneValue(P, x) - (CARD[x.id].token ? 4 : 0)));
   }
   return top(big);
@@ -663,6 +663,7 @@ function playSpot(G, P, m) {
   const at = (f) => P.board.indexOf(P.board.reduce((b, x) => (f(x) > f(b) ? x : b))) + 1;
   if (m.id === 'rp_mimic') return at((x) => (CARD[x.id].token || CARD[x.id].grown ? -9 : 0) + CARD[x.id].tier + 3 * P.board.filter((y) => y.id === x.id && !y.g).length);
   if (m.id === 'dd_templar') return at((x) => (x.kw.shield ? -50 : 0) + x.atk);
+  if (BLD_NEAR[m.id] && P.board.length > 1) { let bi = 1, bs = -1; for (let i = 0; i <= P.board.length; i++) { const l = P.board[i - 1], r = P.board[i], s = (l && !isBuild(l) ? l.atk + l.hp * 0.3 : 0) + (r && !isBuild(r) ? r.atk + r.hp * 0.3 : 0); if (s > bs) { bs = s; bi = i; } } return bi; }
   if (m.id === 'nv_jarl') return at((x) => (x.kw.last ? -50 : 0) + x.atk);
   // Виночерпий — между двумя сильнейшими соседями
   if (m.id === 'va_cup' && P.board.length > 1) { let bi = 1, bs = -1; for (let i = 1; i < P.board.length; i++) { const s = P.board[i - 1].atk + P.board[i].atk; if (s > bs) { bs = s; bi = i; } } return bi; }
@@ -726,6 +727,7 @@ function botTurn(G, P) {
         const host = P.board.slice().sort((a, b) => (b.atk + b.hp + (b.kw.wind ? b.atk : 0)) - (a.atk + a.hp + (a.kw.wind ? a.atk : 0)))[0];
         if (go({ t: 'play', u: m.u, onto: host.u })) continue;
       }
+      if (isRider(m) && sk >= 0.3) { const b = wantMount(G, P, m); if (b && go({ t: 'play', u: m.u, onto: b.m.u })) continue; }
       if (hasRoom(P.board, m)) {
         const at = sk >= 0.3 ? playSpot(G, P, m) : P.board.length;
         if (go({ t: 'play', u: m.u, at })) continue;
@@ -743,11 +745,11 @@ function botTurn(G, P) {
     const spv = sp && canBuy && P.gold >= buyCost(P, sp, G) && !(SPELL[sp.id].can && SPELL[sp.id].can(P)) ? spellValue(G, P, SPELL[sp.id]) + noise() : -1;
     const mm = mins();
     let bestM = null, bv = -1;
-    const cand = mm.filter((m) => P.gold >= buyCost(P, m, G) && (!bloodOf(m) || bloodOk(P, bloodOf(m)))); // по карману, а Кровь — по здоровью
+    const cand = mm.filter((m) => P.gold >= buyCost(P, m, G) && (!bloodOf(m, P) || bloodOk(P, bloodOf(m, P)))); // по карману, а Кровь — по здоровью
     if (canBuy && P.hand.length < RULES.maxHand && cand.length) {
       bestM = cand.slice().sort((a, b) => val(b, true) - val(a, true))[0];
       const worst = P.board.length ? P.board.slice().sort((a, b) => val(a) - val(b))[0] : null;
-      const room = slotsOf(P.board) + slotsOf(playable) + slotsN(bestM) <= RULES.maxBoard || CARD[bestM.id].merge || (keep.length && isAmb(bestM) && keep.length < ambCap(P));
+      const room = slotsOf(P.board) + slotsOf(playable) + slotsN(bestM) <= RULES.maxBoard || CARD[bestM.id].merge || (isRider(bestM) && !!bestMount(G, P, bestM)) || (keep.length && isAmb(bestM) && keep.length < ambCap(P));
       // умный не берёт «на замену» почти то же самое: оставляет золото на улучшение или обновление
       const need = sk >= 0.6 ? 3 + 2 * sk : 3;
       if (room || !worst || val(bestM, true) > val(worst) + need) bv = val(bestM, true);
@@ -788,6 +790,7 @@ function botTurn(G, P) {
     if ((top > own + 6 || pair) && !P.frozen) go({ t: 'freeze' });
   }
   wearRelics();
+  if (sk >= 0.3) mountAll(G, P, go);
   if (sk >= 0.3) botArrange(G, P);
   if (sk >= 0.55 && P.board.length >= 2) botArrangeSim(G, P, sk);
 }
@@ -849,9 +852,17 @@ function botPowerOk(G, P) {
   // Мауи: брать из витрины стоит, только если там есть что-то ценное; Один и Садко — Раскопки, место в руке
   if (k === 'maui') { const t = P.shop.filter((x) => !x.sp).sort((a, b) => b.atk - a.atk)[0]; return !!t && botValue(G, P, t, true) >= 4 + P.tier; }
   if (k === 'tonatiuh2') return P.hp > 8;
+  if (k === 'eldar') return P.hand.length < RULES.maxHand && ((P.board.some(canCarry) && !pairsFull(P.board)) || slotsOf(P.board) < RULES.maxBoard);
   if (k === 'sadko2') return !SAC_LEFT.includes(P.board[0].id) && P.board[0].id !== 'rp_mimic';
   if (k === 'gretta2') return CARD[P.lastSold].tier >= P.tier - 1 || !!fxOf({ id: P.lastSold }).sell || !!fxOf({ id: P.lastSold }).play;
   if (k === 'kornelia') return P.tier >= 2 && P.gold >= 5;
+  // сон: сильнейший из ещё не спавших, если без него стол устоит; двоих сразу не усыпляют
+  if (k === 'ivain2') {
+    const l = P.board.filter((x) => !x.slept && !isBuild(x) && !CARD[x.id].token), t = l.reduce((a, x) => (a && a.atk + a.hp >= x.atk + x.hp ? a : x), null);
+    if (!t || (P.sleep && P.sleep.length) || slotsOf(P.board) < 6 || P.hp + P.armor < 14 || t.atk + t.hp < 7 * P.tier) return false;
+    if (P.board[P.board.length - 1] !== t) act(G, P.pid, { t: 'move', u: t.u, at: P.board.length - 1 });
+    return true;
+  }
   if (k === 'jadwiga') {
     const v2 = (x) => botValue(G, P, x), t = P.board.reduce((b, x) => (v2(x) < v2(b) ? x : b));
     if (P.board.length < 3 || v2(t) > 6 + 4.5 * CARD[t.id].tier) return false;
@@ -879,7 +890,7 @@ function botArrange(G, P) {
     if (m.kw.big) return 0.5; // Громадина бьёт двоих — пусть бьёт раньше
     return 1;
   };
-  const want = P.board.slice().sort((a, b) => key(a) - key(b) || b.atk - a.atk);
+  let want = P.board.slice().sort((a, b) => key(a) - key(b) || b.atk - a.atk);
   for (const id of KILL_LEFT) {
     const k = want.find((x) => x.id === id);
     if (!k) continue;
@@ -889,5 +900,6 @@ function botArrange(G, P) {
     want.splice(want.indexOf(k), 1);
     if (w && v(w) < 18) want.splice(want.indexOf(w) + 1, 0, k); else want.unshift(k);
   }
+  want = placeBuilds(want);
   want.forEach((m, i) => { if (P.board[i] !== m) act(G, P.pid, { t: 'move', u: m.u, at: i }); });
 }
