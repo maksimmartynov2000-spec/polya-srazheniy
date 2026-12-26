@@ -23,8 +23,7 @@ function showFight(v) {
   const hpOppBefore = opp.hp == null ? null : pre[oppId] ? pre[oppId][0] : opp.hp + (lostOpp ? f.dmg : 0);
   const arMe = pre[me.pid] ? pre[me.pid][1] : 0, arOpp = pre[oppId] ? pre[oppId][1] : 0;
   const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
-  // арена: у партии с местами боя — та, где шёл этот бой (ход уже мог смениться)
-  const ar = f.place ? ARENAS.find((a) => a.id === f.place) : arenaOf(v);
+  const ar = arenaOf(v);
   bakeArena(ar.id);
   show('fight', `<div class="fight" id="fight">
     <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}${cloudHud(1 - s)}</div>
@@ -43,7 +42,6 @@ function showFight(v) {
   FX.pws = { [s]: me.pw || 0, [1 - s]: oppP ? oppP.pw || 0 : (v.ghost && v.ghost.pw) || 0 }; // какая сила героя выбрана
   // «вторая сила» (рост героя): какая из двух сработала, бой не говорит — подписываем именем героя
   FX.sec = { [s]: me.grow === 'sec', [1 - s]: !!(oppP && oppP.grow === 'sec') };
-  FX.first = {};
   FX.ids = {}; FX.pos = {}; FX.src = null; FX.lastAtt = null;
   for (const row of init.b) for (const m of row) FX.ids[m.u] = m.id;
   syncRow(0); syncRow(1);
@@ -58,7 +56,7 @@ function showFight(v) {
   };
   $('#fSkip').onclick = () => { if (FX) FX.skip = true; };
   App.fightBusy = true;
-  if (f.place ? (f.round - 1) % PLACE_TURNS === 0 : f.round === 1) { const a = fxFloat(innerWidth / 2, innerHeight / 2, f.place ? placeTitle(f.place) : 'Арена: ' + ar.name, 'hero', 2600); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }
+  if (f.round === 1) { const a = fxFloat(innerWidth / 2, innerHeight / 2, 'Арена: ' + ar.name, 'hero', 2600); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }
   runFight(FX).catch((e) => { console.error(e); finishFight(FX); });
 }
 
@@ -314,8 +312,6 @@ async function stepFight(e) {
       FX.lastAtt = e.u;
       sfx('whoosh');
       await lunge(e.u, e.t);
-      // «Первый удар» (Турнирное поле): первая атака стороны — вдвое сильнее
-      { const a = at(e.u); if (a && FX.f.place === 'joust' && !FX.first[a.side]) { FX.first[a.side] = 1; floatText(cardEl(e.u), 'Двойной урон', 'gold'); } }
       break;
     }
     case 'hit': {
@@ -711,7 +707,7 @@ async function stepFight(e) {
       // Дары игрока в начале боя (модуль)
       const p = portEl(e.s);
       if (p && !FX.skip) {
-        const c = ctr(p), t = e.t === 'omen' ? 'Знамение' : e.t === 'place' ? 'Место: ' + PLACE[FX.f.place].rule : 'Дары';
+        const c = ctr(p), t = e.t === 'omen' ? 'Знамение' : 'Дары';
         fxRing(c.x, c.y, c.r.width * 1.4, 'rgba(255,214,102,.95)', fms(500), 4);
         fxFloat(c.x, c.y + c.r.height * 0.6, t, 'coin', fms(900));
       }

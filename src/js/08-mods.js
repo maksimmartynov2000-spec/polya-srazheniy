@@ -202,7 +202,7 @@ const OMEN = Object.fromEntries(OMEN_LIST.map((o) => [o.id, o]));
 
 const perkN = (P, id) => { let k = 0; for (const x of P.perks || []) if (x === id) k++; return k; };
 // переключатели: q — Подвиги, b — Дары, o — Знамения, r — Реликвии, h — рост героя, g — гости таверны, p — места
-const MOD_KEYS = ['q', 'b', 'o', 'r', 'h', 'g', 'p'];
+const MOD_KEYS = ['q', 'b', 'o', 'r', 'h', 'g'];
 const hasMods = (G) => !!(G && G.mods && MOD_KEYS.some((k) => G.mods[k]));
 
 // ---------- Реликвии (свой переключатель r в «Новой партии») ----------

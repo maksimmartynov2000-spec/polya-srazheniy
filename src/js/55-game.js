@@ -685,5 +685,5 @@ function gameMenu() {
 
 window.addEventListener('resize', () => {
   if (App.screen === 'game' && App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => { if (App.screen === 'game' && App.ctrl && App.view) showGame(App.view); }, 120); } // за это время могли выйти в меню
-  if (App.screen === 'fight') { layoutFight(); if (App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => bakeArena(App.view.fight && App.view.fight.place || arenaOf(App.view).id), 200); } }
+  if (App.screen === 'fight') { layoutFight(); if (App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => bakeArena(arenaOf(App.view).id), 200); } }
 });

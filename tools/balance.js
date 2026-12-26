@@ -47,7 +47,7 @@ function wipes(E, G, acc) {
 }
 function play(E, seed, mode, mods, relics, acc) {
   const lv = (i) => (mode === 'strong' ? 3 : mode === 'medium' ? 2 : 1 + (i % 3));
-  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods || relics ? { q: mods ? 1 : 0, b: mods ? 1 : 0, o: mods ? 1 : 0, r: relics ? 1 : 0, h: mods ? 1 : 0, g: mods ? 1 : 0, p: mods ? 1 : 0 } : null });
+  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods || relics ? { q: mods ? 1 : 0, b: mods ? 1 : 0, o: mods ? 1 : 0, r: relics ? 1 : 0, h: mods ? 1 : 0, g: mods ? 1 : 0 } : null });
   let guard = 0;
   while (G.phase === 'recruit' && guard++ < 80) { E.resolveRound(G); if (acc) wipes(E, G, acc); }
   const out = [];

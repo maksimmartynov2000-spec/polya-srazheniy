@@ -50,11 +50,11 @@ const BOT_CHOICE = [[1, 'Лёгкие'], [2, 'Средние'], [3, 'Сильн�
 function segHTML(id, opts, cur) {
   return `<div class="seg n${opts.length}" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
 }
-// дополнительные правила: семь переключателей (SET.mods) и готовые наборы (SET.mset): без правил, все семь, случайные три, свой набор
+// дополнительные правила: шесть переключателей (SET.mods) и готовые наборы (SET.mset): без правил, все шесть, случайные три, свой набор
 const MOD_CHOICE = [['q', 'Подвиги', 'на 3-м ходу — задача с наградой: лёгкая, средняя или трудная'], ['b', 'Дары', 'на 6-м и 9-м ходу — бонус за золото'], ['o', 'Знамения', 'особое правило для всех; второе — на 8-м ходу'], ['r', 'Реликвии', 'на 4, 7 и 10-м ходу — предмет на существо'],
-  ['h', 'Рост героя', `на ${GROW_ROUND}-м ходу — одно из двух улучшений силы героя`], ['g', 'Гость таверны', `с ${GUEST_FROM}-го хода каждые ${GUEST_EVERY} хода — предложение от проезжего`], ['p', 'Места боя', `у каждой арены своё правило; раз в ${PLACE_TURNS} хода арена меняется`]];
-const setMods = () => (SET.mods = Object.assign(Object.fromEntries(MOD_KEYS.map((k) => [k, false])), SET.mods || {}));
-const MOD_SETS = [['none', 'Классика', 'Только таверна и бой'], ['all', 'Всё включено', 'Все семь правил'], ['rnd', 'Случайные три', 'Каждую партию — другие'], ['own', 'Свой набор', '']];
+  ['h', 'Рост героя', `на ${GROW_ROUND}-м ходу — одно из двух улучшений силы героя`], ['g', 'Гость таверны', `с ${GUEST_FROM}-го хода каждые ${GUEST_EVERY} хода — предложение от проезжего`]];
+const setMods = () => (SET.mods = Object.fromEntries(MOD_KEYS.map((k) => [k, !!(SET.mods && SET.mods[k])])));
+const MOD_SETS = [['none', 'Классика', 'Только таверна и бой'], ['all', 'Всё включено', 'Все шесть правил'], ['rnd', 'Случайные три', 'Каждую партию — другие'], ['own', 'Свой набор', '']];
 // какой набор выбран; у прежних настроек набора нет — определяем по переключателям
 function modSet() {
   if (!SET.mset) { const m = setMods(), n = MOD_KEYS.filter((k) => m[k]).length; SET.mset = !n ? 'none' : n === MOD_KEYS.length ? 'all' : 'own'; }
@@ -92,7 +92,7 @@ function modsOpt() {
   return on.length ? Object.fromEntries(MOD_KEYS.map((k) => [k, on.includes(k)])) : null;
 }
 // для комнаты: чем играем, словами
-const modsLine = () => { const c = modSet(); return c === 'none' ? '' : c === 'rnd' ? 'три случайных правила' : c === 'all' ? 'все семь правил' : MOD_CHOICE.filter(([k]) => setMods()[k]).map(([, t]) => t).join(', '); };
+const modsLine = () => { const c = modSet(); return c === 'none' ? '' : c === 'rnd' ? 'три случайных правила' : c === 'all' ? 'все шесть правил' : MOD_CHOICE.filter(([k]) => setMods()[k]).map(([, t]) => t).join(', '); };
 
 // фракции новой партии: случайные или свой выбор (SET.tset — 'own', SET.tpick — до пяти; недостающие — случайные).
 // Для партии с ботами и комнаты; в рейтинговой и в испытании дня фракции всегда случайные
@@ -301,7 +301,6 @@ function showRules(back) {
       <li><b>Реликвии</b> — на ${RELIC_ROUNDS.join(', ')}-м ходу каждый выбирает одну из трёх, бесплатно, и надевает на существо на столе: меч, щит, плащ тени, перо феникса… Реликвия остаётся с существом до конца партии, в том числе в золотом. Поздние реликвии сильнее. Список — в «Существах и героях».</li>
       <li><b>Рост героя</b> — в начале ${GROW_ROUND}-го хода каждый выбирает одно из двух улучшений: сила действует вдвое, открывается и вторая сила, сила дешевле или её можно применять дважды за ход… Действует до конца партии.</li>
       <li><b>Гость таверны</b> — в начале ${GUEST_FROM}-го хода и потом каждые ${GUEST_EVERY} хода заходит гость, ко всем один и тот же: кузнец, провидица, сборщик налогов… У него два предложения — примите одно или откажитесь.</li>
-      <li><b>Места боя</b> — у каждой арены своё правило для обеих сторон. Арена меняется раз в ${PLACE_TURNS} хода; нынешнюю и следующую видно в меню партии («Место боя»).</li>
       <li>Чужие Дары, Подвиг, рост героя и реликвии видно, если нажать на героя соперника.</li>
       <li>Пока вы не выбрали, вместо «В бой» — кнопка «К выбору»; Дар можно пропустить. Ненадетая реликвия сама не надевается — ждёт, пока вы её наденете, хоть несколько ходов.</li>
     </ul></div>
@@ -347,7 +346,7 @@ function showRules(back) {
 
 function showCatalog(back, tab) {
   tab = tab || 'gr';
-  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии'], ['places', 'Места и гости']]);
+  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии'], ['guests', 'Гости таверны']]);
   let body = '';
   if (tab === 'sp') {
     body = '<p class="muted">В витрине всегда есть одно заклинание, новое — каждый ход и при каждом обновлении. Купленное заклинание лежит в руке, пока вы его не примените. Значок прицела — заклинание на выбранное существо: перетащите его на существо. Нажмите, чтобы прочитать.</p>';
@@ -367,9 +366,8 @@ function showCatalog(back, tab) {
       + [h.power, h.power2].map((P0) => `<div class="pw"><b>${esc(P0.name)}</b> · ${powerCost(P0)}<br>${esc(P0.text)}</div>`).join('')
       + `<div class="pw gr"><i>Рост героя (${GROW_ROUND}-й ход, если включён)${[0, 1].map((i) => (POW_UP[h.id + (i ? '2' : '')] ? `<br><b>${esc(powerOf(h.id, i).name)}</b>: ${esc(POW_UP[h.id + (i ? '2' : '')])}` : '')).join('') || '. Сила дешевле, дважды за ход или с подарком случайному существу.'}</i></div>`
       + t7Note(h) + (h.needs ? `<div class="pw"><i>Выпадает, только когда в партии есть ${esc(TRIBES[h.needs].name)}.</i></div>` : '') + '</div>').join('')}</div>`;
-  } else if (tab === 'places') {
-    body = `<h3 class="serif" style="margin-top:4px">Места боя</h3><p class="muted">Включаются в «Новой партии». Правило действует на обе стороны, арена меняется раз в ${PLACE_TURNS} хода.</p><div class="chlist">${PLACE_LIST.map((p) => `<div class="modrow plc">${glyph('i_place')}<div><b>${esc(placeTitle(p.id))}</b><span>${esc(p.text)}</span></div></div>`).join('')}</div>`
-      + `<h3 class="serif" style="margin-top:18px">Гости таверны</h3><p class="muted">Включаются в «Новой партии». Приходят с ${GUEST_FROM}-го хода каждые ${GUEST_EVERY} хода.</p><div class="chlist">${GUEST_LIST.map((g) => `<div class="modrow gst">${cardArt('gs_' + g.id)}<div><b>${esc(g.name)}</b>${g.deals.map((d) => `<span><b>${esc(d.name)}</b> (${d.hp ? d.hp + ' здоровья' : d.cost ? d.cost + ' ' + plural(d.cost, 'золотой', 'золотых', 'золотых') : 'бесплатно'}). ${esc(d.text)}</span>`).join('')}</div></div>`).join('')}</div>`;
+  } else if (tab === 'guests') {
+    body = `<p class="muted">Включаются в «Новой партии». Приходят с ${GUEST_FROM}-го хода каждые ${GUEST_EVERY} хода.</p><div class="chlist">${GUEST_LIST.map((g) => `<div class="modrow gst">${cardArt('gs_' + g.id)}<div><b>${esc(g.name)}</b>${g.deals.map((d) => `<span><b>${esc(d.name)}</b> (${d.hp ? d.hp + ' здоровья' : d.cost ? d.cost + ' ' + plural(d.cost, 'золотой', 'золотых', 'золотых') : 'бесплатно'}). ${esc(d.text)}</span>`).join('')}</div></div>`).join('')}</div>`;
   } else if (tab === 'rel') {
     body = `<p class="muted">Реликвии включаются в «Новой партии». На ${RELIC_ROUNDS.join(', ')}-м ходу — одна из трёх, бесплатно; вы надеваете её на существо, и она остаётся с ним до конца партии, в том числе в золотом. Числа растут с ходом: на ${RELIC_ROUNDS[1]}-м — вдвое, на ${RELIC_ROUNDS[2]}-м — втрое; реликвии со свойством или Посмертием (кроме «Зеркала-двойника» и «Башенного щита») на поздних ходах дают ещё +2/+2 или +4/+4. Ниже — реликвии 4-го хода.</p>`
       + `<div class="chlist">${RELIC_LIST.map((x) => `<div class="modrow">${relicGlyph(x.id)}<div><b>${esc(x.name)}</b><span>${esc(relicText(x.id, 1))}</span></div></div>`).join('')}</div>`;
