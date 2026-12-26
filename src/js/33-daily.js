@@ -4,7 +4,7 @@
 // экран — 67-daily.js. Итоги — pan:daily: [{ d: 'ГГГГ-ММ-ДД', p: место, h: герой, n: ходов, t: время, o: место второго игрока }].
 
 const DAILY_MAX = 60; // столько последних дней хранится
-const DAILY_MODS = 3; // столько дополнительных правил из семи включено
+const DAILY_MODS = 3; // столько дополнительных правил из шести включено
 // сила соперников: одна и та же каждый день, порядок и имена — разные
 const DAILY_SK = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.25];
 const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

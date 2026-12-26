@@ -2772,26 +2772,13 @@ console.log('Версия 14: Засада, Громадина, Кровь, ро
     next(q.G); eq([q.P.hp, E.viewFor(q.G, 0).fight.heal[E.viewFor(q.G, 0).fight.side]], [12, 2], 'Жажда: здоровье вернулось герою');
   }
 
-  // ---- места ----
+  // ---- мест боя больше нет (версия 42) ----
   {
-    const n = 2, pl = (p, my, en) => F(my, en, { place: p, tier: n }, { place: p, tier: n }), D = () => dummy({ hp: 60 });
-    const a = [D(), D()], b = [D(), D()], c = pl('castle', a, b);
-    ok(last(c, a[0].u)[1] === 64 && last(c, b[0].u)[1] === 64 && ev(c, 'kw').filter((x) => x.k === 'taunt').length === 2, 'Двор замка: крайнему левому +0/+2 за уровень и Провокация — обеим сторонам');
-    const f = pl('forest', a, b); eq(ev(f, 'kw').filter((x) => x.k === 'stealth' && x.v === 1).map((x) => x.u).sort(), [a[1].u, b[1].u].sort(), 'Лесная поляна: крайнему правому — Скрытность');
-    eq(ev(pl('pass', a, b), 'hit').filter((x) => x.d === n).length, 4, 'Горный перевал: урон крайним');
-    eq(ev(pl('mine', a, b), 'kw').filter((x) => x.k === 'stone').length, 2, 'Подземелье: Каменная кожа крайнему правому');
-    const j = pl('joust', [dummy({ atk: 3, hp: 90 })], [dummy({ atk: 3, hp: 90 })]); eq(ev(j, 'hit').filter((x) => x.d === 6).length, 2, 'Турнирное поле: первая атака каждой стороны — двойной урон');
-    const g = pl('grave', [weak(), weak(), D()], [big()]); const sk = ev(g, 'sum').filter((x) => x.m.id === 'tk_hito' && x.s === 0); ok(sk.length === 1 && sk[0].m.atk === n && sk[0].m.hp === n, 'Кладбище: Скелет на месте первого погибшего');
-    const G = newGame({ seed: 14040, players: NAMES8(), mods: { p: 1 } }); act(G, 0, { t: 'hero', id: G.players[0].heroOpts[0] });
-    const seen = []; for (let r = 1; r <= 12; r++) { G.round = r; seen.push(E.placeOf(G)); }
-    ok(new Set(seen).size === 4 && [0, 3, 6, 9].every((i) => seen[i] === seen[i + 1] && seen[i] === seen[i + 2]), 'Место меняется каждые три хода и не повторяется подряд');
-    G.round = 5; const v = E.viewFor(G, 0); ok(v.place === E.placeOf(G) && v.placeLeft === 2 && E.PLACE_LIST[v.ar].id === v.place, 'Вид игрока: место, его арена и сколько ходов осталось');
-    ok(!('place' in E.viewFor(newGame({ seed: 14041, players: NAMES8() }), 0)), 'Без переключателя мест нет');
-    // причал: золото обеим сторонам
-    let pg = null; for (let s = 0; s < 200 && !pg; s++) { const X = newGame({ seed: 15000 + s, players: NAMES8(), mods: { p: 1 } }); if (E.placeOf(X) === 'pier') pg = X; }
-    const Q = pg.players[0]; act(pg, 0, { t: 'hero', id: Q.heroOpts[0] }); Q.hero = 'athena'; Q.board = [E.mkMinion(pg, 't_guard', 0)]; Q.board[0].atk = 99; Q.board[0].hp = 99; next(pg);
-    eq(Q.gold, RULES.goldAt(pg.round) + 1, 'Старый причал: победителю +1 золотой');
-    Q.board = []; for (const p of pg.players.slice(1)) { p.board = [E.mkMinion(pg, 't_guard', 0)]; p.board[0].hp = 99; } next(pg); eq(Q.gold, RULES.goldAt(pg.round) + 2, 'Старый причал: проигравшему +2');
+    eq(E.MOD_KEYS, ['q', 'b', 'o', 'r', 'h', 'g'], 'Дополнительных правил шесть');
+    ok(!newGame({ seed: 14040, players: NAMES8(), mods: { p: 1 } }).mods, 'Переключатель мест боя ничего не включает');
+    // партия версии 41 с местами боя продолжается без них: бои и вид те же, что у партии без переключателя
+    const run = (old) => { const G = newGame({ seed: 14041, players: NAMES8(2).map((p) => Object.assign(p, { bot: 2 })) }); if (old) G.mods = { q: false, b: false, o: false, p: true }; let v; for (let k = 0; k < 80 && G.phase !== 'over'; k++) { v = E.viewFor(G, 0); for (const P of G.players) if (P.alive) { E.botTurn(G, P); P.ready = true; } E.resolveRound(G); } return [G.phase, G.round, G.players.map((p) => p.place), 'place' in v || 'placeLeft' in v, v.ar, E.hasMods(v)]; };
+    eq(run(true), run(false), 'Партия версии 41 с местами боя доигрывается как обычная'); eq(run(true)[0], 'over', 'Партия версии 41 с местами боя доиграна до конца');
   }
 
   // ---- рост героя ----
@@ -2876,12 +2863,9 @@ console.log('Версия 14: Засада, Громадина, Кровь, ро
     ok(gs.length >= 3 && gs.every(([r], i) => r === 5 + 3 * i) && new Set(gs.map((z) => z[1])).size === gs.length, `Гости приходят на 5, 8, 11-м… ходу и не повторяются (${gs.map((z) => z.join(':')).join(' ')})`);
   }
 
-  { // порядок в руке важен для Засады — его можно менять; следующее место боя видно заранее
+  { // порядок в руке важен для Засады — его можно менять
     const { G, P } = fresh(14103), l = ['rb_lookout', 'rb_archer', 'rb_dog'].map((id) => put(G, P, id, 0, P.hand));
     ok(act(G, 0, { t: 'move', u: l[2].u, at: 0 }).ok, 'Переставить в руке'); eq(P.hand.map((x) => x.u), [l[2].u, l[0].u, l[1].u], 'Порядок в руке новый');
-    const H = newGame({ seed: 14104, players: NAMES8(), mods: { p: 1 } }); act(H, 0, { t: 'hero', id: H.players[0].heroOpts[0] });
-    let bad = 0, was = null; for (let i = 0; i < 7; i++) { H.players[0].hp = 30; const v = E.viewFor(H, 0); if (was && v.place !== (was.placeLeft === 1 ? was.placeNext : was.place)) bad++; was = v; next(H); }
-    eq(bad, 0, 'Место боя меняется тогда и на то, что обещано');
   }
 
   // ---- заклинания, Дары, Подвиги, герои ----

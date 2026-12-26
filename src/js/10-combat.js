@@ -6,7 +6,7 @@
 //
 // side: { board: [существа], hand — существа с Засадой в руке, tier, hero, pws — силы героя { ключ: 1 или 2 (усиленная) },
 //   tide — Прилив, perk — что дают Дары (perkSide), om — знамения боя, casts — заклинаний за партию, round — номер хода,
-//   miss — сколько здоровья не хватает герою до полного, volt — сила молнии, накопленная навсегда, place — место боя }.
+//   miss — сколько здоровья не хватает герою до полного, volt — сила молнии, накопленная навсегда }.
 // Существо: { u, id, atk, hp, g, kw: {…}, dr: [...], rel: [реликвии] }. В бою ещё mhp — сколько здоровья можно восстановить
 // (здоровье в начале боя плюс усиления), nofx — копия от Расщепления: без эффектов.
 
@@ -76,7 +76,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   const pw = (s, k) => PW[s][k] || 0;
   // Засада: кто ещё сидит в руке и сколько уже вышло; грабёж — золото на следующий ход; сколько здоровья вернула Жажда
   const amb = sides.map((S, s) => (S.hand || []).map((m) => fighter(m, s, m.u))), ambN = [0, 0];
-  const loot = [0, 0], healed = [0, 0], kills = [0, 0], gone = [0, 0], struck1 = [0, 0];
+  const loot = [0, 0], healed = [0, 0], kills = [0, 0];
   const has = (m, key) => !m.nofx && (CARD[m.id].fx[key] || (m.rd && CARD[m.rd.id].fx[key]));
   // признак самого существа или его всадника; сколько всего даёт признак k у живых стороны s (золотые — вдвое)
   const flag2 = (m, k) => flag(m, k) || (m.rd && !m.nofx && CARD[m.rd.id][k]);
@@ -524,8 +524,6 @@ function runCombat(sideA, sideB, seed, quiet) {
         // вторые силы героев: Хель, Фрейя, Морриган
         if (fr[s] < 2 * pw(s, 'freya2')) { fr[s]++; const t = r.pick(C.alive(s).filter((x) => !x.kw.shield)); if (t) { log.push({ e: 'hero', s }); C.give(t, 'shield'); } }
         if (pw(s, 'morrigan2')) { const t = r.pick(C.alive(1 - s)); if (t) { log.push({ e: 'hero', s }); C.dmg(null, t, pw(s, 'morrigan2'), s); } }
-        // место «Старое кладбище»: на место первого погибшего встаёт Скелет
-        if (!gone[s]++ && sides[s].place === 'grave') { const lv = sides[s].tier || 1; C.summonFor(s, d, 'tk_hito', 0, 1, false, (t) => { t.atk = lv; t.hp = lv; t.mhp = lv; }); }
         // всадник: скакун Нежити оставляет Скелета, сам всадник пересаживается или встаёт пешим
         if (d.rd) {
           if (d.bo && d.bo.bone) { const lv = (sides[s].tier || 1) * d.bo.bone; C.summonFor(s, d, 'tk_hito', 0, 1, false, (t) => { t.atk = lv; t.hp = lv; t.mhp = lv; }); }
@@ -612,16 +610,15 @@ function runCombat(sideA, sideB, seed, quiet) {
     log.push({ e: 'att', u: a.u, t: t.u });
     if (a.kw.stealth) C.take(a, 'stealth');
     // Глубокий ров: первая атака противника — мимо
-    if (nth(1 - s, 'moat', pw(1 - s, 'brigitta2'))) { log.push({ e: 'hero', s: 1 - s }); log.push({ e: 'miss', u: a.u, t: t.u }); struck1[s] = 1; settle(s); return; }
+    if (nth(1 - s, 'moat', pw(1 - s, 'brigitta2'))) { log.push({ e: 'hero', s: 1 - s }); log.push({ e: 'miss', u: a.u, t: t.u }); settle(s); return; }
     const beside = C.near(a), bo = a.bo || {};
     // Поджог и другие эффекты «атакуя» — до удара: погибнет цель — огонь перейдёт дальше
     if (a.kw.fire) C.ignite(a, t, sides[s].tier || 1);
     if (has(a, 'att')) { C.trig(a); fx(a, 'att', t); }
-    // место «Турнирное поле»: первая атака стороны — двойной урон; Повелительница костров: горящий бьёт вдвое слабее
-    let da = a.atk * (sides[s].place === 'joust' && !struck1[s] ? 2 : 1);
+    // Повелительница костров: горящий бьёт вдвое слабее
+    let da = a.atk;
     if (a.burn && anyFlag(1 - s, 'burnWeak')) da = Math.ceil(da / 2);
     const dt = t.atk;
-    struck1[s] = 1;
     // Великий мечник, Одноглазый великан и скакун-Великан бьют обоих соседей цели, Громадина — одного (с Держателем неба — обоих),
     // Торбранд: самое здоровое существо — тоже
     const wide = pw(s, 'torbrand2') && C.top(s, (x) => x.hp) === a ? pw(s, 'torbrand2') : 0;
@@ -717,17 +714,6 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (pw(s, 'ksantia')) firsts('ksantia', en().reverse(), (t) => C.ignite(null, t, lv, s));
     if (pw(s, 'severin2') && my().length && en().length) { const t = top(en(), (x) => x.hp), m = top(my(), (x) => -x.hp), n = Math.min(lv * pw(s, 'severin2'), t.hp - 1); if (n > 0) { h1(); C.point(m, t); C.buff(t, 0, -n); C.buff(m, 0, n); } }
     if (pw(s, 'torbrand')) { const l = en(), n = lv * pw(s, 'torbrand'), a = [...new Set([l[0], l[l.length - 1]])].filter((x) => x && x.atk > 1); if (a.length) { h1(); for (const t of a) C.setAtk(t, Math.max(1, t.atk - n)); } }
-  }
-  // место боя: одно правило для обеих сторон
-  for (const s of [turn, 1 - turn]) {
-    const p = sides[s].place, lv = sides[s].tier || 1, my = C.alive(s);
-    if (!p || !my.length || !['castle', 'forest', 'pass', 'mine'].includes(p)) continue;
-    log.push({ e: 'perk', s, t: 'place' });
-    const last = my[my.length - 1];
-    if (p === 'castle') { C.buff(my[0], 0, 2 * lv); C.give(my[0], 'taunt'); }
-    if (p === 'forest') C.give(last, 'stealth');
-    if (p === 'mine') C.give(last, 'stone');
-    if (p === 'pass') { for (const t of new Set([my[0], last])) hit(t, lv, null); settle(s); }
   }
   // знамения боя (у обеих сторон одни и те же)
   for (const s of [turn, 1 - turn]) {

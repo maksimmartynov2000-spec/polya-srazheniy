@@ -35,7 +35,7 @@ function worker() {
     if (level) { parentPort.postMessage(picks(E, from, to)); return; }
     const sy = new Float64Array(keys.length), sz = new Float64Array(keys.length);
     for (let s = from; s < to; s++) {
-      const G = E.newGame({ seed: s * 7919 + 13, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 3, botSk: 0.95, botStyle: 'bal' })), mods: s % 3 === 0 ? { q: 1, b: 1, o: 1, r: 1, h: 1, g: 1, p: 1 } : null });
+      const G = E.newGame({ seed: s * 7919 + 13, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 3, botSk: 0.95, botStyle: 'bal' })), mods: s % 3 === 0 ? { q: 1, b: 1, o: 1, r: 1, h: 1, g: 1 } : null });
       const X = [];
       for (let i = 0; i < 8; i += 2) { const e = keys.map((k, j) => (rnd() < 0.5 ? -1 : 1) * sig[j]); X.push(e, e.map((v) => -v)); }
       G.players.forEach((p, i) => { p.eps = {}; keys.forEach((k, j) => { p.eps[k] = X[i][j]; }); });
@@ -51,7 +51,7 @@ function picks(E, from, to) {
   const o = {};
   for (const t of E.TRIBE_IDS) if (t !== 'ne') o[t] = [0, 0, 0];
   for (let s = from; s < to; s++) {
-    const G = E.newGame({ seed: s * 7919 + 13, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 3, botSk: 0.95, botStyle: 'bal' })), mods: s % 3 === 0 ? { q: 1, b: 1, o: 1, r: 1, h: 1, g: 1, p: 1 } : null });
+    const G = E.newGame({ seed: s * 7919 + 13, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 3, botSk: 0.95, botStyle: 'bal' })), mods: s % 3 === 0 ? { q: 1, b: 1, o: 1, r: 1, h: 1, g: 1 } : null });
     for (let g = 0; G.phase === 'recruit' && g < 80; g++) E.resolveRound(G);
     for (const t of G.tribes) o[t][0] += 8;
     for (const p of G.players) {

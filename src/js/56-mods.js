@@ -6,7 +6,6 @@
 Object.assign(GLYPH, {
   i_quest: '<path d="M12 6h22a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H14" class="fo"/><path d="M12 6a4 4 0 0 0-4 4v4h8v-4a4 4 0 0 0-4-4zM16 14v28a4 4 0 0 1-8 0M20 16h12M20 22h12M20 28h8"/>',
   i_boon: '<path d="M14 8h20l8 10-18 24L6 18z" class="fo"/><path d="M6 18h36M18 8l-4 10 10 24 10-24-4-10M24 18v24"/>',
-  i_place: '<path d="M24 45C14 32 9 25 9 18a15 15 0 0 1 30 0c0 7-5 14-15 27z" class="fo"/><path d="M17 23V13h3v3h2.500v-3h3v3H28v-3h3v10z" class="f"/>',
   i_guest: '<path d="M9 44V14a15 11 0 0 1 30 0v30z" class="fo"/><path d="M16 44V32q0-6 8-6t8 6v12M24 25a6 6.500 0 1 0 0-13 6 6.500 0 0 0 0 13zM16 17q8-5 16 0M5 44h38"/>',
   i_omen: '<path d="M4 24c6-10 13-14 20-14s14 4 20 14c-6 10-13 14-20 14S10 34 4 24z" class="fo"/><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="3" class="f"/><path d="M24 2v5M10 6l3 4M38 6l-3 4"/>',
 });
@@ -40,7 +39,7 @@ function modsTitle(v) {
   if (m.q) a.push('Подвиг');
   if (m.b) a.push('Дары');
   if (m.r) a.push('Реликвии');
-  if (!a.length) return v.omen ? 'Знамение' : m.p ? 'Место боя' : m.h ? 'Рост героя' : 'Гость таверны';
+  if (!a.length) return v.omen ? 'Знамение' : m.h && m.g ? 'Рост героя и гость' : m.h ? 'Рост героя' : 'Гость таверны';
   return a.length > 1 ? a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1] : a[0];
 }
 // существа с реликвиями (стол и рука)
@@ -52,9 +51,9 @@ function modsBtnHTML(v) {
   const onlyRel = v.mods && v.mods.r && !v.mods.q && !v.mods.b;
   const worn = relicHolders(v.me).reduce((n, m) => n + m.rel.length, 0);
   if (!hasMods(v)) return ''; // обычная партия — кнопки нет
-  const plain = !(v.mods.q || v.mods.b || v.mods.r) && !v.omen; // только место, рост героя или гость
+  const plain = !(v.mods.q || v.mods.b || v.mods.r) && !v.omen; // только рост героя или гость
   const txt = rq ? '!' : q ? (q.done ? '✓' : `${q.n}/${q.need}`) : (v.me.perks || []).length ? String(v.me.perks.length) : onlyRel && worn ? String(worn) : '';
-  const g = plain ? (v.mods.p ? 'i_place' : v.mods.h ? 'i_boon' : 'i_guest') : rq || onlyRel ? 'i_relic' : q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon';
+  const g = plain ? (v.mods.h ? 'i_boon' : 'i_guest') : rq || onlyRel ? 'i_relic' : q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon';
   const t = modsTitle(v);
   return `<button type="button" class="tb mods${v.me.choice || rq ? ' due' : ''}${q && q.done ? ' done' : ''}" id="bMods" title="${esc(t)}" aria-label="${esc(t)}">${glyph(g)}${txt ? `<small>${txt}</small>` : ''}</button>`;
 }
@@ -64,7 +63,7 @@ function modsSheet(v) {
   const me = v.me, q = me.quest;
   const cnt = perkCount(ownPerks(v, me.perks));
   let h = `<h2>${esc(modsTitle(v))}</h2>`;
-  h += placeRow(v) + guestRow(v) + growRow(v) + omenRows(v);
+  h += guestRow(v) + growRow(v) + omenRows(v);
   if (v.mods && v.mods.q) {
     if (q) h += questRow(q);
     else h += `<div class="modrow muted">${glyph('i_quest')}<div><b>Подвиг</b><span>${v.round < 3 ? 'В начале 3-го хода — выбор одной из трёх задач с наградой: лёгкой, средней и трудной.' : 'Не выбран.'}</span></div></div>`;
@@ -88,14 +87,6 @@ function modsSheet(v) {
   if ($('#mdRel')) $('#mdRel').onclick = () => { s.close(); relicSheet(App.view); };
 }
 
-// место боя: правило арены, сколько ещё действует и что потом
-const PLACE = Object.fromEntries(PLACE_LIST.map((p) => [p.id, p]));
-const placeTitle = (id) => `${PLACE[id].name} — «${PLACE[id].rule}»`;
-function placeRow(v) {
-  if (!v.place) return '';
-  return `<div class="modrow plc">${glyph('i_place')}<div><b>Место боя: ${esc(placeTitle(v.place))}</b><span>${esc(PLACE[v.place].text)}</span>`
-    + `<span class="muted">${v.placeLeft > 1 ? `Ещё ${v.placeLeft} ${plural(v.placeLeft, 'ход', 'хода', 'ходов')}` : 'Последний ход здесь'}, потом — ${esc(placeTitle(v.placeNext))}.</span></div></div>`;
-}
 function guestRow(v) {
   if (!v.mods || !v.mods.g) return '';
   let n = v.round; while (n < GUEST_FROM || (n - GUEST_FROM) % GUEST_EVERY || n === v.round) n++;

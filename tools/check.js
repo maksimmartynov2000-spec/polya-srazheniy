@@ -241,10 +241,10 @@ async function views() {
       await page.evaluate(() => showCatalog(showMenu));
       await shot(page, `${name}-${scheme}-10catalog`);
       await layout(page, L + ' существа');
-      for (const tab of ['sl', 'gb', 'gi', 'zo', 'na', 'bu', 'og', 'ne', 'sp', 'heroes', 'places']) {
+      for (const tab of ['sl', 'gb', 'gi', 'zo', 'na', 'bu', 'og', 'ne', 'sp', 'heroes', 'guests']) {
         await page.evaluate((t) => showCatalog(showMenu, t), tab);
         await sleep(60);
-        if (['gb', 'gi', 'na', 'sp', 'heroes', 'places'].includes(tab)) await shot(page, `${name}-${scheme}-10catalog-${tab}`);
+        if (['gb', 'gi', 'na', 'sp', 'heroes', 'guests'].includes(tab)) await shot(page, `${name}-${scheme}-10catalog-${tab}`);
         await layout(page, L + ' существа: ' + tab);
       }
       const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !FIGS[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !HERO_FIG[h.id]).map((h) => h.id)));
@@ -1256,17 +1256,18 @@ async function polish() {
 }
 
 // Единый вид (версия 36): под каждым экраном — деревянный стол, текст читается в обеих темах (контраст не ниже 4,5; крупный — 3)
-// «Версия 38»: Громадины и Кровь на столе, Засада в бою, гость, рост героя, места
+// «Версия 38»: Громадины и Кровь на столе, Засада в бою, гость, рост героя
 async function v14() {
-  console.log('Громадины, Кровь, Засада, гость, рост героя, места боя:');
+  console.log('Громадины, Кровь, Засада, гость, рост героя:');
   const one = async (w, h, scheme) => {
     const { ctx, page, errs } = await open(w, h, scheme);
     const L = `${w}×${h}`, name = `v14-${w}x${h}`;
     await page.evaluate(() => showMenu());
     await page.click('#mNew');
     await page.click('#ngModsSet button[data-s="own"]');
-    for (const k of ['h', 'g', 'p']) await page.click(`#ngMods button[data-k="${k}"]`);
-    await layout(page, `${L}: новая партия, семь переключателей`);
+    for (const k of ['h', 'g']) await page.click(`#ngMods button[data-k="${k}"]`);
+    ok(await page.evaluate(() => document.querySelectorAll('#ngMods button').length === 6 && !/Места боя/.test(document.querySelector('#sheet').textContent)), `${L}: переключателей шесть, мест боя нет`);
+    await layout(page, `${L}: новая партия, шесть переключателей`);
     await shot(page, name + '-new');
     // партия с нужными фракциями: стол из Громадин, витрина с Кровью
     await page.evaluate(() => {
@@ -1309,10 +1310,10 @@ async function v14() {
     ok(new Set(said).size === said.length, `${L}: свойства в окне объяснены по одному разу (${said.join(', ')})`);
     await page.click('#aFirst');
     ok(await page.evaluate(() => App.ctrl.G.players[0].hand.find(isAmb).id === 'rb_cutthroat'), `${L}: «Выйти из Засады первым»`);
-    // место боя в сводке
+    // сводка: гость и рост героя, мест боя нет
     await page.evaluate(() => { closeSheet(); modsSheet(App.view); });
     await sleep(300);
-    ok(await page.evaluate(() => /Место боя/.test(document.querySelector('#sheet').textContent)), `${L}: сводка — место боя`);
+    ok(await page.evaluate(() => { const s = document.querySelector('#sheet').textContent; return /Гость таверны/.test(s) && /Рост героя/.test(s) && !/Мест[оа] боя/.test(s); }), `${L}: сводка — гость и рост героя, мест боя нет`);
     await layout(page, `${L}: сводка`);
     await shot(page, name + '-mods');
     // гость и рост героя
@@ -1338,7 +1339,7 @@ async function v14() {
       App.ctrl.act({ t: 'ready' });
     });
     await until(page, () => App.screen === 'fight', null, 9000);
-    ok(await page.evaluate(() => !!App.view.fight.place), `${L}: у боя есть место`);
+    ok(await page.evaluate(() => !('place' in App.view.fight) && /blob:/.test(document.documentElement.style.getPropertyValue('--arena'))), `${L}: у боя только арена, места с правилом нет`);
     ok(await until(page, () => [...document.querySelectorAll('#fight .frow .card')].some((c) => c.dataset.id === 'rb_archer' || c.dataset.id === 'rb_lookout'), null, 25000), `${L}: из Засады вышли на поле`);
     await shot(page, name + '-fight');
     await page.setViewportSize({ width: h, height: w });
@@ -1368,7 +1369,7 @@ async function v15() {
       await page.click(`#ngModsSet button[data-s="${k}"]`);
       sets[k] = await page.evaluate(() => { const m = modsOpt(); return [m ? MOD_KEYS.filter((x) => m[x]).length : 0, !document.querySelector('#ngMods').hidden]; });
     }
-    ok(JSON.stringify(sets) === JSON.stringify({ none: [0, false], all: [7, false], rnd: [3, false], own: [0, true] }), `${L}: наборы правил — классика, всё, случайные три, свой ${JSON.stringify(sets)}`);
+    ok(JSON.stringify(sets) === JSON.stringify({ none: [0, false], all: [6, false], rnd: [3, false], own: [0, true] }), `${L}: наборы правил — классика, всё, случайные три, свой ${JSON.stringify(sets)}`);
     await page.click('#ngMods button[data-k="q"]');
     ok(await page.evaluate(() => modsOpt().q && !modsOpt().b && /Подвиги/.test(document.querySelector('#ngModsSet [data-s="own"]').textContent)), `${L}: свой набор — выбранное видно в кнопке`);
     await page.click('#ngModsSet button[data-s="none"]');
@@ -1526,7 +1527,7 @@ async function counters() {
       if (n === 8) await shot(page, `v15-lbl-${w}x${h}`);
     }
     if (sizes[0][0] === 1440) { // ни одна вкладка не растянута на весь ряд
-      await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => { App.ctrl.leave(); showMenu(); showCatalog(showMenu, 'places'); }); await sleep(700);
+      await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => { App.ctrl.leave(); showMenu(); showCatalog(showMenu, 'guests'); }); await sleep(700);
       const tab = await page.evaluate(() => { const b = [...document.querySelectorAll('.cat-tabs button')].map((e) => e.getBoundingClientRect()); return [Math.round(Math.max(...b.map((r) => r.width))), new Set(b.map((r) => Math.round(r.top))).size, b.every((r) => r.height >= 43.5)]; });
       ok(tab[0] < 220 && tab[2], `вкладки справочника не растянуты (самая широкая ${tab[0]} px, рядов ${tab[1]})`); await shot(page, 'v15-tabs');
     }
@@ -1711,7 +1712,7 @@ async function look() {
     await go('существа', () => showCatalog(showMenu, 'gb'));
     await go('герои', () => showCatalog(showMenu, 'heroes'));
     await go('реликвии', () => showCatalog(showMenu, 'rel'));
-    await go('места', () => showCatalog(showMenu, 'places'));
+    await go('гости', () => showCatalog(showMenu, 'guests'));
     await go('Наездники', () => showCatalog(showMenu, 'na'));
     await go('испытание', () => { store.set('daily', [{ d: '2026-12-01', p: 2, h: 'marika', n: 13, t: 1, o: 5, ot: 2 }, { d: '2026-12-02', p: 7, h: 'ursula', n: 9, t: 3, o: 3, ot: 4 }, { d: '2026-12-03', p: 4, h: 'kazimir', n: 12, t: 5 }]); showMenu(); dailySheet(); });
     await go('испытание, место второго', () => { closeSheet(); dailyRival('2026-12-02', dailySheet); });
@@ -1740,7 +1741,7 @@ async function look() {
     await go('на кого посадить', () => { closeSheet(); cardTap('hand', App.ctrl.G.players[0].hand[0].u); document.querySelector('#aRide').click(); });
     await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hand = ['rb_archer', 'rb_cutthroat'].map((id) => mkMinion(G, id, 0)); App.update(); });
     await go('Засада в руке', () => { closeSheet(); cardTap('hand', App.ctrl.G.players[0].hand[1].u); });
-    await go('сводка', () => { closeSheet(); App.ctrl.G.mods = { h: true, g: true, p: true, q: true }; App.update(); closeSheet(); modsSheet(App.view); });
+    await go('сводка', () => { closeSheet(); App.ctrl.G.mods = { h: true, g: true, q: true }; App.update(); closeSheet(); modsSheet(App.view); });
     await go('гость', () => { closeSheet(); const G = App.ctrl.G, P = G.players[0]; P.choice = null; G.guest = 'taxman'; offerGuest(G, P); App.sotWait = 0; App.update(); });
     await go('рост героя', () => { closeSheet(); const G = App.ctrl.G, P = G.players[0]; P.choice = null; offerGrow(G, P); App.sotWait = 0; App.update(); });
     await go('Подвиг', () => { closeSheet(); const G = App.ctrl.G; G.players[0].choice = null; offerQuests(G, G.players[0]); App.sotWait = 0; App.update(); });

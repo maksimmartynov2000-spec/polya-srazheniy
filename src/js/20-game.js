@@ -60,7 +60,7 @@ function newGame(opts) {
   if (opts.daily) G.daily = opts.daily; // «Испытание дня»: дата
   if (opts.mods && MOD_KEYS.some((k) => opts.mods[k])) {
     G.mods = { q: !!opts.mods.q, b: !!opts.mods.b, o: !!opts.mods.o };
-    for (const k of ['r', 'h', 'g', 'p']) if (opts.mods[k]) G.mods[k] = true;
+    for (const k of ['r', 'h', 'g']) if (opts.mods[k]) G.mods[k] = true;
     if (G.mods.o) G.omen = opts.omen || r.pick(OMEN_LIST).id;
   }
   // opts.pick — фракции, которые выбрал игрок (до пяти); недостающие — случайные
@@ -1362,8 +1362,7 @@ function resolveRound(G) {
     P.fxl = [];
   }
   const om = omenFight(G);
-  const place = placeOf(G); // место боя
-  const side = (P) => { const S = fightSide(G, P); P.missF = S.miss; return Object.assign(S, { om, place, round: G.round }); };
+  const side = (P) => { const S = fightSide(G, P); P.missF = S.miss; return Object.assign(S, { om, round: G.round }); };
   G.fights = [];
   // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
   const cap = !omenOn(G, 'o_blood') && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
@@ -1378,8 +1377,8 @@ function resolveRound(G) {
     const A = playerOf(G, a);
     let Bs, B = null;
     if (b === -1) {
-      if (G.ghost) Bs = Object.assign({}, G.ghost, { om, place, round: G.round });
-      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? Object.assign(side(o), { board: clone(o.board) }) : { board: [], tier: 1, hero: null, place }; }
+      if (G.ghost) Bs = Object.assign({}, G.ghost, { om, round: G.round });
+      else { const o = r.pick(aliveP(G).filter((p) => p.pid !== a)); Bs = o ? Object.assign(side(o), { board: clone(o.board) }) : { board: [], tier: 1, hero: null }; }
     } else B = playerOf(G, b);
     const res = runCombat(side(A), B ? side(B) : Bs, r.int(4294967296));
     // «Перемирие»: урон вдвое меньше, с округлением вверх
@@ -1393,7 +1392,6 @@ function resolveRound(G) {
     const pre = { [a]: [A.hp, A.armor || 0] };
     if (B) pre[b] = [B.hp, B.armor || 0];
     const f = { round: G.round, a, b, w: res.w, dmg, full: dmg0 > dmg1 ? dmg0 : 0, pre, log: res.log, ghost: b === -1 ? (G.ghost ? { name: G.ghost.name, hero: G.ghost.hero, pw: G.ghost.pw } : { name: 'Отражение', hero: null }) : null };
-    if (place) f.place = place;
     // Жажда и Казимир вернули здоровье — до урона за бой
     [[A, 0], [B, 1]].forEach(([X, s]) => { if (X && res.heal[s]) { X.hp = Math.min(RULES.hp, X.hp + res.heal[s]); (f.heal = f.heal || [0, 0])[s] = res.heal[s]; } });
     G.fights.push(f);
@@ -1429,9 +1427,8 @@ function resolveRound(G) {
         questEv(G, X, 'lucky', fs.lucky[s]);
         questEv(G, X, 'reb', fs.reb[s]);
         questEv(G, X, 'amb', fs.amb[s]);
-        // грабёж Разбойников, место «Старый причал», Дар «Сытный ужин»
+        // грабёж Разбойников, Дар «Сытный ужин»
         if (res.loot[s]) X.bank = (X.bank || 0) + res.loot[s];
-        if (place === 'pier' && res.w >= 0) X.bank = (X.bank || 0) + (X.won ? 1 : 2);
         if (X.won && perkN(X, 'f4_va1')) X.hp = Math.min(RULES.hp, X.hp + 3 * perkN(X, 'f4_va1'));
         if (X.won && omenOn(G, 'o_spoils')) X.bank = (X.bank || 0) + 1;
         X.bank = (X.bank || 0) + (X.won ? pwN(X, 'darina') : 0);
@@ -1528,9 +1525,8 @@ function viewFor(G, pid) {
   return {
     v: G.v, round: G.round, phase: G.phase, me, mods: G.mods || null,
     tide: P ? P.tide || 0 : 0, rated: !!G.rated, omen: G.omen || null, omen2: G.omen2 || null, tribes: G.tribes,
-    // номер арены боя (44f-arena), у всех игроков один; с местами — арена этого хода, ещё её правило и сколько ходов осталось
-    ar: G.mods && G.mods.p ? placeIdx(G) : G.seed % 420,
-    ...(G.mods && G.mods.p ? { place: placeOf(G), placeLeft: PLACE_TURNS - Math.max(0, G.round - 1) % PLACE_TURNS, placeNext: PLACE_LIST[placeIdx({ seed: G.seed, round: Math.max(1, G.round) + PLACE_TURNS })].id } : {}),
+    // номер арены боя (44f-arena), у всех игроков один
+    ar: G.seed % 420,
     guest: G.guest || null, daily: G.daily || null,
     opp: P ? nextOpp(G, pid) : null,
     ghost: G.ghost ? { name: G.ghost.name, hero: G.ghost.hero, pw: G.ghost.pw } : null,
@@ -1538,6 +1534,6 @@ function viewFor(G, pid) {
       // модуль (видно у соперников по нажатию на героя): Дары и Подвиг; реликвии — на столе в boards
       ...(G.mods ? { grow: p.grow || null, perks: p.perks || [], quest: p.quest ? { id: p.quest.id, n: p.quest.n, need: p.quest.need, r: p.quest.r, done: p.quest.done, d: p.quest.d || 0, g: p.quest.g || 0 } : null } : {}) })),
     boards: G.boards,
-    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, full: f.full || 0, pre: f.pre || null, log: f.log, ghost: f.ghost, side: f.a === pid ? 0 : 1, place: f.place || null, heal: f.heal || null, saved: f.saved == null ? null : f.saved } : null,
+    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, full: f.full || 0, pre: f.pre || null, log: f.log, ghost: f.ghost, side: f.a === pid ? 0 : 1, heal: f.heal || null, saved: f.saved == null ? null : f.saved } : null,
   };
 }

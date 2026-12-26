@@ -1,5 +1,5 @@
 // Баланс: тысячи партий ботами, итоги по фракциям, героям и существам.
-// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами, Знамениями, ростом героя, гостями и местами] [--relics — с Реликвиями] [--spells — по заклинаниям]
+// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами, Знамениями, ростом героя и гостями] [--relics — с Реликвиями] [--spells — по заклинаниям]
 //   [--rand — боты выбирают Подвиг, Дар и Реликвию случайно: честная цена каждой вещи, без умения бота выбирать]
 //   [--buys — по покупкам: кто купил существо хоть раз, с каким местом, оставил ли до конца] [--wipes — бои, где до первой атаки погибло 3+ существа]
 // Фракция игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
@@ -47,7 +47,7 @@ function wipes(E, G, acc) {
 }
 function play(E, seed, mode, mods, relics, acc) {
   const lv = (i) => (mode === 'strong' ? 3 : mode === 'medium' ? 2 : 1 + (i % 3));
-  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods || relics ? { q: mods ? 1 : 0, b: mods ? 1 : 0, o: mods ? 1 : 0, r: relics ? 1 : 0, h: mods ? 1 : 0, g: mods ? 1 : 0, p: mods ? 1 : 0 } : null });
+  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods || relics ? { q: mods ? 1 : 0, b: mods ? 1 : 0, o: mods ? 1 : 0, r: relics ? 1 : 0, h: mods ? 1 : 0, g: mods ? 1 : 0 } : null });
   let guard = 0;
   while (G.phase === 'recruit' && guard++ < 80) { E.resolveRound(G); if (acc) wipes(E, G, acc); }
   const out = [];
@@ -56,7 +56,7 @@ function play(E, seed, mode, mods, relics, acc) {
     const cnt = {};
     for (const x of b.concat(b.filter((m) => m.rd).map((m) => m.rd))) { const c = E.CARD[x.id]; if (c.token) continue; for (const t of E.tribesOf(c)) if (t !== 'ne' && (G.tribes || []).includes(t)) cnt[t] = (cnt[t] || 0) + (b.includes(x) ? 1 : 0.5); } // всадник в паре — за полсущества: места он не занимает
     const tr = Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'none';
-    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), relCh: RELS.get(p) || [], perkSrc: PERKS.get(p) || [], quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, qd: p.quest ? p.quest.d || 0 : null, omen2: G.omen2 || null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.concat(b.filter((m) => m.rd).map((m) => m.rd)).filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, grow: p.balGrow || null, guest: p.balGuest || [], place0: E.placeOf(G), buy: BUY.get(p) || {} });
+    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), relCh: RELS.get(p) || [], perkSrc: PERKS.get(p) || [], quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, qd: p.quest ? p.quest.d || 0 : null, omen2: G.omen2 || null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.concat(b.filter((m) => m.rd).map((m) => m.rd)).filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, grow: p.balGrow || null, guest: p.balGuest || [], buy: BUY.get(p) || {} });
   }
   return out;
 }

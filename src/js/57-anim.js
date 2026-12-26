@@ -40,11 +40,10 @@ function fxFloat(x, y, text, cls, ms) {
   ], { duration: ms || 1100, easing: 'ease-out' });
 }
 // «Ход N» крупно посередине в начале хода (решение владельца от 19.12.2026), без звука; номер хода всё время виден на кнопке меню
-function fxTurn(n, rm, sub) {
+function fxTurn(n, rm) {
   const t = $('#tav'), r = t ? t.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
   const d = fxEl('turnb', r.left + r.width / 2, r.top + r.height * 0.42);
   d.textContent = 'Ход ' + n;
-  if (sub) d.appendChild(htmlEl(`<small>${esc(sub)}</small>`));
   const c = 'translate(-50%, -50%)';
   return fxRun(d, rm ? [{ transform: c, opacity: 0 }, { transform: c, opacity: 1, offset: 0.2 }, { transform: c, opacity: 1, offset: 0.75 }, { transform: c, opacity: 0 }] : [
     { transform: c + ' scale(.7)', opacity: 0 },
@@ -258,9 +257,7 @@ function animateTable(prev, v) {
   // новый ход (или первый показ): витрина выкладывается по одной
   if (!prev || prev.round !== v.round || prev.other) {
     const turn = !!(prev && prev.round !== v.round);
-    // место боя сменилось — подпись под «Ход N»
-    const moved = v.place && (v.round - 1) % PLACE_TURNS === 0;
-    if (turn) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm, moved ? 'Место боя: ' + PLACE[v.place].rule : ''); }
+    if (turn) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm); }
     // окна выбора ждут конца показа (gameSheets): сначала «Ход N» и эффекты начала хода, потом окно
     const k = ++SOT_N, t0 = performance.now(), r0 = FXL_RUN;
     App.sotWait = k;

@@ -800,9 +800,9 @@ function oppSideFor(G, P) {
   const o = nextOpp(G, P.pid);
   if (o == null) return null;
   // чужая рука не видна: кто сидит в Засаде, бот не знает
-  if (o === -1) return G.ghost ? Object.assign({}, G.ghost, { hand: [], place: placeOf(G), round: G.round }) : null;
+  if (o === -1) return G.ghost ? Object.assign({}, G.ghost, { hand: [], round: G.round }) : null;
   const Q = playerOf(G, o);
-  return Q && Q.board.length ? Object.assign(fightSide(G, Q), { hand: [], place: placeOf(G), round: G.round }) : null;
+  return Q && Q.board.length ? Object.assign(fightSide(G, Q), { hand: [], round: G.round }) : null;
 }
 function botArrangeSim(G, P, sk) {
   const opp = oppSideFor(G, P);
@@ -810,7 +810,7 @@ function botArrangeSim(G, P, sk) {
   const full = sk >= SMART_SK ? { om: omenFight(G), casts: P.casts || 0 } : null; // сильные учитывают и знамения боя
   if (full) opp.om = full.om;
   const r = gameRng(G);
-  const mine = Object.assign(fightSide(G, P), { tide: tideExp(G, P), place: placeOf(G), round: G.round }, full);
+  const mine = Object.assign(fightSide(G, P), { tide: tideExp(G, P), round: G.round }, full);
   const mk = (board) => Object.assign({}, mine, { board });
   const seeds = [];
   for (let i = 0; i < (sk >= 0.85 ? 4 : 3); i++) seeds.push(r.int(1e9));
