@@ -9,7 +9,7 @@ const poolTotal = (G) => {
   let n = 0;
   for (const id of POOL_IDS) n += G.pool[id] || 0;
   const cnt = (x) => (CARD[x.id].token || CARD[x.id].grown ? 0 : x.g ? 3 : 1); // взрослые из Всходов — не из пула
-  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [])) if (!x.sp) { n += cnt(x); for (const y of x.mg || []) n += cnt(y); }
+  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [], (p.sleep || []).map((y) => y.m), p.board.filter((y) => y.rd).map((y) => y.rd))) if (!x.sp) { n += cnt(x); for (const y of x.mg || []) n += cnt(y); }
   return n;
 };
 const pool0 = (G) => POOL_IDS.filter((id) => E.tribesOf(CARD[id]).some((t) => t === 'ne' || G.tribes.includes(t))).reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
@@ -21,7 +21,7 @@ function look(G, err) {
     if (p.hp > RULES.hp || (p.alive && p.hp < 1)) err('здоровье ' + p.hp);
     if (p.alive && p.board.some((x) => x.hp <= 0)) err('на столе мёртвые: ' + p.board.filter((x) => x.hp <= 0).map((x) => x.id));
     const max = RULES.shopSize[p.tier] + (E.pwN(p, 'hermes') ? 1 : 0) + (E.omenOn(G, 'o_wide') ? 1 : 0);
-    if (p.alive && (p.shop.length > (G.mods ? 9 : 8) || (p.hero !== 'scheherazade' && p.shop.filter((x) => !x.sp).length > max))) err(`витрина ${p.hero} ${p.shop.map((x) => x.id)}`);
+    if (p.alive && (p.shop.length > (G.mods ? 9 : 8) || (!['scheherazade', 'gretta', 'lukan'].includes(p.hero) && p.shop.filter((x) => !x.sp).length > max))) err(`витрина ${p.hero} ${p.shop.map((x) => x.id)}`);
   }
   if (poolTotal(G) !== pool0(G)) err('пул разошёлся');
   const us = new Set();

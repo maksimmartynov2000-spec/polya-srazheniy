@@ -67,8 +67,8 @@ CARD_LIST.push(
 );
 
 HERO_LIST.push(
-  { id: 'morrigan', name: 'Вивиана', title: 'чародейка воронов', tribe: 'ce', armor: 5, power: { name: 'Карканье ворона', cost: 1, text: 'Добавляет в витрину случайное заклинание.' } },
-  { id: 'dagda', name: 'Альдемар', title: 'архимаг', tribe: 'ce', armor: 10, power: { name: 'Отголосок магии', cost: null, text: 'После того как вы применили заклинание, случайное ваше существо получает +1/+1.' } },
+  { id: 'morrigan', name: 'Вивиана', title: 'чародейка воронов', tribe: 'ce', armor: 5, power: { name: 'Карканье ворона', cost: null, text: 'В вашей витрине на одно заклинание больше.' } },
+  { id: 'dagda', name: 'Альдемар', title: 'архимаг', tribe: 'ce', armor: 10, power: { name: 'Отголосок магии', cost: null, text: 'Заклинание на выбранное существо действует и на его соседа справа.' } },
   { id: 'rostam', name: 'Арвид', title: 'всадник дракона', tribe: 'pe', armor: 4, power: { name: 'Драконий аппетит', cost: 1, text: 'Случайное ваше существо поглощает существо из витрины.' } },
   { id: 'scheherazade', name: 'Мирабель', title: 'сказительница', tribe: 'pe', armor: 15, power: { name: 'Ещё одна сказка', cost: 0, text: 'Добавляет в витрину существо уровня вашей таверны.' } },
 );

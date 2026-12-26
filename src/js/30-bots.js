@@ -313,7 +313,7 @@ function botValue13(G, P, m, inShop, mates, left) {
   if (m.id === 'rp_arena') { const seen = {}; let ok = 1; for (const x of mates) for (const t of tribesOf(CARD[x.id])) if (t !== 'ne') { if (seen[t]) ok = 0; seen[t] = 1; } v += ok ? 4 * mates.length : 0; }
   return v;
 }
-// версия 14: Засада (Разбойники), Громадины (Великаны), Кровь и Жажда (Вампиры), союзы
+// версия 14: Засада (Разбойники), Громадины (Великаны), Кровь и Жажда (Вампиры)
 const AMB_FANS = { rb_dog: 2, rb_singer: 1.6, rb_king: 4.5, rb_keeper: 5, rb_fence: 0.8, rb_ataman: 1.5, rb_storm: 3, rb_shadow: 2.5 };
 const BIG_FANS = { gi_herder: 1, gi_shepherd: 1.2, gi_cook: 2.4, gi_tailor: 1.6, gi_cloud: 3, gi_king: 5, gi_sky: 3 };
 const HEAL_FANS = { va_countess: 1.4, va_singer: 1.5, va_count: 2.6 };
@@ -358,13 +358,6 @@ function botValue14(G, P, m, inShop) {
   if (m.id === 'va_cup' && inShop) v += mates.length ? 5 : 0;
   if (m.id === 'va_first') v += 0.5 * miss;
   if (inShop && c.blood) v += 6 - bloodPrice(P, c.blood);
-  // союзы: существо, с которым союз сложился (без которого распадётся), и шаг к союзу
-  if (G.ally && !c.token) for (const pr of G.ally) {
-    const t = cardIs(c, pr[0]) ? 0 : cardIs(c, pr[1]) ? 1 : -1;
-    if (t < 0) continue;
-    const a = allyCount(mates, pr[t]), b = allyCount(mates, pr[1 - t]);
-    if (a === ALLY_NEED - 1 && b >= ALLY_NEED) v += 2 + 0.9 * P.tier; else if (a < ALLY_NEED && b >= 1) v += 0.8;
-  }
   return v;
 }
 // вещь — на кого надеть: свойство — тому, у кого его нет и кому оно больше даст; Бойцу и любителям вещей — в первую очередь
