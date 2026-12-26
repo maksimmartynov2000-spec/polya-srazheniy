@@ -428,7 +428,7 @@ function runCombat(sideA, sideB, seed, quiet) {
       if (on.silenceHunt && C.alive(ks).some((f) => flag(f, 'silenceHunt'))) { d.silent = 1; log.push({ e: 'mute', u: d.u, by: k.u }); }
     }
     // Ранульф: вожак убил — сосед справа атакует; Вальдрик: первый убитый встаёт на вашу сторону
-    if (pw(ks, 'ranulf2') && k === lead[ks][0] && live(k)) { const a = C.alive(ks), x = a[a.indexOf(k) + 1]; if (x && !isBuild(x) && x.atk > 0 && nth(ks, 'pack', 2 * pw(ks, 'ranulf2'))) { log.push({ e: 'hero', s: ks }); rush.push(x); } }
+    if (pw(ks, 'ranulf2') && k === lead[ks][0] && live(k)) { const a = C.alive(ks), x = a[a.indexOf(k) + 1]; if (x && !isBuild(x) && x.atk > 0 && nth(ks, 'pack', 3 * pw(ks, 'ranulf2'))) { log.push({ e: 'hero', s: ks }); rush.push(x); } }
     if (pw(ks, 'susanoo') && d.atk > 0 && nth(ks, 'rise', pw(ks, 'susanoo'))) q.push(() => { log.push({ e: 'hero', s: ks }); if (!C.summonFor(ks, live(k) ? k : null, 'tk_hito', 0, 1, false, (t) => { t.atk = d.atk; t.hp = 1; t.mhp = 1; }).length) cnt[ks].rise--; });
     if (k.bo && k.bo.gold && !k.gk1) { k.gk1 = 1; C.loot(ks, k.bo.gold, k); }
     // Марика и Казимир: первые убийства за бой; Жажда — здоровье герою (у Прародителя — у всех и без предела)
@@ -694,7 +694,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     hero('isis', () => { const t = r.pick(my().filter((x) => !x.kw.reborn)); if (!t) return false; h1(); C.give(t, 'reborn'); });
     // вторые силы и герои Пиратов
     if (pw(s, 'athena2')) firsts('athena2', my().filter((x, i) => i < pw(s, 'athena2') && !x.kw.shield), (t) => C.give(t, 'shield'));
-    if (pw(s, 'thor2')) { const t = top(my(), (x) => x.atk), n = 4 * (pw(s, 'thor2') - 1); if (t) { h1(); if (n) C.buff(t, n, n); if (!t.kw.wind) C.give(t, 'wind'); } }
+    if (pw(s, 'thor2')) { const t = top(my(), (x) => x.atk), n = pw(s, 'thor2') > 1 ? 4 : 1; if (t) { h1(); C.buff(t, n, n); if (!t.kw.wind) C.give(t, 'wind'); } }
     if (pw(s, 'ra2') && en().some((x) => x.atk > 1)) { h1(); for (const t of en()) if (t.atk > 1) C.setAtk(t, Math.max(1, t.atk - pw(s, 'ra2'))); }
     if (pw(s, 'isis2')) firsts('isis2', my().filter((x, i) => i < pw(s, 'isis2') && !x.kw.regen), (t) => C.give(t, 'regen'));
     if (pw(s, 'babayaga2')) { const l = r.shuffle(en().filter((x) => x.atk > 1)); firsts('babayaga2', l, (t) => C.setAtk(t, Math.floor(t.atk / 2))); }
@@ -711,7 +711,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (pw(s, 'ranulf')) firsts('ranulf', my().filter((x) => !x.kw.hunt && !isBuild(x)).sort((a, b) => b.atk - a.atk), (t) => C.give(t, 'hunt'));
     if (pw(s, 'tlaloc2')) { const kws = (x) => kwList(x).filter((k) => !KW_BODY.includes(k)).length; firsts('tlaloc2', en().filter(kws).sort((a, b) => kws(b) - kws(a)), (t) => C.strip(t)); }
     if (pw(s, 'veles2') && hasRoom(onBoard(s))) { const n = 2 * lv * pw(s, 'veles2'); h1(); C.summonFor(s, null, 'tk_beast', 0, 1, false, (t) => { t.atk = n; t.hp = n; t.mhp = n; }); }
-    if (pw(s, 'brigitta') && hasRoom(onBoard(s))) { const n = 3 * lv * pw(s, 'brigitta'); h1(); C.summonFor(s, 'first', 'tk_wall', 0, 1, false, (t) => { t.hp = n; t.mhp = n; }); }
+    if (pw(s, 'brigitta') && hasRoom(onBoard(s))) { const n = 4 * lv * pw(s, 'brigitta'); h1(); C.summonFor(s, 'first', 'tk_wall', 0, 1, false, (t) => { t.hp = n; t.mhp = n; }); }
     if (pw(s, 'osvin2')) firsts('osvin2', r.shuffle(en().filter((x) => x.atk > 0 && !isBuild(x))), (t) => { t.stun = 1; log.push({ e: 'stun', u: t.u, v: 1 }); });
     if (pw(s, 'ksantia')) firsts('ksantia', en().reverse(), (t) => C.ignite(null, t, lv, s));
     if (pw(s, 'severin2') && my().length && en().length) { const t = top(en(), (x) => x.hp), m = top(my(), (x) => -x.hp), n = Math.min(lv * pw(s, 'severin2'), t.hp - 1); if (n > 0) { h1(); C.point(m, t); C.buff(t, 0, -n); C.buff(m, 0, n); } }

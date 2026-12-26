@@ -8,13 +8,13 @@ HERO_LIST.push(
     power: { name: 'Первый камень', cost: null, text: 'Вы начинаете партию со Сторожевой вышкой на столе.' },
     power2: { name: 'Крепкий фундамент', cost: null, text: 'Ваши Постройки, выставленные из руки, сразу двухэтажные.' } },
   { id: 'brigitta', name: 'Бригитта', title: 'хозяйка каменоломни', tribe: 'zo', armor: 9,
-    power: { name: 'Каменный заслон', cost: null, text: 'В начале боя, если есть место, слева встаёт Крепостная стена с Провокацией: 0 атаки и по 3 здоровья за уровень вашей таверны.' },
+    power: { name: 'Каменный заслон', cost: null, text: 'В начале боя, если есть место, слева встаёт Крепостная стена с Провокацией: 0 атаки и по 4 здоровья за уровень вашей таверны.' },
     power2: { name: 'Глубокий ров', cost: null, text: 'Первая атака противника в каждом бою — мимо.' } },
   { id: 'rogneda', name: 'Рогнеда', title: 'степная воительница', tribe: 'na', needs: 'na', armor: 10,
     power: { name: 'Пересадка', cost: null, text: 'Когда в бою погибает первый ваш скакун, всадник пересаживается на его соседа, если тот без всадника.' },
     power2: { name: 'Из седла в бой', cost: null, text: 'Ваши всадники, сойдя со скакуна в бою, сразу атакуют.' } },
   { id: 'eldar', name: 'Эльдар', title: 'табунщик', tribe: 'na', needs: 'na', armor: 6,
-    power: { name: 'Вольные всадники', cost: 2, text: 'Кладёт в вашу руку Юного наездника 2/2 и ещё +1/+1 за каждый уровень таверны выше 1-го.' },
+    power: { name: 'Вольные всадники', cost: 2, text: 'Кладёт в вашу руку Юного наездника 1/2 и ещё +1/+1 за каждый уровень таверны выше 1-го.' },
     power2: { name: 'Степной налёт', cost: null, text: 'Первые две атаки ваших существ в бою — без ответного урона.' } },
   { id: 'velimira', name: 'Велимира', title: 'дочь грома', tribe: 'bu', needs: 'bu', armor: 3,
     power: { name: 'Гроза в крови', cost: null, text: 'У вас всегда есть туча, и вашей молнии нужно на один заряд меньше.' },
@@ -44,7 +44,7 @@ HERO_LIST.push(
 Object.assign(POW_UP, {
   gijom: 'В вашу руку сразу попадает Подъёмный мост, а Сторожевые вышки стреляют вдвое сильнее.',
   gijom2: 'Ваши Постройки, выставленные из руки, сразу трёхэтажные.',
-  brigitta: 'В начале боя, если есть место, слева встаёт Крепостная стена с Провокацией: 0 атаки и по 6 здоровья за уровень вашей таверны.',
+  brigitta: 'В начале боя, если есть место, слева встаёт Крепостная стена с Провокацией: 0 атаки и по 8 здоровья за уровень вашей таверны.',
   brigitta2: 'Первые две атаки противника в каждом бою — мимо.',
   rogneda: 'Когда в бою погибают первые три ваших скакуна, всадник каждый раз пересаживается на соседа, если тот без всадника.',
   rogneda2: 'Ваши всадники, сойдя со скакуна в бою, получают Щит и сразу атакуют.',
@@ -105,13 +105,13 @@ const HFX = {
   bruna: { sot(R, n) { if (R.G.round % (n > 1 ? 2 : 4) || !R.P.board.length) return; const t = R.P.board[R.P.board.length - 1]; if (t.atk) R.buff(t, 0, t.atk); } },
   shmyg: { sot(R, n) { rollDie(R, n); }, roll(R, n) { rollDie(R, n); } },
   zhil2: { sot(R, n) { if (R.G.round > 1 && R.P.won) for (let i = 0; i < n; i++) R.giveSpell(1); } },
-  lukan2: { sot(R, n) { if (R.G.round > 1 && R.P.won) R.offer((R.P.foeB || []), n); } },
+  lukan2: { sot(R, n) { if (R.G.round > 1 && R.P.won) R.offer((R.P.foeB || []), n + 1); } },
   gretta: { sot(R, n) { if (R.G.round > 1) R.offer((R.P.fell || []).slice(0, n), n); } },
   scheherazade2: { cold(R, n) { for (const m of R.P.shop) if (!m.sp) R.buff(m, 2 * n, 2 * n); } },
   // ---- конец хода ----
   hercules: { eot(R, n) {
     const P = R.P, got = [];
-    for (const t of R.shuffle(G_TRIBES(R.G))) { const m = got.length < 3 && R.rand(P.board.filter((x) => isTribe(x, t) && !got.includes(x))); if (m) { got.push(m); R.buff(m, n, n); } }
+    for (const t of R.shuffle(G_TRIBES(R.G))) { const m = got.length < 2 && R.rand(P.board.filter((x) => isTribe(x, t) && !got.includes(x))); if (m) { got.push(m); R.buff(m, n, n); } }
   } },
   // ---- покупка ----
   hilda2: { buy(R, n, m) { if (everyNth(R.P, 'hb', n > 1 ? 2 : 3) && !m.kw.stone) R.give(m, 'stone'); } },

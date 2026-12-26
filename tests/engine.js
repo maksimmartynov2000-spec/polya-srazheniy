@@ -473,7 +473,7 @@ function soloT(seed, hero) {
   act(G, 0, { t: 'play', u: k.u });
   const tok = P.board.find((x) => x.id === 'tk_hito');
   ok(tok && P.board.indexOf(tok) === P.board.indexOf(P.board.find((x) => x.id === 'jp_kodama')) + 1, 'Кодама: Скелет справа от себя');
-  ok(tok && tok.atk === 3 && tn.atk === CARD.jp_tanuki.atk + 1 && tg.atk === CARD.jp_tengu.atk, 'Таверна: Тэнгу усиливает Скелет (+2/+2), Тануки растёт');
+  ok(tok && tok.atk === 1 + TX('jp_tengu') && tn.atk === CARD.jp_tanuki.atk + 1 && tg.atk === CARD.jp_tengu.atk, 'Таверна: Некромант усиливает Скелет, Упырь растёт');
   const z = put(G, P, 'jp_zashiki', 0);
   for (const p of G.players) p.ready = true;
   const n0 = P.board.length;
@@ -1684,11 +1684,11 @@ console.log('Яд, Прилив:');
   }
   // переделанные карты (19.12.2026)
   {
-    // Аббат монастыря: возродившееся существо +2/+2
+    // Аббат монастыря: возродившееся существо получает прибавку
     const ab = m('eg_khepri', { atk: 0, hp: 50 }), sc = m('eg_scarab', { atk: 1, hp: 1 });
     const r = runCombat(sd([sc, ab]), sd([m('t_guard', { atk: 5, hp: 99, kw: {} })]), 2);
     const rb = ev(r, 'sum').find((e) => e.reborn);
-    ok(rb && ev(r, 'buf').some((e) => e.u === rb.m.u && e.atk === CARD.eg_scarab.atk + 2), 'Аббат монастыря: возродившееся существо +2/+2');
+    ok(rb && ev(r, 'buf').some((e) => e.u === rb.m.u && e.atk === CARD.eg_scarab.atk + TX('eg_khepri')), 'Аббат монастыря: возродившееся существо получает прибавку');
     // Северная травница: Посмертие — существам с Посмертием +1/+1
     // Костяной барабанщик: два Скелета; Комендант: Ополченец с Провокацией
     const r4 = runCombat(sd([m('jp_kappa')]), sd([m('t_guard', { atk: 0, hp: 9, kw: {} })]), 2);
@@ -2480,7 +2480,7 @@ console.log('Версия 13: Последний удар, Всходы, куб�
     ok((P.fxl || []).some((e) => e.k === 'dice' && e.n === 6), 'Бросок виден в журнале (для экрана)');
     const gm = put(G, P, 'gb_gambler', 0), dr = put(G, P, 'gb_drum', 0), ch = put(G, P, 'gb_cheat', 0); const x0 = [gm.atk, ch.atk, br.atk];
     P.gold = 0; const th = put(G, P, 'gb_thief', 0); act(G, 0, { t: 'sell', u: th.u });
-    ok(P.gold === 1 + 2 && gm.atk === x0[0] + 3 + 2 && ch.atk === x0[1] + 3 + 2 && br.atk === x0[2] + 2, 'Удача в таверне: Карманник +2 золотых, Игрок и Шулер +3/+3, Барабанщик — Гоблинам +2/+2');
+    ok(P.gold === 1 + TX('gb_thief') && gm.atk === x0[0] + TX('gb_gambler') + TX('gb_drum') && ch.atk === x0[1] + TX('gb_cheat') + TX('gb_drum') && br.atk === x0[2] + TX('gb_drum'), 'Удача в таверне: Карманник — золото, Игрок и Шулер растут, Барабанщик — всем Гоблинам');
     P.board = P.board.filter((x) => x.id === 'gb_fate'); const g0 = put(G, P, 't_guard', 0), ck = P.board.map((x) => [x, x.atk, x.hp]); void g0; play(G, P, 'gb_cook'); ok(ck.some(([x, a, h]) => x.atk === a + 6 && x.hp === h + 6), 'Гоблин-повар: +6/+6 другому');
     P.board = P.board.filter((x) => x.id === 'gb_fate'); const kg = put(G, P, 'gb_king', 0), k0 = kg.atk, sh = put(G, P, 'gb_shroom', 0); P.gold = 0; put(G, P, 'gb_banker', 0); next(G);
     ok(kg.atk >= k0 + 4, 'Король гоблинов: при удаче +4/+4'); eq(P.gold - P.maxGold, 3, 'Гоблин-ростовщик: при удаче 3 золотых в начале хода');
@@ -2843,7 +2843,7 @@ console.log('Версия 14: Засада, Громадина, Кровь, ро
     eq([1, 2].map((n) => ev(X('hel2', n, [weak(), weak(), weak(), weak(), weak()], [big()]), 'zap').filter((x) => x.k === 'last').length), [2, 4], 'Последнее слово: двое / четверо');
     eq([1, 2].map((n) => ev(X('susanoo', n, [big({ atk: 20 })], [weak(), weak(), weak()]), 'sum').filter((x) => x.s === 0).length), [1, 2], 'Призыв павших: один / два');
     eq([1, 2].map((n) => ev(X('brigitta2', n, [D()], [D({ atk: 1 }), D({ atk: 1 })]), 'miss').length), [1, 2], 'Глубокий ров: одна / две атаки мимо');
-    eq([1, 2].map((n) => ev(X('brigitta', n, [D()], [D()]), 'sum')[0].m.hp), [6, 12], 'Каменный заслон: 3 / 6 здоровья за уровень');
+    eq([1, 2].map((n) => ev(X('brigitta', n, [D()], [D()]), 'sum')[0].m.hp), [8, 16], 'Каменный заслон: 4 / 8 здоровья за уровень');
     eq([1, 2].map((n) => ev(X('osvin2', n, [D()], [D({ atk: 1 }), D({ atk: 1 }), D({ atk: 1 })]), 'stun').filter((x) => x.v).length), [1, 2], 'Оглушительный удар: один / двое');
     eq([1, 2].map((n) => ev(X('osvin', n, [D({ atk: 1, hp: 900 })], [D({ hp: 900 })]), 'hit').some((x) => x.d === 4 * n)), [true, true], 'Громовой колокол: 2 / 4 за уровень');
     eq([1, 2].map((n) => ev(X('ksantia', n, [D()], [D(), D(), D()]), 'burn').length), [1, 2], 'Первая искра: один / двое');
@@ -2952,7 +2952,7 @@ console.log('Версия 15: Постройки, Наездники, Гроза
     ok(!ev(jr, 'att').slice(0, 20).some((x) => x.u === strongE.u || x.t === strongE.u), 'Темница: запертый не атакует, и его не атакуют');
     const big1 = dummy({ hp: 200 }), en = F([m('zo_engineer', { atk: 0, hp: 200 }), b('zo_fence', 1, { hp: 1 })], [dummy({ atk: 5, hp: 90 }), big1]); eq(ev(en, 'hit').filter((x) => x.d === 8).length, 2, 'Осадный мастер: 8 урона двум врагам');
     const ct = m('zo_carter', { hp: 1, kw: { taunt: 1 } }), k1 = dummy(); eq(last(F([ct, k1], [dummy({ atk: 5 })]), k1.u), [3, 104], 'Возчик камня: соседям +3/+5');
-    const cr = F([b('dd_crypt', 3, { hp: 1, kw: { build: 1, taunt: 1 } })], [dummy({ atk: 5 })]); eq(ev(cr, 'sum').map((x) => [x.m.id, x.m.atk, x.m.hp]), Array(3).fill(['tk_hito', 3, 3]), 'Фамильный склеп: Скелеты 3/3 по числу этажей');
+    const cr = F([b('dd_crypt', 3, { hp: 1, kw: { build: 1, taunt: 1 } })], [dummy({ atk: 5 })]); eq(ev(cr, 'sum').map((x) => [x.m.id, x.m.atk, x.m.hp]), Array(3).fill(['tk_hito', TX('dd_crypt'), TX('dd_crypt')]), 'Фамильный склеп: Скелеты по числу этажей');
     const bc = dummy({ hp: 99 }); eq(ev(F([dummy({ atk: 1 }), b('dd_beacon', 3, { hp: 90 })], [bc]), 'burn')[0].n, 3, 'Огненный маяк: поджигает цель соседа');
   }
   // ---- Постройки: таверна ----
@@ -2985,16 +2985,16 @@ console.log('Версия 15: Постройки, Наездники, Гроза
     eq(poolTotal(G) > 0, true, 'пул цел');
     P.board = []; P.hand = []; const hs = [0, 1, 2].map(() => put(G, P, 't_guard', 0)); E.putRider(hs[0], E.mkMinion(G, 'na_squire', 0)); E.checkTriple(G, P); ok(P.hand.some((x) => x.id === 't_guard' && x.g) && P.hand.some((x) => x.id === 'na_squire' && !x.g), 'Тройка из скакунов: золотой и всадник — в руке');
     P.board = []; P.hand = []; const ho = [put(G, P, 't_cry', 0), put(G, P, 't_bun', 0)]; for (const x of ho) E.putRider(x, E.mkMinion(G, 'na_squire', 0)); put(G, P, 'na_squire', 0, P.hand); E.checkTriple(G, P); ok(P.hand.length === 1 && P.hand[0].g && P.hand[0].id === 'na_squire' && ho.every((x) => !x.rd) && ho[0].atk === CARD.t_cry.atk, 'Тройка из всадников: и те, что в седле');
-    P.board = []; P.hand = []; const wh = put(G, P, 'na_warhorse', 0), w0 = [wh.atk, wh.hp]; play(G, P, 'na_squire', 0, { onto: wh.u }); eq([wh.atk, wh.hp], [w0[0] + 2 + 3, w0[1] + 3], 'Боевой конь: ещё +3/+3');
-    put(G, P, 'na_saddler', 0); const w1 = wh.atk; calm(G); next(G); eq(wh.atk, w1 + 1, 'Шорник: парам +1/+1'); P.board = [wh]; put(G, P, 'na_trainer', 0); const w2 = wh.atk; calm(G); next(G); eq(wh.atk, w2 + 4, 'Старая наездница: парам +4/+4');
+    P.board = []; P.hand = []; const wh = put(G, P, 'na_warhorse', 0), w0 = [wh.atk, wh.hp]; play(G, P, 'na_squire', 0, { onto: wh.u }); eq([wh.atk, wh.hp], [w0[0] + CARD.na_squire.atk + 3, w0[1] + 3], 'Боевой конь: ещё +3/+3');
+    put(G, P, 'na_saddler', 0); const w1 = wh.atk; calm(G); next(G); eq(wh.atk, w1 + 1, 'Шорник: парам +1/+1'); P.board = [wh]; put(G, P, 'na_trainer', 0); const w2 = wh.atk; calm(G); next(G); eq(wh.atk, w2 + TX('na_trainer'), 'Старая наездница: парам прибавка');
     P.board = []; P.hand = []; play(G, P, 'na_tamer'); ok(P.disc && P.disc.every((x) => E.isTribe(x, 'na')), 'Объездчик: Раскопки Наездников'); act(G, 0, { t: 'pick', u: P.disc[0].u });
     P.board = []; P.hand = []; const jh = put(G, P, 't_guard', 0), j0 = jh.atk; play(G, P, 'dd_jouster', 0, { onto: jh.u }); eq(jh.atk, j0 + CARD.dd_jouster.atk + TX('dd_jouster'), 'Рыцарь на турнире: посадили — скакуну прибавка'); P.board = []; const js = play(G, P, 'dd_jouster'); eq(js.atk, CARD.dd_jouster.atk, 'Рыцарь на турнире пешим — без прибавки');
     P.board = []; P.hand = []; const eh = put(G, P, 't_guard', 0); E.putRider(eh, E.mkMinion(G, 'dd_elkrider', 0)); const e0 = eh.atk; calm(G); next(G); eq(eh.atk, e0 + 1, 'Всадница оленя верхом: паре +1/+1 в начале хода');
     P.board = []; const el = put(G, P, 'el_oak' in CARD ? 'el_oak' : 'na_groom', 0); void el; P.board = []; const sl = E.POOL_IDS.find((id) => CARD[id].tribe === 'sl' && !CARD[id].tribe2 && !CARD[id].grow && !CARD[id].fx.sot && !CARD[id].fx.eot), sm = put(G, P, sl, 0); E.putRider(sm, E.mkMinion(G, 'na_squire', 0)); const sa = sm.atk; calm(G); next(G); eq(sm.atk, sa + 1, 'Скакун-Эльф: +1/+1 в начале хода');
     P.board = []; const mg = E.POOL_IDS.find((id) => CARD[id].tribe === 'ce' && !CARD[id].fx.cast && !CARD[id].tribe2), mm = put(G, P, mg, 0); E.putRider(mm, E.mkMinion(G, 'na_squire', 0)); const ma = mm.atk; P.hand = []; castIn14(G, P, 'sp_jar'); eq([mm.atk, P.volt], [ma + 1, 2], 'Скакун-Маг: после заклинания +1/+1; Гроза в кувшине: молния +2');
-    P.board = []; P.hand = []; castIn14(G, P, 'sp_saddle'); ok(P.hand[0].id === 'na_squire' && P.hand[0].atk === 4, 'Новобранец в седле'); P.hand = []; const gl = put(G, P, 't_guard', 0); E.putRider(gl, E.mkMinion(G, 'na_squire', 0)); const g0 = gl.atk; castIn14(G, P, 'sp_gallop'); eq(gl.atk, g0 + 3, 'Галоп: парам +3/+3');
+    P.board = []; P.hand = []; castIn14(G, P, 'sp_saddle'); ok(P.hand[0].id === 'na_squire' && P.hand[0].atk === CARD.na_squire.atk + 2, 'Новобранец в седле'); P.hand = []; const gl = put(G, P, 't_guard', 0); E.putRider(gl, E.mkMinion(G, 'na_squire', 0)); const g0 = gl.atk; castIn14(G, P, 'sp_gallop'); eq(gl.atk, g0 + 3, 'Галоп: парам +3/+3');
     // бой
-    const off = F([pair(dummy({ hp: 1 }), 'na_squire')], [dummy({ atk: 5, hp: 90 })]); ok(ev(off, 'sum').some((x) => x.m.id === 'na_squire' && x.m.atk === 2 && x.m.hp === 2), 'Скакун погиб — всадник дерётся пешим');
+    const off = F([pair(dummy({ hp: 1 }), 'na_squire')], [dummy({ atk: 5, hp: 90 })]); ok(ev(off, 'sum').some((x) => x.m.id === 'na_squire' && x.m.atk === CARD.na_squire.atk && x.m.hp === CARD.na_squire.hp), 'Скакун погиб — всадник дерётся пешим');
     const wide = F([pair(dummy({ hp: 1, kw: { taunt: 1 } }), 'na_scout')], [dummy({ atk: 5, hp: 90 })]), su = ev(wide, 'sum')[0].m.u, iS = wide.log.findIndex((x) => x.e === 'sum'); ok(wide.log.slice(iS).find((x) => x.e === 'att').u === su, 'Разведчик степи: сойдя, сразу атакует');
     const la = pair(dummy({ hp: 50 }), 'na_lancer'), lr = F([la], [dummy({ atk: 7, hp: 900, kw: {} })]), ia = lr.log.findIndex((x) => x.e === 'att' && x.u === la.u); ok(!lr.log.slice(ia + 1, lr.log.findIndex((x, i) => i > ia && x.e === 'att')).some((x) => x.e === 'hit' && x.u === la.u), 'Конный копейщик: первая атака без ответа');
     const kwOf = (id) => { const x = pair(m(id, { atk: 0, hp: 900, kw: {} }), 'na_squire'), r2 = F([x], [dummy()], { tier: 3, tide: 2 }); return { x, r: r2, kw: early(r2, 'kw').filter((e) => e.u === x.u && e.v).map((e) => e.k), buf: early(r2, 'buf').filter((e) => e.u === x.u) }; };
@@ -3011,10 +3011,10 @@ console.log('Версия 15: Постройки, Наездники, Гроза
     { const x = pair(m(plain('ne'), { atk: 0, hp: 900 }), 'na_guard'), r2 = F([x], [dummy()], { tier: 3 }); eq(early(r2, 'buf').filter((e) => e.u === x.u)[0].hp, 906, 'Гвардеец степи: бонус дважды'); ok(early(r2, 'kw').some((e) => e.u === x.u && e.k === 'shield'), 'Гвардеец степи: Щит'); }
     { const x = pair(m(plain('ne'), { atk: 0, hp: 900 }), 'na_first'), k = early(F([x, m('gr_titan' in CARD ? 'gr_titan' : plain('gr'), { hp: 900 }), m(plain('cn'), { hp: 900 })], [dummy()]), 'kw').filter((e) => e.u === x.u).map((e) => e.k); ok(k.includes('shield') && k.includes('stone'), 'Всадница тысячи земель: бонусы всех фракций стола'); }
     { const x = pair(dummy({ hp: 1, kw: { taunt: 1 } }), 'na_lord'), y = dummy(), r2 = F([x, y], [dummy({ atk: 5, hp: 900 })]); ok(ev(r2, 'mount').some((e) => e.u === y.u && e.m.rd.id === 'na_lord'), 'Владыка степи: пересел на соседа'); }
-    { const x = dummy(), y = dummy(), r2 = F([x, y, m('na_herdqueen', { atk: 0, hp: 900 })], [dummy()]); eq(ev(r2, 'mount').map((e) => e.m.rd.atk), [6, 6, 6], 'Повелительница табунов: каждому — всадник 6/6'); }
-    { const c = m('na_chief', { atk: 0, hp: 900 }), r2 = F([pair(dummy({ hp: 1, kw: { taunt: 1 } }), 'na_squire'), c], [dummy({ atk: 5, hp: 900 })]); eq(last(r2, c.u), [3, 903], 'Предводитель наездников: сошёл всадник — всем +3/+3'); }
-    { const x = pair(dummy(), 'na_squire'), bn = F([x, m('na_banner', { atk: 0 })], [dummy()]); eq(last(bn, x.u), [2 + 1 + 3, 99 + 1 + 3].map((v, i) => (i ? v - 1 : v - 1)), 'Знаменосец конницы: парам +3/+3'); }
-    { const r2 = F([m('na_archer', { hp: 900 })], [dummy()]); ok(ev(r2, 'hit').some((h2) => h2.d === 5 && h2.u) , 'Конный лучник: выстрел на 5'); }
+    { const x = dummy(), y = dummy(), r2 = F([x, y, m('na_herdqueen', { atk: 0, hp: 900 })], [dummy()]); eq(ev(r2, 'mount').map((e) => e.m.rd.atk), [5, 5, 5], 'Повелительница табунов: каждому — всадник 5/5'); }
+    { const c = m('na_chief', { atk: 0, hp: 900 }), r2 = F([pair(dummy({ hp: 1, kw: { taunt: 1 } }), 'na_squire'), c], [dummy({ atk: 5, hp: 900 })]); eq(last(r2, c.u), [TX('na_chief'), 900 + TX('na_chief', 1)], 'Предводитель наездников: сошёл всадник — всем прибавка'); }
+    { const x = pair(dummy(), 'na_squire'), bn = F([x, m('na_banner', { atk: 0 })], [dummy()]); eq(last(bn, x.u), [CARD.na_squire.atk + TX('na_banner'), 99 + TX('na_banner', 1)], 'Знаменосец конницы: парам прибавка'); }
+    { const r2 = F([m('na_archer', { hp: 900 })], [dummy()]); ok(ev(r2, 'hit').some((h2) => h2.d === TX('na_archer') && h2.u), 'Конный лучник: выстрел'); }
     { const r2 = F([m('na_herd', { hp: 1, kw: { taunt: 1 } })], [dummy({ atk: 5, hp: 900 })]); eq(ev(r2, 'sum').filter((x) => x.m.id === 'na_pony').length, 2, 'Хозяйка табуна: два пони'); }
     ok(E.cardText('na_squire', 0) !== undefined && Object.keys(E.dropRider(pair('t_guard', 'na_shield'))).includes('kw'), 'Всадник сходит таким, каким садился');
   }
@@ -3041,10 +3041,10 @@ console.log('Версия 15: Постройки, Наездники, Гроза
     { const p = m('bu_petrel', { hp: 1, kw: { taunt: 1 } }); ok(ev(F([p, dummy()], [dummy({ atk: 5 })]), 'bolt').length === 1, 'Буревестник: Посмертие — молния'); }
     { const r2 = F([m('bu_eternal', { atk: 0, hp: 900 }), dummy({ atk: 1 })], [dummy({ atk: 1, hp: 90 })]); ok(ev(r2, 'bolt').length >= 1 && ev(r2, 'cloud').length >= 5, 'Вечная гроза: каждая атака — заряд'); }
     { const r2 = F([m('dd_stormcap', { atk: 0 })], [dummy()], { tide: 4 }); eq(early(r2, 'cloud').map((c) => c.n), [4], 'Штормовой капитан: заряды по Приливу'); }
-    { const p = m('dd_thunderjarl', { hp: 1, kw: { taunt: 1, last: 1 } }); eq(ev(F([p, dummy()], [dummy({ atk: 5, hp: 900 })]), 'cloud').filter((c) => c.s === 0).slice(0, 2).map((c) => c.n), [1, 3], 'Громовой ярл: ещё два заряда'); }
+    { const p = m('dd_thunderjarl', { hp: 1, kw: { taunt: 1, last: 1 } }); eq(ev(F([p, dummy()], [dummy({ atk: 5, hp: 900 })]), 'cloud').filter((c) => c.s === 0).slice(0, 2).map((c) => c.n), [1, 1 + TX('dd_thunderjarl')], 'Громовой ярл: ещё заряд'); }
     { let n = 0; for (let z = 1; z < 30; z++) { const q = F([m('dd_goblinrod', { atk: 0, hp: 200 })], [dummy({ atk: 1, hp: 90 })], null, null, z); n += ev(q, 'dice').some((d) => d.n >= 5) === ev(q, 'bolt').some((x) => x.u) ? 1 : 0; } eq(n, 29, 'Гоблин-громоотвод: молния — только на удаче'); }
     const { G, P } = fresh(15030); P.volt = 0; play(G, P, 'bu_kite'); eq(P.volt, 1, 'Запускатель змеев: молния навсегда +1'); put(G, P, 'bu_weather', 0); put(G, P, 'bu_keeper', 0); calm(G); next(G); eq(P.volt, 4, 'Смотрительница бури (+2 в конце хода) и Погодная ведунья (+1 в начале)');
-    put(G, P, 'dd_stormmage', 0); P.hand = []; castIn14(G, P, 'sp_jar'); eq(P.volt, 8, 'Маг бури: первое заклинание за ход — ещё +2'); castIn14(G, P, 'sp_jar'); eq(P.volt, 10, 'Маг бури: второе — уже нет'); const k = P.board.find((x) => x.id === 'bu_kite'), k0 = k.atk; castIn14(G, P, 'sp_tempest'); eq([P.volt, k.atk], [13, k0 + 2], 'Буря столетия');
+    put(G, P, 'dd_stormmage', 0); P.hand = []; const vj = P.volt; castIn14(G, P, 'sp_jar'); const jv = P.volt; eq(jv - vj, 2 + TX('dd_stormmage'), 'Маг бури: первое заклинание за ход — молния ещё сильнее'); castIn14(G, P, 'sp_jar'); eq(P.volt, jv + 2, 'Маг бури: второе — уже нет'); const k = P.board.find((x) => x.id === 'bu_kite'), k0 = k.atk; castIn14(G, P, 'sp_tempest'); eq([P.volt, k.atk], [jv + 2 + 3, k0 + 2], 'Буря столетия');
     P.board = [put(G, P, 'bu_caller', 0, [])]; P.board[0].hp = 9000; P.board[0].atk = 1; const v0 = P.volt; for (const p of G.players.slice(1)) { p.board = Array.from({ length: 7 }, () => { const x = E.mkMinion(G, 't_guard', 0); x.hp = 60; x.atk = 0; x.kw = {}; return x; }); } next(G); ok(P.volt > v0, 'Сила молнии, накопленная в бою, остаётся навсегда');
   }
   // ---- Огонь ----
@@ -3074,8 +3074,8 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   // ---- Дары и Подвиги ----
   {
     const { G, P } = fresh(15050); const f = put(G, P, 'zo_fence', 0), h0 = f.hp; P.perks = ['f5_zo1']; calm(G); next(G); eq(f.hp, h0 + 4 + 2, 'Дар «Прочный раствор»: +0/+4');
-    const n = dummy(), z = F([n, b('zo_fence')], [dummy()], { perk: { wall: 1 } }); eq(last(z, n.u), [6, 105], 'Дар «Гарнизон»: соседям +6/+6'); const x = pair(dummy(), 'na_squire'); ok(early(F([x], [dummy()], { perk: { pair: 1 } }), 'buf').some((e) => e.u === x.u && e.atk === 6), 'Дар «Крепкие стремена»: парам +4/+4');
-    const off = F([pair(dummy({ hp: 1 }), 'na_squire')], [dummy({ atk: 5, hp: 90 })], { perk: { offB: 1 } }); ok(ev(off, 'buf').some((e) => e.atk === 10 && e.hp === 10), 'Дар «Кавалерия»: +8/+8 и Щит');
+    const n = dummy(), z = F([n, b('zo_fence')], [dummy()], { perk: { wall: 1 } }); eq(last(z, n.u), [6, 105], 'Дар «Гарнизон»: соседям +6/+6'); const x = pair(dummy(), 'na_squire'); ok(early(F([x], [dummy()], { perk: { pair: 1 } }), 'buf').some((e) => e.u === x.u && e.atk === CARD.na_squire.atk + 4), 'Дар «Крепкие стремена»: парам +4/+4');
+    const off = F([pair(dummy({ hp: 1 }), 'na_squire')], [dummy({ atk: 5, hp: 90 })], { perk: { offB: 1 } }); ok(ev(off, 'buf').some((e) => e.atk === CARD.na_squire.atk + 8 && e.hp === CARD.na_squire.hp + 8), 'Дар «Кавалерия»: +8/+8 и Щит');
     eq(early(F([dummy()], [dummy()], { perk: { cloud: 1 } }), 'cloud')[0].n, 2, 'Дар «Грозовой фронт»: 2 заряда'); const v = ev(F([m('bu_kite', { atk: 0 }), dummy({ atk: 1 })], Array.from({ length: 6 }, () => dummy()), { perk: { cloud: 3, volt2: 1 } }), 'bolt')[0]; eq([v.t.length, v.n], [STORM_HITS + 1, 7], 'Дар «Цепная молния»');
     eq(early(F([dummy()], [dummy(), dummy(), dummy()], { perk: { blaze: 1 } }), 'burn').map((e) => e.n), [8, 8], 'Дар «Лесной пожар»');
     const Q = (id, need) => { P.quest = { id, n: 0, need, r: 'g_armor', done: 0 }; }; Q('q_floor', 1); f.fl = 1; E.recruitCtx(G, P, null).raise(f); ok(P.quest.done, 'Подвиг «Город на холме»');
@@ -3094,7 +3094,7 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   }
   // ---- силы героев: таверна ----
   const H = (seed, k, ids) => { const two = k.endsWith('2'), q = fresh(seed, two ? k.slice(0, -1) : k, two ? 1 : 0); q.P.gold = 20; q.P.hp = 30; q.m = (ids || []).map((id) => put(q.G, q.P, id, 0)); q.use = () => act(q.G, 0, { t: 'power' }); q.go = (l) => { (l ? lose : calm)(q.G); next(q.G); }; return q; };
-  { const q = H(15101, 'hercules', ['t_guard', 't_undead', 't_guard']); q.go(); eq(q.m.map((x) => x.atk - CARD[x.id].atk).sort(), [0, 1, 1], 'Круглый стол: по одному каждой фракции +1/+1'); const z = H(15136, 'hercules', ['gr_page', 'no_axe', 'eg_cat', 'ne_jack'].filter((id) => CARD[id]).concat(['zo_fence', 'na_squire', 'bu_kite'])); z.G.tribes = ['gr', 'eg', 'zo', 'na', 'bu']; const s0 = z.m.map((x) => x.atk); z.go(); ok(z.m.filter((x, i) => x.atk > s0[i]).length <= 3, 'Круглый стол: не больше трёх существ'); }
+  { const q = H(15101, 'hercules', ['t_guard', 't_undead', 't_guard']); q.go(); eq(q.m.map((x) => x.atk - CARD[x.id].atk).sort(), [0, 1, 1], 'Круглый стол: по одному каждой фракции +1/+1'); const z = H(15136, 'hercules', ['gr_page', 'no_axe', 'eg_cat', 'ne_jack'].filter((id) => CARD[id]).concat(['zo_fence', 'na_squire', 'bu_kite'])); z.G.tribes = ['gr', 'eg', 'zo', 'na', 'bu']; const s0 = z.m.map((x) => x.atk); z.go(); eq(z.m.filter((x, i) => x.atk > s0[i]).length, 2, 'Круглый стол: двое, не больше'); }
   { const q = H(15102, 'hercules2', ['t_guard']); q.m[0].atk += 5; q.G.round = 2; q.go(); ok(CARD[q.m[0].id].tier === 2 && q.m[0].atk === CARD[q.m[0].id].atk + 5, 'Посвящение: на третьем ходу — уровнем выше'); const i0 = q.m[0].id; q.go(); eq(q.m[0].id, i0, 'Посвящение: на четвёртом — нет'); }
   { const q = H(15103, 'hel', ['t_guard']); q.go(); ok(q.m[0].dr.includes('shade'), 'Царство мёртвых: «призывает Тень 1/1»'); q.go(); eq(q.m[0].dr.length, 1, 'Царство мёртвых: у существа с Посмертием — не второе'); }
   { const q = H(15104, 'amaterasu2'); const R = E.recruitCtx(q.G, q.P, null); eq([R.summon('tk_hito', 0), R.summon('tk_hito', 0), R.summon('tk_hito', 0)].map((x) => x.g), [0, 0, 1], 'Тёмное зеркало: третий призванный — золотой'); }
@@ -3119,8 +3119,8 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   { const q = H(15123, 'lucrezia2', ['t_guard']); q.go(1); eq(q.P.gold - q.P.maxGold, 2, 'Кровная обида: поражение — 2 золотых'); }
   { const q = H(15124, 'shmyg'); const seen = new Set(); for (let i = 0; i < 40; i++) { q.P.gold = 9; const c = E.rollCost(q.P), g = q.P.gold; act(q.G, 0, { t: 'roll' }); if (q.P.rcost != null && i) { eq(g - q.P.gold, c, 'Краплёный кубик: цена на кнопке — та, что снимут'); seen.add(c); } } eq([...seen].sort(), [0, 1, 2], 'Краплёный кубик: цена 0, 1 или 2'); }
   { const q = H(15125, 'kornelia', ['t_guard']); q.m[0].atk += 4; q.m[0].hp += 4; q.P.shop = [E.mkMinion(q.G, 'na_shield', 0), E.mkMinion(q.G, 't_cry', 0)]; ok(q.use().ok && q.m[0].id === 'na_shield' && q.m[0].atk === CARD.na_shield.atk + 4 && q.m[0].kw.shield && !q.m[0].kw.taunt && q.P.shop[0].id === 't_guard' && q.P.shop[0].atk === 2, 'Подмена товара: усиления остались'); }
-  { const q = H(15126, 'gijom2'); const x = play(q.G, q.P, 'zo_fence'); eq([x.fl, x.hp], [2, 7], 'Крепкий фундамент: сразу два этажа'); const G = newGame({ seed: 15127, players: NAMES8() }), P = G.players[0]; P.heroOpts[0] = 'gijom'; act(G, 0, { t: 'hero', id: 'gijom' }); ok(P.board.length === 1 && P.board[0].id === 'zo_watch', 'Первый камень: вышка на столе с первого хода'); }
-  { const q = H(15128, 'eldar'); q.P.tier = 3; q.use(); eq([q.P.hand[0].id, q.P.hand[0].atk], ['na_squire', 4], 'Вольные всадники: Юный наездник по уровню таверны'); }
+  { const q = H(15126, 'gijom2'); const x = play(q.G, q.P, 'zo_fence'); eq([x.fl, x.hp], [2, CARD.zo_fence.hp + 2], 'Крепкий фундамент: сразу два этажа'); const G = newGame({ seed: 15127, players: NAMES8() }), P = G.players[0]; P.heroOpts[0] = 'gijom'; act(G, 0, { t: 'hero', id: 'gijom' }); ok(P.board.length === 1 && P.board[0].id === 'zo_watch', 'Первый камень: вышка на столе с первого хода'); }
+  { const q = H(15128, 'eldar'); q.P.tier = 3; q.use(); eq([q.P.hand[0].id, q.P.hand[0].atk], ['na_squire', CARD.na_squire.atk + 2], 'Вольные всадники: Юный наездник по уровню таверны'); }
   { const q = H(15129, 'fitil'); q.go(); const bag = q.P.shop.find((x) => x.id === 'sp_bag'); ok(bag && E.buyCost(q.P, bag, q.G) === 2, 'Лавка чудес: «Кот в мешке» в витрине'); q.P.gold = 9; q.P.tier = 3; q.P.hand = []; act(q.G, 0, { t: 'buy', u: bag.u, cast: 1 }); ok(q.P.hand.length === 1 && CARD[q.P.hand[0].id].tier === 3, '«Кот в мешке»: существо уровня таверны'); }
   { const q = H(15130, 'fitil2', ['t_guard', 't_guard', 'na_scout']); q.P.hand = []; for (const x of q.m) act(q.G, 0, { t: 'sell', u: x.u }); ok(q.P.hand.length === 1 && CARD[q.P.hand[0].id].tier === 3, 'Вторая сборка: за третью продажу — существо уровнем выше проданного'); }
   { const q = H(15131, 'zhil2', ['t_guard']); q.m[0].atk = 99; q.m[0].hp = 99; q.go(); ok(q.P.hand.length === 1 && E.SPELL[q.P.hand[0].id].tier === 1, 'Вольная добыча: заклинание 1-го уровня после победы'); }
@@ -3135,7 +3135,7 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   { const e1 = dummy({ atk: 10, hp: 100 }), r = B('susanoo2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [e1]); eq(last(r, e1.u), [5, 50], 'Проклятый меч: убийца теряет половину'); }
   { const e1 = dummy({ kw: { taunt: 1 } }), e2 = dummy({ kw: { shield: 1, regen: 1, taunt: 1 } }), r = B('tlaloc2', [dummy()], [e1, e2]); ok(early(r, 'kw').length === 3 && early(r, 'kw').every((e) => e.u === e2.u && !e.v), 'Живительный дождь: смыты свойства самого богатого на них'); }
   { const r = B('pele2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [dummy({ atk: 5 }), dummy()]); eq(ev(r, 'hit').filter((e) => e.d === 3).length, 2, 'Пороховой погреб: первый погибший — урон врагам'); const r5 = B('pele2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [dummy({ atk: 5 }), dummy(), dummy(), dummy(), dummy()]); eq(ev(r5, 'hit').filter((e) => e.d === 3).length, 3, 'Пороховой погреб: не больше трёх врагов'); }
-  { const x = dummy({ atk: 6 }), r = B('thor2', [x, dummy()], [dummy()]); ok(ev(r, 'kw').some((e) => e.u === x.u && e.k === 'wind') && !ev(r, 'buf').some((e) => e.u === x.u), 'Бьёрн: сильнейшему — одна Ярость, без прибавки'); }
+  { const x = dummy({ atk: 6 }), r = B('thor2', [x, dummy()], [dummy()]); ok(ev(r, 'kw').some((e) => e.u === x.u && e.k === 'wind') && ev(r, 'buf').some((e) => e.u === x.u && e.atk === 7), 'Бьёрн: сильнейшему — Ярость и +1/+1'); }
   { const e1 = dummy({ atk: 5, hp: 100 }), r = B('grimbold2', [dummy({ kw: { stone: 1 } })], [e1]); ok(ev(r, 'hit').some((e) => e.u === e1.u && e.d === 3), 'Королевская кладка: ударивший по Каменной коже — урон'); }
   { const x = dummy({ atk: 9 }), r = B('ranulf', [dummy({ atk: 1 }), x], [dummy()]); ok(early(r, 'kw').some((e) => e.u === x.u && e.k === 'hunt'), 'Метка вожака: сильнейшему — Охота'); }
   { const a = dummy({ atk: 50 }), c = dummy({ atk: 1 }), r = B('ranulf2', [a, c, dummy({ atk: 1 })], [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy({ hp: 9000 })]); eq(ev(r, 'att').slice(0, 2).map((e) => e.u), [a.u, c.u], 'Стая за вожаком: сосед справа атакует следом'); }
@@ -3145,7 +3145,7 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   { const g = m('gi_boy', { atk: 0, hp: 20, kw: { big: 1, taunt: 1 } }), r = B('ursula2', [g], [dummy({ atk: 30 }), dummy(), dummy()]); ok(ev(r, 'hit').filter((e) => e.d === 10).length >= 2, 'Падение горы: половина здоровья — врагам'); }
   { const x = dummy({ atk: 5, hp: 500 }), r = B('torbrand2', [x], [dummy(), dummy(), dummy()]), i = r.log.findIndex((e) => e.e === 'att' && e.u === x.u), k = r.log.slice(i + 1).findIndex((e) => e.e === 'att'); eq(r.log.slice(i, k < 0 ? undefined : i + 1 + k).filter((e) => e.e === 'hit' && e.d === 5).length, 2, 'Размашистый удар: цель и её сосед'); }
   { const r = B('veles2', [dummy()], [dummy()]); eq(ev(r, 'sum').map((e) => [e.m.id, e.m.atk, e.m.hp]), [['tk_beast', 6, 6]], 'Зов зверей: зверь 2/2 за уровень таверны'); }
-  { const r = B('brigitta', [dummy()], [dummy()]), s = ev(r, 'sum'); ok(s.length === 1 && s[0].i === 0 && s[0].m.id === 'tk_wall' && s[0].m.hp === 9 && s[0].m.kw.taunt, 'Каменный заслон: стена слева'); const x = dummy({ hp: 90 }), r2 = B('brigitta2', [x], [dummy({ atk: 7 })]); ok(ev(r2, 'miss').length === 1 && r2.log.indexOf(ev(r2, 'miss')[0]) < r2.log.findIndex((e) => e.e === 'hit'), 'Глубокий ров: первая атака — мимо'); }
+  { const r = B('brigitta', [dummy()], [dummy()]), s = ev(r, 'sum'); ok(s.length === 1 && s[0].i === 0 && s[0].m.id === 'tk_wall' && s[0].m.hp === 12 && s[0].m.kw.taunt, 'Каменный заслон: стена слева'); const x = dummy({ hp: 90 }), r2 = B('brigitta2', [x], [dummy({ atk: 7 })]); ok(ev(r2, 'miss').length === 1 && r2.log.indexOf(ev(r2, 'miss')[0]) < r2.log.findIndex((e) => e.e === 'hit'), 'Глубокий ров: первая атака — мимо'); }
   { const x = pair(dummy({ hp: 1, kw: { taunt: 1 } }), 'na_squire'), y = dummy(), r = B('rogneda', [x, y], [dummy({ atk: 5, hp: 900 })]); ok(ev(r, 'mount').some((e) => e.u === y.u), 'Пересадка: всадник на соседе'); const r2 = B('rogneda2', [pair(dummy({ hp: 1, kw: { taunt: 1 } }), 'na_squire')], [dummy({ atk: 5, hp: 900 })]), u = ev(r2, 'sum')[0].m.u; ok(r2.log.slice(r2.log.findIndex((e) => e.e === 'sum')).find((e) => e.e === 'att').u === u, 'Из седла в бой: атакует сразу'); }
   { const x = dummy({ atk: 1, hp: 90 }), r = B('eldar2', [x], [dummy({ atk: 9, hp: 900, kw: {} })]), at = r.log.map((e, i) => (e.e === 'att' && e.u === x.u ? i : -1)).filter((i) => i >= 0), hurt = at.map((i) => { const j = r.log.findIndex((e, z) => z > i && e.e === 'att'); return r.log.slice(i, j < 0 ? undefined : j).some((e) => e.e === 'hit' && e.u === x.u); }); eq(hurt.slice(0, 3), [false, false, true], 'Степной налёт: первые две атаки без ответа'); }
   { eq(ev(B('velimira', [dummy({ atk: 50 })], [m('t_guard', { hp: 1, kw: {} }), dummy()]), 'cloud')[0].need, 4, 'Гроза в крови: туча и без Повелителей бури, на заряд меньше'); const r = B('velimira2', [m('bu_kite', { atk: 0 }), dummy({ atk: 1 })], [m('t_guard', { atk: 0, hp: 6, kw: {} }), m('t_guard', { atk: 0, hp: 6, kw: {} })], { perk: { cloud: 3 } }); eq(r.volt[0], 1, 'Громовой раскат: молния убила — навсегда +1'); }
