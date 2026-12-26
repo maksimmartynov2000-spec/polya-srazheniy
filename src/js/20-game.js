@@ -418,7 +418,7 @@ function recruitCtx(G, P, src) {
       const full = perkN(P, 'f_pe2') > 0;
       const ea = full ? t.atk : Math.ceil(t.atk / 2), eh = full ? t.hp : Math.ceil(t.hp / 2);
       m.atk += ea; m.hp += eh;
-      if (P.board.some((x) => x.id === 'pe_whitediv')) for (const k of Object.keys(t.kw)) if (k !== 'big') m.kw[k] = 1;
+      if (P.board.some((x) => x.id === 'pe_whitediv')) for (const k of Object.keys(t.kw)) if (!KW_SELF.includes(k)) m.kw[k] = 1;
       if (!P.flash.includes(m.u)) P.flash.push(m.u);
       L({ t: m.u, k: 'eat', e: t.u, eid: t.id, ta: t.atk, th: t.hp, a: ea, h: eh });
       poolReturn(G, t);
@@ -1173,7 +1173,7 @@ function act0(G, pid, a) {
         }
         const m = P.hand.splice(i, 1)[0];
         host.atk += m.atk; host.hp += m.hp;
-        for (const k of Object.keys(m.kw)) if (k !== 'big') host.kw[k] = 1;
+        for (const k of Object.keys(m.kw)) if (!KW_SELF.includes(k)) host.kw[k] = 1;
         const dr = (m.dr || []).slice();
         if (CARD[m.id].mdr) for (let j = 0; j < (m.g ? 2 : 1); j++) dr.push(CARD[m.id].mdr);
         host.dr = (host.dr || []).concat(dr);

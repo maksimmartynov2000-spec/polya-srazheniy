@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-27·e23fcffd">
+<meta name="app-build" content="2026-12-27·a7e1c0c7">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -1507,7 +1507,7 @@ CARD_LIST.push(
     fx: { play(R, m, n) {
       const nb = R.neighbors(m);
       const all = {};
-      for (const t of nb) for (const k of KW_IDS) if (t.kw[k]) all[k] = 1;
+      for (const t of nb) for (const k of KW_IDS) if (t.kw[k] && !KW_SELF.includes(k)) all[k] = 1;
       for (const t of nb) { for (const k of Object.keys(all)) if (!t.kw[k]) R.give(t, k); R.buff(t, n, n); }
     } } },
   { id: 'ne_dawn', name: 'Утренний звонарь', tribe: 'ne', tier: 3, atk: 4, hp: 5, text: 'Эффекты «<b>В начале хода</b>» ваших существ срабатывают ещё раз.', gtext: 'Эффекты «<b>В начале хода</b>» ваших существ срабатывают ещё 2 раза.' },
@@ -3157,7 +3157,7 @@ function rollDie(R, n) { const x = R.dice(); R.P.rdie = x; R.P.rcost = n > 1 ? (
 const HERO_USE = {}; // силы на кнопке: HERO_USE[ключ] = { why(G, P), run(R, P, G) }
 Object.assign(HERO_USE, {
   ivain2: { why: (G, P) => (!P.board.length ? 'Нужно существо на столе' : P.board[P.board.length - 1].slept ? 'Крайнее правое уже спало' : ''),
-    run(R, P) { const m = P.board.pop(); P.sleep = (P.sleep || []).concat([{ m, n: 2 }]); fxLog(P, { s: 'hero', t: m.u, k: 'sleep', id: m.id }); } },
+    run(R, P) { const m = P.board.pop(), rider = dropRider(m); P.sleep = (P.sleep || []).concat([{ m, n: 2 }]); fxLog(P, { s: 'hero', t: m.u, k: 'sleep', id: m.id }); landRider(R.G, P, rider); } }, // всадник не спит: возвращается в руку
   grymza: { why: (G, P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''),
     run(R, P) { const x = R.dice(); if (x < 3 || x > 4) R.giveSpell(); if (x > 2) R.drawTo(P.tier); } },
   kazimir: { why: (G, P) => (P.bn ? 'Сделка уже заключена' : P.hp <= 3 ? 'Здоровья слишком мало' : ''), run(R, P) { P.bn = 3; fxLog(P, { s: 'hero', k: 'deal' }); } },
@@ -3523,6 +3523,7 @@ const fighter = (m, s, ou) => ({
 // все ключи, о которых спрашивает бой: заранее в одном объекте — так быстрее
 const FIGHT_ON = Object.fromEntries(FIGHT_FLAGS.concat(['norns', 'fate', 'rel', 'storm', 'fires', 'healed', 'hheal', 'luckyC', 'sum', 'offed', 'bolt', 'ambF', 'shieldLost', 'foeDie', 'fkill', 'struck', 'burnt', 'friendDie', 'reborned', 'nbAtt', 'soc']).map((k) => [k, 0]));
 const KW_BODY = ['build', 'big', 'ride', 'amb']; // это не «свойство», которое можно смыть: чем существо является
+const KW_SELF = ['build', 'big', 'ride']; // а это ещё и нельзя передать другому (поглощение, Слияние, Алхимик): дракон, съев Баллисту, Постройкой не становится
 // quiet — без журнала (пробные бои ботов): итог тот же
 function runCombat(sideA, sideB, seed, quiet) {
   const st = { s: seed >>> 0 };
@@ -4712,7 +4713,7 @@ function recruitCtx(G, P, src) {
       const full = perkN(P, 'f_pe2') > 0;
       const ea = full ? t.atk : Math.ceil(t.atk / 2), eh = full ? t.hp : Math.ceil(t.hp / 2);
       m.atk += ea; m.hp += eh;
-      if (P.board.some((x) => x.id === 'pe_whitediv')) for (const k of Object.keys(t.kw)) if (k !== 'big') m.kw[k] = 1;
+      if (P.board.some((x) => x.id === 'pe_whitediv')) for (const k of Object.keys(t.kw)) if (!KW_SELF.includes(k)) m.kw[k] = 1;
       if (!P.flash.includes(m.u)) P.flash.push(m.u);
       L({ t: m.u, k: 'eat', e: t.u, eid: t.id, ta: t.atk, th: t.hp, a: ea, h: eh });
       poolReturn(G, t);
@@ -5467,7 +5468,7 @@ function act0(G, pid, a) {
         }
         const m = P.hand.splice(i, 1)[0];
         host.atk += m.atk; host.hp += m.hp;
-        for (const k of Object.keys(m.kw)) if (k !== 'big') host.kw[k] = 1;
+        for (const k of Object.keys(m.kw)) if (!KW_SELF.includes(k)) host.kw[k] = 1;
         const dr = (m.dr || []).slice();
         if (CARD[m.id].mdr) for (let j = 0; j < (m.g ? 2 : 1); j++) dr.push(CARD[m.id].mdr);
         host.dr = (host.dr || []).concat(dr);

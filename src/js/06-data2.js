@@ -81,7 +81,7 @@ CARD_LIST.push(
     fx: { play(R, m, n) {
       const nb = R.neighbors(m);
       const all = {};
-      for (const t of nb) for (const k of KW_IDS) if (t.kw[k]) all[k] = 1;
+      for (const t of nb) for (const k of KW_IDS) if (t.kw[k] && !KW_SELF.includes(k)) all[k] = 1;
       for (const t of nb) { for (const k of Object.keys(all)) if (!t.kw[k]) R.give(t, k); R.buff(t, n, n); }
     } } },
   { id: 'ne_dawn', name: 'Утренний звонарь', tribe: 'ne', tier: 3, atk: 4, hp: 5, text: 'Эффекты «<b>В начале хода</b>» ваших существ срабатывают ещё раз.', gtext: 'Эффекты «<b>В начале хода</b>» ваших существ срабатывают ещё 2 раза.' },

@@ -128,7 +128,7 @@ function rollDie(R, n) { const x = R.dice(); R.P.rdie = x; R.P.rcost = n > 1 ? (
 const HERO_USE = {}; // силы на кнопке: HERO_USE[ключ] = { why(G, P), run(R, P, G) }
 Object.assign(HERO_USE, {
   ivain2: { why: (G, P) => (!P.board.length ? 'Нужно существо на столе' : P.board[P.board.length - 1].slept ? 'Крайнее правое уже спало' : ''),
-    run(R, P) { const m = P.board.pop(); P.sleep = (P.sleep || []).concat([{ m, n: 2 }]); fxLog(P, { s: 'hero', t: m.u, k: 'sleep', id: m.id }); } },
+    run(R, P) { const m = P.board.pop(), rider = dropRider(m); P.sleep = (P.sleep || []).concat([{ m, n: 2 }]); fxLog(P, { s: 'hero', t: m.u, k: 'sleep', id: m.id }); landRider(R.G, P, rider); } }, // всадник не спит: возвращается в руку
   grymza: { why: (G, P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''),
     run(R, P) { const x = R.dice(); if (x < 3 || x > 4) R.giveSpell(); if (x > 2) R.drawTo(P.tier); } },
   kazimir: { why: (G, P) => (P.bn ? 'Сделка уже заключена' : P.hp <= 3 ? 'Здоровья слишком мало' : ''), run(R, P) { P.bn = 3; fxLog(P, { s: 'hero', k: 'deal' }); } },

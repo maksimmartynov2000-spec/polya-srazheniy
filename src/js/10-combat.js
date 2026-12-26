@@ -60,6 +60,7 @@ const fighter = (m, s, ou) => ({
 // все ключи, о которых спрашивает бой: заранее в одном объекте — так быстрее
 const FIGHT_ON = Object.fromEntries(FIGHT_FLAGS.concat(['norns', 'fate', 'rel', 'storm', 'fires', 'healed', 'hheal', 'luckyC', 'sum', 'offed', 'bolt', 'ambF', 'shieldLost', 'foeDie', 'fkill', 'struck', 'burnt', 'friendDie', 'reborned', 'nbAtt', 'soc']).map((k) => [k, 0]));
 const KW_BODY = ['build', 'big', 'ride', 'amb']; // это не «свойство», которое можно смыть: чем существо является
+const KW_SELF = ['build', 'big', 'ride']; // а это ещё и нельзя передать другому (поглощение, Слияние, Алхимик): дракон, съев Баллисту, Постройкой не становится
 // quiet — без журнала (пробные бои ботов): итог тот же
 function runCombat(sideA, sideB, seed, quiet) {
   const st = { s: seed >>> 0 };
