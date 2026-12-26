@@ -164,7 +164,7 @@ SPELL_LIST.push(
 
 // ---------- герои ----------
 HERO_LIST.push(
-  { id: 'reynar', name: 'Рейнар', title: 'атаман вольницы', tribe: 'rb', needs: 'rb', armor: 12,
+  { id: 'reynar', name: 'Рейнар', title: 'атаман вольницы', tribe: 'rb', needs: 'rb', armor: 15,
     power: { name: 'Схрон', cost: null, text: 'Все существа в вашей руке считаются существами с Засадой.' },
     power2: { name: 'Живая ограда', cost: null, text: 'За бой из Засады выходит на одно ваше существо больше.' } },
   { id: 'marika', name: 'Марика', title: 'королева карманников', tribe: 'rb', needs: 'rb', armor: 6,

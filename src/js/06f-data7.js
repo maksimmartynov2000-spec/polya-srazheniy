@@ -100,7 +100,7 @@ CARD_LIST.push(
   { id: 'mg_treasurer', name: 'Хранитель казны', tribe: 'me', tier: 7, atk: 7, hp: 12, text: 'Неистраченное золото (до {5}) переходит на следующий ход.', keepGold: 5 },
 
   // ======================= Гномы: Каменная кожа, руны, закалка =======================
-  { id: 'dw_carver', name: 'Рунный резчик', tribe: 'cn', tier: 1, atk: 1, hp: 2, text: '<b>Клич:</b> высекает руну — другое случайное ваше существо без Каменной кожи получает её.',
+  { id: 'dw_carver', name: 'Рунный резчик', tribe: 'cn', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> высекает руну — другое случайное ваше существо без Каменной кожи получает её.',
     fx: { play(R, m) { R.give(R.rand(R.others(m, (x) => !x.kw.stone)), 'stone'); } } },
   { id: 'dw_miner', name: 'Гном-забойщик', tribe: 'cn', tier: 1, atk: 3, hp: 4, kw: ['stone'], text: 'Получив урон и выжив, получает +{1} к атаке до конца боя.',
     fx: { hurt(C, s, m, n) { C.buff(m, n, 0); } } },
@@ -116,11 +116,11 @@ CARD_LIST.push(
     fx: { hurt(C, s, m, n) { m.hk = (m.hk || 0) + 1; if (m.hk <= (m.g ? 4 : 2)) C.perm(m, n, n); } } },
   { id: 'dw_forge', name: 'Хранитель горна', tribe: 'cn', tier: 4, atk: 5, hp: 7, text: '<b>В конце хода:</b> два случайных ваших существа с Каменной кожей получают +{2}/+{2}.',
     fx: { eot(R, m, n) { const l = R.P.board.filter((t) => t.kw.stone); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.buff(t, 2 * n, 2 * n); } } } },
-  { id: 'dw_brawler', name: 'Гном-рубака', tribe: 'cn', tier: 4, atk: 6, hp: 8, kw: ['stone'], text: 'Получив урон и выжив, получает +{3} к атаке до конца боя.',
+  { id: 'dw_brawler', name: 'Гном-рубака', tribe: 'cn', tier: 4, atk: 7, hp: 8, kw: ['stone'], text: 'Получив урон и выжив, получает +{3} к атаке до конца боя.',
     fx: { hurt(C, s, m, n) { C.buff(m, 3 * n, 0); } } },
   { id: 'dw_engraver', name: 'Гном-гравёр', tribe: 'cn', tier: 4, atk: 5, hp: 6, text: '<b>Клич:</b> другое случайное ваше существо получает Каменную кожу и +{3}/+{3}.',
     fx: { play(R, m, n) { const l = R.others(m); const t = R.rand(l.filter((x) => !x.kw.stone)) || R.rand(l); if (!t) return; R.give(t, 'stone'); R.buff(t, 3 * n, 3 * n); } } },
-  { id: 'dw_mountain', name: 'Король под горой', tribe: 'cn', tier: 5, atk: 6, hp: 8, kw: ['stone'], text: '<b>В начале боя:</b> другие ваши существа с Каменной кожей получают +{3}/+{3}.',
+  { id: 'dw_mountain', name: 'Король под горой', tribe: 'cn', tier: 5, atk: 7, hp: 8, kw: ['stone'], text: '<b>В начале боя:</b> другие ваши существа с Каменной кожей получают +{3}/+{3}.',
     fx: { soc(C, s, m, n) { const l = C.alive(s).filter((x) => x !== m && x.kw.stone); if (!l.length) return; C.trig(m); for (const t of l) C.buff(t, 3 * n, 3 * n); } } },
   { id: 'dw_runeguard', name: 'Хранитель рун', tribe: 'cn', tier: 5, atk: 5, hp: 7, kw: ['stone', 'taunt'], text: '<b>Клич:</b> три других случайных ваших существа без Каменной кожи получают её.',
     fx: { play(R, m) { const l = R.others(m, (t) => !t.kw.stone); for (let i = 0; i < 3 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.give(t, 'stone'); } } } },

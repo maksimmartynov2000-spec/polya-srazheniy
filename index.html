@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-27·4e314bf5">
+<meta name="app-build" content="2026-12-27·e23fcffd">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -1413,10 +1413,10 @@ const CARD_LIST = [
 const HERO_LIST = [
   { id: 'hercules', name: 'Эдгар', title: 'король-рыцарь', tribe: 'gr', t7: true, armor: 3, power: { name: 'Круглый стол', cost: null, text: 'В конце хода два ваших существа разных фракций получают +1/+1.' } },
   { id: 'athena', name: 'Изольда', title: 'королева-стратег', tribe: 'gr', t7: true, armor: 12, power: { name: 'Мудрое правление', cost: null, text: 'Улучшение таверны стоит на 1 золотой меньше.' } },
-  { id: 'odin', name: 'Хальвдан', title: 'старый ярл', tribe: 'no', armor: 4, power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
+  { id: 'odin', name: 'Хальвдан', title: 'старый ярл', tribe: 'no', armor: 2, power: { name: 'Вороны', cost: null, text: 'Первое обновление витрины за ход — бесплатно.' } },
   { id: 'thor', name: 'Бьёрн', title: 'кузнец грома', tribe: 'no', armor: 12, power: { name: 'Гром', cost: null, text: 'В начале боя наносит 3 урона случайному существу противника.' } },
   { id: 'hel', name: 'Сигрун', title: 'королева мёртвых', tribe: 'no', armor: 3, power: { name: 'Царство мёртвых', cost: null, text: 'В начале хода случайное ваше существо без Посмертия получает «Посмертие: призывает Тень 1/1».' } },
-  { id: 'ra', name: 'Аврелий', title: 'солнечный паладин', tribe: 'eg', armor: 8, power: { name: 'Негасимый щит', cost: null, text: 'В начале боя случайное ваше существо без Щита получает его. Первый Щит, потерянный вами в бою, сразу возвращается.' } },
+  { id: 'ra', name: 'Аврелий', title: 'солнечный паладин', tribe: 'eg', armor: 7, power: { name: 'Негасимый щит', cost: null, text: 'В начале боя случайное ваше существо без Щита получает его. Первый Щит, потерянный вами в бою, сразу возвращается.' } },
   { id: 'anubis', name: 'Брат Ансельм', title: 'хранитель душ', tribe: 'eg', armor: 11, power: { name: 'Десятина', cost: null, text: 'Каждое проданное существо приносит ещё 1 золотой.' } },
   { id: 'isis', name: 'Сестра Беатрис', title: 'целительница ордена', tribe: 'eg', armor: 9, power: { name: 'Ангельские крылья', cost: null, text: 'В начале боя случайное ваше существо без Возрождения получает Возрождение.' } },
   { id: 'babayaga', name: 'Аэлин', title: 'хозяйка чащи', tribe: 'sl', armor: 13, power: { name: 'Дары леса', cost: 2, text: 'Вы получаете в руку случайное существо уровнем ниже вашей таверны (на 1-м уровне — 1-го).' } },
@@ -1761,7 +1761,7 @@ HERO_LIST.push(
   { id: 'maui', name: 'Рыжебород', title: 'гроза морей', tribe: 'po', needs: 'po', armor: 5,
     power: { name: 'Абордажный крюк', cost: 1, text: 'Существо из витрины с наибольшей атакой попадает в вашу руку.' },
     power2: { name: 'Свежий бриз', cost: null, text: 'В начале хода ваш Прилив +1, а если он уже наибольший — вы получаете 1 золотой.' } },
-  { id: 'pele', name: 'Марго', title: 'пороховая королева', tribe: 'po', armor: 4,
+  { id: 'pele', name: 'Марго', title: 'пороховая королева', tribe: 'po', armor: 5,
     power: { name: 'Пушечный залп', cost: null, text: 'В начале боя наносит 2 урона двум случайным существам противника.' },
     power2: { name: 'Пороховой погреб', cost: null, text: 'Первое ваше существо, погибшее в бою, взрывается: три случайных врага получают урон, равный уровню вашей таверны.' } },
 );
@@ -1989,7 +1989,7 @@ CARD_LIST.push(
   { id: 'mg_treasurer', name: 'Хранитель казны', tribe: 'me', tier: 7, atk: 7, hp: 12, text: 'Неистраченное золото (до {5}) переходит на следующий ход.', keepGold: 5 },
 
   // ======================= Гномы: Каменная кожа, руны, закалка =======================
-  { id: 'dw_carver', name: 'Рунный резчик', tribe: 'cn', tier: 1, atk: 1, hp: 2, text: '<b>Клич:</b> высекает руну — другое случайное ваше существо без Каменной кожи получает её.',
+  { id: 'dw_carver', name: 'Рунный резчик', tribe: 'cn', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> высекает руну — другое случайное ваше существо без Каменной кожи получает её.',
     fx: { play(R, m) { R.give(R.rand(R.others(m, (x) => !x.kw.stone)), 'stone'); } } },
   { id: 'dw_miner', name: 'Гном-забойщик', tribe: 'cn', tier: 1, atk: 3, hp: 4, kw: ['stone'], text: 'Получив урон и выжив, получает +{1} к атаке до конца боя.',
     fx: { hurt(C, s, m, n) { C.buff(m, n, 0); } } },
@@ -2005,11 +2005,11 @@ CARD_LIST.push(
     fx: { hurt(C, s, m, n) { m.hk = (m.hk || 0) + 1; if (m.hk <= (m.g ? 4 : 2)) C.perm(m, n, n); } } },
   { id: 'dw_forge', name: 'Хранитель горна', tribe: 'cn', tier: 4, atk: 5, hp: 7, text: '<b>В конце хода:</b> два случайных ваших существа с Каменной кожей получают +{2}/+{2}.',
     fx: { eot(R, m, n) { const l = R.P.board.filter((t) => t.kw.stone); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.buff(t, 2 * n, 2 * n); } } } },
-  { id: 'dw_brawler', name: 'Гном-рубака', tribe: 'cn', tier: 4, atk: 6, hp: 8, kw: ['stone'], text: 'Получив урон и выжив, получает +{3} к атаке до конца боя.',
+  { id: 'dw_brawler', name: 'Гном-рубака', tribe: 'cn', tier: 4, atk: 7, hp: 8, kw: ['stone'], text: 'Получив урон и выжив, получает +{3} к атаке до конца боя.',
     fx: { hurt(C, s, m, n) { C.buff(m, 3 * n, 0); } } },
   { id: 'dw_engraver', name: 'Гном-гравёр', tribe: 'cn', tier: 4, atk: 5, hp: 6, text: '<b>Клич:</b> другое случайное ваше существо получает Каменную кожу и +{3}/+{3}.',
     fx: { play(R, m, n) { const l = R.others(m); const t = R.rand(l.filter((x) => !x.kw.stone)) || R.rand(l); if (!t) return; R.give(t, 'stone'); R.buff(t, 3 * n, 3 * n); } } },
-  { id: 'dw_mountain', name: 'Король под горой', tribe: 'cn', tier: 5, atk: 6, hp: 8, kw: ['stone'], text: '<b>В начале боя:</b> другие ваши существа с Каменной кожей получают +{3}/+{3}.',
+  { id: 'dw_mountain', name: 'Король под горой', tribe: 'cn', tier: 5, atk: 7, hp: 8, kw: ['stone'], text: '<b>В начале боя:</b> другие ваши существа с Каменной кожей получают +{3}/+{3}.',
     fx: { soc(C, s, m, n) { const l = C.alive(s).filter((x) => x !== m && x.kw.stone); if (!l.length) return; C.trig(m); for (const t of l) C.buff(t, 3 * n, 3 * n); } } },
   { id: 'dw_runeguard', name: 'Хранитель рун', tribe: 'cn', tier: 5, atk: 5, hp: 7, kw: ['stone', 'taunt'], text: '<b>Клич:</b> три других случайных ваших существа без Каменной кожи получают её.',
     fx: { play(R, m) { const l = R.others(m, (t) => !t.kw.stone); for (let i = 0; i < 3 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.give(t, 'stone'); } } } },
@@ -2289,7 +2289,7 @@ CARD_LIST.push(
   { id: 'rp_book', name: 'Живая книга', tribe: 'ce', tier: 3, atk: 3, hp: 3, text: '<b>Клич:</b> кладёт в вашу руку случайное заклинание.',
     fx: { play(R) { R.giveSpell(); } } },
   { id: 'rp_mirror', name: 'Зеркальный маг', tribe: 'ce', tier: 5, atk: 6, hp: 7, flat: true, text: 'Заклинание, которое вы применили на другое своё существо, действует и на него (кроме «Чёрного алтаря»).' },
-  { id: 'rp_mason', name: 'Гном-каменотёс', tribe: 'cn', tier: 1, atk: 1, hp: 3, kw: ['stone'], text: 'Когда вы продаёте это существо, случайное ваше существо без Каменной кожи получает её.',
+  { id: 'rp_mason', name: 'Гном-каменотёс', tribe: 'cn', tier: 1, atk: 1, hp: 4, kw: ['stone'], text: 'Когда вы продаёте это существо, случайное ваше существо без Каменной кожи получает её.',
     fx: { sell(R) { R.give(R.rand(R.P.board.filter((x) => !x.kw.stone)), 'stone'); } } },
   { id: 'rp_wallgnome', name: 'Гном-щитоносец', tribe: 'cn', tier: 2, atk: 3, hp: 5, kw: ['stone', 'taunt'], text: '<b>В начале боя:</b> получает +{1}/+{1} за каждое другое ваше существо с Каменной кожей.',
     fx: { soc(C, s, m, n) { const k = C.alive(s).filter((x) => x !== m && x.kw.stone).length; if (k) C.buff(m, k * n, k * n); } } },
@@ -2348,10 +2348,10 @@ HERO_LIST.push(
   { id: 'torvald', name: 'Торвальд', title: 'горный мастер', tribe: 'cn', armor: 10,
     power: { name: 'Золотая жила', cost: null, text: 'Улучшив таверну, вы получаете 2 золотых.' },
     power2: { name: 'Подгорный сундук', cost: null, text: 'Неистраченное за ход золото остаётся на следующий ход, но не больше 3.' } },
-  { id: 'lukan', name: 'Лукан', title: 'лунный охотник', tribe: 'in', needs: 'in', armor: 8,
+  { id: 'lukan', name: 'Лукан', title: 'лунный охотник', tribe: 'in', needs: 'in', armor: 7,
     power: { name: 'Полнолуние', cost: null, text: 'На каждом втором ходу (2-м, 4-м, 6-м…) в начале боя все ваши существа получают Охоту.' },
     power2: { name: 'Охотничий трофей', cost: null, text: 'После боя в вашей витрине появляются копии двух случайных существ противника.' } },
-  { id: 'frederika', name: 'Фредерика', title: 'придворная ювелирша', tribe: 'me', armor: 11,
+  { id: 'frederika', name: 'Фредерика', title: 'придворная ювелирша', tribe: 'me', armor: 13,
     power: { name: 'Ювелирная работа', cost: null, text: 'Один раз за партию хватит двух одинаковых существ 4-го уровня или выше, чтобы собрать золотое.' },
     power2: { name: 'Самоцвет', cost: 2, text: 'Куёт Талисман (Щит и +0/+1).' } },
   { id: 'ivain', name: 'Ивейн', title: 'хранитель рощи', tribe: 'sl', needs: 'sl', armor: 15,
@@ -2360,7 +2360,7 @@ HERO_LIST.push(
   { id: 'gretta', name: 'Гретта', title: 'смотрительница кладбища', tribe: 'jp', armor: 12,
     power: { name: 'Эпитафия', cost: null, text: 'После боя в вашей витрине появляется копия вашего существа, погибшего первым.' },
     power2: { name: 'Откопать', cost: 0, text: 'Возвращает в руку последнее проданное вами существо в исходном виде карты.' } },
-  { id: 'jadwiga', name: 'Ядвига', title: 'болотная ведьма', tribe: 'az', armor: 9,
+  { id: 'jadwiga', name: 'Ядвига', title: 'болотная ведьма', tribe: 'az', armor: 11,
     power: { name: 'Котёл перемен', cost: 1, text: 'Превращает ваше крайнее левое существо в случайное существо уровнем выше (на высшем — того же). Усиления, вещи и реликвии пропадают.' },
     power2: { name: 'Порча', cost: null, text: 'В начале боя существо противника с наибольшим здоровьем теряет 1 здоровье за каждый уровень вашей таверны и столько же атаки.' } },
   { id: 'osvald', name: 'Освальд', title: 'странствующий рыцарь', tribe: 'gr', armor: 12,
@@ -2535,7 +2535,7 @@ SPELL_LIST.push(
 
 // ---------- герои ----------
 HERO_LIST.push(
-  { id: 'reynar', name: 'Рейнар', title: 'атаман вольницы', tribe: 'rb', needs: 'rb', armor: 12,
+  { id: 'reynar', name: 'Рейнар', title: 'атаман вольницы', tribe: 'rb', needs: 'rb', armor: 15,
     power: { name: 'Схрон', cost: null, text: 'Все существа в вашей руке считаются существами с Засадой.' },
     power2: { name: 'Живая ограда', cost: null, text: 'За бой из Засады выходит на одно ваше существо больше.' } },
   { id: 'marika', name: 'Марика', title: 'королева карманников', tribe: 'rb', needs: 'rb', armor: 6,
@@ -2950,7 +2950,7 @@ CARD_LIST.push(
   { id: 'og_ash', name: 'Собирательница пепла', tribe: 'og', tier: 4, atk: 5, hp: 6, text: 'Когда погибает горящий враг, случайный ваш Огнепоклонник навсегда получает +{2}/+{2}.',
     fx: { burnt(C, s, m, n) { C.perm(C.rand(C.alive(s).filter((x) => isTribe(x, 'og'))), 2 * n, 2 * n); } } },
   { id: 'og_alarm', name: 'Раздуватель пожаров', tribe: 'og', tier: 4, atk: 5, hp: 6, spread: 3, text: 'Переходя на соседей, ваш огонь становится сильнее на {3}.' },
-  { id: 'og_bird', name: 'Огненная птица', tribe: 'og', tier: 5, atk: 6, hp: 5, kw: ['fire', 'reborn'], text: 'Возродившись, поджигает всех врагов: огонь {5}.',
+  { id: 'og_bird', name: 'Огненная птица', tribe: 'og', tier: 5, atk: 5, hp: 5, kw: ['fire', 'reborn'], text: 'Возродившись, поджигает всех врагов: огонь {5}.',
     fx: { reborned(C, s, m, n, t) { if (t === m) for (const x of C.alive(1 - s)) C.ignite(m, x, 5 * n); } } },
   { id: 'og_pyre', name: 'Повелительница костров', tribe: 'og', tier: 5, atk: 6, hp: 9, burnWeak: 1, flat: true, text: 'Горящие враги, атакуя, наносят вдвое меньше урона.' },
   { id: 'og_high', name: 'Верховная жрица огня', tribe: 'og', tier: 6, atk: 7, hp: 9, text: '<b>В конце хода:</b> ваши Огнепоклонники получают +{3}/+{3}.',
@@ -2995,7 +2995,7 @@ CARD_LIST.push(
     fx: { play(R, m) { R.consume(m); } } },
   { id: 'dd_pyrewitch', name: 'Ведьма костра', tribe: 'og', tribe2: 'az', tier: 3, atk: 3, hp: 4, kw: ['fire'], text: 'После вашей жертвы (и продажи) получает +{1}/+{1}.',
     fx: { sacr(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'dd_arsonist', name: 'Поджигатель', tribe: 'og', tribe2: 'rb', tier: 4, atk: 3, hp: 3, kw: ['amb'], text: 'Выходя из Засады, поджигает всех врагов: огонь {2}.',
+  { id: 'dd_arsonist', name: 'Поджигатель', tribe: 'og', tribe2: 'rb', tier: 4, atk: 3, hp: 2, kw: ['amb'], text: 'Выходя из Засады, поджигает всех врагов: огонь {2}.',
     fx: { amb(C, s, m, n) { for (const t of C.alive(1 - s)) C.ignite(m, t, 2 * n); } } },
   { id: 'dd_magmasmith', name: 'Кузнец подземного огня', tribe: 'og', tribe2: 'cn', tier: 4, atk: 6, hp: 6, kw: ['fire', 'stone'], text: '' },
 
@@ -3039,7 +3039,7 @@ HERO_LIST.push(
   { id: 'brigitta', name: 'Бригитта', title: 'хозяйка каменоломни', tribe: 'zo', armor: 14,
     power: { name: 'Каменный заслон', cost: null, text: 'В начале боя, если есть место, слева встаёт Крепостная стена с Провокацией: 0 атаки и по 5 здоровья за уровень вашей таверны.' },
     power2: { name: 'Глубокий ров', cost: null, text: 'Первая атака противника в каждом бою — мимо.' } },
-  { id: 'rogneda', name: 'Рогнеда', title: 'степная воительница', tribe: 'na', needs: 'na', armor: 10,
+  { id: 'rogneda', name: 'Рогнеда', title: 'степная воительница', tribe: 'na', needs: 'na', armor: 11,
     power: { name: 'Пересадка', cost: null, text: 'Когда в бою погибает первый ваш скакун, всадник пересаживается на его соседа, если тот без всадника.' },
     power2: { name: 'Из седла в бой', cost: null, text: 'Ваши всадники, сойдя со скакуна в бою, сразу атакуют.' } },
   { id: 'eldar', name: 'Эльдар', title: 'табунщик', tribe: 'na', needs: 'na', armor: 4,
@@ -3048,7 +3048,7 @@ HERO_LIST.push(
   { id: 'velimira', name: 'Велимира', title: 'дочь грома', tribe: 'bu', needs: 'bu', armor: 1,
     power: { name: 'Гроза в крови', cost: null, text: 'У вас всегда есть туча, и вашей молнии нужно на один заряд меньше.' },
     power2: { name: 'Громовой раскат', cost: null, text: 'Когда ваша молния кого-то убивает, она навсегда становится сильнее на 2. Не больше двух раз за бой.' } },
-  { id: 'osvin', name: 'Освин', title: 'звонарь бури', tribe: 'bu', armor: 8,
+  { id: 'osvin', name: 'Освин', title: 'звонарь бури', tribe: 'bu', armor: 9,
     power: { name: 'Громовой колокол', cost: null, text: 'После каждой пятой атаки в бою случайный враг получает урон: 2 за каждый уровень вашей таверны.' },
     power2: { name: 'Оглушительный удар', cost: null, text: 'В начале боя случайный враг оглушён и пропускает свою первую атаку.' } },
   { id: 'ksantia', name: 'Ксантия', title: 'жрица огня', tribe: 'og', needs: 'og', armor: 12,
@@ -3063,7 +3063,7 @@ HERO_LIST.push(
   { id: 'zhil', name: 'Жиль', title: 'вольный стрелок', tribe: 'rb', armor: 8,
     power: { name: 'Меткий выстрел', cost: null, text: 'Когда погибает первое ваше существо, его убийца получает урон: 3 за каждый уровень вашей таверны.' },
     power2: { name: 'Вольная добыча', cost: null, text: 'После выигранного боя в вашу руку попадает случайное заклинание 1-го уровня.' } },
-  { id: 'bruna', name: 'Бруна', title: 'великанша-пивоварша', tribe: 'gi', armor: 12,
+  { id: 'bruna', name: 'Бруна', title: 'великанша-пивоварша', tribe: 'gi', armor: 14,
     power: { name: 'Медовуха', cost: null, text: 'Каждый четвёртый ход (4-й, 8-й, 12-й…) ваше крайнее правое существо получает столько здоровья, какова его атака.' },
     power2: { name: 'Пир горой', cost: null, text: 'Первое за ход проданное существо, у которого не меньше 8 здоровья, приносит ещё 1 золотой.' } },
   { id: 'severin', name: 'Северин', title: 'ночной лекарь', tribe: 'va', armor: 6,

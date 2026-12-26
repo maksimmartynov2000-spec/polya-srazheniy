@@ -237,7 +237,7 @@ CARD_LIST.push(
   { id: 'og_ash', name: 'Собирательница пепла', tribe: 'og', tier: 4, atk: 5, hp: 6, text: 'Когда погибает горящий враг, случайный ваш Огнепоклонник навсегда получает +{2}/+{2}.',
     fx: { burnt(C, s, m, n) { C.perm(C.rand(C.alive(s).filter((x) => isTribe(x, 'og'))), 2 * n, 2 * n); } } },
   { id: 'og_alarm', name: 'Раздуватель пожаров', tribe: 'og', tier: 4, atk: 5, hp: 6, spread: 3, text: 'Переходя на соседей, ваш огонь становится сильнее на {3}.' },
-  { id: 'og_bird', name: 'Огненная птица', tribe: 'og', tier: 5, atk: 6, hp: 5, kw: ['fire', 'reborn'], text: 'Возродившись, поджигает всех врагов: огонь {5}.',
+  { id: 'og_bird', name: 'Огненная птица', tribe: 'og', tier: 5, atk: 5, hp: 5, kw: ['fire', 'reborn'], text: 'Возродившись, поджигает всех врагов: огонь {5}.',
     fx: { reborned(C, s, m, n, t) { if (t === m) for (const x of C.alive(1 - s)) C.ignite(m, x, 5 * n); } } },
   { id: 'og_pyre', name: 'Повелительница костров', tribe: 'og', tier: 5, atk: 6, hp: 9, burnWeak: 1, flat: true, text: 'Горящие враги, атакуя, наносят вдвое меньше урона.' },
   { id: 'og_high', name: 'Верховная жрица огня', tribe: 'og', tier: 6, atk: 7, hp: 9, text: '<b>В конце хода:</b> ваши Огнепоклонники получают +{3}/+{3}.',
@@ -282,7 +282,7 @@ CARD_LIST.push(
     fx: { play(R, m) { R.consume(m); } } },
   { id: 'dd_pyrewitch', name: 'Ведьма костра', tribe: 'og', tribe2: 'az', tier: 3, atk: 3, hp: 4, kw: ['fire'], text: 'После вашей жертвы (и продажи) получает +{1}/+{1}.',
     fx: { sacr(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'dd_arsonist', name: 'Поджигатель', tribe: 'og', tribe2: 'rb', tier: 4, atk: 3, hp: 3, kw: ['amb'], text: 'Выходя из Засады, поджигает всех врагов: огонь {2}.',
+  { id: 'dd_arsonist', name: 'Поджигатель', tribe: 'og', tribe2: 'rb', tier: 4, atk: 3, hp: 2, kw: ['amb'], text: 'Выходя из Засады, поджигает всех врагов: огонь {2}.',
     fx: { amb(C, s, m, n) { for (const t of C.alive(1 - s)) C.ignite(m, t, 2 * n); } } },
   { id: 'dd_magmasmith', name: 'Кузнец подземного огня', tribe: 'og', tribe2: 'cn', tier: 4, atk: 6, hp: 6, kw: ['fire', 'stone'], text: '' },
 
