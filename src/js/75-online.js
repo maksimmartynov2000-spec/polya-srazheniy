@@ -93,7 +93,7 @@ function hostCtrl(opt) {
   if (T.kind === 'wifi') T.onlink = () => softUpdate();
 
   function lobbyOut() {
-    T.send(null, 'lobby', { host: SET.name || 'Хозяин', members: c.members.map((x) => x.name), level: c.level, mods: modsLine(), started: !!c.G });
+    T.send(null, 'lobby', { host: SET.name || 'Хозяин', members: c.members.map((x) => x.name), level: c.level, mods: modsLine(), tribes: tribesLine(), started: !!c.G });
   }
   function sendState(mem, res, n) {
     if (!c.G || mem.pid == null) return;
@@ -139,7 +139,7 @@ function hostCtrl(opt) {
     c.members.forEach((m, i) => { m.pid = i + 1; players.push({ name: m.name, bot: 0 }); });
     let i = 0;
     while (players.length < 8) { const n = names[i++ % names.length]; if (taken.has(n) && i < 40) continue; players.push({ name: n, bot: c.level === 4 ? 1 + (players.length % 3) : c.level }); }
-    c.G = newGame({ players, mods: modsOpt() });
+    c.G = newGame({ players, mods: modsOpt(), pick: tribesOpt() });
     c.gid = 'net-' + c.code + '-' + c.G.seed;
     c.save();
     lobbyOut();
@@ -327,11 +327,13 @@ function showLobbyHost() {
     ${wifi ? '<button class="btn sec wide" id="lbAdd">Добавить игрока по QR-коду</button>' : '<p class="hint">Остальные: «Игра по сети» → код → «Войти по коду».</p>'}
     <p class="hint">Свободные места займут боты (всего 8 героев).</p></div>
     <div class="panel"><div class="field" style="margin:0"><label>Боты</label>${segHTML('lbBots', BOT_CHOICE, c.level)}</div>
+      <div class="field" style="margin:12px 0 0"><label>Фракции</label>${pickHTML('lbTr')}</div>
       <div class="field" style="margin:12px 0 0"><label>Дополнительно</label>${modsHTML('lbMods')}</div></div>
     <div class="mbtns"><button class="btn" id="lbGo">Начать партию</button><button class="btn ghost" id="lbClose">Закрыть комнату</button></div>
   </div></div>`);
   onBack(el, () => { c.leave(); showMenu(); });
   bindSeg('lbBots', (v) => c.setLevel(+v));
+  bindPick('lbTr', () => c.lobbyOut());
   bindMods('lbMods', () => c.lobbyOut());
   $('#lbGo').onclick = () => {
     if (!c.members.length) { confirmSheet('Никто не вошёл', 'Начать с одними ботами?', 'Начать', () => c.start()); return; }
@@ -349,7 +351,7 @@ function showLobbyGuest() {
   const l = c.lobby;
   const el = show('lobby', `<div class="page"><div class="wrap">
     <div class="topbar">${BACK}<h1 class="serif">${c.mode === 'wifi' ? 'Игра по Wi‑Fi' : 'Комната ' + esc(c.code)}</h1>${netStatusHTML(c)}</div>
-    <div class="panel">${l ? `<h2>Игроки</h2><div class="plist"><div class="pli"><i class="dot"></i><b>${esc(l.host)}</b><span class="tag">хозяин</span></div>${l.members.map((n) => `<div class="pli"><i class="dot"></i><b>${esc(n)}</b><span class="tag">${n === c.name ? 'вы' : ''}</span></div>`).join('')}</div>${l.mods ? `<p class="muted">Дополнительно: ${esc(String(l.mods))}.</p>` : ''}<p class="muted">Ждём, когда хозяин начнёт партию.</p>`
+    <div class="panel">${l ? `<h2>Игроки</h2><div class="plist"><div class="pli"><i class="dot"></i><b>${esc(l.host)}</b><span class="tag">хозяин</span></div>${l.members.map((n) => `<div class="pli"><i class="dot"></i><b>${esc(n)}</b><span class="tag">${n === c.name ? 'вы' : ''}</span></div>`).join('')}</div>${l.tribes ? `<p class="muted">Фракции: ${esc(String(l.tribes))}.</p>` : ''}${l.mods ? `<p class="muted">Дополнительно: ${esc(String(l.mods))}.</p>` : ''}<p class="muted">Ждём, когда хозяин начнёт партию.</p>`
     : `<p>Соединяюсь с хозяином…</p><p class="hint">${c.mode === 'wifi' ? 'Проверьте, что оба устройства в одной сети Wi‑Fi.' : 'Проверьте код комнаты и что у хозяина открыта комната.'}</p>`}</div>
     <div class="mbtns"><button class="btn sec" id="lgLeave">Выйти</button></div>
   </div></div>`);
