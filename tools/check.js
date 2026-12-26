@@ -15,6 +15,7 @@ const ONLY = (process.argv.find((x) => x.startsWith('only=')) || '').slice(5).sp
 if (!ONLY.length) fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
 const QUICK = process.argv.includes('quick');
+const DEV = (process.argv.find((x) => x.startsWith('dev=')) || '').slice(4).split(',').filter(Boolean); // views — только эти устройства: dev=iphone15,mac
 
 // копия сайта: в ней меняем метку сборки, чтобы изобразить «вышла новая версия»
 // (у каждого запуска своя папка: части проверки можно гонять рядом)
@@ -137,7 +138,7 @@ async function stuff(page) {
 async function views() {
   console.log('Вид:');
   const sizes = QUICK ? [['iphone15-land', 852, 393], ['ipadpro11', 834, 1194]]
-    : [['iphone15-land', 852, 393], ['iphone15', 393, 852], ['ipadpro11', 834, 1194], ['ipadpro11-land', 1194, 834], ['ipadmini', 744, 1133], ['iphone-se-land', 667, 375], ['mac', 1440, 900]];
+    : [['iphone15-land', 852, 393], ['iphone15', 393, 852], ['ipadpro11', 834, 1194], ['ipadpro11-land', 1194, 834], ['ipadmini', 744, 1133], ['iphone-se-land', 667, 375], ['mac', 1440, 900]].filter((x) => !DEV.length || DEV.includes(x[0]));
   for (const [name, w, h] of sizes) {
     for (const scheme of ['light', 'dark']) {
       if (QUICK && scheme === 'dark' && name !== 'iphone15-land') continue;
@@ -152,6 +153,16 @@ async function views() {
       await shot(page, `${name}-${scheme}-3heroes`);
       await layout(page, L + ' герои');
       ok(await page.evaluate(() => { const t = [...document.querySelectorAll('.ptribes .ptr')]; return t.length === 6 && t.every((e) => { const b = e.querySelector('b'); return b.scrollWidth <= b.clientWidth + 1; }); }), `${L}: фракции партии (5 + нейтральные) видны до начала`);
+      // самые длинные имена в одной партии: полоса не должна зависеть от того, какие фракции выпали
+      const long = await page.evaluate(() => {
+        const w = document.createElement('div'), by = TRIBE_IDS.slice().sort((a, b) => TRIBES[b].name.length - TRIBES[a].name.length).slice(0, 5), was = document.querySelector('.ptribes');
+        w.innerHTML = tribeStrip(by);
+        const el = w.querySelector('.ptribes') || w.firstElementChild; was.replaceWith(el);
+        const bad = [...el.querySelectorAll('.ptr b')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent), n = el.querySelectorAll('.ptr').length;
+        const out = [...el.querySelectorAll('.ptr')].some((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth || r.left < 0; });
+        el.replaceWith(was); return bad.concat(out ? ['вылезает за край'] : [], n === 6 ? [] : ['ячеек ' + n]);
+      });
+      ok(!long.length, `${L}: пять самых длинных имён фракций помещаются ${long.join(', ')}`);
       ok(await page.evaluate(() => document.querySelectorAll('.hcard .pwb').length === 2 * App.view.me.heroOpts.length), `${L}: у каждого героя две силы на выбор`);
       await page.click('.hcard .pwb[data-pw="1"]');
       await until(page, () => App.screen === 'game');
