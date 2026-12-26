@@ -1145,11 +1145,11 @@ async function polish() {
       const menu = document.querySelector('#ver').textContent;
       showSettings(showMenu);
       const t = [...document.querySelectorAll('.panel')].pop().textContent.toLowerCase();
-      const by = { gr: 'рыцар', no: 'северян', eg: 'орден', sl: 'эльф', jp: 'нежит', az: 'ведьм', ce: 'маг', cn: 'гном', me: 'гильди', pe: 'дракон', in: 'оборотн', po: 'пират', gb: 'гоблин', rb: 'разбойник', gi: 'великан', va: 'вампир' };
+      const by = { gr: 'рыцар', no: 'северян', eg: 'орден', sl: 'эльф', jp: 'нежит', az: 'ведьм', ce: 'маг', cn: 'гном', me: 'гильди', pe: 'дракон', in: 'оборотн', po: 'пират', gb: 'гоблин', rb: 'разбойник', gi: 'великан', va: 'вампир', zo: 'зодчи', na: 'наездник', bu: 'бури', og: 'огнепоклонник' };
       return { menu, lost: TRIBE_IDS.filter((x) => !by[x] || !t.includes(by[x])), rows: [...document.querySelectorAll('.seg')].filter((s) => { const y = [...s.children].map((b) => Math.round(b.getBoundingClientRect().top)), n = {}; y.forEach((v) => { n[v] = (n[v] || 0) + 1; }); return new Set(Object.values(n)).size > 1; }).length };
     });
-    ok(!r.lost.length, `«О приложении»: названы все 16 фракций ${r.lost.join(', ')}`);
-    ok(!/тринадцат/i.test(SRC + fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')), 'прежнего числа фракций нигде не осталось: ни на заставке, ни в описании приложения');
+    ok(!r.lost.length, `«О приложении»: названы все 20 фракций ${r.lost.join(', ')}`);
+    ok(!/тринадцат|шестнадцат/i.test(SRC + fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')), 'прежнего числа фракций нигде не осталось: ни на заставке, ни в описании приложения');
     ok(/^Версия \d+$/.test(r.menu), `в меню — номер версии (${r.menu})`);
     ok(!r.rows, 'iPhone стоя: переключатели — ровными строками');
     await page.evaluate(() => showCatalog(showMenu, 'rel'));

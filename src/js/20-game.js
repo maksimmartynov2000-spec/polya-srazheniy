@@ -385,7 +385,7 @@ function recruitCtx(G, P, src) {
     // призвать на стол справа от after (или в конец); нет места — ничего
     summon(id, g, after) {
       if (slotsOf(P.board) + cardSlots(id) > RULES.maxBoard) return null;
-      // Дзюнко: каждое третье (усиленная сила — второе) призванное — золотое
+      // Мортимер: каждое третье (усиленная сила — второе) призванное — золотое
       { const n = pwN(P, 'amaterasu2'); if (n) { P.mirN = (P.mirN || 0) + 1; if (P.mirN % (4 - n) === 0) g = 1; } }
       const t = mkMinion(G, id, g);
       const i = after ? P.board.indexOf(after) : -1;
@@ -495,7 +495,7 @@ function castSpell(G, P, id, src, tg) {
     sp.cast(recruitCtx(G, P, src), t);
     // Зеркальный маг: заклинание на другое своё существо действует и на него
     if (t && !sp.noMirror) for (const x of P.board.filter((y) => y.id === 'rp_mirror' && y !== t)) if (P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: t.u, t: x.u, k: 'mirror', id }); sp.cast(recruitCtx(G, P, x.u), x); }
-    // Фиона: и на соседа справа (усиленная сила — на обоих)
+    // Альдемар: и на соседа справа (усиленная сила — на обоих)
     const dg = pwN(P, 'dagda');
     if (t && dg && !sp.noMirror) { const i = P.board.indexOf(t); for (const x of i < 0 ? [] : [P.board[i + 1], dg > 1 ? P.board[i - 1] : null]) if (x && P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: 'hero', t: x.u, k: 'mirror', id }); sp.cast(recruitCtx(G, P, 'hero'), x); } }
   }
@@ -541,7 +541,7 @@ function mountFx(G, P, m, key) { for (const t of bonTribes(m, P.board)) if (MOUN
 // Витрина: full — новая целиком (новый ход или обновление), иначе — добрать недостающее после заморозки.
 // С каждым обновлением меняются и существа, и заклинание (решение владельца от 26.12.2026)
 const shopMins = (G, P) => RULES.shopSize[P.tier] + (pwN(P, 'hermes') ? 1 : 0) + (omenOn(G, 'o_wide') ? 1 : 0);
-// сколько в витрине заклинаний: одно (знамение «Время чудес» — два), Инесса — ещё одно или два, Хранитель свитков — ещё два
+// сколько в витрине заклинаний: одно (знамение «Время чудес» — два), Вивиана — ещё одно или два, Хранитель свитков — ещё два
 const shopSpells = (G, P) => Math.max(1, Math.min(SHOP_MAX - shopMins(G, P), (omenOn(G, 'o_miracle') ? 2 : 1) + pwN(P, 'morrigan') + (P.board.some((x) => x.id === 'ce_scrollkeeper') ? 2 : 0)));
 function rollShop(G, P, full) {
   if (full) { for (const m of P.shop) poolReturn(G, m); P.shop = []; }

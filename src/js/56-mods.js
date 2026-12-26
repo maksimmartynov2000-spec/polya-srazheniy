@@ -88,8 +88,6 @@ function modsSheet(v) {
   if ($('#mdRel')) $('#mdRel').onclick = () => { s.close(); relicSheet(App.view); };
 }
 
-const tribeDot = (t) => `<i class="tdot tr-${t}">${glyph('t_' + t)}</i>`;
-const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // место боя: правило арены, сколько ещё действует и что потом
 const PLACE = Object.fromEntries(PLACE_LIST.map((p) => [p.id, p]));
 const placeTitle = (id) => `${PLACE[id].name} — «${PLACE[id].rule}»`;

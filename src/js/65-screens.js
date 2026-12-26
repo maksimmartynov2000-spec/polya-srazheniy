@@ -337,7 +337,7 @@ function showCatalog(back, tab) {
     const sps = SPELL_LIST.filter((c) => c.tr === tab);
     if (sps.length) body += `<div class="tierh">Заклинания</div><div class="catgrid">${sps.map((c, i) => cardHTML({ u: 970000 + i, id: c.id, sp: 1 })).join('')}</div>`;
     // Наездники: что даёт скакун каждой фракции
-    if (tab === 'na') body = `<details class="mounts"${innerWidth > 700 ? ' open' : ''}><summary class="serif">Бонус скакуна у каждой фракции</summary><p class="muted">Всадника сажают на любое существо, кроме Построек и других всадников. Что получит пара — зависит от фракции скакуна; у двойного существа — оба бонуса.</p><div class="mtl">${TRIBE_IDS.concat('ne').map((t) => `<div class="ptrow tr-${t}"><span class="pti">${glyph('t_' + t)}</span><div><b>${TRIBES[t].name}</b><span>${esc(MOUNT[t].text)}</span></div></div>`).join('')}</div></details>` + body;
+    if (tab === 'na') body = body.replace('</p>', () => `</p><details class="mounts"${innerWidth > 700 ? ' open' : ''}><summary class="serif">Бонус скакуна у каждой фракции</summary><p class="muted">Всадника сажают на любое существо, кроме Построек и других всадников. Что получит пара — зависит от фракции скакуна; у двойного существа — оба бонуса.</p><div class="mtl">${TRIBE_IDS.concat('ne').map((t) => `<div class="ptrow tr-${t}"><span class="pti">${glyph('t_' + t)}</span><div><b>${TRIBES[t].name}</b><span>${esc(MOUNT[t].text)}</span></div></div>`).join('')}</div></details>`);
     // Гильдия: вещи, которые куют её мастера
     if (tab === 'me') body += `<div class="tierh">Вещи — куют мастера Гильдии, надеваются на существо</div><div class="catgrid">${ITEM_LIST.map((c, i) => cardHTML({ u: 975000 + i, id: c.id, sp: 1 })).join('')}</div>`;
   }

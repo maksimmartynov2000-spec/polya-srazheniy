@@ -836,7 +836,6 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 #fxl > .fxbadge .gl { width: 100%; height: 100%; stroke-width: 2.5; filter: drop-shadow(0 0 8px currentColor); }
 .fxcard { margin: 0; transition: none !important; box-sizing: border-box; }
 #fxl > .fxshow { z-index: 3; box-shadow: 0 10px 34px rgba(0, 0, 0, .45), 0 0 0 3px rgba(255, 214, 102, .85); transform-origin: 50% 50%; }
-#fxl > .alfx .tdot { width: 40px; height: 40px; }
 #fxl > .turnb small { display: block; font-size: 17px; margin-top: 4px; text-align: center; }
 .result .good { color: var(--good); font-weight: 700; }
 #fxl > .cardlbl { z-index: 4; padding: 4px 12px; border-radius: 14px; background: rgba(30, 22, 12, .88); color: #FFE9B0; font-weight: 800; font-size: 15px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
@@ -977,8 +976,6 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .chopt.tribe { border-color: rgba(110, 90, 142, .55); }
 .modrow .rw .gl, .chopt .rw b + .gl { width: 15px; height: 15px; vertical-align: -2px; color: var(--gold); }
 /* место боя, гость и рост героя (26.12.2026) */
-.tdot { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 38% 26%, color-mix(in srgb, var(--tc) 60%, #fff), var(--tc) 62%, var(--tc2)); box-shadow: 0 0 0 1.5px #FFF3D0, 0 1px 3px rgba(0, 0, 0, .5); }
-.tdot .gl { width: 72%; height: 72%; color: #fff; stroke-width: 3.4; }
 .modrow.plc > .gl { color: var(--gold); }
 .gsthd { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
 .gsthd h2 { margin: 0 0 4px; } .gsthd p { margin: 0; }
