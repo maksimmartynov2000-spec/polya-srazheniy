@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-27·a7e1c0c7">
+<meta name="app-build" content="2026-12-27·4c1977a1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -693,6 +693,12 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .zone .lbl > * { white-space: nowrap; }
 /* в подписи есть Прилив или Добыча — слово «Таверна» уступает место */
 .zone .lbl:has(.lbx) .lbw { display: none; }
+/* Прилив, Добыча и Молния сразу — три столбика: места слева больше; стоя уступает место слово «Таверна» */
+.game:not(.two) .zone.shop.l3 { padding-left: 62px; }
+.game:not(.two) .zone.shop.l3 > .lbl { width: 60px; }
+.game.short:not(.two) .zone.shop.l3 { padding-left: 54px; }
+.game.short:not(.two) .zone.shop.l3 > .lbl { width: 52px; }
+.game.two.pp .zone.shop.l3 > .lbl .lbw { display: none; }
 .zone .empty { color: #E9D7B4; font-size: 15px; pointer-events: none; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .zone::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .18s; }
 .zone.drop::after { opacity: 1; box-shadow: inset 0 0 0 3px var(--gold2), inset 0 0 26px rgba(255, 205, 90, .5); }
@@ -914,6 +920,8 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
   .cat-tabs .seg button { flex: 0 0 auto; white-space: nowrap; padding: 6px 13px; }
 }
 .catgrid { display: flex; flex-wrap: wrap; gap: 16px 12px; --cw: 84px; justify-content: center; padding-top: 6px; }
+/* на большом экране вкладки по размеру слова: последняя не растягивается на весь ряд */
+@media (min-width: 700px) and (min-height: 501px) { .cat-tabs .seg { justify-content: center; gap: 4px 2px; } .cat-tabs .seg button { flex: 0 0 auto; padding: 6px 8px; } }
 @media (min-width: 700px) and (min-height: 600px) { .catgrid { --cw: 118px; gap: 22px 18px; } }
 .tierh { font-weight: 800; color: var(--muted); margin: 14px 0 4px; font-size: 15px; }
 .kwlist { display: grid; gap: 8px; }
@@ -1058,6 +1066,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .game.tiny .zone .lbl { font-size: 12px; }
 .game.short .lbl .tdp { gap: 2px; margin-left: 3px; }
 .game.short .lbl .tdp > i { width: 7px; height: 7px; border-width: 1px; }
+.game.short .l3 > .lbl .tdp { gap: 1px; margin-left: 1px; }
 .game.two:not(.pp) .zone .lbl { font-size: 17px; }
 .game.pp .zone.hand { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; padding-left: 8px; padding-right: 8px; scrollbar-width: none; }
 .game.pp .zone.hand::-webkit-scrollbar { display: none; }
@@ -9454,7 +9463,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 39;
+const APP_VER = 40;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -9665,6 +9674,8 @@ App.update = function (res) {
 // или нажать на него — откроется окно с описанием и кнопками.
 
 // Прилив: пять делений-волн, закрашено столько, сколько сейчас (решение владельца от 19.12.2026 — без «2/5»)
+// Прилив, Добыча и Молния сразу: подписи таверны нужно больше места (класс l3)
+const lbx3 = (v) => { const me = v.me, t = v.tribes || []; return t.includes('po') && (me.prey || t.includes('in')) && (me.volt || t.includes('bu')); };
 const tidePips = (n, max) => `<i class="tdp">${Array.from({ length: Math.max(TIDE_MAX, max || 0) }, (_, i) => `<i${i < n ? ' class="on"' : ''}${i >= TIDE_MAX ? ' data-x' : ''}></i>`).join('')}</i>`;
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
@@ -9725,7 +9736,7 @@ function showGame(v) {
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl"><span class="lbw">Таверна</span>${(v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${me.tideMax || TIDE_MAX}" aria-label="Прилив ${v.tide} из ${me.tideMax || TIDE_MAX}">Прилив${tidePips(v.tide, me.tideMax)}</b>` : ''}${(me.prey || (v.tribes || []).includes('in')) ? ` <b class="lbx pr" title="Добыча: сколько существ противника убили ваши существа с Охотой за партию">Добыча ${me.prey || 0}</b>` : ''}${me.volt || (v.tribes || []).includes('bu') ? ` <b class="lbx vt" title="Сила вашей молнии: по 2 за уровень таверны${me.volt ? ` и ещё ${me.volt}, накоплено навсегда` : ''}">Молния ${me.bolt}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp ? { cost: me.spCost ? me.spCost[m.u] : null } : bloodOf(m, me) ? { blood: bloodOf(m, me) } : priceOf(me, m) === RULES.buy ? null : { cost: priceOf(me, m) })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}${lbx3(v) ? ' l3' : ''}" id="zShop" data-zone="shop"><span class="lbl"><span class="lbw">Таверна</span>${(v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${me.tideMax || TIDE_MAX}" aria-label="Прилив ${v.tide} из ${me.tideMax || TIDE_MAX}">Прилив${tidePips(v.tide, me.tideMax)}</b>` : ''}${(me.prey || (v.tribes || []).includes('in')) ? ` <b class="lbx pr" title="Добыча: сколько существ противника убили ваши существа с Охотой за партию">Добыча ${me.prey || 0}</b>` : ''}${me.volt || (v.tribes || []).includes('bu') ? ` <b class="lbx vt" title="Сила вашей молнии: по 2 за уровень таверны${me.volt ? ` и ещё ${me.volt}, накоплено навсегда` : ''}">Молния ${me.bolt}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp ? { cost: me.spCost ? me.spCost[m.u] : null } : bloodOf(m, me) ? { blood: bloodOf(m, me) } : priceOf(me, m) === RULES.buy ? null : { cost: priceOf(me, m) })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl"><span class="lbw">Стол</span></span>${me.board.map((m) => cardHTML(m, { top: me.flTop })).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl"><span class="lbw">Рука</span></span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
@@ -9798,7 +9809,8 @@ function layoutGame() {
   if (hand > 7) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));
   const zs = $('#zShop');
   if (zs) {
-    const sw = shopN > 7 ? Math.min(cw, (W - 26) / (shopN + 0.2 + (shopN - 1) * 0.1), (W - 26 - (shopN - 1) * g0) / shopN) : cw;
+    const l3 = zs.classList.contains('l3'), sW = W - 26 - (l3 ? parseFloat(getComputedStyle(zs).paddingLeft) - 30 : 0);
+    const sw = shopN > 7 || (l3 && shopN > 6) ? Math.min(cw, sW / (shopN + 0.2 + (shopN - 1) * 0.1), (sW - (shopN - 1) * g0) / shopN) : cw;
     if (sw < cw) zs.style.setProperty('--cw', sw.toFixed(1) + 'px'); else zs.style.removeProperty('--cw');
   }
   // осталась высота (ширину держит ряд из семи) — карточки чуть выше: имя не прячется за кружками
@@ -10341,7 +10353,7 @@ function gameMenu() {
 }
 
 window.addEventListener('resize', () => {
-  if (App.screen === 'game' && App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => showGame(App.view), 120); }
+  if (App.screen === 'game' && App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => { if (App.screen === 'game' && App.ctrl && App.view) showGame(App.view); }, 120); } // за это время могли выйти в меню
   if (App.screen === 'fight') { layoutFight(); if (App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => bakeArena(App.view.fight && App.view.fight.place || arenaOf(App.view).id), 200); } }
 });
 

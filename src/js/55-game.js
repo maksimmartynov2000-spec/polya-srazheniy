@@ -5,6 +5,8 @@
 // или нажать на него — откроется окно с описанием и кнопками.
 
 // Прилив: пять делений-волн, закрашено столько, сколько сейчас (решение владельца от 19.12.2026 — без «2/5»)
+// Прилив, Добыча и Молния сразу: подписи таверны нужно больше места (класс l3)
+const lbx3 = (v) => { const me = v.me, t = v.tribes || []; return t.includes('po') && (me.prey || t.includes('in')) && (me.volt || t.includes('bu')); };
 const tidePips = (n, max) => `<i class="tdp">${Array.from({ length: Math.max(TIDE_MAX, max || 0) }, (_, i) => `<i${i < n ? ' class="on"' : ''}${i >= TIDE_MAX ? ' data-x' : ''}></i>`).join('')}</i>`;
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 
@@ -65,7 +67,7 @@ function showGame(v) {
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
-      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}" id="zShop" data-zone="shop"><span class="lbl"><span class="lbw">Таверна</span>${(v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${me.tideMax || TIDE_MAX}" aria-label="Прилив ${v.tide} из ${me.tideMax || TIDE_MAX}">Прилив${tidePips(v.tide, me.tideMax)}</b>` : ''}${(me.prey || (v.tribes || []).includes('in')) ? ` <b class="lbx pr" title="Добыча: сколько существ противника убили ваши существа с Охотой за партию">Добыча ${me.prey || 0}</b>` : ''}${me.volt || (v.tribes || []).includes('bu') ? ` <b class="lbx vt" title="Сила вашей молнии: по 2 за уровень таверны${me.volt ? ` и ещё ${me.volt}, накоплено навсегда` : ''}">Молния ${me.bolt}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp ? { cost: me.spCost ? me.spCost[m.u] : null } : bloodOf(m, me) ? { blood: bloodOf(m, me) } : priceOf(me, m) === RULES.buy ? null : { cost: priceOf(me, m) })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
+      <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}${lbx3(v) ? ' l3' : ''}" id="zShop" data-zone="shop"><span class="lbl"><span class="lbw">Таверна</span>${(v.tribes || []).includes('po') ? ` <b class="lbx td" title="Ваш Прилив: ${v.tide} из ${me.tideMax || TIDE_MAX}" aria-label="Прилив ${v.tide} из ${me.tideMax || TIDE_MAX}">Прилив${tidePips(v.tide, me.tideMax)}</b>` : ''}${(me.prey || (v.tribes || []).includes('in')) ? ` <b class="lbx pr" title="Добыча: сколько существ противника убили ваши существа с Охотой за партию">Добыча ${me.prey || 0}</b>` : ''}${me.volt || (v.tribes || []).includes('bu') ? ` <b class="lbx vt" title="Сила вашей молнии: по 2 за уровень таверны${me.volt ? ` и ещё ${me.volt}, накоплено навсегда` : ''}">Молния ${me.bolt}</b>` : ''}</span>${me.shop.map((m) => cardHTML(m, m.sp ? { cost: me.spCost ? me.spCost[m.u] : null } : bloodOf(m, me) ? { blood: bloodOf(m, me) } : priceOf(me, m) === RULES.buy ? null : { cost: priceOf(me, m) })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board"><span class="lbl"><span class="lbw">Стол</span></span>${me.board.map((m) => cardHTML(m, { top: me.flTop })).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl"><span class="lbw">Рука</span></span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
@@ -138,7 +140,8 @@ function layoutGame() {
   if (hand > 7) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));
   const zs = $('#zShop');
   if (zs) {
-    const sw = shopN > 7 ? Math.min(cw, (W - 26) / (shopN + 0.2 + (shopN - 1) * 0.1), (W - 26 - (shopN - 1) * g0) / shopN) : cw;
+    const l3 = zs.classList.contains('l3'), sW = W - 26 - (l3 ? parseFloat(getComputedStyle(zs).paddingLeft) - 30 : 0);
+    const sw = shopN > 7 || (l3 && shopN > 6) ? Math.min(cw, sW / (shopN + 0.2 + (shopN - 1) * 0.1), (sW - (shopN - 1) * g0) / shopN) : cw;
     if (sw < cw) zs.style.setProperty('--cw', sw.toFixed(1) + 'px'); else zs.style.removeProperty('--cw');
   }
   // осталась высота (ширину держит ряд из семи) — карточки чуть выше: имя не прячется за кружками
@@ -681,6 +684,6 @@ function gameMenu() {
 }
 
 window.addEventListener('resize', () => {
-  if (App.screen === 'game' && App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => showGame(App.view), 120); }
+  if (App.screen === 'game' && App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => { if (App.screen === 'game' && App.ctrl && App.view) showGame(App.view); }, 120); } // за это время могли выйти в меню
   if (App.screen === 'fight') { layoutFight(); if (App.view) { clearTimeout(App.rsz); App.rsz = setTimeout(() => bakeArena(App.view.fight && App.view.fight.place || arenaOf(App.view).id), 200); } }
 });

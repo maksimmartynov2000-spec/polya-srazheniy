@@ -579,7 +579,8 @@ async function spellsHand() {
     await until(page, () => App.screen === 'heroes');
     await page.click(HERO_BTN);
     await until(page, () => App.screen === 'game');
-    ok(await page.evaluate(() => App.view.me.shop.filter((x) => x.sp).length === 1 && !!document.querySelector('#zShop .card.spell')), `${nm}: в витрине с начала партии есть заклинание`);
+    // у Вивианы и Фитиля заклинаний в витрине два — так задумано
+    ok(await page.evaluate(() => { const me = App.view.me; return me.shop.filter((x) => x.sp).length === (['morrigan', 'fitil'].includes(me.hero) && !me.pw ? 2 : 1) && !!document.querySelector('#zShop .card.spell'); }), `${nm}: в витрине с начала партии есть заклинание`);
     // заклинание в витрине; на столе — Котёл изобилия (заклинание в конце хода) и Пожиратель-гуль (поглощение в конце хода)
     await page.evaluate(() => {
       const G = App.ctrl.G, P = G.players[0];
@@ -1470,7 +1471,7 @@ async function v15() {
         const vis = (e) => !!e && !e.hidden && e.getBoundingClientRect().width > 0;
         const cl = ['#cl0', '#cl1'].map((s) => document.querySelector(s)).filter(vis);
         const dots = cl.flatMap((c) => { const d = [...c.querySelectorAll('.cp > i')].map((x) => x.offsetTop); return d.length && Math.max(...d) - Math.min(...d) > 2 ? ['точки ' + d.join()] : []; }); // offsetTop — без «прыжка» точки при заряде
-        for (const c of cl) { const b = c.getBoundingClientRect(); if (b.left < -1 || b.right > innerWidth + 1 || b.top < -1 || b.bottom > innerHeight + 1) dots.push([b.left, b.top, b.right, b.bottom].map(Math.round).join() + ' на экране ' + innerWidth + '×' + innerHeight); }
+        for (const c of cl) { const b = c.getBoundingClientRect(); if (b.left < -5 || b.right > innerWidth + 5 || b.top < -1 || b.bottom > innerHeight + 1) dots.push(/* 4 px — тряска экрана от сильного удара */[b.left, b.top, b.right, b.bottom].map(Math.round).join() + ' на экране ' + innerWidth + '×' + innerHeight); }
         return { bars: document.querySelectorAll('#fight .bars').length, flame: document.querySelectorAll('#fight .flm').length, cloud: cl.length, over: dots, end: !!document.querySelector('#fNext') };
       });
       if (!r) break;
@@ -1495,6 +1496,42 @@ async function v15() {
   };
   await Promise.all([one(393, 852, 'light'), one(852, 393, 'dark'), one(667, 375, 'light')]);
   await Promise.all([one(834, 1194, 'light'), one(1440, 900, 'dark')]);
+}
+
+// Прилив, Добыча и Молния сразу (Пираты, Оборотни и Буря в одной партии): подписи не выходят за таверну и не ложатся на карточки
+async function counters() {
+  console.log('Подписи таверны и вкладки справочника:');
+  const one = async (sizes) => {
+    const { ctx, page, errs } = await open(...sizes[0]);
+    await page.evaluate(() => { startSolo(); const G = App.ctrl.G; G.tribes = ['po', 'in', 'bu', 'gr', 'no']; App.ctrl.act({ t: 'hero', id: G.players[0].heroOpts[0], pw: 0 }); closeSheet(); });
+    for (const [w, h] of sizes) for (const n of [4, 7, 8]) {
+      await page.setViewportSize({ width: w, height: h });
+      const bad = await page.evaluate(async (n) => {
+        const G = App.ctrl.G, P = G.players[0]; P.volt = 88; P.prey = 137; P.tide = 5; P.tier = 6;
+        P.shop = Array.from({ length: n - 1 }, () => mkMinion(G, 'gr_muse', 0)).concat({ u: G.uid++, id: 'sp_coin', sp: 1 }); App.update();
+        const B = (e) => e.getBoundingClientRect(), at = () => [...document.querySelectorAll('#zShop .card')].map((e) => Math.round(B(e).right)).join();
+        for (let i = 0, was = ''; i < 24; i++) { await new Promise((r) => setTimeout(r, 150)); if (was === (was = at()) && i > 2) break; } // карточки долетели
+        const z = B(document.querySelector('#zShop')), cards = [...document.querySelectorAll('#zShop .card')].map(B), out = [], l = [...document.querySelectorAll('#zShop .lbx')];
+        if (l.length !== 3) out.push('подписей ' + l.length);
+        for (const e of l) {
+          const b = B(e), nm = e.textContent.slice(0, 7);
+          if (b.left < z.left - 1 || b.right > z.right + 1 || b.top < z.top - 1 || b.bottom > z.bottom + 1) out.push(nm + ' за краем ' + [b.left, z.left, b.right, z.right, b.top, z.top, b.bottom, z.bottom].map(Math.round));
+          if (cards.some((c) => c.left < b.right - 1 && c.right > b.left + 1 && c.top < b.bottom - 3 && c.bottom > b.top + 1)) out.push(nm + ' под карточкой');
+        }
+        if (cards.some((c) => c.right > z.right + 2)) out.push('карточка за краем ' + [z.right, ...cards.map((c) => c.right)].map(Math.round));
+        return out;
+      }, n);
+      ok(!bad.length, `${w}×${h}, Прилив, Добыча и Молния сразу, в витрине ${n}: подписи на месте ${bad.join('; ')}`);
+      if (n === 8) await shot(page, `v15-lbl-${w}x${h}`);
+    }
+    if (sizes[0][0] === 1440) { // ни одна вкладка не растянута на весь ряд
+      await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => { App.ctrl.leave(); showMenu(); showCatalog(showMenu, 'places'); }); await sleep(700);
+      const tab = await page.evaluate(() => { const b = [...document.querySelectorAll('.cat-tabs button')].map((e) => e.getBoundingClientRect()); return [Math.round(Math.max(...b.map((r) => r.width))), new Set(b.map((r) => Math.round(r.top))).size, b.every((r) => r.height >= 43.5)]; });
+      ok(tab[0] < 220 && tab[2], `вкладки справочника не растянуты (самая широкая ${tab[0]} px, рядов ${tab[1]})`); await shot(page, 'v15-tabs');
+    }
+    ok(!errs.length, `без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  await Promise.all([one([[1440, 900], [1194, 834], [834, 1194]]), one([[852, 393], [667, 375], [744, 1133]]), one([[393, 852], [375, 667], [360, 780]])]);
 }
 
 // «Испытание дня»: одна попытка, итог, второй игрок, брошенная партия
@@ -1655,7 +1692,7 @@ async function look() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, v14, v15, daily };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, v14, v15, counters, daily };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();
