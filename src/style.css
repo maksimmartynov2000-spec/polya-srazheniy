@@ -764,6 +764,11 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
   .fight #fSkip span { display: none; } .fight #fSkip svg { display: block; }
   .fight .fh { padding: 6px 4px; max-width: 92px; } .fight .fh .fn { max-width: 84px; font-size: 15px; } .fight .fh .fhp { font-size: 15px; }
 }
+/* большой экран: герои у края боя — крупнее, места хватает */
+@media (min-width: 1000px) and (min-height: 640px) and (orientation: landscape) {
+  .fight .fh { max-width: 170px; } .fight .fh .hp-port { width: 92px; height: 92px; }
+  .fight .fh .fn { max-width: 160px; font-size: 20px; } .fight .fh .fhp { font-size: 20px; }
+}
 .fight.portrait { grid-template-columns: 1fr; grid-template-rows: auto 1fr 1fr auto auto; }
 .fight.portrait .fh { flex-direction: row; max-width: none; justify-content: center; }
 .fight.portrait .fh.top { grid-row: 1; grid-column: 1; }

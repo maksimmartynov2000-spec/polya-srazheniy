@@ -856,6 +856,13 @@ function botPowerOk(G, P) {
   if (k === 'sadko2') return !SAC_LEFT.includes(P.board[0].id) && P.board[0].id !== 'rp_mimic';
   if (k === 'gretta2') return CARD[P.lastSold].tier >= P.tier - 1 || !!fxOf({ id: P.lastSold }).sell || !!fxOf({ id: P.lastSold }).play;
   if (k === 'kornelia') return P.tier >= 2 && P.gold >= 5;
+  // сон: сильнейший из ещё не спавших, если без него стол устоит; двоих сразу не усыпляют
+  if (k === 'ivain2') {
+    const l = P.board.filter((x) => !x.slept && !isBuild(x) && !CARD[x.id].token), t = l.reduce((a, x) => (a && a.atk + a.hp >= x.atk + x.hp ? a : x), null);
+    if (!t || (P.sleep && P.sleep.length) || slotsOf(P.board) < 6 || P.hp + P.armor < 14 || t.atk + t.hp < 7 * P.tier) return false;
+    if (P.board[P.board.length - 1] !== t) act(G, P.pid, { t: 'move', u: t.u, at: P.board.length - 1 });
+    return true;
+  }
   if (k === 'jadwiga') {
     const v2 = (x) => botValue(G, P, x), t = P.board.reduce((b, x) => (v2(x) < v2(b) ? x : b));
     if (P.board.length < 3 || v2(t) > 6 + 4.5 * CARD[t.id].tier) return false;

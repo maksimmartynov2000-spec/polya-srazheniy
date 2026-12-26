@@ -463,9 +463,9 @@ function runCombat(sideA, sideB, seed, quiet) {
     const s = d.s, lv = sides[s].tier || 1, k = d.killer && d.killer.s !== s && live(d.killer) ? d.killer : null;
     const h1 = () => log.push({ e: 'hero', s });
     if (pw(s, 'susanoo2') && k && lead[s].slice(0, pw(s, 'susanoo2')).includes(d)) { h1(); C.point(d, k); C.buff(k, -Math.floor(k.atk / 2), -Math.floor(k.hp / 2)); }
-    if (pw(s, 'baltazar2') && nth(s, 'ash', pw(s, 'baltazar2')) && k && kwList(k).some((x) => !KW_BODY.includes(x))) { h1(); C.point(d, k); C.strip(k); }
+    if (pw(s, 'baltazar2') && nth(s, 'ash', pw(s, 'baltazar2')) && k) { h1(); C.point(d, k); C.strip(k); const n = Math.min(k.atk, 2 * lv); if (n) C.buff(k, -n, 0); }
     if (pw(s, 'zhil') && nth(s, 'shot', pw(s, 'zhil')) && k) { h1(); C.dmg(null, k, 3 * lv, s); }
-    if (pw(s, 'pele2') && C.alive(1 - s).length && nth(s, 'boom', pw(s, 'pele2'))) { h1(); for (const t of C.alive(1 - s)) C.dmg(null, t, lv, s); }
+    if (pw(s, 'pele2') && C.alive(1 - s).length && nth(s, 'boom', pw(s, 'pele2'))) { h1(); for (const t of r.shuffle(C.alive(1 - s)).slice(0, 3)) C.dmg(null, t, lv, s); }
     if (pw(s, 'ursula2') && isBig(d) && C.alive(1 - s).length && nth(s, 'fall', pw(s, 'ursula2'))) { const t = r.pick(C.alive(1 - s)), n = Math.max(1, Math.ceil((d.mhp || 1) / 2)), l = [t].concat(C.near(t)); h1(); for (const x of l) C.dmg(d, x, n); }
   }
 
@@ -694,7 +694,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     hero('isis', () => { const t = r.pick(my().filter((x) => !x.kw.reborn)); if (!t) return false; h1(); C.give(t, 'reborn'); });
     // вторые силы и герои Пиратов
     if (pw(s, 'athena2')) firsts('athena2', my().filter((x, i) => i < pw(s, 'athena2') && !x.kw.shield), (t) => C.give(t, 'shield'));
-    if (pw(s, 'thor2')) { const t = top(my(), (x) => x.atk), n = 2 * pw(s, 'thor2'); if (t) { h1(); C.buff(t, n, n); if (!t.kw.wind) C.give(t, 'wind'); } }
+    if (pw(s, 'thor2')) { const t = top(my(), (x) => x.atk), n = 4 * (pw(s, 'thor2') - 1); if (t) { h1(); if (n) C.buff(t, n, n); if (!t.kw.wind) C.give(t, 'wind'); } }
     if (pw(s, 'ra2') && en().some((x) => x.atk > 1)) { h1(); for (const t of en()) if (t.atk > 1) C.setAtk(t, Math.max(1, t.atk - pw(s, 'ra2'))); }
     if (pw(s, 'isis2')) firsts('isis2', my().filter((x, i) => i < pw(s, 'isis2') && !x.kw.regen), (t) => C.give(t, 'regen'));
     if (pw(s, 'babayaga2')) { const l = r.shuffle(en().filter((x) => x.atk > 1)); firsts('babayaga2', l, (t) => C.setAtk(t, Math.floor(t.atk / 2))); }
@@ -705,7 +705,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     // герои 23.12.2026: Грымза, Дарина, Торвальд, Лукан, Ядвига, Освальд
     hero('grymza2', () => { if (!en().length) return false; h1(); const x = C.dice(null, s); C.dmg(null, r.pick(en()), x, s); settle(s); });
     if (pw(s, 'darina2')) { firsts('darina2', en(), (t) => C.dmg(null, t, 2 * lv, s)); settle(s); }
-    if (pw(s, 'lukan') && (sides[s].round || 0) % (pw(s, 'lukan') > 1 ? 2 : 3) === 0) { const l = my().filter((x) => !x.kw.hunt); if (l.length) { h1(); for (const t of l) C.give(t, 'hunt'); } }
+    if (pw(s, 'lukan') && (sides[s].round || 0) % (pw(s, 'lukan') > 1 ? 1 : 2) === 0) { const l = my().filter((x) => !x.kw.hunt); if (l.length) { h1(); for (const t of l) C.give(t, 'hunt'); } }
     if (pw(s, 'jadwiga2')) firsts('jadwiga2', en().sort((a, b) => b.hp - a.hp), (t) => C.buff(t, -Math.min(lv, t.atk), -Math.min(lv, t.hp - 1)));
     // герои 26.12.2026
     if (pw(s, 'ranulf')) firsts('ranulf', my().filter((x) => !x.kw.hunt && !isBuild(x)).sort((a, b) => b.atk - a.atk), (t) => C.give(t, 'hunt'));
@@ -714,7 +714,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (pw(s, 'brigitta') && hasRoom(onBoard(s))) { const n = 3 * lv * pw(s, 'brigitta'); h1(); C.summonFor(s, 'first', 'tk_wall', 0, 1, false, (t) => { t.hp = n; t.mhp = n; }); }
     if (pw(s, 'osvin2')) firsts('osvin2', r.shuffle(en().filter((x) => x.atk > 0 && !isBuild(x))), (t) => { t.stun = 1; log.push({ e: 'stun', u: t.u, v: 1 }); });
     if (pw(s, 'ksantia')) firsts('ksantia', en().reverse(), (t) => C.ignite(null, t, lv, s));
-    if (pw(s, 'severin2') && my().length && en().length) { const t = top(en(), (x) => x.hp), m = top(my(), (x) => -x.hp), n = Math.min(2 * lv * pw(s, 'severin2'), t.hp - 1); if (n > 0) { h1(); C.point(m, t); C.buff(t, 0, -n); C.buff(m, 0, n); } }
+    if (pw(s, 'severin2') && my().length && en().length) { const t = top(en(), (x) => x.hp), m = top(my(), (x) => -x.hp), n = Math.min(lv * pw(s, 'severin2'), t.hp - 1); if (n > 0) { h1(); C.point(m, t); C.buff(t, 0, -n); C.buff(m, 0, n); } }
     if (pw(s, 'torbrand')) { const l = en(), n = lv * pw(s, 'torbrand'), a = [...new Set([l[0], l[l.length - 1]])].filter((x) => x && x.atk > 1); if (a.length) { h1(); for (const t of a) C.setAtk(t, Math.max(1, t.atk - n)); } }
   }
   // место боя: одно правило для обеих сторон

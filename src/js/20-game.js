@@ -253,7 +253,7 @@ function recruitCtx(G, P, src) {
     // Прилив: поднять на n (не выше TIDE_MAX) / Отлив — опустить на n (без n — до 0); возвращают, на сколько изменился
     tideUp(n) { return tideMove(G, P, n, src); },
     ebb(n) { return -tideMove(G, P, -(n == null ? tideMax(G, P) : n), src); },
-    rand: (arr) => r.pick(arr),
+    rand: (arr) => r.pick(arr), shuffle: (arr) => r.shuffle(arr),
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
     buff(t, a, h) {
@@ -1386,7 +1386,7 @@ function resolveRound(G) {
     const LP = res.w === 0 ? B : res.w === 1 ? A : null;
     const dmg2 = LP && LP.board.some((m) => m.id === 'dw_warden') ? Math.ceil(dmg1 / 2) : dmg1;
     // Бальтазар: на 2 (усиленная сила — на 4) меньше, но не меньше 1
-    const dmg = LP && dmg2 > 0 ? Math.max(1, dmg2 - 2 * pwN(LP, 'baltazar')) : dmg2;
+    const dmg = LP && dmg2 > 0 ? Math.max(1, dmg2 - pwN(LP, 'baltazar')) : dmg2;
     const pre = { [a]: [A.hp, A.armor || 0] };
     if (B) pre[b] = [B.hp, B.armor || 0];
     const f = { round: G.round, a, b, w: res.w, dmg, full: dmg0 > dmg1 ? dmg0 : 0, pre, log: res.log, ghost: b === -1 ? (G.ghost ? { name: G.ghost.name, hero: G.ghost.hero, pw: G.ghost.pw } : { name: 'Отражение', hero: null }) : null };
@@ -1489,7 +1489,7 @@ function powCount(G, P) {
   if (selinaN(P)) return of((P.casts || 0) % selinaN(P), selinaN(P));
   if (n('lucrezia')) return of(P.saves || 0, n('lucrezia'));
   if (n('hercules2')) { const k = n('hercules2') > 1 ? 2 : 3; return of(R % k || k, k); }
-  if (n('lukan')) { const k = n('lukan') > 1 ? 2 : 3; return of(R % k || k, k); }
+  if (n('lukan') === 1) return of(R % 2 || 2, 2);
   if (n('bruna')) { const k = n('bruna') > 1 ? 2 : 4; return of(R % k || k, k); }
   if (n('hilda2')) return of(P.hb || 0, n('hilda2') > 1 ? 2 : 3);
   if (n('fitil2')) return of(P.hs || 0, n('fitil2') > 1 ? 2 : 3);

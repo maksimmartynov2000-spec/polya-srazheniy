@@ -132,7 +132,7 @@ function layoutGame() {
   // высота ряда: карточка + свисающие кружки атаки и здоровья (0,1 ширины) + отступы
   const byH = (rowsH - 18) / ((cr + 0.1) * (2 + hk));
   const byW = (W - 26) / (7.2 + 6 * 0.1); // между карточками — не меньше 0,1 ширины, чтобы кружки соседей не слипались
-  const cw = Math.max(54, Math.min(150, byH, byW, (W - 26 - 6 * g0) / 7));
+  const cw = Math.max(54, Math.min(168, byH, byW, (W - 26 - 6 * g0) / 7));
   const gap = Math.max(g0, Math.round(cw * 0.1));
   let hw = cw * hk;
   if (hand > 7) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));

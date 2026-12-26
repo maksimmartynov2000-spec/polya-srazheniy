@@ -103,7 +103,7 @@ function layoutFight() {
   const gap = H < 430 ? 6 : 10;
   const byW = (W - 6 * gap) / 7.2; // кружки атаки и здоровья чуть выступают за край карточки
   const byH = (H / 2 - 30) / 1.28;
-  const cw = Math.max(48, Math.min(140, byW, byH));
+  const cw = Math.max(48, Math.min(168, byW, byH));
   el.style.setProperty('--cw', cw.toFixed(1) + 'px');
   el.style.setProperty('--gap', gap + 'px');
 }

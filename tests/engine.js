@@ -2325,7 +2325,7 @@ console.log('Охота, вещи, Каменная кожа, существа 7
     ok(act(G, 0, { t: 'power' }).ok && P.hand.some((x) => E.ITEM[x.id]), 'Конрад: куёт вещь');
     const { G: G2, P: P2 } = soloT(12701, 'rowena');
     P2.pw = 0; P2.board = []; P2.hand = []; P2.gold = 5; P2.tier = 3;
-    ok(act(G2, 0, { t: 'power' }).ok && P2.board.some((x) => x.id === 'tk_wolfpet' && x.atk === 3 && x.kw.hunt), 'Ровена: Волк-спутник с Охотой по уровню таверны');
+    ok(act(G2, 0, { t: 'power' }).ok && P2.board.some((x) => x.id === 'tk_wolfpet' && x.atk === 4 && x.kw.hunt), 'Ровена: Волк-спутник с Охотой по уровню таверны');
   }
   // ---- Дары и Подвиги ----
   {
@@ -2847,8 +2847,8 @@ console.log('Версия 14: Засада, Громадина, Кровь, ро
     eq([1, 2].map((n) => ev(X('osvin2', n, [D()], [D({ atk: 1 }), D({ atk: 1 }), D({ atk: 1 })]), 'stun').filter((x) => x.v).length), [1, 2], 'Оглушительный удар: один / двое');
     eq([1, 2].map((n) => ev(X('osvin', n, [D({ atk: 1, hp: 900 })], [D({ hp: 900 })]), 'hit').some((x) => x.d === 4 * n)), [true, true], 'Громовой колокол: 2 / 4 за уровень');
     eq([1, 2].map((n) => ev(X('ksantia', n, [D()], [D(), D(), D()]), 'burn').length), [1, 2], 'Первая искра: один / двое');
-    eq([1, 2].map((n) => last(X('severin2', n, [D({ hp: 5 }), D()], [D({ hp: 200 })]), U - 3)), [[0, 9], [0, 13]], 'Тихий укус: 2 / 4 за уровень');
-    eq([1, 2].map((n) => ev(X('lukan', n, [D(), D()], [D()], { round: 8 }), 'kw').filter((x) => x.k === 'hunt').length), [0, 2], 'Полнолуние: каждый третий / каждый второй ход');
+    eq([1, 2].map((n) => last(X('severin2', n, [D({ hp: 5 }), D()], [D({ hp: 200 })]), U - 3)), [[0, 7], [0, 9]], 'Тихий укус: 1 / 2 за уровень');
+    eq([1, 2].map((n) => ev(X('lukan', n, [D(), D()], [D()], { round: 7 }), 'kw').filter((x) => x.k === 'hunt').length), [0, 2], 'Полнолуние: каждый второй / каждый ход');
     eq([1, 2].map((n) => ev(X('izanami', n, [weak(), weak(), weak()], [big()]), 'sum').length), [1, 2], 'Изабо: Скелет за первого / за двоих');
   }
 
@@ -3094,7 +3094,7 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   }
   // ---- силы героев: таверна ----
   const H = (seed, k, ids) => { const two = k.endsWith('2'), q = fresh(seed, two ? k.slice(0, -1) : k, two ? 1 : 0); q.P.gold = 20; q.P.hp = 30; q.m = (ids || []).map((id) => put(q.G, q.P, id, 0)); q.use = () => act(q.G, 0, { t: 'power' }); q.go = (l) => { (l ? lose : calm)(q.G); next(q.G); }; return q; };
-  { const q = H(15101, 'hercules', ['t_guard', 't_undead', 't_guard']); q.go(); eq(q.m.map((x) => x.atk - CARD[x.id].atk).sort(), [0, 1, 1], 'Круглый стол: по одному каждой фракции +1/+1'); }
+  { const q = H(15101, 'hercules', ['t_guard', 't_undead', 't_guard']); q.go(); eq(q.m.map((x) => x.atk - CARD[x.id].atk).sort(), [0, 1, 1], 'Круглый стол: по одному каждой фракции +1/+1'); const z = H(15136, 'hercules', ['gr_page', 'no_axe', 'eg_cat', 'ne_jack'].filter((id) => CARD[id]).concat(['zo_fence', 'na_squire', 'bu_kite'])); z.G.tribes = ['gr', 'eg', 'zo', 'na', 'bu']; const s0 = z.m.map((x) => x.atk); z.go(); ok(z.m.filter((x, i) => x.atk > s0[i]).length <= 3, 'Круглый стол: не больше трёх существ'); }
   { const q = H(15102, 'hercules2', ['t_guard']); q.m[0].atk += 5; q.G.round = 2; q.go(); ok(CARD[q.m[0].id].tier === 2 && q.m[0].atk === CARD[q.m[0].id].atk + 5, 'Посвящение: на третьем ходу — уровнем выше'); const i0 = q.m[0].id; q.go(); eq(q.m[0].id, i0, 'Посвящение: на четвёртом — нет'); }
   { const q = H(15103, 'hel', ['t_guard']); q.go(); ok(q.m[0].dr.includes('shade'), 'Царство мёртвых: «призывает Тень 1/1»'); q.go(); eq(q.m[0].dr.length, 1, 'Царство мёртвых: у существа с Посмертием — не второе'); }
   { const q = H(15104, 'amaterasu2'); const R = E.recruitCtx(q.G, q.P, null); eq([R.summon('tk_hito', 0), R.summon('tk_hito', 0), R.summon('tk_hito', 0)].map((x) => x.g), [0, 0, 1], 'Тёмное зеркало: третий призванный — золотой'); }
@@ -3134,12 +3134,13 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   { const r = B('susanoo', [dummy({ atk: 50, hp: 900 })], [m('t_guard', { atk: 7, hp: 1, kw: {} }), m('t_guard', { atk: 7, hp: 1, kw: {} })]), s = ev(r, 'sum'); ok(s.length === 1 && s[0].s === 0 && s[0].m.atk === 7 && s[0].m.hp === 1, 'Призыв павших: первый убитый — Скелетом на вашу сторону'); }
   { const e1 = dummy({ atk: 10, hp: 100 }), r = B('susanoo2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [e1]); eq(last(r, e1.u), [5, 50], 'Проклятый меч: убийца теряет половину'); }
   { const e1 = dummy({ kw: { taunt: 1 } }), e2 = dummy({ kw: { shield: 1, regen: 1, taunt: 1 } }), r = B('tlaloc2', [dummy()], [e1, e2]); ok(early(r, 'kw').length === 3 && early(r, 'kw').every((e) => e.u === e2.u && !e.v), 'Живительный дождь: смыты свойства самого богатого на них'); }
-  { const r = B('pele2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [dummy({ atk: 5 }), dummy()]); eq(ev(r, 'hit').filter((e) => e.d === 3).length, 2, 'Пороховой погреб: первый погибший — урон всем врагам'); }
+  { const r = B('pele2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [dummy({ atk: 5 }), dummy()]); eq(ev(r, 'hit').filter((e) => e.d === 3).length, 2, 'Пороховой погреб: первый погибший — урон врагам'); const r5 = B('pele2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [dummy({ atk: 5 }), dummy(), dummy(), dummy(), dummy()]); eq(ev(r5, 'hit').filter((e) => e.d === 3).length, 3, 'Пороховой погреб: не больше трёх врагов'); }
+  { const x = dummy({ atk: 6 }), r = B('thor2', [x, dummy()], [dummy()]); ok(ev(r, 'kw').some((e) => e.u === x.u && e.k === 'wind') && !ev(r, 'buf').some((e) => e.u === x.u), 'Бьёрн: сильнейшему — одна Ярость, без прибавки'); }
   { const e1 = dummy({ atk: 5, hp: 100 }), r = B('grimbold2', [dummy({ kw: { stone: 1 } })], [e1]); ok(ev(r, 'hit').some((e) => e.u === e1.u && e.d === 3), 'Королевская кладка: ударивший по Каменной коже — урон'); }
   { const x = dummy({ atk: 9 }), r = B('ranulf', [dummy({ atk: 1 }), x], [dummy()]); ok(early(r, 'kw').some((e) => e.u === x.u && e.k === 'hunt'), 'Метка вожака: сильнейшему — Охота'); }
   { const a = dummy({ atk: 50 }), c = dummy({ atk: 1 }), r = B('ranulf2', [a, c, dummy({ atk: 1 })], [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy({ hp: 9000 })]); eq(ev(r, 'att').slice(0, 2).map((e) => e.u), [a.u, c.u], 'Стая за вожаком: сосед справа атакует следом'); }
   { const l = [dummy({ hp: 5 }), dummy({ hp: 90 }), dummy({ hp: 6 })], r = B('rowena2', l, [dummy()]); eq(early(r, 'kw').filter((e) => e.k === 'stealth').map((e) => e.u), [l[0].u, l[2].u], 'Скрытая тропа: двум слабым здоровьем — Скрытность'); }
-  { const x = [dummy({ atk: 1 }), dummy({ atk: 1 })]; eq([6, 7].map((n) => early(B('lukan', x, [dummy()], { round: n }), 'kw').filter((e) => e.k === 'hunt').length), [2, 0], 'Полнолуние: Охота всем — на каждом третьем ходу'); }
+  { const x = [dummy({ atk: 1 }), dummy({ atk: 1 })]; eq([6, 7].map((n) => early(B('lukan', x, [dummy()], { round: n }), 'kw').filter((e) => e.k === 'hunt').length), [2, 0], 'Полнолуние: Охота всем — на каждом втором ходу'); }
   { const e1 = dummy({ atk: 10, hp: 900 }), r = B('osvald2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy({ hp: 90 })], [e1]); eq(ev(r, 'buf').filter((e) => e.u === e1.u).map((e) => e.atk), [5], 'Один против всех: атака врагов вдвое меньше, один раз'); }
   { const g = m('gi_boy', { atk: 0, hp: 20, kw: { big: 1, taunt: 1 } }), r = B('ursula2', [g], [dummy({ atk: 30 }), dummy(), dummy()]); ok(ev(r, 'hit').filter((e) => e.d === 10).length >= 2, 'Падение горы: половина здоровья — врагам'); }
   { const x = dummy({ atk: 5, hp: 500 }), r = B('torbrand2', [x], [dummy(), dummy(), dummy()]), i = r.log.findIndex((e) => e.e === 'att' && e.u === x.u), k = r.log.slice(i + 1).findIndex((e) => e.e === 'att'); eq(r.log.slice(i, k < 0 ? undefined : i + 1 + k).filter((e) => e.e === 'hit' && e.d === 5).length, 2, 'Размашистый удар: цель и её сосед'); }
@@ -3150,9 +3151,9 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   { eq(ev(B('velimira', [dummy({ atk: 50 })], [m('t_guard', { hp: 1, kw: {} }), dummy()]), 'cloud')[0].need, 4, 'Гроза в крови: туча и без Повелителей бури, на заряд меньше'); const r = B('velimira2', [m('bu_kite', { atk: 0 }), dummy({ atk: 1 })], [m('t_guard', { atk: 0, hp: 6, kw: {} }), m('t_guard', { atk: 0, hp: 6, kw: {} })], { perk: { cloud: 3 } }); eq(r.volt[0], 1, 'Громовой раскат: молния убила — навсегда +1'); }
   { const r = B('osvin', [dummy({ atk: 1, hp: 900 })], [dummy({ hp: 900 })]), h = ev(r, 'hit').filter((e) => e.d === 6).length, a = ev(r, 'att').length; eq(h, Math.floor(a / 5), 'Громовой колокол: после каждой пятой атаки'); const e1 = dummy({ atk: 5 }), r2 = B('osvin2', [dummy()], [e1]); ok(ev(r2, 'stun').length === 2 && ev(r2, 'stun')[1].v === 0, 'Оглушительный удар: пропуск первой атаки'); }
   { const l = [dummy(), dummy()], r = B('ksantia', [dummy()], l); eq(early(r, 'burn').map((e) => [e.u, e.n]), [[l[1].u, 3]], 'Первая искра: крайний правый горит'); const nb = [dummy({ hp: 300 }), m('t_guard', { atk: 0, hp: 2, kw: { taunt: 1 } })]; eq(ev(B('ksantia2', [m('og_novice', { atk: 5, hp: 500 })], nb), 'burn').find((e) => e.sp).n, 5, 'Раздутое пламя: огонь на 2 сильнее'); }
-  { const e1 = dummy({ atk: 5, kw: { regen: 1, hunt: 1 } }), r = B('baltazar2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [e1]); eq(ev(r, 'kw').filter((e) => e.u === e1.u && !e.v).length, 2, 'Дотла: убийца без свойств'); }
+  { const e1 = dummy({ atk: 5, kw: { regen: 1, hunt: 1 } }), r = B('baltazar2', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [e1]); eq(ev(r, 'kw').filter((e) => e.u === e1.u && !e.v).length, 2, 'Дотла: убийца без свойств'); ok(ev(r, 'buf').some((e) => e.u === e1.u && e.atk === 0), 'Дотла: и слабее на 2 атаки за уровень таверны'); }
   { const e1 = dummy({ atk: 5, hp: 100 }), r = B('zhil', [m('t_guard', { atk: 0, hp: 1, kw: { taunt: 1 } }), dummy()], [e1]); ok(ev(r, 'hit').some((e) => e.u === e1.u && e.d === 9), 'Меткий выстрел: 3 урона за уровень'); }
-  { const e1 = dummy({ hp: 200 }), a = dummy({ hp: 5 }), r = B('severin2', [a, dummy()], [e1, dummy()]); eq([last(r, e1.u), last(r, a.u)], [[0, 194], [0, 11]], 'Тихий укус: здоровье врага — вашему слабому'); }
+  { const e1 = dummy({ hp: 200 }), a = dummy({ hp: 5 }), r = B('severin2', [a, dummy()], [e1, dummy()]); eq([last(r, e1.u), last(r, a.u)], [[0, 197], [0, 8]], 'Тихий укус: здоровье врага — вашему слабому'); }
   // ---- разное ----
   { const G = newGame({ seed: 15200, players: Array.from({ length: 8 }, (_, i) => ({ name: 'И' + i, bot: 2 })) }); for (const p of G.players) { p.board = [b('zo_fence', 3, { u: 900000 + p.pid, atk: 0 })]; p.bot = 0; p.ready = true; p.armor = 0; p.hp = 30; p.shop = []; p.hand = []; } G.round = 20; const pr = G.pairs[0]; resolveRound(G); ok(G.players.filter((p) => p.hp === 25).length === 8 && pr, 'С 20-го хода ничья бьёт по обоим героям'); }
   { const G = newGame({ seed: 15201, players: NAMES8() }), P = G.players[0]; P.heroOpts[0] = 'freya'; act(G, 0, { t: 'hero', id: 'freya' }); P.gold = 9; const s0 = P.shop.find((x) => x.sp).u; act(G, 0, { t: 'roll' }); const s1 = P.shop.filter((x) => x.sp); ok(s1.length === 1 && s1[0].u !== s0, 'Каждое обновление — новое заклинание'); }

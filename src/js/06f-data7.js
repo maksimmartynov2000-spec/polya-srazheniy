@@ -173,7 +173,7 @@ CARD_LIST.push(
     fx: { soc(C, s, m) { if (m.id !== 'ne_double') return; const a = C.alive(1 - s), g = m.g; if (!a.length) return; C.trig(m); C.copyOf(m, a.reduce((x, y) => (y.atk + y.hp > x.atk + x.hp ? y : x))); if (g) C.buff(m, 7, 7); } } },
 
   // ---------- призванные ----------
-  { id: 'tk_wolfpet', name: 'Волк-спутник', tribe: 'in', tier: 1, atk: 1, hp: 1, kw: ['hunt'], token: true, text: '' },
+  { id: 'tk_wolfpet', name: 'Волк-спутник', tribe: 'in', tier: 1, atk: 2, hp: 2, kw: ['hunt'], token: true, text: '' },
 );
 
 // ---------- заклинания этих фракций ----------
@@ -198,17 +198,17 @@ HERO_LIST.push(
   { id: 'hilda', name: 'Хильда', title: 'мастерица рун', tribe: 'cn', needs: 'cn', armor: 11,
     power: { name: 'Руна камня', cost: 2, text: 'Случайное ваше существо без Каменной кожи получает её.' },
     power2: { name: 'Горн', cost: null, text: 'Каждое третье существо, которое вы купили, получает Каменную кожу.' } },
-  { id: 'grimbold', name: 'Гримбольд', title: 'подгорный король', tribe: 'cn', needs: 'cn', armor: 8,
+  { id: 'grimbold', name: 'Гримбольд', title: 'подгорный король', tribe: 'cn', needs: 'cn', armor: 11,
     power: { name: 'Первая линия', cost: null, text: 'В начале боя ваше крайнее левое существо получает Каменную кожу.' },
     power2: { name: 'Королевская кладка', cost: null, text: 'Враг, который атакует ваше существо с Каменной кожей, получает урон, равный уровню вашей таверны.' } },
   { id: 'ranulf', name: 'Ранульф', title: 'вожак стаи', tribe: 'in', needs: 'in', armor: 6,
     power: { name: 'Метка вожака', cost: null, text: 'В начале боя ваше существо с наибольшей атакой без Охоты получает её.' },
     power2: { name: 'Стая за вожаком', cost: null, text: 'Когда ваше крайнее левое существо убивает врага, его сосед справа сразу атакует. Не больше двух раз за бой.' } },
-  { id: 'rowena', name: 'Ровена', title: 'укротительница зверей', tribe: 'in', needs: 'in', armor: 10,
-    power: { name: 'Зверь-спутник', cost: 2, text: 'Призывает Волка-спутника с Охотой: 1/1 и ещё +1/+1 за каждый уровень таверны выше 1-го.' },
+  { id: 'rowena', name: 'Ровена', title: 'укротительница зверей', tribe: 'in', needs: 'in', armor: 15,
+    power: { name: 'Зверь-спутник', cost: 2, text: 'Призывает Волка-спутника с Охотой: 2/2 и ещё +1/+1 за каждый уровень таверны выше 1-го.' },
     power2: { name: 'Скрытая тропа', cost: null, text: 'В начале боя два ваших существа с наименьшим здоровьем получают Скрытность.' } },
-  { id: 'konrad', name: 'Конрад', title: 'глава гильдии', tribe: 'me', needs: 'me', armor: 6,
-    power: { name: 'Заказ', cost: 2, text: 'Куёт случайную вещь.' },
+  { id: 'konrad', name: 'Конрад', title: 'глава гильдии', tribe: 'me', needs: 'me', armor: 9,
+    power: { name: 'Заказ', cost: 1, text: 'Куёт случайную вещь.' },
     power2: { name: 'Большой заказ', cost: null, text: 'Каждый четвёртый ход (4-й, 8-й, 12-й…) куёт две случайные вещи.' } },
   { id: 'matias', name: 'Матиас', title: 'мастер весов', tribe: 'me', needs: 'me', armor: 7,
     power: { name: 'Перековка', cost: null, text: 'Каждая вторая вещь на одном и том же существе даёт ему ещё +4/+4.' },
