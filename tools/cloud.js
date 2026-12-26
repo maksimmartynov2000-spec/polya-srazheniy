@@ -270,6 +270,43 @@ const J = JSON.stringify;
     await close(a, b);
   });
 
+  // открыли испытание, но героя не выбрали: попытка не потрачена, чем бы ни кончился вопрос о партии
+  const day = (p, hero) => p.evaluate((hero) => { closeSheet(); startDaily(); if (hero) { App.ctrl.act({ t: 'hero', id: App.ctrl.view().me.heroOpts[0], pw: 0 }); closeSheet(); } return App.ctrl.G.seed; }, hero);
+  const canDay = (p) => p.evaluate(() => { closeSheet(); showMenu(); dailySheet(); const b = document.querySelector('#dyGo'), r = !!b && !/уже сыграно/.test(document.querySelector('#sheet').textContent) && !dailyList().length; closeSheet(); return r && b.textContent; });
+  part('14. Испытание открыто, но не начато — обычная партия вместо него', async () => {
+    for (const side of ['here', 'there']) {
+      // here — испытание в облаке, обычная здесь; there — наоборот. Выбираем обычную
+      const S = srv(), a = await dev(S), b = await dev(S);
+      let so;
+      if (side === 'here') { await day(a); so = await start(b); await turn(b, 1); } else { so = await start(a); await turn(a, 1); await day(b); }
+      await menu(a); await login(a, A); await menu(b); await login(b, A);
+      ok(await sheet(b, 'Какую партию продолжить'), side + ': вопрос'); await b.click(side === 'here' ? '#clHere' : '#clThere'); await push(b); await pull(a);
+      ok(await a.evaluate(() => !sheetOpen()) && await noSheet(b), side + ': повторно не спрашивает');
+      ok((await solo(a) || '').startsWith(so + ',') && (await solo(b) || '').startsWith(so + ',') && rec(S).s.seed === so, side + ': обычная партия — везде');
+      ok(await canDay(a) === 'Начать' && await canDay(b) === 'Начать', side + ': испытание можно начать на обоих устройствах');
+      await pull(b); await push(a); ok(await noSheet(b) && await noSheet(a) && rec(S).s.seed === so && !rec(S).y.length, side + ': и потом не вернулось само');
+      await close(a, b);
+    }
+  });
+  part('15. Начатое испытание не сменить на такое же с начала', async () => {
+    // на втором устройстве без связи открыли то же испытание, героя не выбрали: начатое важнее, хотя оно и раньше
+    for (const open of [false, true]) {
+      const S = srv(), a = await dev(S), b = await dev(S), w = open ? 'открыто' : 'в меню'; await login(a, A); await login(b, A);
+      const sd = await day(a, 1); await turn(a, 2); await menu(a);
+      await day(b); if (!open) await menu(b);
+      await push(a); await pull(b);
+      if (open) { ok(await sheet(b, 'уже начато'), 'открыто: сказано, что испытание уже начато'); await nap(500); await b.screenshot({ path: path.join(WORK, 'day.png') }); await b.click('#clGo'); }
+      await push(b); await pull(a);
+      ok(await solo(a) === sd + ',3' && await solo(b) === sd + ',3' && rec(S).s.round === 3, w + ': начатое испытание цело на обоих');
+      // то же с другой стороны: не начатое ушло в облако первым, начатое открыто
+      const S2 = srv(), c = await dev(S2), d = await dev(S2); await login(c, A); await login(d, A);
+      await day(c, 1); await turn(c, 2); if (!open) await menu(c);
+      await day(d); await menu(d); await push(d); await pull(c); ok(await noSheet(c), w + ': про не начатое не спрашивает'); await push(c); await pull(d);
+      ok(await solo(c) === sd + ',3' && await solo(d) === sd + ',3' && rec(S2).s.round === 3, w + ': начатое берут оба');
+      await close(a, b, c, d);
+    }
+  });
+
   // части независимы — по четыре рядом
   const t0 = Date.now(), todo = jobs.slice();
   await Promise.all([0, 1, 2, 3].map(async () => { for (;;) { const j = todo.shift(); if (!j) return; const c = { n: j[0].split('.')[0], bad: 0 }; await CUR.run(c, async () => { try { await j[1](); } catch (e) { ok(false, `${j[0]}: ${String(e.stack || e).split('\n').slice(0, 4).join(' ')}`); } }); console.log(`${j[0]} — ${c.bad ? 'есть ошибки' : 'хорошо'}`); } }));

@@ -256,15 +256,17 @@ function recruitCtx(G, P, src) {
       P.hp += k; L({ k: 'hheal', n: k });
       return k;
     },
+    // рука полна, карта пропала — экран скажет об этом
+    noRoom() { L({ k: 'lost' }); return null; },
     // карта id (жетон) или случайное существо уровня tier — в руку; рука полна — ничего
     toHand(id) {
-      if (P.hand.length >= RULES.maxHand) return null;
+      if (P.hand.length >= RULES.maxHand) return R.noRoom();
       const m = mkMinion(G, id, 0);
       P.hand.push(m); P.flash.push(m.u); L({ t: m.u, k: 'card' });
       return m;
     },
     drawTo(tier) {
-      if (P.hand.length >= RULES.maxHand) return null;
+      if (P.hand.length >= RULES.maxHand) return R.noRoom();
       const id = poolDraw(G, tier, 1, tier)[0] || poolDraw(G, tier, 1)[0];
       return id ? R.toHand(id) : null;
     },
@@ -307,7 +309,7 @@ function recruitCtx(G, P, src) {
     },
     // Снаряжение: выковать вещь в руку (рука полна — вещь пропала) / надеть вещь на существо на столе
     forge(id) {
-      if (P.hand.length >= RULES.maxHand) return null;
+      if (P.hand.length >= RULES.maxHand) return R.noRoom();
       const it = { u: G.uid++, id, sp: 1 };
       P.hand.push(it); P.flash.push(it.u); L({ t: it.u, k: 'card' });
       return it;

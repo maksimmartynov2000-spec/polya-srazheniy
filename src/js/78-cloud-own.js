@@ -47,7 +47,8 @@ function clLocal() {
 }
 const clShown = (G) => { const o = store.get('omenSeen', {}), id = clGid(G); return [seenFight(id), +!!o[id], +!!o[id + ':2']]; };
 
-// партия, про которую надо спросить: { k: 'ask', solo } — какую продолжить; { k: 'done', solo } — открытую уже закончили на другом устройстве
+// партия, про которую надо спросить: { k: 'ask', solo } — какую продолжить; { k: 'done', solo } — открытую уже закончили
+// (или то же испытание дня уже начали) на другом устройстве
 let clPend = null, clQuiet = false, clTm = 0;
 const clSplash = () => !!(window.__SPLASH && window.__SPLASH.on);
 // партия «под руками»: открыта и заставка уже ушла
@@ -93,9 +94,11 @@ function clTake(d) {
   // партия: другой версии правил — не берём, свою ею не затираем
   const mine = l.solo, rec = c.solo && gameOk(c.solo) && clLive(c.solo) && !over(c.solo) ? c.solo : null, open = clOpen();
   const news = !!rec && !!mine && clKey(rec) !== clKey(mine), foreign = !!rec && !store.get('clkeys', []).includes(clKey(rec));
+  // то же испытание дня, но на одном из устройств герой ещё не выбран: выбирать не из чего, начатое важнее
+  const day = news && rec.seed === mine.seed && (dailyFresh(mine) || dailyFresh(rec));
   let swap = false;
-  if (mine && open && over(mine)) clPend = { k: 'done', solo: rec, w: d.w };
-  else if (news && !over(mine) && ((store.get('cljoin', 0) && rec.seed !== mine.seed) || (open && foreign))) clPend = { k: 'ask', solo: rec, w: d.w };
+  if (mine && open && (over(mine) || (day && !dailyFresh(rec)))) clPend = { k: 'done', solo: rec, w: d.w };
+  else if (news && !day && !over(mine) && ((store.get('cljoin', 0) && rec.seed !== mine.seed) || (open && foreign))) clPend = { k: 'ask', solo: rec, w: d.w };
   else {
     const bad = mine && over(mine);
     if (rec && (!mine || bad || (m.solo && news && clKey(m.solo) === clKey(rec)))) { set.solo = soloNamed(rec, SET.name); swap = true; } else if (bad) { del.push('solo'); swap = true; }
@@ -136,8 +139,9 @@ function clAsk() {
   const line = (G) => { const me = G.players.find(isMe), h = me && HERO[me.hero]; return `ход ${G.round}${h ? ' · ' + esc(h.name) : ''}${G.rated ? ' · рейтинговая' : G.daily ? ' · испытание дня' : ''}`; };
   if (p.k === 'ask' && !clLive(mine)) { clPend = null; cloud.sync({ read: 1 }); return; }
   if (p.k === 'done') {
-    const s = openSheet(`<h2>Партия уже закончена</h2><p>Её доиграли или начали новую на другом устройстве.</p>
-      <div class="acts">${rec ? '<button class="btn sec" id="clMenu">В меню</button><button class="btn" id="clGo">Продолжить новую</button>' : '<button class="btn" id="clMenu">В меню</button>'}</div>`, { modal: true });
+    const day = !!rec && !!mine && rec.seed === mine.seed;
+    const s = openSheet(`${day ? '<h2>Испытание уже начато</h2><p>Вы уже играете его на другом устройстве. Попытка одна, поэтому продолжить можно только ту партию.</p>' : '<h2>Партия уже закончена</h2><p>Её доиграли или начали новую на другом устройстве.</p>'}
+      <div class="acts">${rec ? '<button class="btn sec" id="clMenu">В меню</button><button class="btn" id="clGo">' + (day ? 'Продолжить' : 'Продолжить новую') + '</button>' : '<button class="btn" id="clMenu">В меню</button>'}</div>`, { modal: true });
     const go = (on) => { s.close(); clPend = null; if (rec) clPut(rec, p.w); else store.del('solo'); App.ctrl = null; if (!on || !resumeSolo()) showMenu(); cloud.sync({}); };
     $('#clMenu').onclick = () => go(false);
     if (rec) $('#clGo').onclick = () => go(true);

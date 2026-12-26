@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-26·917a0ed2">
+<meta name="app-build" content="2026-12-26·48fe4ad0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -3803,15 +3803,17 @@ function recruitCtx(G, P, src) {
       P.hp += k; L({ k: 'hheal', n: k });
       return k;
     },
+    // рука полна, карта пропала — экран скажет об этом
+    noRoom() { L({ k: 'lost' }); return null; },
     // карта id (жетон) или случайное существо уровня tier — в руку; рука полна — ничего
     toHand(id) {
-      if (P.hand.length >= RULES.maxHand) return null;
+      if (P.hand.length >= RULES.maxHand) return R.noRoom();
       const m = mkMinion(G, id, 0);
       P.hand.push(m); P.flash.push(m.u); L({ t: m.u, k: 'card' });
       return m;
     },
     drawTo(tier) {
-      if (P.hand.length >= RULES.maxHand) return null;
+      if (P.hand.length >= RULES.maxHand) return R.noRoom();
       const id = poolDraw(G, tier, 1, tier)[0] || poolDraw(G, tier, 1)[0];
       return id ? R.toHand(id) : null;
     },
@@ -3854,7 +3856,7 @@ function recruitCtx(G, P, src) {
     },
     // Снаряжение: выковать вещь в руку (рука полна — вещь пропала) / надеть вещь на существо на столе
     forge(id) {
-      if (P.hand.length >= RULES.maxHand) return null;
+      if (P.hand.length >= RULES.maxHand) return R.noRoom();
       const it = { u: G.uid++, id, sp: 1 };
       P.hand.push(it); P.flash.push(it.u); L({ t: it.u, k: 'card' });
       return it;
@@ -6265,9 +6267,9 @@ function mergeProgress(a, b) {
   const done = new Map();
   for (const [g, t] of (a.done || []).concat(b.done || [])) done.set(g, Math.max(done.get(g) || 0, t));
   const over = (G) => done.has(G.seed) || m.st.hist.some((h) => h.g === G.seed);
-  // партия цельная: остаётся та, в которой ходили последней
+  // партия цельная: остаётся та, в которой ходили последней. Одно и то же испытание дня: начатое важнее открытого заново
   const live = [a.solo, b.solo].filter((G) => G && G.phase !== 'over' && !over(G));
-  live.sort((x, y) => (y.mt || 0) - (x.mt || 0) || y.round - x.round || (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1));
+  live.sort((x, y) => (x.seed === y.seed ? dailyFresh(x) - dailyFresh(y) : 0) || (y.mt || 0) - (x.mt || 0) || y.round - x.round || (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1));
   return {
     rating: m.st, rbots: (m.first ? a.rbots || b.rbots : b.rbots || a.rbots) || null, // пул ботов — от того рейтинга, что взят за основу
     solo: live[0] || null,
@@ -6303,6 +6305,8 @@ function dailySetup(day, name) {
   for (const sk of r.shuffle(DAILY_SK.slice())) players.push({ name: names[players.length], bot: skLevel(sk), botSk: sk, botStyle: r.pick(styles), botFav: r.pick(TRIBE_IDS) });
   return { seed, mods, players, daily: day };
 }
+// испытание открыли, но героя ещё не выбрали: попытка не потрачена — бросить можно без следа, а начатое на другом устройстве важнее
+const dailyFresh = (G) => !!G && !!G.daily && G.phase === 'heroes';
 const dailyGame = (day, name) => newGame(dailySetup(day, name));
 // итоги двух устройств: по одному на день; доиграли на обоих — раньше законченный, место второго игрока — где отмечено
 function mergeDaily(a, b) {
@@ -8233,14 +8237,14 @@ function soloCtrl(G) {
     // рейтинговая партия: итог считается один раз, когда партия закончилась (G.rateRes)
     save() { if (G.phase === 'over') { if (G.rated) rateFinish(G); dailyFinish(G); soloDone(G); store.del('solo'); } else store.set('solo', G); },
     leave() { c.save(); App.ctrl = null; },
-    resign() { rateAbandon(G); dailyAbandon(G); soloDone(G); store.del('solo'); App.ctrl = null; },
   };
   return c;
 }
 
-// партию доиграли или бросили: с другого устройства она уже не вернётся
+// партию доиграли или бросили: с другого устройства она уже не вернётся.
+// Испытание дня без выбранного героя не отмечаем: его ещё можно сыграть
 function soloDone(G) {
-  if (!G || G.seed == null) return;
+  if (!G || G.seed == null || dailyFresh(G)) return;
   const l = store.get('done', []);
   if (!l.some((x) => x[0] === G.seed)) store.set('done', l.concat([[G.seed, Date.now()]]).slice(-DONE_MAX));
 }
@@ -8249,11 +8253,10 @@ function soloDone(G) {
 function soloDrop() {
   const old = store.get('solo', null);
   if (old && gameOk(old)) { rateAbandon(old); dailyAbandon(old); }
-  if (old && old.daily && old.phase === 'heroes') return; // испытание не начато — его ещё можно сыграть
   soloDone(old);
 }
 // что пропадёт, если начать новую партию
-const dropText = (old) => `Сохранённая партия (ход ${old.round}) пропадёт.${old.rated ? ' Она рейтинговая: засчитается худшее из возможных мест.' : old.daily && old.phase !== 'heroes' ? ' Это «Испытание дня»: засчитается худшее из возможных мест.' : ''}`;
+const dropText = (old) => `Сохранённая партия (ход ${old.round}) пропадёт.${old.rated ? ' Она рейтинговая: засчитается худшее из возможных мест.' : old.daily && !dailyFresh(old) ? ' Это «Испытание дня»: засчитается худшее из возможных мест.' : ''}`;
 
 function startSolo() {
   soloDrop();
@@ -9350,6 +9353,7 @@ function fxKind(x) {
     case 'dr': return { c: '#B07CFF', icon: 'k_dr' };
     case 'gold': case 'free': case 'roll': case 'disc': return { c: '#F2B92E', icon: 'i_gold' };
     case 'bank': return { c: '#F2B92E', icon: 'i_bank' };
+    case 'lost': return { c: '#E0603A', icon: 'k_fx' };
     case 'cheap': return { c: '#5FD3A0', icon: 'i_cheap' };
     case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
     case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
@@ -9956,6 +9960,11 @@ function fxlHit(x, el, opt) {
     fxFloat(c.x, c.y + 14, `${good ? '+' : '−'}${x.n} здоровья`, good ? 'buf' : '', 1300);
     if (!good) fxShake(el, 5, 260);
     sfx(good ? 'buff' : 'sac');
+  } else if (x.k === 'lost' && c) {
+    // карта не поместилась в руку
+    fxFloat(c.x, c.y, 'Рука полна', '', 1600);
+    fxShake(el, 5, 260);
+    sfx('sac');
   } else if (x.k === 'grow2' && c) {
     fxRing(c.x, c.y, c.r.width * 2, 'rgba(255,224,122,.95)', 800, 5);
     fxBurst(c.x, c.y, '#FFE07A', 18, c.r.width * 1.3, 900);
@@ -10036,7 +10045,7 @@ function fxlTarget(x) {
   if (x.k === 'disc') return $('#bUp');
   if (x.k === 'bank') return $('#game .goldb');
   if (x.k === 'cheap') return $('#zShop');
-  if (x.k === 'find') return $('#zHand');
+  if (x.k === 'find' || x.k === 'lost') return $('#zHand');
   if (x.k === 'tide') return $('#zShop .lbx.td');
   if (x.k === 'prey') return $('#zShop .lbx.pr') || $('#zShop .lbl');
   if (x.k === 'bleed' || x.k === 'hheal') return $('#game .hpb');
@@ -11952,7 +11961,7 @@ function dailyFinish(G) {
 }
 // бросили партию дня (начали другую): худшее из возможных мест. Герой ещё не выбран — попытка не потрачена
 function dailyAbandon(G) {
-  if (!G || !G.daily || G.phase === 'over' || G.phase === 'heroes') return;
+  if (!G || !G.daily || G.phase === 'over' || dailyFresh(G)) return;
   abandonPlace(G);
   dailyFinish(G);
 }
@@ -12980,7 +12989,8 @@ function clLocal() {
 }
 const clShown = (G) => { const o = store.get('omenSeen', {}), id = clGid(G); return [seenFight(id), +!!o[id], +!!o[id + ':2']]; };
 
-// партия, про которую надо спросить: { k: 'ask', solo } — какую продолжить; { k: 'done', solo } — открытую уже закончили на другом устройстве
+// партия, про которую надо спросить: { k: 'ask', solo } — какую продолжить; { k: 'done', solo } — открытую уже закончили
+// (или то же испытание дня уже начали) на другом устройстве
 let clPend = null, clQuiet = false, clTm = 0;
 const clSplash = () => !!(window.__SPLASH && window.__SPLASH.on);
 // партия «под руками»: открыта и заставка уже ушла
@@ -13026,9 +13036,11 @@ function clTake(d) {
   // партия: другой версии правил — не берём, свою ею не затираем
   const mine = l.solo, rec = c.solo && gameOk(c.solo) && clLive(c.solo) && !over(c.solo) ? c.solo : null, open = clOpen();
   const news = !!rec && !!mine && clKey(rec) !== clKey(mine), foreign = !!rec && !store.get('clkeys', []).includes(clKey(rec));
+  // то же испытание дня, но на одном из устройств герой ещё не выбран: выбирать не из чего, начатое важнее
+  const day = news && rec.seed === mine.seed && (dailyFresh(mine) || dailyFresh(rec));
   let swap = false;
-  if (mine && open && over(mine)) clPend = { k: 'done', solo: rec, w: d.w };
-  else if (news && !over(mine) && ((store.get('cljoin', 0) && rec.seed !== mine.seed) || (open && foreign))) clPend = { k: 'ask', solo: rec, w: d.w };
+  if (mine && open && (over(mine) || (day && !dailyFresh(rec)))) clPend = { k: 'done', solo: rec, w: d.w };
+  else if (news && !day && !over(mine) && ((store.get('cljoin', 0) && rec.seed !== mine.seed) || (open && foreign))) clPend = { k: 'ask', solo: rec, w: d.w };
   else {
     const bad = mine && over(mine);
     if (rec && (!mine || bad || (m.solo && news && clKey(m.solo) === clKey(rec)))) { set.solo = soloNamed(rec, SET.name); swap = true; } else if (bad) { del.push('solo'); swap = true; }
@@ -13069,8 +13081,9 @@ function clAsk() {
   const line = (G) => { const me = G.players.find(isMe), h = me && HERO[me.hero]; return `ход ${G.round}${h ? ' · ' + esc(h.name) : ''}${G.rated ? ' · рейтинговая' : G.daily ? ' · испытание дня' : ''}`; };
   if (p.k === 'ask' && !clLive(mine)) { clPend = null; cloud.sync({ read: 1 }); return; }
   if (p.k === 'done') {
-    const s = openSheet(`<h2>Партия уже закончена</h2><p>Её доиграли или начали новую на другом устройстве.</p>
-      <div class="acts">${rec ? '<button class="btn sec" id="clMenu">В меню</button><button class="btn" id="clGo">Продолжить новую</button>' : '<button class="btn" id="clMenu">В меню</button>'}</div>`, { modal: true });
+    const day = !!rec && !!mine && rec.seed === mine.seed;
+    const s = openSheet(`${day ? '<h2>Испытание уже начато</h2><p>Вы уже играете его на другом устройстве. Попытка одна, поэтому продолжить можно только ту партию.</p>' : '<h2>Партия уже закончена</h2><p>Её доиграли или начали новую на другом устройстве.</p>'}
+      <div class="acts">${rec ? '<button class="btn sec" id="clMenu">В меню</button><button class="btn" id="clGo">' + (day ? 'Продолжить' : 'Продолжить новую') + '</button>' : '<button class="btn" id="clMenu">В меню</button>'}</div>`, { modal: true });
     const go = (on) => { s.close(); clPend = null; if (rec) clPut(rec, p.w); else store.del('solo'); App.ctrl = null; if (!on || !resumeSolo()) showMenu(); cloud.sync({}); };
     $('#clMenu').onclick = () => go(false);
     if (rec) $('#clGo').onclick = () => go(true);

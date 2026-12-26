@@ -114,6 +114,7 @@ function fxKind(x) {
     case 'dr': return { c: '#B07CFF', icon: 'k_dr' };
     case 'gold': case 'free': case 'roll': case 'disc': return { c: '#F2B92E', icon: 'i_gold' };
     case 'bank': return { c: '#F2B92E', icon: 'i_bank' };
+    case 'lost': return { c: '#E0603A', icon: 'k_fx' };
     case 'cheap': return { c: '#5FD3A0', icon: 'i_cheap' };
     case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
     case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
@@ -720,6 +721,11 @@ function fxlHit(x, el, opt) {
     fxFloat(c.x, c.y + 14, `${good ? '+' : '−'}${x.n} здоровья`, good ? 'buf' : '', 1300);
     if (!good) fxShake(el, 5, 260);
     sfx(good ? 'buff' : 'sac');
+  } else if (x.k === 'lost' && c) {
+    // карта не поместилась в руку
+    fxFloat(c.x, c.y, 'Рука полна', '', 1600);
+    fxShake(el, 5, 260);
+    sfx('sac');
   } else if (x.k === 'grow2' && c) {
     fxRing(c.x, c.y, c.r.width * 2, 'rgba(255,224,122,.95)', 800, 5);
     fxBurst(c.x, c.y, '#FFE07A', 18, c.r.width * 1.3, 900);
@@ -800,7 +806,7 @@ function fxlTarget(x) {
   if (x.k === 'disc') return $('#bUp');
   if (x.k === 'bank') return $('#game .goldb');
   if (x.k === 'cheap') return $('#zShop');
-  if (x.k === 'find') return $('#zHand');
+  if (x.k === 'find' || x.k === 'lost') return $('#zHand');
   if (x.k === 'tide') return $('#zShop .lbx.td');
   if (x.k === 'prey') return $('#zShop .lbx.pr') || $('#zShop .lbl');
   if (x.k === 'bleed' || x.k === 'hheal') return $('#game .hpb');

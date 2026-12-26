@@ -25,6 +25,8 @@ function dailySetup(day, name) {
   for (const sk of r.shuffle(DAILY_SK.slice())) players.push({ name: names[players.length], bot: skLevel(sk), botSk: sk, botStyle: r.pick(styles), botFav: r.pick(TRIBE_IDS) });
   return { seed, mods, players, daily: day };
 }
+// испытание открыли, но героя ещё не выбрали: попытка не потрачена — бросить можно без следа, а начатое на другом устройстве важнее
+const dailyFresh = (G) => !!G && !!G.daily && G.phase === 'heroes';
 const dailyGame = (day, name) => newGame(dailySetup(day, name));
 // итоги двух устройств: по одному на день; доиграли на обоих — раньше законченный, место второго игрока — где отмечено
 function mergeDaily(a, b) {

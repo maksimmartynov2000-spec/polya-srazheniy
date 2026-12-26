@@ -18,7 +18,7 @@ function dailyFinish(G) {
 }
 // бросили партию дня (начали другую): худшее из возможных мест. Герой ещё не выбран — попытка не потрачена
 function dailyAbandon(G) {
-  if (!G || !G.daily || G.phase === 'over' || G.phase === 'heroes') return;
+  if (!G || !G.daily || G.phase === 'over' || dailyFresh(G)) return;
   abandonPlace(G);
   dailyFinish(G);
 }

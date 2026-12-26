@@ -2928,6 +2928,8 @@ console.log('Версия 14: Засада, Громадина, Кровь, со
     const { G, P } = fresh(14110); const h = put(G, P, 't_guard', 0, P.hand), a0 = h.atk;
     castIn14(G, P, 'sp_hideout'); ok(E.isAmb(h) && h.atk === a0 + 2, 'Лесное укрытие: Засада и +2/+2 существу в руке');
     const n0 = P.hand.length; castIn14(G, P, 'sp_highway'); eq(P.hand.length, n0 + 2, 'Лихие люди: два Головореза в руку');
+    const keep = P.hand; P.hand = Array.from({ length: RULES.maxHand - 1 }, () => E.mkMinion(G, 'tk_thug', 1)); P.fxl = []; castIn14(G, P, 'sp_highway');
+    ok(P.hand.length === RULES.maxHand && P.fxl.filter((x) => x.k === 'lost').length === 1, 'В руке одно место: вторая карта пропала, и это видно'); P.hand = keep;
     const b = put(G, P, 'gi_boy', 0), t = put(G, P, 't_guard', 0), b0 = b.hp; castIn14(G, P, 'sp_porridge', b.u); eq(b.hp, b0 + 3, 'Великанья каша: Громадине +2/+3');
     castIn14(G, P, 'sp_growth', t.u); ok(E.isBig(t) && t.atk === CARD.t_guard.atk + 6, 'Зелье роста: стало Громадиной, +6/+7');
     P.board = [b, t, put(G, P, 'gi_club', 0, []), put(G, P, 't_guard', 0, [])]; ok(!castIn14(G, P, 'sp_growth', P.board[3].u).ok, 'Зелье роста: нет второго места — нельзя'); P.hand = [];
@@ -3086,6 +3088,11 @@ unfix();
   eq(mergeProgress(P(g1, [[2, 150]]), P(g2)).solo.seed, 1, 'Начали новую — брошенная не вытесняет её');
   eq(mergeProgress(P(g2), P(null, [], play(zero, 30, 2))).solo, null, 'Засчитанная в рейтинге партия не продолжается');
   eq(mergeProgress(null, P(g1)).solo.seed, 1, 'Пустое устройство получает партию');
+  { // испытание дня: начатое важнее открытого заново, даже если то открыли позже; другая партия — по времени, как обычно
+    const d = (phase, mt, round) => ({ seed: 9, daily: '2026-12-26', phase, mt, round, players: [] }), old = d('shop', 100, 5), fresh = d('heroes', 900, 1);
+    ok([[old, fresh], [fresh, old]].every(([x, y]) => mergeProgress(P(x), P(y)).solo === old), 'Начатое испытание не вытесняется таким же с начала');
+    ok(mergeProgress(P(fresh), P({ seed: 1, phase: 'shop', mt: 950, round: 2 })).solo.seed === 1 && mergeProgress(P({ seed: 1, phase: 'shop', mt: 800, round: 2 }), P(fresh)).solo.seed === 9, 'Испытание и обычная партия — остаётся та, что позже');
+  }
   const pool = (r) => [{ id: 0, r, n: 1 }];
   eq(mergeProgress({ rating: a, rbots: pool(1) }, { rating: play(b, 10), rbots: pool(2) }).rbots[0].r, 2, 'Пул ботов — от рейтинга, где больше партий');
 }
