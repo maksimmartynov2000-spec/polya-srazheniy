@@ -652,7 +652,7 @@ async function spellsHand() {
     ok(sp && eat, `${nm}: в конце хода видно, какое заклинание сработало и кого поглотили`);
     if (nm === 'iphone15') {
       await page.evaluate(() => { App.sheetKeep = false; closeSheet(); showCatalog(() => {}, 'sp'); });
-      ok(await until(page, () => document.querySelectorAll('.catgrid .card.spell').length === SPELL_LIST.filter((c) => !c.item).length, null, 3000), `справочник: все заклинания (${await page.evaluate(() => SPELL_LIST.filter((c) => !c.item).length)}), фракций — со знаком`);
+      ok(await until(page, () => document.querySelectorAll('.catgrid .card.spell').length === SPELL_LIST.filter((c) => !c.item && !c.hid).length, null, 3000), `справочник: все заклинания (${await page.evaluate(() => SPELL_LIST.filter((c) => !c.item && !c.hid).length)}), фракций — со знаком`);
     }
     ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
     await ctx.close();
