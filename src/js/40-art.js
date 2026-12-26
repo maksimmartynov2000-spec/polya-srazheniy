@@ -60,12 +60,22 @@ const SHORT_NAME = {
   sp_barque: 'Обет', sp_apple: 'Семечко', sp_dusk: 'Дождь', sp_dice: 'Кубик', sp_jackpot: 'Куш', sp_cranes: 'Подъём', sp_parade: 'Пляска',
   sp_knife: 'Нож', sp_altar: 'Алтарь', sp_mistletoe: 'Свиток', sp_lamp: 'Голод', sp_jamshid: 'Пиршество', sp_conch: 'Раковина', sp_wave: 'Прибой',
   it_dagger: 'Кинжал', it_spiked: 'Латы', sp_bloodmoon: 'Луна', sp_order: 'Заказ', sp_temper: 'Закалка', sp_stonerune: 'Руна', sp_rank: 'Строй',
+  rb_lookout: 'Дозорный', rb_purse: 'Срезатель', rb_dog: 'Пёс', rb_archer: 'Из чащи', rb_singer: 'Запевала', rb_robber: 'Грабитель', rb_brothers: 'Братья',
+  rb_trapper: 'Ловушка', rb_avenger: 'Мститель', rb_poison: 'Отрава', rb_chiefess: 'Атаманша', rb_fence: 'Скупщик', rb_king: 'Вор-король',
+  rb_keeper: 'Казна', rb_storm: 'Гроза', rb_shadow: 'Тень леса', gi_boy: 'Малютка', gi_goat: 'Коза', gi_club: 'Дубина', gi_shepherd: 'Пастушка',
+  gi_slinger: 'Валун', gi_ogre: 'Огр', gi_cook: 'Кухарка', gi_rider: 'Погонщик', gi_stone: 'Каменный', gi_tailor: 'Портниха', gi_cyclops: 'Одноглаз',
+  gi_cloud: 'Облачная', gi_titan: 'Титан', gi_king: 'Громадный', gi_sky: 'Небодерж', gi_eater: 'Горожуй', tk_boulder: 'Обломок', va_bat: 'Мышь',
+  va_fledgling: 'Новичок', va_servant: 'Слуга', va_hound: 'Чёрный пёс', va_cup: 'Виночерпий', va_countess: 'Графиня', va_knight: 'Кровавый',
+  va_singer: 'Певица', va_nurse: 'Сиделка', va_fencer: 'Фехтун', va_lady: 'Леди', va_coffin: 'Гроб', va_baron: 'Барон', va_count: 'Граф',
+  va_queen: 'Ночь', va_ancient: 'Древний', va_first: 'Прародич', va_ball: 'Бал', tk_vamp: 'Вампир', dd_ambgob: 'Засадник', dd_rivpir: 'Речник',
+  dd_icegiant: 'Ледяной', dd_granite: 'Гранит', dd_wraith: 'Мертвец', dd_bloodwitch: 'Алхимичка', dd_bloodwolf: 'Кроволак',
+  sp_hideout: 'Укрытие', sp_highway: 'Лиходеи', sp_porridge: 'Каша', sp_growth: 'Рост', sp_cup: 'Кубок', sp_ball: 'Танцы',
 };
 // свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
 const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand', 'cast', 'ate', 'healed', 'afterAtt',
-  'kill', 'fkill', 'foeDie', 'equip', 'struck', 'grown', 'lucky', 'luckyC', 'roll', 'up', 'tide', 'reborned', 'bought', 'sell'];
+  'kill', 'fkill', 'foeDie', 'equip', 'struck', 'grown', 'lucky', 'luckyC', 'roll', 'up', 'tide', 'reborned', 'bought', 'sell', 'amb', 'ambF', 'hheal', 'bled'];
 // особые правила существ 7-го уровня и Оборотней — тоже «молния»
-const FX_FLAGS = ['huntX', 'silenceHunt', 'chain', 'weakest', 'eqCopy', 'keepGold', 'reflect', 'halfHero', 'cleave', 'fallen', 'lastStand', 'guard', 'spread', 'ranged', 'rush', 'sellUp', 'scrolls', 'hoard', 'tideTo', 'last2', 'lastX', 'lastAll', 'growX', 'luck', 'rebornFull', 'rebornShield'];
+const FX_FLAGS = ['huntX', 'silenceHunt', 'chain', 'weakest', 'eqCopy', 'keepGold', 'reflect', 'halfHero', 'cleave', 'fallen', 'lastStand', 'guard', 'spread', 'ranged', 'rush', 'sellUp', 'scrolls', 'hoard', 'tideTo', 'last2', 'lastX', 'lastAll', 'growX', 'luck', 'rebornFull', 'rebornShield', 'ambX', 'ambRush', 'ambRushAll', 'bigAll', 'allThirst'];
 const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk', 'ce_bard', 'ce_archdruid', 'pe_whitediv'];
 // фракции карты словами: «Северяне», «Северяне и Оборотни»
 const tribeTitle = (c) => tribesOf(c).map((t) => (TRIBES[t] || {}).name || '').join(' и ');
@@ -95,6 +105,9 @@ function cardHTML(m, opts) {
   const icons = [];
   if (c.grow) icons.push('k_grow');
   if (kw.last) icons.push('k_last');
+  if (kw.amb) icons.push('k_amb');
+  if (kw.big) icons.push('k_big');
+  if (kw.thirst) icons.push('k_thirst');
   if (kw.stone) icons.push('k_stone');
   if (kw.hunt) icons.push('k_hunt');
   if (kw.poison) icons.push('k_poison');
@@ -107,7 +120,7 @@ function cardHTML(m, opts) {
   if (hasDr(m)) icons.push('k_dr');
   else if (FX_HOOKS.some((h) => c.fx[h]) || FX_IDS.includes(c.id) || FX_FLAGS.some((f) => c[f])) icons.push('k_fx');
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
-  const cls = ['card', 'tr-' + c.tribe, c.tribe2 ? 'duo d-' + c.tribe2 : '', m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', kw.stealth ? 'sth' : '', kw.thorns ? 'thn' : '', kw.stone ? 'stn' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
+  const cls = ['card', 'tr-' + c.tribe, c.tribe2 ? 'duo d-' + c.tribe2 : '', m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', kw.stealth ? 'sth' : '', kw.thorns ? 'thn' : '', kw.stone ? 'stn' : '', kw.big ? 'big' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
     + `<div class="art"><i class="scn"></i>${cardArt(c.id)}</div>`
     + (c.token ? '' : tierFlag(c.tier))
@@ -122,7 +135,8 @@ function cardHTML(m, opts) {
     + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
     + `<div class="st atk${m.atk > 99 ? ' n3' : ''}${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
     + `<div class="st hp${m.hp > 99 ? ' n3' : ''}${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${hpShow(m.hp)}</div>`
-    + (opts.cost != null ? `<div class="scost cheap">${opts.cost}</div>` : '')
+    // цена: скидка (золотом) или Кровь (здоровьем героя)
+    + (opts.blood ? `<div class="scost cheap blood" title="Цена: ${opts.blood} здоровья героя">${opts.blood}${glyph('i_heart')}</div>` : opts.cost != null ? `<div class="scost cheap">${opts.cost}</div>` : '')
     + '</div>';
 }
 

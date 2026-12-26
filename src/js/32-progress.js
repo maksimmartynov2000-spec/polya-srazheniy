@@ -58,9 +58,9 @@ function mergeProgress(a, b) {
   const done = new Map();
   for (const [g, t] of (a.done || []).concat(b.done || [])) done.set(g, Math.max(done.get(g) || 0, t));
   const over = (G) => done.has(G.seed) || m.st.hist.some((h) => h.g === G.seed);
-  // партия цельная: остаётся та, в которой ходили последней
+  // партия цельная: остаётся та, в которой ходили последней. Одно и то же испытание дня: начатое важнее открытого заново
   const live = [a.solo, b.solo].filter((G) => G && G.phase !== 'over' && !over(G));
-  live.sort((x, y) => (y.mt || 0) - (x.mt || 0) || y.round - x.round || (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1));
+  live.sort((x, y) => (x.seed === y.seed ? dailyFresh(x) - dailyFresh(y) : 0) || (y.mt || 0) - (x.mt || 0) || y.round - x.round || (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1));
   return {
     rating: m.st, rbots: (m.first ? a.rbots || b.rbots : b.rbots || a.rbots) || null, // пул ботов — от того рейтинга, что взят за основу
     solo: live[0] || null,

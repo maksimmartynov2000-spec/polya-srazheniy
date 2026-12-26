@@ -21,24 +21,31 @@ function soloCtrl(G) {
       return r;
     },
     // рейтинговая партия: итог считается один раз, когда партия закончилась (G.rateRes)
-    save() { if (G.phase === 'over') { if (G.rated) rateFinish(G); soloDone(G); store.del('solo'); } else store.set('solo', G); },
+    save() { if (G.phase === 'over') { if (G.rated) rateFinish(G); dailyFinish(G); soloDone(G); store.del('solo'); } else store.set('solo', G); },
     leave() { c.save(); App.ctrl = null; },
-    resign() { rateAbandon(G); soloDone(G); store.del('solo'); App.ctrl = null; },
   };
   return c;
 }
 
-// партию доиграли или бросили: с другого устройства она уже не вернётся
+// партию доиграли или бросили: с другого устройства она уже не вернётся.
+// Испытание дня без выбранного героя не отмечаем: его ещё можно сыграть
 function soloDone(G) {
-  if (!G || G.seed == null) return;
+  if (!G || G.seed == null || dailyFresh(G)) return;
   const l = store.get('done', []);
   if (!l.some((x) => x[0] === G.seed)) store.set('done', l.concat([[G.seed, Date.now()]]).slice(-DONE_MAX));
 }
 
-function startSolo() {
+// начинается новая партия — прежняя с ботами брошена: рейтинговой и «Испытанию дня» засчитывается худшее из возможных мест
+function soloDrop() {
   const old = store.get('solo', null);
-  if (old && gameOk(old)) rateAbandon(old);
+  if (old && gameOk(old)) { rateAbandon(old); dailyAbandon(old); }
   soloDone(old);
+}
+// что пропадёт, если начать новую партию
+const dropText = (old) => `Сохранённая партия (ход ${old.round}) пропадёт.${old.rated ? ' Она рейтинговая: засчитается худшее из возможных мест.' : old.daily && !dailyFresh(old) ? ' Это «Испытание дня»: засчитается худшее из возможных мест.' : ''}`;
+
+function startSolo() {
+  soloDrop();
   const lvl = SET.bots;
   const names = BOT_NAMES.slice();
   const r = rngFrom({ s: newSeed() }, 's');

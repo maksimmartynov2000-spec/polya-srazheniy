@@ -74,6 +74,15 @@ const PERK_LIST = [
   { id: 'f3_gb1', lv: 1, cost: 2, tr: 'gb', name: 'Заячья лапка', text: 'В конце хода бросьте кубик: случайное ваше существо Гоблинов получает столько здоровья, сколько выпало.',
     fx: { eot(R, n) { for (let j = 0; j < n; j++) { const t = R.rand(R.P.board.filter((x) => isTribe(x, 'gb'))); if (t) R.buff(t, 0, R.dice(t)); } } } },
   { id: 'f3_gb2', lv: 2, cost: 2, tr: 'gb', name: 'Счастливый кубик', text: 'Ваши кубики бросаются ещё раз — остаётся большее число.' },
+  // Разбойники (Засада), Великаны (Громадина), Вампиры (Кровь и Жажда)
+  { id: 'f4_rb1', lv: 1, cost: 2, tr: 'rb', name: 'Тайная тропа', text: 'За бой из Засады выходит на одно ваше существо больше.' },
+  { id: 'f4_rb2', lv: 2, cost: 3, tr: 'rb', name: 'Лесное братство', text: 'Ваши существа, выходя из Засады, получают +6/+6 до конца боя.' },
+  { id: 'f4_gi1', lv: 1, cost: 2, tr: 'gi', name: 'Крепкие кости', text: 'В конце хода ваши Громадины получают +1/+1.',
+    fx: { eot(R, n) { for (const x of R.P.board) if (isBig(x)) R.buff(x, n, n); } } },
+  { id: 'f4_gi2', lv: 2, cost: 3, tr: 'gi', name: 'Тяжёлая поступь', text: 'В начале боя ваши Громадины получают +5/+5.' },
+  { id: 'f4_va1', lv: 1, cost: 1, tr: 'va', name: 'Сытный ужин', text: 'После выигранного боя ваш герой восстанавливает 3 здоровья.' },
+  { id: 'f4_va2', lv: 2, cost: 3, tr: 'va', name: 'Вечная ночь', text: 'Когда вы платите здоровьем, два случайных ваших существа Вампиров получают +2/+2.',
+    fx: { bled(R, n) { const l = R.P.board.filter((x) => isTribe(x, 'va')); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.buff(t, 2 * n, 2 * n); } } } },
 ];
 const PERK = Object.fromEntries(PERK_LIST.map((p) => [p.id, p]));
 // Дары с эффектами в таверне — по ключу (sot, eot, play, sacr, sum, tide)
@@ -88,7 +97,7 @@ const tribePerk = (tr, lv) => PERK_LIST.find((p) => p.tr === tr && p.lv === lv) 
 // только если у игрока 2 существа этой фракции и больше.
 // ev из QUEST_MAX — состояние («закончите ход с…», «доведите до…»): берётся наибольшее, а не сумма.
 const QUEST_GOLD = 4;
-const QUEST_MAX = ['tribe', 'full', 'tier', 'big', 'power', 'tide', 'streak', 'stone'];
+const QUEST_MAX = ['tribe', 'full', 'tier', 'big', 'power', 'tide', 'streak', 'stone', 'bigs'];
 const QUEST_LIST = [
   // лёгкие
   { id: 'q_buy', d: 1, name: 'Щедрый наниматель', text: 'Купите {n} существ.', n: 8, ev: 'buy' },
@@ -97,7 +106,7 @@ const QUEST_LIST = [
   { id: 'q_sell', d: 1, name: 'Купец', text: 'Продайте {n} существ.', n: 5, ev: 'sell' },
   { id: 'q_up', d: 1, name: 'Строитель', text: 'Улучшите таверну {n} раза.', n: 2, ev: 'up' },
   { id: 'q_spell', d: 1, name: 'Чародей', text: 'Примените {n} заклинания.', n: 3, ev: 'cast' },
-  { id: 'q_full', d: 1, name: 'Полный стол', text: 'Закончите ход с {n} существами на столе.', n: 7, ev: 'full' },
+  { id: 'q_full', d: 1, name: 'Полный стол', text: 'Закончите ход, заняв на столе все {n} мест.', n: 7, ev: 'full' },
   // средние
   { id: 'q_win', d: 2, name: 'Победитель', text: 'Выиграйте {n} боя.', n: 4, ev: 'win' },
   { id: 'q_gold', d: 2, name: 'Златокузнец', text: 'Соберите золотое существо.', n: 1, ev: 'triple' },
@@ -121,6 +130,9 @@ const QUEST_LIST = [
   { id: 'q_hunt', d: 2, tr: 'in', name: 'Большая охота', text: 'Наберите ещё {n} Добычи.', n: 10, ev: 'hunt' },
   { id: 'q_equip', d: 2, tr: 'me', name: 'Заказ короля', text: 'Наденьте {n} вещей.', n: 7, ev: 'equip' },
   { id: 'q_stone', d: 2, tr: 'cn', name: 'Каменная стена', text: 'Закончите ход с {n} существами с Каменной кожей на столе.', n: 5, ev: 'stone' },
+  { id: 'q_amb', d: 2, tr: 'rb', name: 'Лесной закон', text: 'Пусть ваши существа {n} раз выйдут из Засады.', n: 6, ev: 'amb' },
+  { id: 'q_bigs', d: 2, tr: 'gi', name: 'Парад великанов', text: 'Закончите ход с {n} Громадинами на столе.', n: 3, ev: 'bigs' },
+  { id: 'q_bled', d: 2, tr: 'va', name: 'Кровавый договор', text: 'Заплатите здоровьем: всего {n}.', n: 10, ev: 'bled' },
   // трудные
   { id: 'q_gold3', d: 3, name: 'Золотая казна', text: 'Соберите {n} золотых существа.', n: 2, ev: 'triple' },
   { id: 'q_streak', d: 3, name: 'Непобедимый', text: 'Выиграйте {n} боя подряд.', n: 3, ev: 'streak' },
@@ -175,7 +187,9 @@ const omenOn = (G, id) => !!G && (G.omen === id || G.omen2 === id);
 const OMEN = Object.fromEntries(OMEN_LIST.map((o) => [o.id, o]));
 
 const perkN = (P, id) => { let k = 0; for (const x of P.perks || []) if (x === id) k++; return k; };
-const hasMods = (G) => !!(G && G.mods && (G.mods.q || G.mods.b || G.mods.o || G.mods.r));
+// переключатели: q — Подвиги, b — Дары, o — Знамения, r — Реликвии, h — рост героя, g — гости таверны, p — места
+const MOD_KEYS = ['q', 'b', 'o', 'r', 'h', 'g', 'p'];
+const hasMods = (G) => !!(G && G.mods && MOD_KEYS.some((k) => G.mods[k]));
 
 // ---------- Реликвии (свой переключатель r в «Новой партии») ----------
 // В начале 4-го, 7-го и 10-го хода каждый выбирает одну из трёх реликвий (бесплатно) и надевает её на существо на столе.

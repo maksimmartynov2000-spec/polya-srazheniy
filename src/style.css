@@ -39,6 +39,9 @@
   --in: #9A6B3E; --in2: #634222;
   --po: #4568E6; --po2: #2A44A8;
   --gb: #C9B81F; --gb2: #7E7110;
+  --rb: #5F7038; --rb2: #36431C;
+  --gi: #C2A27A; --gi2: #7D6243;
+  --va: #96204A; --va2: #5A102C;
   --ne: #8B93A3; --ne2: #5B6272;
   --sp: #D14FA6; --sp2: #8E2A70;
   --ivory: #F7EFDC;
@@ -324,6 +327,9 @@ input { -webkit-user-select: text; user-select: text; }
 .tr-in { --tc: var(--in); --tc2: var(--in2); }
 .tr-po { --tc: var(--po); --tc2: var(--po2); }
 .tr-gb { --tc: var(--gb); --tc2: var(--gb2); }
+.tr-rb { --tc: var(--rb); --tc2: var(--rb2); }
+.tr-gi { --tc: var(--gi); --tc2: var(--gi2); }
+.tr-va { --tc: var(--va); --tc2: var(--va2); }
 .tr-ne { --tc: var(--ne); --tc2: var(--ne2); }
 .tr-sp { --tc: var(--sp); --tc2: var(--sp2); }
 /* окно со сценой и рисунок: картинка чуть выше окна — существо «выходит» из рамки */
@@ -381,6 +387,9 @@ input { -webkit-user-select: text; user-select: text; }
 .d-in { --dc: var(--in); --dc2: var(--in2); }
 .d-po { --dc: var(--po); --dc2: var(--po2); }
 .d-gb { --dc: var(--gb); --dc2: var(--gb2); }
+.d-rb { --dc: var(--rb); --dc2: var(--rb2); }
+.d-gi { --dc: var(--gi); --dc2: var(--gi2); }
+.d-va { --dc: var(--va); --dc2: var(--va2); }
 .card.duo .trb { left: 38.5%; }
 .card.duo .trb.t2 { left: 61.5%; }
 /* Всход — сколько ходов до взрослого */
@@ -426,6 +435,14 @@ input { -webkit-user-select: text; user-select: text; }
   background: radial-gradient(circle at 36% 26%, #FFFBE3, #FFD863 45%, #C68A1C); border: max(1.5px, calc(var(--cw, 90px) * .021)) solid #FFF0BD; box-shadow: 0 0 0 1px rgba(90, 56, 6, .85), 0 2px 4px rgba(0, 0, 0, .45);
 }
 .card .scost.cheap { bottom: auto; top: calc(var(--cw, 90px) * -.1); left: 50%; width: max(22px, calc(var(--cw, 90px) * .28)); height: max(22px, calc(var(--cw, 90px) * .28)); font-size: max(13px, calc(var(--cw, 90px) * .17)); box-shadow: 0 0 0 2px var(--good), 0 2px 4px rgba(0, 0, 0, .4); }
+/* Кровь: цена здоровьем героя */
+.card .scost.blood { width: auto; padding: 0 max(4px, calc(var(--cw, 90px) * .06)); gap: 1px; border-radius: 14px; color: #fff; background: linear-gradient(180deg, #D23A4C, #86122A); border-color: #FFD3D3; box-shadow: 0 0 0 1px rgba(60, 4, 14, .9), 0 2px 4px rgba(0, 0, 0, .45); }
+.card .scost.blood .gl { width: max(12px, calc(var(--cw, 90px) * .15)); height: max(12px, calc(var(--cw, 90px) * .15)); color: #FFE3E3; }
+/* Громадина на столе и в бою — шириной в два места (в витрине и руке — обычная, со значком) */
+#zBoard > .card.big, .fight .frow > .card.big { width: calc(var(--cw, 90px) * 2 + var(--gap, 8px)); }
+#zBoard > .card.big .art, .fight .frow > .card.big .art { left: 2.6%; right: 2.6%; }
+#zBoard > .card.big .art img.ci, .fight .frow > .card.big .art img.ci { height: 124%; margin-top: -9%; }
+#zBoard > .card.big .kws, .fight .frow > .card.big .kws { right: -2%; }
 /* знак фракции — в правом верхнем углу (внизу у заклинания цена), значок цели — в левом нижнем */
 .card.spell .trb { left: auto; right: -5%; top: -4%; bottom: auto; transform: none; background: radial-gradient(circle at 40% 28%, color-mix(in srgb, var(--tc) 60%, #fff), var(--tc) 60%); box-shadow: 0 0 0 1.5px #FFF3D0, 0 2px 3px rgba(0, 0, 0, .4); }
 .card.spell .trb .gl { color: #fff; }
@@ -634,11 +651,14 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 /* фракции партии — узкая полоса «знак и имя», вся она — кнопка; на больших экранах — с пояснениями */
 .ptribes { display: block; width: 100%; min-height: 44px; margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--text); text-align: center; cursor: pointer; }
 .ptl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+/* телефон стоя: шесть имён в ряд, самое длинное — «Разбойники», поэтому столбцы — по ширине имён */
+@media (max-width: 420px) { .ptl { grid-template-columns: repeat(6, auto); gap: 4px; } }
 .ptr { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 1px 4px; border-radius: 11px; border: 1.5px solid var(--tc); background: color-mix(in srgb, var(--tc) 30%, #2A1A0D); min-width: 0; }
 .pti { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--tc); color: #fff; }
 .pti svg { width: 18px; height: 18px; }
 .ptr .ptx { display: block; min-width: 0; max-width: 100%; line-height: 1.15; }
 .ptr .ptx b { display: block; font: 700 14px/1.1 var(--fc); }
+@media (max-width: 420px) { .ptr .ptx b { font-size: 13px; } }
 .ptr .ptx small { display: none; }
 .ptrow { display: flex; gap: 12px; align-items: center; padding: 9px 0; }
 .ptrow .pti { width: 36px; height: 36px; } .ptrow .pti svg { width: 24px; height: 24px; }
@@ -759,6 +779,9 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 #fxl > .fxbadge .gl { width: 100%; height: 100%; stroke-width: 2.5; filter: drop-shadow(0 0 8px currentColor); }
 .fxcard { margin: 0; transition: none !important; box-sizing: border-box; }
 #fxl > .fxshow { z-index: 3; box-shadow: 0 10px 34px rgba(0, 0, 0, .45), 0 0 0 3px rgba(255, 214, 102, .85); transform-origin: 50% 50%; }
+#fxl > .alfx .tdot { width: 40px; height: 40px; }
+#fxl > .turnb small { display: block; font-size: 17px; margin-top: 4px; text-align: center; }
+.result .good { color: var(--good); font-weight: 700; }
 #fxl > .cardlbl { z-index: 4; padding: 4px 12px; border-radius: 14px; background: rgba(30, 22, 12, .88); color: #FFE9B0; font-weight: 800; font-size: 15px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
 .crack { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .crack svg { width: 100%; height: 100%; fill: none; stroke: rgba(255, 255, 255, .95); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000); }
@@ -883,6 +906,32 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .qd.tr { background: #6E5A8E; }
 .chopt.tribe { border-color: rgba(110, 90, 142, .55); }
 .modrow .rw .gl, .chopt .rw b + .gl { width: 15px; height: 15px; vertical-align: -2px; color: var(--gold); }
+/* союзы, место боя, гость и рост героя (26.12.2026) */
+.tdot { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 38% 26%, color-mix(in srgb, var(--tc) 60%, #fff), var(--tc) 62%, var(--tc2)); box-shadow: 0 0 0 1.5px #FFF3D0, 0 1px 3px rgba(0, 0, 0, .5); }
+.tdot .gl { width: 72%; height: 72%; color: #fff; stroke-width: 3.4; }
+.alp { display: inline-flex; align-items: center; }
+.alp .tdot + .tdot { margin-left: -4px; }
+.alp.big { flex: 0 0 56px; padding-top: 2px; }
+.alp.big .tdot { width: 32px; height: 32px; }
+.alp.big .tdot + .tdot { margin-left: -8px; }
+.lbl .lbx.al { display: inline-flex; align-items: center; gap: 7px; margin: 0; }
+.modrow.ally { opacity: .82; } .modrow.ally.done { opacity: 1; }
+.modrow.plc > .gl { color: var(--gold); }
+.gsthd { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.gsthd h2 { margin: 0 0 4px; } .gsthd p { margin: 0; }
+.gsthd .ci { flex: 0 0 auto; width: 104px; height: 104px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); }
+.gsthd .hp-port { flex: 0 0 auto; width: 84px; height: 84px; }
+.alp.big.one { flex-basis: 34px; }
+.modrow.gst > .ci { flex: 0 0 64px; width: 64px; height: 64px; }
+.dayb { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.dayb small { font: 700 14px/1 var(--fd); padding: 4px 9px; border-radius: 10px; background: rgba(0, 0, 0, .28); color: #FFE7B0; white-space: nowrap; }
+.places { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 8px; margin: 10px 0; }
+.dres { display: flex; align-items: baseline; gap: 12px; } .dres b { font-size: 26px; color: var(--gold); }
+.dscore { font-size: 18px; }
+.dday .drv { min-height: 44px; padding: 4px 12px; font-size: 14px; }
+.dday .drv.win { color: #C4F2AE; } .dday .drv.lose { color: #FFD3C4; }
+.chopt .rw.no { color: var(--danger); font-weight: 700; }
+.chopt .ccost.hpc, .chopt .ccost.hpc .gl { color: var(--danger); }
 .omenbig { display: flex; justify-content: center; }
 .omenbig .gl { width: 72px; height: 72px; color: var(--gold); }
 /* узкая строка сверху (iPhone SE боком и т. п.): значки не сжимаются, кнопки плотнее */
@@ -917,6 +966,10 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .game.two .zone.shop, .game.two .zone.board { min-height: calc(var(--cw, 80px) * (var(--cr, 1.28) + .1) * 2 + var(--cw, 80px) * .12 + 22px); }
 .game.two .zone .lbl { left: 12px; right: 12px; top: 5px; bottom: auto; width: auto; flex-flow: row nowrap; justify-content: flex-start; gap: 10px; transform: none; writing-mode: horizontal-tb; }
 .game.two .zone .lbl:has(.lbx) .lbw { display: inline; }
+/* боком подпись повёрнута — знаки союзов стоят прямо */
+.game:not(.two) .lbl .lbx.al { flex-direction: column; writing-mode: horizontal-tb; gap: 5px; }
+.game:not(.two) .lbl .alp { transform: rotate(180deg); flex-direction: column; }
+.game:not(.two) .lbl .alp .tdot + .tdot { margin: -4px 0 0; }
 .game.two:not(.pp) .zone { padding-top: 24px; }
 .game.two:not(.pp) .zone.hand { padding-left: 8px; padding-right: 8px; }
 .game.pp .zone.hand { padding-top: 16px; }

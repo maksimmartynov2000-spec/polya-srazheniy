@@ -1,5 +1,5 @@
 // Баланс: тысячи партий ботами, итоги по фракциям, героям и существам.
-// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами и Знамениями] [--relics — с Реликвиями] [--spells — по заклинаниям]
+// Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами, Знамениями, ростом героя, гостями и местами] [--relics — с Реликвиями] [--spells — по заклинаниям]
 //   [--rand — боты выбирают Подвиг, Дар и Реликвию случайно: честная цена каждой вещи, без умения бота выбирать]
 //   [--buys — по покупкам: кто купил существо хоть раз, с каким местом, оставил ли до конца] [--wipes — бои, где до первой атаки погибло 3+ существа]
 // Фракция игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
@@ -21,6 +21,9 @@ const BAL = {
   buy(G, P, id, disc) { let m = BUY.get(P); if (!m) BUY.set(P, (m = {})); m[id] = (m[id] || 0) + 1; },
   // Дары: откуда взялся (boon — купил, quest — награда Подвига); знамения кладут Дар мимо grantPerk
   perk(G, P, id, why) { let l = PERKS.get(P); if (!l) PERKS.set(P, (l = [])); l.push({ id, why: why || '', r: G.round }); },
+  // рост героя (какое улучшение у какой силы) и гости (что взяли)
+  grow(G, P, id) { P.balGrow = (P.pw ? P.hero + '2' : P.hero) + '·' + id; },
+  guest(G, P, id, i) { (P.balGuest = P.balGuest || []).push(id + '·' + i); },
   relic(G, P, id, lv) { let l = RELS.get(P); if (!l) RELS.set(P, (l = [])); l.push({ id, lv }); },
 };
 // разбор боёв: сколько существ погибло до первой атаки и чьи столы так «выкашивают»
@@ -44,7 +47,7 @@ function wipes(E, G, acc) {
 }
 function play(E, seed, mode, mods, relics, acc) {
   const lv = (i) => (mode === 'strong' ? 3 : mode === 'medium' ? 2 : 1 + (i % 3));
-  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods || relics ? { q: mods ? 1 : 0, b: mods ? 1 : 0, o: mods ? 1 : 0, r: relics ? 1 : 0 } : null });
+  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: lv(i) })), mods: mods || relics ? { q: mods ? 1 : 0, b: mods ? 1 : 0, o: mods ? 1 : 0, r: relics ? 1 : 0, h: mods ? 1 : 0, g: mods ? 1 : 0, p: mods ? 1 : 0 } : null });
   let guard = 0;
   while (G.phase === 'recruit' && guard++ < 80) { E.resolveRound(G); if (acc) wipes(E, G, acc); }
   const out = [];
@@ -53,7 +56,7 @@ function play(E, seed, mode, mods, relics, acc) {
     const cnt = {};
     for (const x of b) { const c = E.CARD[x.id]; if (c.token) continue; for (const t of E.tribesOf(c)) if (t !== 'ne' && (G.tribes || []).includes(t)) cnt[t] = (cnt[t] || 0) + 1; }
     const tr = Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'none';
-    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), relCh: RELS.get(p) || [], perkSrc: PERKS.get(p) || [], quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, qd: p.quest ? p.quest.d || 0 : null, omen2: G.omen2 || null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, buy: BUY.get(p) || {} });
+    out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), relCh: RELS.get(p) || [], perkSrc: PERKS.get(p) || [], quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, qd: p.quest ? p.quest.d || 0 : null, omen2: G.omen2 || null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, ally: E.allyOn(G, b).length, grow: p.balGrow || null, guest: p.balGuest || [], place0: E.placeOf(G), buy: BUY.get(p) || {} });
   }
   return out;
 }
@@ -113,6 +116,7 @@ if (!isMainThread) {
     const pick = {}, present = {};
     for (const r of all) { for (const t of r.tribes) present[t] = (present[t] || 0) + 1; if (r.tribe !== 'none') pick[r.tribe] = (pick[r.tribe] || 0) + 1; }
     console.log('\nКак часто берут фракцию, когда она в партии: ' + E.TRIBE_IDS.map((t) => `${E.TRIBES[t].name} ${(100 * (pick[t] || 0) / (present[t] || 1)).toFixed(0)}%`).join(', '));
+    console.log('Союзов на последнем столе: ' + [0, 1, 2, 3].map((n) => { const l = all.filter((r) => r.ally === n); return `${n} — ${(100 * l.length / all.length).toFixed(0)}% (топ-4 ${(100 * l.filter((r) => r.place <= 4).length / Math.max(1, l.length)).toFixed(0)}%)`; }).join(', '));
     console.log('\nГерои:');
     console.log(fmt(agg((r) => r.hero), (k) => E.HERO[k].name));
     console.log('\nСилы героев (вторая — с «2»):');
@@ -139,6 +143,13 @@ if (!isMainThread) {
       console.log(fmt(Object.fromEntries(Object.entries(o).filter(([k]) => k.includes('·'))), (k) => E.RELIC[k.split('·')[0]].name.slice(0, 14) + ' ·' + k.split('·')[1]));
     }
     if (mods) {
+      console.log('\nРост героя (по виду улучшения; ниже — по силам, 30 раз и больше):');
+      console.log(fmt(agg((r) => (r.grow ? r.grow.split('·')[1] : null)), (k) => E.GROW_LIST[k].name));
+      const gr = agg((r) => r.grow); for (const k in gr) if (gr[k].n < 30) delete gr[k];
+      console.log(fmt(gr, (k) => k));
+      const gs = {}; for (const r of all) for (const k of new Set(r.guest)) { const a = (gs[k] = gs[k] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; }
+      console.log('\nГости (взяли предложение):');
+      console.log(fmt(gs, (k) => E.GUEST[k.split('·')[0]].deals[+k.split('·')[1]].name));
       const src = (why) => { const o = {}; for (const r of all) for (const id of new Set(r.perkSrc.filter((x) => x.why === why).map((x) => x.id))) { const a = (o[id] = o[id] || { n: 0, top4: 0, win: 0, place: 0 }); a.n++; a.place += r.place; if (r.place <= 4) a.top4++; if (r.place === 1) a.win++; } return o; };
       console.log('\nДары, купленные на 6-м и 9-м ходу:');
       console.log(fmt(src('boon'), (k) => E.PERK[k].name));

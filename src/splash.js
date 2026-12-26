@@ -1,6 +1,6 @@
 // ===================== ЗАСТАВКА ПРИ ЗАПУСКЕ =====================
 // Одна цельная сцена во весь экран — тронный зал (решение владельца от 22.12.2026; прежние шесть сцен убраны):
-// вспыхивают чаши с огнём, в круглом окне один за другим загораются тринадцать витражей — цвета и знаки фракций,
+// вспыхивают чаши с огнём, в круглом окне один за другим загораются шестнадцать витражей — цвета и знаки фракций,
 // свет падает на престол, сверху летит корона, ударяется о сиденье, подпрыгивает — и по буквам появляется название.
 //
 // Как устроено:
@@ -28,11 +28,11 @@ const A = (() => {
   const ctx = vm.createContext({ console, crypto: require('crypto').webcrypto });
   return vm.runInContext(code + '\n;({ GLYPH, TRIBE_IDS })', ctx);
 })();
-const COL = { gr: '#3E9BF0', no: '#2CC3D8', eg: '#FFBF3C', sl: '#35CB70', jp: '#B06BF2', az: '#A2D834', ce: '#17BF9F', cn: '#FF9A3A', me: '#F04E8A', pe: '#F5524A', in: '#C08A52', po: '#5479FA', gb: '#E8D23A' };
+const COL = { gr: '#3E9BF0', no: '#2CC3D8', eg: '#FFBF3C', sl: '#35CB70', jp: '#B06BF2', az: '#A2D834', ce: '#17BF9F', cn: '#FF9A3A', me: '#F04E8A', pe: '#F5524A', in: '#C08A52', po: '#5479FA', gb: '#E8D23A', rb: '#7FA83C', gi: '#D9B083', va: '#D42A5C' };
 const NP = A.TRIBE_IDS.length, PA = 360 / NP; // сколько витражей и угол между ними
 
 // время событий, с
-const T = { fire: [0.25, 0.6], pet: 0.95, step: 0.22, flare: 3.95, fall: 4.1, land: 4.72, title: 4.78, ready: 5.4, all: 10 };
+const T = { fire: [0.25, 0.6], pet: 0.95, step: 0.18, flare: 3.95, fall: 4.1, land: 4.72, title: 4.78, ready: 5.4, all: 10 };
 const BASE = '#0B0713'; // цвет страницы, строки состояния и низа сцены
 const r1 = (n) => +n.toFixed(1);
 const mirror = (s) => `<g>${s}</g><g transform="scale(-1 1)">${s}</g>`;
@@ -150,7 +150,7 @@ const crown = `<svg viewBox="-50 -52 100 80"><defs><linearGradient id="zv" x1="0
 <circle cx="0" cy="15.5" r="4.8" fill="#E8394A" stroke="#5A360A" stroke-width="1.6"/><circle cx="-19" cy="14" r="3.8" fill="#4FA8F5" stroke="#5A360A" stroke-width="1.6"/><circle cx="19" cy="14" r="3.8" fill="#35CB70" stroke="#5A360A" stroke-width="1.6"/><path d="M-30 -4L-33 6M-13 -22L-18 0" stroke="#FFFDF0" stroke-width="2.6" stroke-linecap="round" opacity=".9"/></svg>`;
 const DUST = Array.from({ length: 16 }, (_, i) => { const a = Math.PI * (1.06 + 0.88 * (i / 15)), k = 90 + ((i * 53) % 70); return `<i style="--dx:${r1(Math.cos(a) * k * 1.4)};--dy:${r1(Math.sin(a) * k * 0.8)};--s:${4 + (i % 3) * 2}"></i>`; }).join('');
 
-const STEPS = [[0.35, 1.35, 'В тронном зале зажигают огни'], [1.35, T.flare, 'Тринадцать фракций идут на зов'], [T.flare, T.ready + 0.5, 'Корона ждёт того, кто её поднимет'], [T.ready + 0.5, 0, 'Соберите войско — престол свободен']];
+const STEPS = [[0.35, 1.35, 'В тронном зале зажигают огни'], [1.35, T.flare, 'Шестнадцать фракций идут на зов'], [T.flare, T.ready + 0.5, 'Корона ждёт того, кто её поднимет'], [T.ready + 0.5, 0, 'Соберите войско — престол свободен']];
 const css = `
 html.spl-on, html.spl-on body { background: ${BASE} !important; overflow: hidden; }
 #splash { --u: min(.1vh, max(.1613vw, .0758vh)); position: fixed; inset: 0; z-index: 9999; overflow: hidden; background: ${BASE}; color: #F6E7BF; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;

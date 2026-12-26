@@ -23,7 +23,9 @@ function showFight(v) {
   const hpOppBefore = opp.hp == null ? null : pre[oppId] ? pre[oppId][0] : opp.hp + (lostOpp ? f.dmg : 0);
   const arMe = pre[me.pid] ? pre[me.pid][1] : 0, arOpp = pre[oppId] ? pre[oppId][1] : 0;
   const arm = (n, id) => `<span class="farm${n ? '' : ' none'}" id="${id}">${glyph('i_armor')}<b>${n}</b></span>`;
-  bakeArena(arenaOf(v).id);
+  // арена: у партии с местами боя — та, где шёл этот бой (ход уже мог смениться)
+  const ar = f.place ? ARENAS.find((a) => a.id === f.place) : arenaOf(v);
+  bakeArena(ar.id);
   show('fight', `<div class="fight" id="fight">
     <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
@@ -39,6 +41,9 @@ function showFight(v) {
   // кто есть кто: герои сторон, номера существ → карты (снаряд по карте), где погибли (откуда летит Посмертие)
   FX.heroes = { [s]: me.hero, [1 - s]: opp.hero };
   FX.pws = { [s]: me.pw || 0, [1 - s]: oppP ? oppP.pw || 0 : (v.ghost && v.ghost.pw) || 0 }; // какая сила героя выбрана
+  // «вторая сила» (рост героя): какая из двух сработала, бой не говорит — подписываем именем героя
+  FX.sec = { [s]: me.grow === 'sec', [1 - s]: !!(oppP && oppP.grow === 'sec') };
+  FX.first = {};
   FX.ids = {}; FX.pos = {}; FX.src = null; FX.lastAtt = null;
   for (const row of init.b) for (const m of row) FX.ids[m.u] = m.id;
   syncRow(0); syncRow(1);
@@ -52,7 +57,7 @@ function showFight(v) {
   };
   $('#fSkip').onclick = () => { if (FX) FX.skip = true; };
   App.fightBusy = true;
-  if (f.round === 1) { const a = fxFloat(innerWidth / 2, innerHeight / 2, 'Арена: ' + arenaOf(v).name, 'hero', 2600); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }
+  if (f.place ? (f.round - 1) % PLACE_TURNS === 0 : f.round === 1) { const a = fxFloat(innerWidth / 2, innerHeight / 2, f.place ? placeTitle(f.place) : 'Арена: ' + ar.name, 'hero', 2600); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }
   runFight(FX).catch((e) => { console.error(e); finishFight(FX); });
 }
 
@@ -240,6 +245,7 @@ const SRC_FX = {
   gr_cyclops: ['rock', '#B08A5E', 'rock'], gb_sling: ['rock', '#9FA08A', 'rock'], gb_catapult: ['rock', '#A08A5A', 'rock'], po_taniwha: ['rock', '#6A7078', 'rock'],
   gb_cracker: ['fire', '#FF8A2E', 'fire'], gb_rocket: ['fire', '#FF6A2E', 'fire'], ne_dragon: ['fire', '#FF6A2E', 'fire'], ce_firemage: ['fire', '#FF7A2E', 'fire'], po_volcano: ['fire', '#FFB04A', 'rock'],
   eg_apep: ['ray', '#FFE9A8', 'sun'], rp_inquis: ['ray', '#FFD66B', 'sun'], rp_siren: ['sleep', '#7FD8E8', 'sleep'],
+  rb_archer: ['arrow', '#D9E8A8', 'arrow'], gi_slinger: ['rock', '#B9A48A', 'rock'], dd_ambgob: ['dice', '#E8D23A', 'zap'],
   az_xolotl: ['dark', '#8A4A3A', 'sac'], az_tezcat: ['dark', '#40405A', 'sac'], ne_kraken: ['dark', '#4FA3D9', 'rock'], ne_manticore: ['venom', '#7BE08A', 'venom'],
 };
 const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
@@ -283,7 +289,7 @@ async function windFx(u) {
   await W8(210);
 }
 
-const KW_FX = { last: ['k_last', '#FF6A4A'], grow: ['k_grow', '#6FD36A'], hunt: ['k_hunt', '#E0603A'], stone: ['k_stone', '#B8AE9C'], shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'], thorns: ['k_thorns', '#D98A5A'], split: ['k_split', '#8FD3FF'], stealth: ['k_stealth', '#AEB4CC'], regen: ['k_regen', '#6FE08A'] };
+const KW_FX = { last: ['k_last', '#FF6A4A'], grow: ['k_grow', '#6FD36A'], hunt: ['k_hunt', '#E0603A'], stone: ['k_stone', '#B8AE9C'], shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'], thorns: ['k_thorns', '#D98A5A'], split: ['k_split', '#8FD3FF'], stealth: ['k_stealth', '#AEB4CC'], regen: ['k_regen', '#6FE08A'], amb: ['k_amb', '#8FBF5A'], big: ['k_big', '#D8B78A'], thirst: ['k_thirst', '#E0405A'] };
 
 async function stepFight(e) {
   const at = (u) => findM(u);
@@ -294,6 +300,8 @@ async function stepFight(e) {
       FX.lastAtt = e.u;
       sfx('whoosh');
       await lunge(e.u, e.t);
+      // «Первый удар» (Турнирное поле): первая атака стороны — вдвое сильнее
+      { const a = at(e.u); if (a && FX.f.place === 'joust' && !FX.first[a.side]) { FX.first[a.side] = 1; floatText(cardEl(e.u), 'Двойной урон', 'gold'); } }
       break;
     }
     case 'hit': {
@@ -410,7 +418,7 @@ async function stepFight(e) {
     }
     case 'sum': {
       FX.ids[e.m.u] = e.m.id;
-      if (!FX.skip) sfx(e.reborn ? 'reborn' : 'summon');
+      if (!FX.skip) sfx(e.reborn ? 'reborn' : e.amb ? 'whoosh' : 'summon');
       FX.rows[e.s].splice(Math.min(e.i, FX.rows[e.s].length), 0, clone(e.m));
       syncRow(e.s);
       if (e.reborn && !FX.skip) {
@@ -422,6 +430,18 @@ async function stepFight(e) {
           fxGlow(el, 'rgba(255,233,168,.95)', fms(300));
           floatText(el, 'Возрождение', 'gold');
         }
+      }
+      if (e.amb && !FX.skip) {
+        // Засада: выскакивает из руки — от своего героя на место погибшего
+        const el = cardEl(e.m.u), p = portEl(e.s);
+        if (el && p) {
+          const c = ctr(el), a = ctr(p);
+          el.animate([{ translate: `${a.x - c.x}px ${a.y - c.y}px`, scale: '.4', opacity: 0.2 }, { translate: '0 -14px', scale: '1.12', opacity: 1, offset: 0.7 }, { translate: '0 0', scale: '1', opacity: 1 }], { duration: fms(260), easing: 'cubic-bezier(.3,.7,.4,1)' });
+          fxBadge(c.x, c.y, 'k_amb', '#8FBF5A', fms(320));
+          fxFloat(c.x, c.y - c.r.height * 0.25, 'Засада', 'buf', fms(460));
+          fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(143,191,90,.95)', fms(300), 5);
+        }
+        await W8(90);
       }
       await W8(e.reborn ? 260 : 200);
       break;
@@ -447,6 +467,12 @@ async function stepFight(e) {
       break;
     }
     case 'zap': {
+      // размах Громадины (и Великого мечника): удар достаётся и соседу цели — без снаряда
+      if (!e.k && e.f != null && e.f === FX.lastAtt && FX.src == null) {
+        const el = cardEl(e.t);
+        if (el && !FX.skip) { const c = ctr(el); fxShake(el, 9, fms(150)); fxRing(c.x, c.y, c.r.width * 1.1, 'rgba(255,214,150,.95)', fms(180), 5); fxBurst(c.x, c.y, '#FFE3A0', 10, c.r.width * 0.7, fms(180)); }
+        break;
+      }
       if (e.k === 'thorns' && !FX.skip) {
         // Шипы: колючки летят от того, кого атаковали, в атакующего
         const fe = cardEl(e.f);
@@ -509,6 +535,33 @@ async function stepFight(e) {
       if (p && !FX.skip) { sfx('dice'); await fxDice(p.x, p.y, e.n, fms(300)); }
       break;
     }
+    case 'loot': {
+      // грабёж: золото хозяину в следующем ходу
+      const p = e.u != null && cardEl(e.u) ? ctr(cardEl(e.u)) : FX.pos[e.u], to = portEl(e.s);
+      if (to && !FX.skip) {
+        if (p) await fxBeam(p, ctr(to), { style: 'icon', icon: 'i_gold', color: '#F2C14E', ms: fms(150) });
+        const c = ctr(to);
+        sfx('coin');
+        fxBurst(c.x, c.y, '#F2C14E', 10, 40, fms(240));
+        fxFloat(c.x, c.y + c.r.height * 0.5, `+${e.n} в следующем ходу`, 'coin', fms(480));
+      }
+      await W8(110);
+      break;
+    }
+    case 'hhp': {
+      // Жажда: здоровье возвращается герою
+      const p = e.u != null && cardEl(e.u) ? ctr(cardEl(e.u)) : FX.pos[e.u], to = portEl(e.s), num = $(e.s === FX.s ? '#hpMe' : '#hpOpp');
+      if (to && !FX.skip) {
+        if (p) await fxBeam(p, ctr(to), { style: 'icon', icon: 'i_heart', color: '#E0405A', ms: fms(150) });
+        const c = ctr(to);
+        sfx('buff');
+        fxGlow(to, 'rgba(111,224,138,.95)', fms(260));
+        fxFloat(c.x, c.y + c.r.height * 0.5, `+${e.n} здоровья`, 'buf', fms(480));
+      }
+      if (num && !Number.isNaN(+num.textContent)) num.textContent = Math.min(RULES.hp, +num.textContent + e.n);
+      await W8(110);
+      break;
+    }
     case 'mute': {
       // Король волков: убитое охотником не срабатывает
       const p = FX.pos[e.u];
@@ -531,16 +584,25 @@ async function stepFight(e) {
     case 'perk': {
       // Дары игрока в начале боя (модуль)
       const p = portEl(e.s);
-      if (p && !FX.skip) { const c = ctr(p); fxRing(c.x, c.y, c.r.width * 1.4, 'rgba(255,214,102,.95)', fms(500), 4); fxFloat(c.x, c.y + c.r.height * 0.6, e.t === 'omen' ? 'Знамение' : 'Дары', 'coin', fms(900)); }
+      if (p && !FX.skip) {
+        const c = ctr(p), t = e.t === 'omen' ? 'Знамение' : e.t === 'place' ? 'Место: ' + PLACE[FX.f.place].rule : e.t === 'ally' ? 'Союз: ' + allyName([e.a, e.b]) : 'Дары';
+        fxRing(c.x, c.y, c.r.width * 1.4, e.t === 'ally' ? 'rgba(143,200,255,.95)' : 'rgba(255,214,102,.95)', fms(500), 4);
+        if (e.t === 'ally') {
+          // знаки обеих фракций сходятся над портретом
+          for (const [t2, k] of [[e.a, -1], [e.b, 1]]) { const d = fxEl('alfx', c.x, c.y, tribeDot(t2)); fxRun(d, [{ transform: `translate(calc(-50% + ${k * 70}px), -50%) scale(.6)`, opacity: 0 }, { transform: `translate(calc(-50% + ${k * 17}px), -50%) scale(1.15)`, opacity: 1, offset: 0.35 }, { transform: `translate(calc(-50% + ${k * 17}px), -50%) scale(1)`, opacity: 1, offset: 0.75 }, { transform: `translate(calc(-50% + ${k * 17}px), -50%) scale(.9)`, opacity: 0 }], { duration: fms(620), easing: 'ease-out' }); }
+          sfx('kw');
+        }
+        fxFloat(c.x, c.y + c.r.height * 0.6, t, 'coin', fms(900));
+      }
       FX.src = null;
-      await W8(200);
+      await W8(e.t === 'ally' || e.t === 'place' ? 300 : 200);
       break;
     }
     case 'hero': {
       const hero = FX.heroes[e.s];
       FX.src = { hero, s: e.s };
       const p = portEl(e.s);
-      if (p && !FX.skip) heroFx(hero, p, (powerOf(hero, FX.pws[e.s]) || {}).name || '');
+      if (p && !FX.skip) heroFx(hero, p, FX.sec[e.s] ? HERO[hero].name : (powerOf(hero, FX.pws[e.s]) || {}).name || '');
       await W8(260);
       break;
     }
@@ -618,7 +680,10 @@ function finishFight(F) {
   const title = win ? 'Победа!' : lose ? 'Поражение' : 'Ничья';
   const text = win ? (f.ghost ? 'Тень не получает урона.' : `${esc(opp)} получает ${f.dmg} урона.`) + capNote(f) : lose ? `Вы получаете ${f.dmg} урона.` + capNote(f) : 'Никто не получает урона.';
   const dead = F.v.me.hp <= 0 || !F.v.me.alive;
-  const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${dead ? '<br><b>Ваш герой выбыл.</b>' : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : 'В таверну'}</button></div></div>`);
+  // здоровье, которое вернули ваши существа, и спасение Лукреции
+  const back = f.heal && f.heal[s] ? `<br><span class="good">Ваш герой вернул ${f.heal[s]} здоровья.</span>` : '';
+  const safe = f.saved != null ? `<br><b>${f.saved === s ? 'Ваш герой должен был погибнуть' : 'Герой соперника должен был погибнуть'} — и остался с 5 здоровья.</b>` : '';
+  const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${back}${safe}${dead ? '<br><b>Ваш герой выбыл.</b>' : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : 'В таверну'}</button></div></div>`);
   $('#fight').appendChild(box);
   const bx = $('.box', box);
   bx.animate([{ transform: 'scale(.6) translateY(20px)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: RM() ? 200 : 520, easing: 'cubic-bezier(.2,.8,.3,1)' });

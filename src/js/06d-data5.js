@@ -1,11 +1,11 @@
 // ===================== ДАННЫЕ: заклинания фракций =====================
-// По два заклинания на каждую из 13 фракций (tr — фракция): в витрину попадают только в партиях с ней.
+// По два заклинания на каждую из 16 фракций (tr — фракция): в витрину попадают только в партиях с ней.
 // В витрине всегда есть место под одно заклинание (spellPool, rollShop в 20-game).
 // tg(P, m) — заклинание на выбранное существо вашего стола: перетащить из руки (или из витрины) на существо
 // или «Применить» → выбрать. Без выбора (боты, Котёл, Белтайн) — случайное подходящее. cast(R, t): t — цель.
 // tgWhy — почему нельзя применить, если подходящих существ нет. noRand — не выпадает случайным заклинанием.
 
-const spRoom = (P) => (P.board.length >= RULES.maxBoard ? 'На столе нет места' : '');
+const spRoom = (P) => (slotsOf(P.board) >= RULES.maxBoard ? 'На столе нет места' : '');
 const spShop = (P) => (P.shop.some((x) => !x.sp) ? '' : 'В витрине нет существ');
 const spHas = (t, why) => (P) => (P.board.some(isTr(t)) ? '' : why);
 
@@ -36,7 +36,7 @@ SPELL_LIST.push(
 
   // ---------- Эльфы: Всходы ----------
   { id: 'sp_apple', name: 'Волшебное семя', tr: 'sl', tier: 1, cost: 1, text: 'Сажает <b>Росток</b> 1/1: через 2 хода он станет Древнем 5/5.',
-    can: (P) => (P.board.length >= RULES.maxBoard ? 'На столе нет места' : ''), cast(R) { R.summon('tk_seed', 0); } },
+    can: (P) => (slotsOf(P.board) >= RULES.maxBoard ? 'На столе нет места' : ''), cast(R) { R.summon('tk_seed', 0); } },
   { id: 'sp_dusk', name: 'Тёплый дождь', tr: 'sl', tier: 3, cost: 2, text: 'Ваши <b>Всходы</b> получают +1/+1 и растут на ход быстрее.',
     can: (P) => (P.board.some((m) => m.gr) ? '' : 'На столе нет Всходов'),
     cast(R) { for (const t of R.P.board) if (t.gr) R.buff(t, 1, 1); R.hurry(1); } },
@@ -51,7 +51,7 @@ SPELL_LIST.push(
   { id: 'sp_cranes', name: 'Подъём мертвецов', tr: 'jp', tier: 2, cost: 2, text: '<b>Призывает</b> двух Скелетов 1/1.',
     can: spRoom, cast(R) { for (let i = 0; i < 2; i++) R.summon('tk_hito', 0); } },
   { id: 'sp_parade', name: 'Пляска смерти', tr: 'jp', tier: 5, cost: 4, text: '<b>Призывает</b> трёх Скелетов 1/1, затем ваши существа Нежити получают +1/+1.',
-    can: (P) => (P.board.length < RULES.maxBoard || P.board.some(isTr('jp')) ? '' : 'На столе нет места'),
+    can: (P) => (slotsOf(P.board) < RULES.maxBoard || P.board.some(isTr('jp')) ? '' : 'На столе нет места'),
     cast(R) { for (let i = 0; i < 3; i++) R.summon('tk_hito', 0); for (const t of R.P.board.filter(isTr('jp'))) R.buff(t, 1, 1); } },
 
   // ---------- Ковен: жертвы ----------

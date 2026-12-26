@@ -176,7 +176,7 @@ const J = JSON.stringify;
   });
 
   part('7. Запись частями, одновременно, потерянный ответ', async () => {
-    const S = srv({ part: 3000 }), a = await dev(S), b = await dev(S);
+    const S = srv({ part: 1000 }), a = await dev(S), b = await dev(S);
     await start(a, true); await turn(a, 6); await login(a, A); await login(b, A);
     ok(S.log.some((x) => x.part > 1) && await solo(a) === await solo(b), 'большая запись прочитана частями');
     await menu(a); await menu(b);
@@ -244,7 +244,7 @@ const J = JSON.stringify;
       // самая большая партия: последние ходы, полный модуль; история — 100 партий
       const c = App.ctrl; for (let i = 0; i < 25 && c.G.phase !== 'over'; i++) { c.G.players.forEach((p) => { p.hp = 30; }); const me = c.view().me; if (me.disc) c.act({ t: 'pick', u: me.disc[0].u }); markFight(c.gid, c.G.round); c.act({ t: 'ready' }); closeSheet(); }
       const h = []; for (let i = 0; i < 100; i++) h.push({ t: 1.7e12 + i * 7654321, g: (Math.random() * 4e9) | 0, place: 1 + (i % 8), d: (i * 37) % 90 - 40, before: 1000 + i, r: 1001 + i, opp: 900 + i * 3, hero: Object.keys(HERO)[i % 50] });
-      clQuiet = true; store.set('rating', { r: 1100, n: 100, best: 1200, hist: h }); ratingPool(); store.set('done', h.slice(0, 30).map((x) => [x.g, x.t])); clQuiet = false; const t = performance.now(), d = clJoin(null), ms = performance.now() - t; return [(await cloudPack(JSON.stringify(d))).length, c.G.round, Math.round(ms)];
+      clQuiet = true; store.set('rating', { r: 1100, n: 100, best: 1200, hist: h }); ratingPool(); store.set('done', h.slice(0, 30).map((x) => [x.g, x.t])); store.set('daily', h.slice(0, 60).map((x, i) => ({ d: dayKey(x.t + i * 864e5), p: x.place, h: x.hero, n: 14, t: x.t, o: 3, ot: x.t + 5 }))); clQuiet = false; const t = performance.now(), d = clJoin(null), ms = performance.now() - t; return [(await cloudPack(JSON.stringify(d))).length, c.G.round, Math.round(ms)];
     });
     ok(n[0] < 32000, `поздняя партия (ход ${n[1]}) и 100 партий истории — ${n[0]} знаков из 40 000, сборка записи ${n[2]} мс`); console.log(`   размер: ${n.join(' / ')}`); await login(a, A); ok(rec(S).r.n === 100, 'и сохраняется'); await close(a);
   });
@@ -255,6 +255,55 @@ const J = JSON.stringify;
       await p.fill('.cl-in', 'TEST-9999'); await p.click('.cl-f button'); await sheet(p, 'кода нет'); await p.fill('.cl-in', A); await p.click('.cl-f button'); await sheet(p, 'Сохранено'); await nap(300);
       const small = await p.evaluate(() => [...document.querySelectorAll('#sheet button, #sheet input')].filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent)); ok(!small.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#sheet').scrollWidth <= document.querySelector('#sheet').clientWidth), nm + ': помещается, кнопки не меньше 44 px ' + small);
       await p.screenshot({ path: path.join(WORK, nm + '-ok.png') }); await p.click('[data-cl=out]'); await p.screenshot({ path: path.join(WORK, nm + '-out.png') }); await p.evaluate(() => closeSheet()); await nap(400); await p.screenshot({ path: path.join(WORK, nm + '-menu.png') }); await close(p);
+    }
+  });
+
+  part('13. Испытание дня', async () => {
+    const S = srv(), a = await dev(S), b = await dev(S); await login(a, A); await login(b, A);
+    await a.evaluate(() => { startDaily(); App.ctrl.act({ t: 'hero', id: App.ctrl.view().me.heroOpts[0], pw: 0 }); closeSheet(); }); await turn(a, 2); await menu(a); await push(a); await pull(b);
+    ok(await b.evaluate(() => { const G = store.get('solo'); showMenu(); return G && G.daily === today() && /ход 3/.test(document.querySelector('#mDay').textContent); }), 'начатое испытание продолжается на другом устройстве');
+    await b.evaluate(() => resumeSolo()); await finish(b); await menu(b); const x = (await get(b, 'daily'))[0]; await push(b); await pull(a);
+    ok(x && J(await get(a, 'daily')) === J([x]) && !await get(a, 'solo'), `итог виден на обоих, партия не возвращается (${x && x.p}-е место)`);
+    await a.evaluate((d) => { dailyRival(d, dailySheet); document.querySelector('.places [data-n="4"]').click(); closeSheet(); }, x.d); await push(a); await pull(b);
+    ok((await get(b, 'daily'))[0].o === 4 && rec(S).y.length === 1, 'место второго игрока — тоже');
+    ok(clean(S) && !J(rec(S).y).includes(NAME), 'имени игрока в облаке нет');
+    await close(a, b);
+  });
+
+  // открыли испытание, но героя не выбрали: попытка не потрачена, чем бы ни кончился вопрос о партии
+  const day = (p, hero) => p.evaluate((hero) => { closeSheet(); startDaily(); if (hero) { App.ctrl.act({ t: 'hero', id: App.ctrl.view().me.heroOpts[0], pw: 0 }); closeSheet(); } return App.ctrl.G.seed; }, hero);
+  const canDay = (p) => p.evaluate(() => { closeSheet(); showMenu(); dailySheet(); const b = document.querySelector('#dyGo'), r = !!b && !/уже сыграно/.test(document.querySelector('#sheet').textContent) && !dailyList().length; closeSheet(); return r && b.textContent; });
+  part('14. Испытание открыто, но не начато — обычная партия вместо него', async () => {
+    for (const side of ['here', 'there']) {
+      // here — испытание в облаке, обычная здесь; there — наоборот. Выбираем обычную
+      const S = srv(), a = await dev(S), b = await dev(S);
+      let so;
+      if (side === 'here') { await day(a); so = await start(b); await turn(b, 1); } else { so = await start(a); await turn(a, 1); await day(b); }
+      await menu(a); await login(a, A); await menu(b); await login(b, A);
+      ok(await sheet(b, 'Какую партию продолжить'), side + ': вопрос'); await b.click(side === 'here' ? '#clHere' : '#clThere'); await push(b); await pull(a);
+      ok(await a.evaluate(() => !sheetOpen()) && await noSheet(b), side + ': повторно не спрашивает');
+      ok((await solo(a) || '').startsWith(so + ',') && (await solo(b) || '').startsWith(so + ',') && rec(S).s.seed === so, side + ': обычная партия — везде');
+      ok(await canDay(a) === 'Начать' && await canDay(b) === 'Начать', side + ': испытание можно начать на обоих устройствах');
+      await pull(b); await push(a); ok(await noSheet(b) && await noSheet(a) && rec(S).s.seed === so && !rec(S).y.length, side + ': и потом не вернулось само');
+      await close(a, b);
+    }
+  });
+  part('15. Начатое испытание не сменить на такое же с начала', async () => {
+    // на втором устройстве без связи открыли то же испытание, героя не выбрали: начатое важнее, хотя оно и раньше
+    for (const open of [false, true]) {
+      const S = srv(), a = await dev(S), b = await dev(S), w = open ? 'открыто' : 'в меню'; await login(a, A); await login(b, A);
+      const sd = await day(a, 1); await turn(a, 2); await menu(a);
+      await day(b); if (!open) await menu(b);
+      await push(a); await pull(b);
+      if (open) { ok(await sheet(b, 'уже начато'), 'открыто: сказано, что испытание уже начато'); await nap(500); await b.screenshot({ path: path.join(WORK, 'day.png') }); await b.click('#clGo'); }
+      await push(b); await pull(a);
+      ok(await solo(a) === sd + ',3' && await solo(b) === sd + ',3' && rec(S).s.round === 3, w + ': начатое испытание цело на обоих');
+      // то же с другой стороны: не начатое ушло в облако первым, начатое открыто
+      const S2 = srv(), c = await dev(S2), d = await dev(S2); await login(c, A); await login(d, A);
+      await day(c, 1); await turn(c, 2); if (!open) await menu(c);
+      await day(d); await menu(d); await push(d); await pull(c); ok(await noSheet(c), w + ': про не начатое не спрашивает'); await push(c); await pull(d);
+      ok(await solo(c) === sd + ',3' && await solo(d) === sd + ',3' && rec(S2).s.round === 3, w + ': начатое берут оба');
+      await close(a, b, c, d);
     }
   });
 

@@ -8,6 +8,7 @@
 //   w: [показанный бой, знамение, второе знамение] — что из партии s уже показывали
 //   e: [[номер, время], …] партии, которые доиграли или бросили
 //   n: закрытые подсказки
+//   y: итоги «Испытания дня» — дата, место, герой, ходы, место второго игрока (33-daily, версия 38)
 // Не отправляется никогда: имя игрока, сетевая партия, настройки, тема, звук, номер устройства из сетевой игры
 // (у облака свой случайный номер — pan:cldev). Незнакомые поля (из новой версии игры) остаются в записи как были.
 const CL_V = 1, CL_MAX = 40000, CL_HINTS = ['hinted', 'hintMin'];
@@ -31,6 +32,7 @@ function clParse(text) {
   d.w = Array.isArray(d.w) ? [0, 1, 2].map((i) => +d.w[i] || 0) : [0, 0, 0];
   d.e = (Array.isArray(d.e) ? d.e : []).filter((x) => Array.isArray(x) && num(x[0]) && num(x[1]));
   d.n = (Array.isArray(d.n) ? d.n : []).filter((x) => typeof x === 'string');
+  d.y = (Array.isArray(d.y) ? d.y : []).filter(dailyOk);
   return d;
 }
 
@@ -45,7 +47,8 @@ function clLocal() {
 }
 const clShown = (G) => { const o = store.get('omenSeen', {}), id = clGid(G); return [seenFight(id), +!!o[id], +!!o[id + ':2']]; };
 
-// партия, про которую надо спросить: { k: 'ask', solo } — какую продолжить; { k: 'done', solo } — открытую уже закончили на другом устройстве
+// партия, про которую надо спросить: { k: 'ask', solo } — какую продолжить; { k: 'done', solo } — открытую уже закончили
+// (или то же испытание дня уже начали) на другом устройстве
 let clPend = null, clQuiet = false, clTm = 0;
 const clSplash = () => !!(window.__SPLASH && window.__SPLASH.on);
 // партия «под руками»: открыта и заставка уже ушла
@@ -68,6 +71,7 @@ function clJoin(was) {
     clKnow(s);
   }
   d.e = m.done;
+  d.y = mergeDaily(was ? was.y : [], dailyList());
   d.n = [...new Set((was ? was.n : []).concat(CL_HINTS.filter((k) => store.get(k, false))))].sort();
   return d;
 }
@@ -84,14 +88,17 @@ function clTake(d) {
     if (JSON.stringify(l.rbots) !== JSON.stringify(m.rbots)) { if (m.rbots) set.rbots = clPool(m.rbots); else if (m.rating.z) del.push('rbots'); }
   }
   if (JSON.stringify(l.done) !== JSON.stringify(m.done)) set.done = m.done;
+  { const y = mergeDaily(d.y, dailyList()); if (JSON.stringify(y) !== JSON.stringify(dailyList())) set.daily = y; }
   for (const k of CL_HINTS) if (d.n.includes(k) && !store.get(k, false)) set[k] = true;
 
   // партия: другой версии правил — не берём, свою ею не затираем
   const mine = l.solo, rec = c.solo && gameOk(c.solo) && clLive(c.solo) && !over(c.solo) ? c.solo : null, open = clOpen();
   const news = !!rec && !!mine && clKey(rec) !== clKey(mine), foreign = !!rec && !store.get('clkeys', []).includes(clKey(rec));
+  // то же испытание дня, но на одном из устройств герой ещё не выбран: выбирать не из чего, начатое важнее
+  const day = news && rec.seed === mine.seed && (dailyFresh(mine) || dailyFresh(rec));
   let swap = false;
-  if (mine && open && over(mine)) clPend = { k: 'done', solo: rec, w: d.w };
-  else if (news && !over(mine) && ((store.get('cljoin', 0) && rec.seed !== mine.seed) || (open && foreign))) clPend = { k: 'ask', solo: rec, w: d.w };
+  if (mine && open && (over(mine) || (day && !dailyFresh(rec)))) clPend = { k: 'done', solo: rec, w: d.w };
+  else if (news && !day && !over(mine) && ((store.get('cljoin', 0) && rec.seed !== mine.seed) || (open && foreign))) clPend = { k: 'ask', solo: rec, w: d.w };
   else {
     const bad = mine && over(mine);
     if (rec && (!mine || bad || (m.solo && news && clKey(m.solo) === clKey(rec)))) { set.solo = soloNamed(rec, SET.name); swap = true; } else if (bad) { del.push('solo'); swap = true; }
@@ -129,11 +136,12 @@ function clAsk() {
   // окно кода уступает место вопросу, остальные окна, бой и заставка — нет
   if (clBusy() || clSplash() || document.hidden || (sheetOpen() && !$('#clBox'))) { clAskSoon(700); return; }
   const mine = App.ctrl && App.ctrl.kind === 'solo' ? App.ctrl.G : store.get('solo', null), rec = p.solo;
-  const line = (G) => { const me = G.players.find(isMe), h = me && HERO[me.hero]; return `ход ${G.round}${h ? ' · ' + esc(h.name) : ''}${G.rated ? ' · рейтинговая' : ''}`; };
+  const line = (G) => { const me = G.players.find(isMe), h = me && HERO[me.hero]; return `ход ${G.round}${h ? ' · ' + esc(h.name) : ''}${G.rated ? ' · рейтинговая' : G.daily ? ' · испытание дня' : ''}`; };
   if (p.k === 'ask' && !clLive(mine)) { clPend = null; cloud.sync({ read: 1 }); return; }
   if (p.k === 'done') {
-    const s = openSheet(`<h2>Партия уже закончена</h2><p>Её доиграли или начали новую на другом устройстве.</p>
-      <div class="acts">${rec ? '<button class="btn sec" id="clMenu">В меню</button><button class="btn" id="clGo">Продолжить новую</button>' : '<button class="btn" id="clMenu">В меню</button>'}</div>`, { modal: true });
+    const day = !!rec && !!mine && rec.seed === mine.seed;
+    const s = openSheet(`${day ? '<h2>Испытание уже начато</h2><p>Вы уже играете его на другом устройстве. Попытка одна, поэтому продолжить можно только ту партию.</p>' : '<h2>Партия уже закончена</h2><p>Её доиграли или начали новую на другом устройстве.</p>'}
+      <div class="acts">${rec ? '<button class="btn sec" id="clMenu">В меню</button><button class="btn" id="clGo">' + (day ? 'Продолжить' : 'Продолжить новую') + '</button>' : '<button class="btn" id="clMenu">В меню</button>'}</div>`, { modal: true });
     const go = (on) => { s.close(); clPend = null; if (rec) clPut(rec, p.w); else store.del('solo'); App.ctrl = null; if (!on || !resumeSolo()) showMenu(); cloud.sync({}); };
     $('#clMenu').onclick = () => go(false);
     if (rec) $('#clGo').onclick = () => go(true);
@@ -147,14 +155,14 @@ function clAsk() {
     s.close();
     mine.mt = Math.max(Date.now(), (rec.mt || 0) + 1);
     store.set('solo', mine);
-    if (!same) soloDone(rec);
+    if (!same) { dailyAbandon(rec); soloDone(rec); }
     end();
     if (App.ctrl) App.update();
   };
   $('#clThere').onclick = () => {
     const was = !!App.ctrl;
     s.close();
-    if (!same) soloDone(mine);
+    if (!same) { dailyAbandon(mine); soloDone(mine); }
     clPut(rec, p.w);
     App.ctrl = null;
     end();
@@ -185,15 +193,15 @@ const cloud = cloudMake({
   parse: clParse, text: (d) => JSON.stringify(d), join: clJoin, take: clTake,
   count: () => 0, less: (d) => d, // жертвовать нечем: самая большая партия с полной историей занимает меньше половины места
   busy: clBusy, fresh: clFresh,
-  empty: () => { const l = clLocal(); return !l.solo && !(l.rating && l.rating.n); },
+  empty: () => { const l = clLocal(); return !l.solo && !(l.rating && l.rating.n) && !dailyList().length; },
 });
-const CL_KEYS = /^(rating|rbots|solo|done|hinted|hintMin)$/;
+const CL_KEYS = /^(rating|rbots|solo|done|daily|hinted|hintMin)$/;
 storeWatch = (k) => { if (!clQuiet && CL_KEYS.test(k) && cloud.on()) { cloud.touch(); cloud.save(); } };
 
 // ---------- «Прогресс в облаке»: кнопка в меню и окно ----------
 const cloudBtn = () => `<button class="btn ghost" id="mCloud">Прогресс в облаке${cloud.on() && cloud.state[1] === 'bad' ? ' <i class="clbad">!</i>' : ''}</button>`;
 function cloudSheet() {
-  const s = openSheet('<h2>Прогресс в облаке</h2><div class="cl" id="clBox"></div><p class="muted">Сохраняются рейтинг и незаконченная партия с ботами. Имя и настройки остаются на устройстве.</p><div class="acts"><button class="btn sec" data-close>Закрыть</button></div>', { onClose: () => { if (App.screen === 'menu') showMenu(); } });
+  const s = openSheet('<h2>Прогресс в облаке</h2><div class="cl" id="clBox"></div><p class="muted">Сохраняются рейтинг, незаконченная партия с ботами и итоги «Испытания дня». Имя и настройки остаются на устройстве.</p><div class="acts"><button class="btn sec" data-close>Закрыть</button></div>', { onClose: () => { if (App.screen === 'menu') showMenu(); } });
   cloudBox($('#clBox'), cloud, { ico: glyph('i_cloud'), done: () => { if ($('#clBox')) cloudSheet(); } });
   return s;
 }

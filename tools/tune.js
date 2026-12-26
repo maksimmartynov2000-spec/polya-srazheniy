@@ -1,10 +1,13 @@
 // Подбор чисел сильных ботов (SMART и SMART_BIAS в src/js/30c-smart-nums.js) партиями ботов между собой.
 // В партии 8 одинаковых ботов, у каждого все числа чуть сдвинуты наугад (P.eps), у соседа — в обратную сторону.
 // Кто с каким сдвигом занял место выше — туда числа и двигаются; случайные совпадения гасятся.
-// Запуск: node tools/tune.js <файл чисел.json|-> <куда записать.json> [итераций=8] [партий=1000] [шаг=0.4] [зерно=1] [tribes|cards]
+// Запуск: node tools/tune.js <файл чисел.json|-> <куда записать.json> [итераций=8] [партий=1000] [шаг=0.4] [зерно=1] [tribes|cards|ids:…]
 //   «-» — начать с чисел из игры. Итерация на 1000 партий — около полутора минут. Треть партий — с модулем.
 //   tribes — подбирать только поправки фракций, крупными сдвигами: видно, какую боты недооценивают.
+//   ids:регулярка — только карты и заклинания с подходящими id (новые фракции), остальное не трогать.
 //   cards — всё, кроме поправок фракций (они выровнены так, чтобы боты собирали все фракции одинаково часто).
+//   level — не сила, а ровность: поправки фракций ('t:') двигаются, пока боты не станут собирать каждую примерно в 20 %
+//     партий, где она есть (решение владельца). «Шаг» — насколько резко; 200 партий на итерацию хватает.
 //   node tools/tune.js --put <файл чисел.json> — записать числа в src/js/30c-smart-nums.js.
 // После подбора обязательно: node tools/arena.js 600 (сильнее ли прежних) и node tools/balance.js 3000 strong / mixed.
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -25,13 +28,14 @@ function worker() {
   const { E } = loadDuel(), { keys, sig } = workerData;
   let rs = workerData.rs >>> 0;
   const rnd = () => { rs = (rs + 0x6D2B79F5) >>> 0; let t = rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  parentPort.on('message', ({ from, to, nums, bias }) => {
+  parentPort.on('message', ({ from, to, nums, bias, level }) => {
     Object.assign(E.SMART, nums, { sim: 0.35 }); // пробных боёв меньше: числам это не мешает, а партии вдвое быстрее
     for (const k in E.SMART_BIAS) delete E.SMART_BIAS[k];
     Object.assign(E.SMART_BIAS, bias);
+    if (level) { parentPort.postMessage(picks(E, from, to)); return; }
     const sy = new Float64Array(keys.length), sz = new Float64Array(keys.length);
     for (let s = from; s < to; s++) {
-      const G = E.newGame({ seed: s * 7919 + 13, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 3, botSk: 0.95, botStyle: 'bal' })), mods: s % 3 === 0 ? { q: 1, b: 1, o: 1, r: 1 } : null });
+      const G = E.newGame({ seed: s * 7919 + 13, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 3, botSk: 0.95, botStyle: 'bal' })), mods: s % 3 === 0 ? { q: 1, b: 1, o: 1, r: 1, h: 1, g: 1, p: 1 } : null });
       const X = [];
       for (let i = 0; i < 8; i += 2) { const e = keys.map((k, j) => (rnd() < 0.5 ? -1 : 1) * sig[j]); X.push(e, e.map((v) => -v)); }
       G.players.forEach((p, i) => { p.eps = {}; keys.forEach((k, j) => { p.eps[k] = X[i][j]; }); });
@@ -40,6 +44,24 @@ function worker() {
     }
     parentPort.postMessage({ sy, sz });
   });
+}
+
+// какую фракцию собрали боты: сколько раз она была в партии (на каждого игрока), сколько раз — главная на последнем столе, сумма мест
+function picks(E, from, to) {
+  const o = {};
+  for (const t of E.TRIBE_IDS) if (t !== 'ne') o[t] = [0, 0, 0];
+  for (let s = from; s < to; s++) {
+    const G = E.newGame({ seed: s * 7919 + 13, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 3, botSk: 0.95, botStyle: 'bal' })), mods: s % 3 === 0 ? { q: 1, b: 1, o: 1, r: 1, h: 1, g: 1, p: 1 } : null });
+    for (let g = 0; G.phase === 'recruit' && g < 80; g++) E.resolveRound(G);
+    for (const t of G.tribes) o[t][0] += 8;
+    for (const p of G.players) {
+      const n = {};
+      for (const x of (G.boards[p.pid] || { board: [] }).board) if (!E.CARD[x.id].token) for (const t of E.tribesOf(E.CARD[x.id])) if (t !== 'ne' && G.tribes.includes(t)) n[t] = (n[t] || 0) + 1;
+      const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+      if (k) { o[k][1]++; o[k][2] += p.place; }
+    }
+  }
+  return o;
 }
 
 const r3 = (x) => +x.toFixed(3), r1 = (x) => +x.toFixed(1);
@@ -72,8 +94,10 @@ async function main() {
   for (const k in E.SMART) if (cur.bt[k] === undefined) cur.bt[k] = E.SMART[k];
   const keys = [], sig = [], add = (k, s) => { keys.push(k); sig.push(s); };
   const all = set !== 'tribes', big = all ? 1 : 2.5;
-  if (set !== 'cards') for (const t of E.TRIBE_IDS) if (t !== 'ne') { add('t:' + t, SIG_T * big); add('f:' + t, SIG_F * big); }
-  if (all) {
+  const only = set.startsWith('ids:') ? new RegExp(set.slice(4)) : null;
+  if (set !== 'cards' && !only) for (const t of E.TRIBE_IDS) if (t !== 'ne') { add('t:' + t, SIG_T * big); add('f:' + t, SIG_F * big); }
+  if (only) for (const c of E.CARD_LIST.concat(E.SPELL_LIST)) { if (!c.token && !c.grown && !c.item && only.test(c.id)) add(c.id, SIG_CARD); }
+  else if (all) {
     for (const k in SIG) add(k, SIG[k]);
     for (const c of E.CARD_LIST) if (!c.token && !c.grown) add(c.id, SIG_CARD);
     for (const s of E.SPELL_LIST) if (!s.item) add(s.id, SIG_CARD);
@@ -82,6 +106,22 @@ async function main() {
   const ws = Array.from({ length: W }, (_, i) => new Worker(__filename, { workerData: { tune: 1, keys, sig, rs: +seed * 1000003 + i * 77777 } }));
   const ask = (w, m) => new Promise((ok, no) => { w.once('message', ok); w.once('error', no); w.postMessage(m); });
   let base = +seed * 100000;
+  if (set === 'level') {
+    for (let it = 0; it < +its; it++, base += +N) {
+      const t0 = Date.now(), tot = {};
+      const R = await Promise.all(ws.map((w, i) => ask(w, { level: 1, from: base + Math.floor((N * i) / W), to: base + Math.floor((N * (i + 1)) / W), nums: cur.bt, bias: cur.cb })));
+      for (const r of R) for (const t in r) { const a = (tot[t] = tot[t] || [0, 0, 0]); r[t].forEach((x, i) => { a[i] += x; }); }
+      const ids = Object.keys(tot), mean = ids.reduce((s, t) => s + tot[t][1], 0) / ids.reduce((s, t) => s + tot[t][0], 0);
+      for (const t of ids) {
+        const p = (tot[t][1] + 1) / (tot[t][0] + 1 / mean); // доля; на пустом месте — не ноль
+        cur.cb['t:' + t] = +((cur.cb['t:' + t] || 0) + +lr * Math.max(-1.5, Math.min(1.5, Math.log(mean / p)))).toFixed(2);
+      }
+      fs.writeFileSync(out, JSON.stringify(cur));
+      console.log(`итерация ${it + 1}: ${((Date.now() - t0) / 1000).toFixed(0)} с; ` + ids.map((t) => `${t} ${Math.round((100 * tot[t][1]) / tot[t][0])}% (${(tot[t][2] / Math.max(1, tot[t][1])).toFixed(1)}) → ${cur.cb['t:' + t]}`).join(', '));
+    }
+    ws.forEach((w) => w.terminate());
+    return;
+  }
   for (let it = 0; it < +its; it++, base += +N) {
     const t = Date.now();
     const R = await Promise.all(ws.map((w, i) => ask(w, { from: base + Math.floor((N * i) / W), to: base + Math.floor((N * (i + 1)) / W), nums: cur.bt, bias: cur.cb })));

@@ -155,7 +155,7 @@ function figDoll(P, o) {
       P.S(FIG_HEAD, sk);
       const ek = (o.eye && FIG_EYES[o.eye[0]] ? o.eye[0] : o.eye ? 'glow' : o.t === 'g' ? 'big' : 'dot'), ec = o.eye && (FIG_EYES[o.eye[0]] ? o.eye[1] && figC(o.eye[1]) : figC(o.eye[0]));
       if (o.t !== 'u' && ek !== 'big') { P.F('M35 43a4 2.600 0 1 0 8 0a4 2.600 0 1 0-8 0zM57 43a4 2.600 0 1 0 8 0a4 2.600 0 1 0-8 0z', '#E2604A', 0.28); }
-      FIG_EYES[ek](P, ec);
+      if (o.cyc) { P.C(50, 34, 9, '#FFF6D8', 2); P.C(50, 35, 4.6, '#3E8FD0', 1.4); P.C(50, 35, 2.2, FIG_INK, 0); P.C(48, 32.5, 1.5, '#fff', 0); } else FIG_EYES[ek](P, ec);
       const M = FIG_MOOD[mood], bc = hr ? figDk(hr, 0.25) : FIG_INK;
       P.L(M[0], bc, 2.4);
       if (o.t === 'g') { P.S('M46 40Q50 34 54 40 58 48 50 49 42 48 46 40z', sk, { w: 2 }); P.L('M41 49.500Q50 56 60 48', FIG_INK, 2); P.F('M45 51.500l2.500 4 1.500-3.200zM54 52.200l1.500 3.500 2-4z', '#FFFBEA'); }

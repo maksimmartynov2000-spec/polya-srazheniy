@@ -40,7 +40,7 @@ function play(o) {
   const S = { n: 0, pl: 0, pl2: 0, top: 0, win: 0, rounds: 0, tr: [{}, {}] };
   for (let s = o.from; s < o.to; s++) {
     const isNew = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (i + s) % 2);
-    const G = E.newGame({ seed: 500000 + s, players: isNew.map((x, i) => ({ name: 'Б' + i, bot: 3, botSk: x ? o.sk : o.skOld, botStyle: o.style })), mods: o.mods ? { q: 1, b: 1, o: 1, r: 1 } : null });
+    const G = E.newGame({ seed: 500000 + s, players: isNew.map((x, i) => ({ name: 'Б' + i, bot: 3, botSk: x ? o.sk : o.skOld, botStyle: o.style })), mods: o.mods ? { q: 1, b: 1, o: 1, r: 1, h: 1, g: 1, p: 1 } : null });
     G.players.forEach((p, i) => { if (!isNew[i]) p.old = 1; });
     for (let g = 0; G.phase === 'recruit' && g < 80; g++) E.resolveRound(G);
     let sp = 0;
