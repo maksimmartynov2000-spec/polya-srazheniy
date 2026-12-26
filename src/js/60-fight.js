@@ -5,7 +5,7 @@
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const htmlEl = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
-const sigOf = (m) => [m.atk, m.hp, m.g, Object.keys(m.kw || {}).sort().join(), (m.dr || []).length].join('|');
+const sigOf = (m) => [m.atk, m.hp, m.g, Object.keys(m.kw || {}).sort().join(), (m.dr || []).length, m.burn || 0, m.jl || 0, m.stu || 0, m.fl || 0, m.rd ? m.rd.u : 0].join('|');
 
 let FX = null; // текущий показ боя
 
@@ -27,10 +27,10 @@ function showFight(v) {
   const ar = f.place ? ARENAS.find((a) => a.id === f.place) : arenaOf(v);
   bakeArena(ar.id);
   show('fight', `<div class="fight" id="fight">
-    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
+    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}${cloudHud(1 - s)}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
-    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpShow(hpMeBefore)}</span>${arm(arMe, 'arMe')}</div></div>
+    <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpShow(hpMeBefore)}</span>${arm(arMe, 'arMe')}</div>${cloudHud(s)}</div>
     <div class="fctl"><button type="button" class="tb${SET.speed > 1 ? ' on' : ''}" id="fSpeed" aria-label="Скорость боя: ×${SET.speed || 1}">×${SET.speed || 1}</button><button type="button" class="tb" id="fSkip" aria-label="Пропустить"><span>Пропустить</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 11l14 13L7 37zM22 11l14 13-14 13zM37 11h4v26h-4z" fill="currentColor"/></svg></button></div>
   </div>`);
   closeSheet();
@@ -48,6 +48,7 @@ function showFight(v) {
   for (const row of init.b) for (const m of row) FX.ids[m.u] = m.id;
   syncRow(0); syncRow(1);
   FX.out = true;
+  for (const k of [0, 1]) if (init.b[k].some((m) => isTribe(m, 'bu') || (m.rd && CARD[m.rd.id].tribe === 'bu'))) cloudSet(k, 0, STORM_NEED);
   $('#fSpeed').onclick = () => {
     SET.speed = (SET.speed || 1) % 3 + 1; saveSettings(); // ×1 → ×2 → ×3 → ×1
     const b = $('#fSpeed');
@@ -60,6 +61,17 @@ function showFight(v) {
   if (f.place ? (f.round - 1) % PLACE_TURNS === 0 : f.round === 1) { const a = fxFloat(innerWidth / 2, innerHeight / 2, f.place ? placeTitle(f.place) : 'Арена: ' + ar.name, 'hero', 2600); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }
   runFight(FX).catch((e) => { console.error(e); finishFight(FX); });
 }
+
+// туча стороны: сколько зарядов накопилось до молнии. Видна у того, у кого в бою есть Повелители бури
+const cloudHud = (side) => `<span class="fcl" id="cl${side}" hidden title="Туча: каждая гибель в бою — заряд">${glyph('t_bu')}<span class="cp"></span></span>`;
+function cloudSet(side, n, need) {
+  const el = $('#cl' + side);
+  if (!el) return;
+  el.hidden = false;
+  $('.cp', el).innerHTML = Array.from({ length: Math.max(need, Math.min(n, 9)) }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('');
+}
+// точка над полем стороны, откуда бьёт её молния
+function skyPoint(side) { const r = rowEl(1 - side).getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.max(8, r.top - 26), r }; }
 
 function layoutFight() {
   const el = $('#fight');
@@ -246,6 +258,8 @@ const SRC_FX = {
   gb_cracker: ['fire', '#FF8A2E', 'fire'], gb_rocket: ['fire', '#FF6A2E', 'fire'], ne_dragon: ['fire', '#FF6A2E', 'fire'], ce_firemage: ['fire', '#FF7A2E', 'fire'], po_volcano: ['fire', '#FFB04A', 'rock'],
   eg_apep: ['ray', '#FFE9A8', 'sun'], rp_inquis: ['ray', '#FFD66B', 'sun'], rp_siren: ['sleep', '#7FD8E8', 'sleep'],
   rb_archer: ['arrow', '#D9E8A8', 'arrow'], gi_slinger: ['rock', '#B9A48A', 'rock'], dd_ambgob: ['dice', '#E8D23A', 'zap'],
+  zo_watch: ['arrow', '#F3E3B5', 'arrow'], zo_ballista: ['arrow', '#FFF0C0', 'arrow'], zo_engineer: ['rock', '#B9A48A', 'rock'], na_archer: ['arrow', '#CFF3FA', 'arrow'],
+  bu_petrel: ['lightning', '#A9C2FF', 'zap'], og_torch: ['fire', '#FF8A2E', 'fire'], og_ash: ['fire', '#FF8A2E', 'fire'], dd_beacon: ['fire', '#FFB04A', 'fire'],
   az_xolotl: ['dark', '#8A4A3A', 'sac'], az_tezcat: ['dark', '#40405A', 'sac'], ne_kraken: ['dark', '#4FA3D9', 'rock'], ne_manticore: ['venom', '#7BE08A', 'venom'],
 };
 const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
@@ -289,7 +303,7 @@ async function windFx(u) {
   await W8(210);
 }
 
-const KW_FX = { last: ['k_last', '#FF6A4A'], grow: ['k_grow', '#6FD36A'], hunt: ['k_hunt', '#E0603A'], stone: ['k_stone', '#B8AE9C'], shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'], thorns: ['k_thorns', '#D98A5A'], split: ['k_split', '#8FD3FF'], stealth: ['k_stealth', '#AEB4CC'], regen: ['k_regen', '#6FE08A'], amb: ['k_amb', '#8FBF5A'], big: ['k_big', '#D8B78A'], thirst: ['k_thirst', '#E0405A'] };
+const KW_FX = { last: ['k_last', '#FF6A4A'], grow: ['k_grow', '#6FD36A'], build: ['k_build', '#E8B27A'], ride: ['k_ride', '#3FC4DC'], fire: ['k_fire', '#FF7A2E'], hunt: ['k_hunt', '#E0603A'], stone: ['k_stone', '#B8AE9C'], shield: ['k_shield', '#FFD66B'], poison: ['k_poison', '#5FD27A'], reborn: ['k_reborn', '#FFE9A8'], taunt: ['k_taunt', '#C9CCD6'], wind: ['k_wind', '#9FD8FF'], thorns: ['k_thorns', '#D98A5A'], split: ['k_split', '#8FD3FF'], stealth: ['k_stealth', '#AEB4CC'], regen: ['k_regen', '#6FE08A'], amb: ['k_amb', '#8FBF5A'], big: ['k_big', '#D8B78A'], thirst: ['k_thirst', '#E0405A'] };
 
 async function stepFight(e) {
   const at = (u) => findM(u);
@@ -402,6 +416,8 @@ async function stepFight(e) {
       }
       const y = at(e.u);
       if (y) { FX.rows[y.side].splice(y.i, 1); syncRow(y.side); }
+      // Темница разрушена — пленник свободен
+      if (FX.jail && FX.jail[e.u] != null) { const p = at(FX.jail[e.u]); delete FX.jail[e.u]; if (p) { delete p.m.jl; syncRow(p.side); if (!FX.skip) floatText(cardEl(p.m.u), 'Свободен', 'buf'); } }
       break;
     }
     case 'dr': {
@@ -562,6 +578,116 @@ async function stepFight(e) {
       await W8(110);
       break;
     }
+    case 'cloud': {
+      // заряд туче: искра от погибшего (или от того, кто зарядил) летит к туче своей стороны
+      const el = $('#cl' + e.s), was = el && !el.hidden ? $$('.cp > i.on', el).length : 0;
+      cloudSet(e.s, e.n, e.need);
+      if (el && !FX.skip && e.n > was) {
+        const to = ctr(el), p = e.u != null ? (cardEl(e.u) ? ctr(cardEl(e.u)) : FX.pos[e.u]) : null;
+        if (p) fxBeam(p, to, { style: 'icon', icon: 'k_bolt', color: '#A9B6FF', ms: fms(130) });
+        el.animate([{ transform: 'none' }, { transform: 'scale(1.25)', offset: 0.4 }, { transform: 'none' }], { duration: fms(200), easing: 'ease-out' });
+        await W8(e.u != null ? 60 : 30);
+      }
+      break;
+    }
+    case 'volt': {
+      const el = $('#cl' + e.s);
+      if (el && !el.hidden && !FX.skip) { const c = ctr(el); fxRing(c.x, c.y, 70, 'rgba(169,182,255,.95)', fms(260), 4); fxFloat(c.x, c.y + 14, `Молния +${e.n}`, 'coin', fms(420)); sfx('zap'); await W8(90); }
+      break;
+    }
+    case 'bolt': {
+      // молния: вспышка и по разряду в каждую цель разом. Урон придёт следом отдельными шагами
+      FX.src = null;
+      if (FX.skip) break;
+      const a = skyPoint(e.s), rm = RM();
+      if (!rm) { const fl = fxEl('fxflash', 0, 0); fxRun(fl, [{ opacity: 0 }, { opacity: 0.5, offset: 0.12 }, { opacity: 0.1, offset: 0.3 }, { opacity: 0.4, offset: 0.4 }, { opacity: 0 }], { duration: fms(260) }); }
+      sfx('storm');
+      const f1 = fxFloat(a.r.left + a.r.width / 2, a.r.top + a.r.height / 2, `Молния: ${e.n}`, 'hero', fms(620));
+      if (f1) f1.effect.target.style.setProperty('--c', '#CFE0FF');
+      await Promise.all(e.t.map((u, i) => {
+        const el = cardEl(u);
+        if (!el) return null;
+        const b = ctr(el);
+        return sleep(fms(16) * i).then(() => fxLightning({ x: b.x + (i % 2 ? 1 : -1) * b.r.width * 0.4, y: Math.max(0, b.y - b.r.height * 1.7) }, b, '#A9C2FF', fms(170))).then(() => fxShake(el, 11, fms(140)));
+      }));
+      await W8(80);
+      break;
+    }
+    case 'burn': {
+      const x = at(e.u);
+      if (!x) break;
+      const src = e.f != null && String(e.f) !== String(e.u) ? (cardEl(e.f) ? ctr(cardEl(e.f)) : FX.pos[e.f]) : null, el0 = cardEl(e.u);
+      if (e.n && src && el0 && !FX.skip) { sfx('fire'); await fxBeam(src, ctr(el0), { style: 'fire', color: '#FF8A2E', ms: fms(e.sp ? 95 : 120) }); }
+      const y = at(e.u);
+      if (!y) break;
+      if (e.n) y.m.burn = e.n; else delete y.m.burn;
+      syncRow(y.side);
+      const el = cardEl(e.u);
+      if (el && !FX.skip) {
+        const c = ctr(el);
+        if (e.n) { fxGlow(el, 'rgba(255,138,46,.95)', fms(230)); floatText(el, e.sp ? 'Пожар' : 'Горит', 'gold'); } else { fxBurst(c.x, c.y, '#D6E2EA', 12, c.r.width * 0.7, fms(240)); floatText(el, 'Потушено', 'buf'); }
+      }
+      await W8(e.sp ? 70 : 100);
+      break;
+    }
+    case 'scorch': {
+      const el = cardEl(e.u);
+      if (el && !FX.skip) { const c = ctr(el); fxBurst(c.x, c.y, '#FF8A2E', 10, c.r.width * 0.7, fms(200)); sfx('crackle'); }
+      await W8(40);
+      break;
+    }
+    case 'jail': {
+      const x = at(e.u);
+      if (!x) break;
+      if (cardEl(e.by)) await beamFrom({ u: e.by }, e.u);
+      const y = at(e.u);
+      if (!y) break;
+      y.m.jl = 1; FX.jail = FX.jail || {}; FX.jail[e.by] = e.u;
+      syncRow(y.side);
+      const el = cardEl(e.u), b = el && $('.bars', el);
+      if (b && !FX.skip) { b.animate([{ transform: 'translateY(-60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: fms(130), easing: 'cubic-bezier(.5,0,.9,.6)' }); floatText(el, 'В темнице', 'gold'); sfx('cage'); }
+      await W8(200);
+      break;
+    }
+    case 'save': {
+      // Собор: сосед остался с 1 здоровьем
+      const x = at(e.u);
+      if (!x) break;
+      x.m.hp = 1;
+      syncRow(x.side);
+      const el = cardEl(e.u);
+      if (el && !FX.skip) { const c = ctr(el); fxWings(c.x, c.y, c.r.width * 1.7, '#FFE9A8', fms(380)); fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(255,233,168,.95)', fms(300), 5); floatText(el, 'Спасение', 'gold'); sfx('reborn'); }
+      await W8(230);
+      break;
+    }
+    case 'mount': {
+      // всадник пересел: пара — новой карточкой; сам он уже убран своим событием или придёт следующим
+      const x = at(e.u);
+      if (!x || !e.m) break;
+      const jl = x.m.jl;
+      FX.rows[x.side][x.i] = Object.assign(clone(e.m), jl ? { jl } : null);
+      syncRow(x.side);
+      const el = cardEl(e.u);
+      if (el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, 'k_ride', '#3FC4DC', fms(300)); fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(63,196,220,.95)', fms(260), 5); floatText(el, 'Верхом', 'buf'); sfx('hoof'); }
+      await W8(200);
+      break;
+    }
+    case 'stun': {
+      const x = at(e.u);
+      if (!x) break;
+      if (e.v) { if (FX.src) await beamFrom(FX.src, e.u); x.m.stu = 1; } else delete x.m.stu;
+      syncRow(x.side);
+      const el = cardEl(e.u);
+      if (el && !FX.skip) { if (e.v) sfx('bellt'); floatText(el, e.v ? 'Оглушён' : 'Пропускает атаку', 'sleep'); fxShake(el, 6, fms(150)); }
+      await W8(e.v ? 130 : 220);
+      break;
+    }
+    case 'miss': {
+      const el = cardEl(e.t);
+      if (el && !FX.skip) { floatText(el, 'Мимо', 'wind'); sfx('whoosh'); }
+      await W8(160);
+      break;
+    }
     case 'mute': {
       // Король волков: убитое охотником не срабатывает
       const p = FX.pos[e.u];
@@ -585,17 +711,12 @@ async function stepFight(e) {
       // Дары игрока в начале боя (модуль)
       const p = portEl(e.s);
       if (p && !FX.skip) {
-        const c = ctr(p), t = e.t === 'omen' ? 'Знамение' : e.t === 'place' ? 'Место: ' + PLACE[FX.f.place].rule : e.t === 'ally' ? 'Союз: ' + allyName([e.a, e.b]) : 'Дары';
-        fxRing(c.x, c.y, c.r.width * 1.4, e.t === 'ally' ? 'rgba(143,200,255,.95)' : 'rgba(255,214,102,.95)', fms(500), 4);
-        if (e.t === 'ally') {
-          // знаки обеих фракций сходятся над портретом
-          for (const [t2, k] of [[e.a, -1], [e.b, 1]]) { const d = fxEl('alfx', c.x, c.y, tribeDot(t2)); fxRun(d, [{ transform: `translate(calc(-50% + ${k * 70}px), -50%) scale(.6)`, opacity: 0 }, { transform: `translate(calc(-50% + ${k * 17}px), -50%) scale(1.15)`, opacity: 1, offset: 0.35 }, { transform: `translate(calc(-50% + ${k * 17}px), -50%) scale(1)`, opacity: 1, offset: 0.75 }, { transform: `translate(calc(-50% + ${k * 17}px), -50%) scale(.9)`, opacity: 0 }], { duration: fms(620), easing: 'ease-out' }); }
-          sfx('kw');
-        }
+        const c = ctr(p), t = e.t === 'omen' ? 'Знамение' : e.t === 'place' ? 'Место: ' + PLACE[FX.f.place].rule : 'Дары';
+        fxRing(c.x, c.y, c.r.width * 1.4, 'rgba(255,214,102,.95)', fms(500), 4);
         fxFloat(c.x, c.y + c.r.height * 0.6, t, 'coin', fms(900));
       }
       FX.src = null;
-      await W8(e.t === 'ally' || e.t === 'place' ? 300 : 200);
+      await W8(e.t === 'place' ? 300 : 200);
       break;
     }
     case 'hero': {

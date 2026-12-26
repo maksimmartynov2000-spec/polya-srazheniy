@@ -73,9 +73,11 @@ const SHORT_NAME = {
 };
 // свойства, которые срабатывают сами (в бою или в таверне) — значок «молния» на карточке
 const FX_HOOKS = ['soc', 'friendDie', 'hurt', 'shieldLost', 'eot', 'sot', 'afterPlay', 'sum', 'sumR', 'gone', 'sacr', 'hand', 'cast', 'ate', 'healed', 'afterAtt',
-  'kill', 'fkill', 'foeDie', 'equip', 'struck', 'grown', 'lucky', 'luckyC', 'roll', 'up', 'tide', 'reborned', 'bought', 'sell', 'amb', 'ambF', 'hheal', 'bled'];
+  'kill', 'fkill', 'foeDie', 'equip', 'struck', 'grown', 'lucky', 'luckyC', 'roll', 'up', 'tide', 'reborned', 'bought', 'sell', 'amb', 'ambF', 'hheal', 'bled',
+  'nbAtt', 'mounted', 'offed', 'bolt', 'atd', 'burnt', 'att'];
 // особые правила существ 7-го уровня и Оборотней — тоже «молния»
-const FX_FLAGS = ['huntX', 'silenceHunt', 'chain', 'weakest', 'eqCopy', 'keepGold', 'reflect', 'halfHero', 'cleave', 'fallen', 'lastStand', 'guard', 'spread', 'ranged', 'rush', 'sellUp', 'scrolls', 'hoard', 'tideTo', 'last2', 'lastX', 'lastAll', 'growX', 'luck', 'rebornFull', 'rebornShield', 'ambX', 'ambRush', 'ambRushAll', 'bigAll', 'allThirst'];
+const FX_FLAGS = ['huntX', 'silenceHunt', 'chain', 'weakest', 'eqCopy', 'keepGold', 'reflect', 'halfHero', 'cleave', 'fallen', 'lastStand', 'guard', 'spread', 'ranged', 'rush', 'sellUp', 'scrolls', 'hoard', 'tideTo', 'last2', 'lastX', 'lastAll', 'growX', 'luck', 'rebornFull', 'rebornShield', 'ambX', 'ambRush', 'ambRushAll', 'bigAll', 'allThirst',
+  'bridge', 'cover', 'chapel', 'save', 'flUp', 'offRush', 'charge1', 'bonX', 'hop', 'allBon', 'boltN', 'needLess', 'boltAll', 'attCharge', 'fireUp', 'burnWeak', 'burnAll'];
 const FX_IDS = ['gr_bard', 'no_norns', 'az_mictlan', 'ne_dawn', 'ne_dusk', 'ce_bard', 'ce_archdruid', 'pe_whitediv'];
 // фракции карты словами: «Северяне», «Северяне и Оборотни»
 const tribeTitle = (c) => tribesOf(c).map((t) => (TRIBES[t] || {}).name || '').join(' и ');
@@ -104,6 +106,9 @@ function cardHTML(m, opts) {
   const kw = m.kw || {};
   const icons = [];
   if (c.grow) icons.push('k_grow');
+  if (kw.build) icons.push('k_build');
+  if (kw.ride) icons.push('k_ride');
+  if (kw.fire) icons.push('k_fire');
   if (kw.last) icons.push('k_last');
   if (kw.amb) icons.push('k_amb');
   if (kw.big) icons.push('k_big');
@@ -120,13 +125,19 @@ function cardHTML(m, opts) {
   if (hasDr(m)) icons.push('k_dr');
   else if (FX_HOOKS.some((h) => c.fx[h]) || FX_IDS.includes(c.id) || FX_FLAGS.some((f) => c[f])) icons.push('k_fx');
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
-  const cls = ['card', 'tr-' + c.tribe, c.tribe2 ? 'duo d-' + c.tribe2 : '', m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', kw.stealth ? 'sth' : '', kw.thorns ? 'thn' : '', kw.stone ? 'stn' : '', kw.big ? 'big' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
+  const cls = ['card', 'tr-' + c.tribe, c.tribe2 ? 'duo d-' + c.tribe2 : '', m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', kw.stealth ? 'sth' : '', kw.thorns ? 'thn' : '', kw.stone ? 'stn' : '', kw.big ? 'big' : '', m.rd ? 'pair' : '', m.burn ? 'burning' : '', m.stu ? 'stund' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
     + `<div class="art"><i class="scn"></i>${cardArt(c.id)}</div>`
     + (c.token ? '' : tierFlag(c.tier))
-    + (icons.length ? `<div class="kws">${icons.slice(0, 3).map(kwBadge).join('')}</div>` : '')
+    + (icons.length ? `<div class="kws">${icons.slice(0, m.rd ? 2 : 3).map(kwBadge).join('')}</div>` : '')
     + (m.rel && m.rel.length ? `<div class="rlc" title="Реликвии: ${esc(m.rel.map((x) => RELIC[x.id] ? RELIC[x.id].name : '').join(', '))}">${glyph('i_relic')}${m.rel.length > 1 ? `<b>${m.rel.length}</b>` : ''}</div>` : '')
     + (m.eq && m.eq.length ? `<div class="eqb" title="Вещи: ${esc(m.eq.map((x) => (ITEM[x.id] || {}).name || '').join(', '))}">${glyph('i_item')}${m.eq.length > 1 ? `<b>${m.eq.length}</b>` : ''}</div>` : '')
+    // Постройка: этажи — столбиком; всадник верхом — его портрет и бонус скакуна одной строкой
+    + (kw.build ? floorPips(m, opts.top) : '')
+    + (m.rd ? `<div class="rdr tr-${CARD[m.rd.id].tribe}" title="Верхом: ${esc(CARD[m.rd.id].name)}">${cardArt(m.rd.id)}</div><div class="mnt" title="Бонус скакуна">${esc(bonShort(m, m.rd.id))}</div>` : '')
+    // бой: огонь с его силой, решётка Темницы
+    + (m.burn ? `<i class="flm"></i><div class="brn" title="Огонь: ${m.burn} урона после каждой схватки">${glyph('k_fire')}${m.burn}</div>` : '')
+    + (m.jl ? '<i class="bars"></i>' : '')
     // Всход: сколько ходов осталось до взрослого
     + (c.grow && m.gr != null && !opts.shop ? `<div class="grw" title="Вырастет через ${m.gr} ${plural(m.gr, 'ход', 'хода', 'ходов')}">${m.gr}</div>` : '')
     + `<div class="trb" title="${esc(tribeTitle(c))}">${glyph('t_' + c.tribe)}</div>`
@@ -140,11 +151,28 @@ function cardHTML(m, opts) {
     + '</div>';
 }
 
+// этажи Постройки: снизу вверх, построенные — светлые. top — сколько этажей можно (с Великим зодчим — 5)
+function floorPips(m, top) {
+  const n = floorsOf(m), max = Math.max(FL_MAX, n, top || 0);
+  return `<div class="flr" title="Этаж ${n} из ${max}">${Array.from({ length: max }, (_, i) => `<i${max - i <= n ? ' class="on"' : ''}></i>`).join('')}</div>`;
+}
+
 function heroPortrait(id, cls) {
   const h = HERO[id];
   return `<div class="hp-port ${h ? 'tr-' + h.tribe : ''} ${cls || ''}">${h ? heroArt(id) : glyph('i_hero')}</div>`;
 }
 
+// этаж Постройки, всадник и бонус скакуна, огонь — словами
+function kw15(m) {
+  const l = [];
+  if (m.kw && m.kw.build) l.push(`<b>Этаж ${floorsOf(m)}.</b>${floorsOf(m) >= FL_MAX ? '' : ` Следующий даст ещё ${floorHp(m)} здоровья.`}`);
+  if (m.rd) {
+    const r = CARD[m.rd.id], tx = cardText(m.rd.id, m.rd.g);
+    l.push(`<b>Верхом: ${esc(r.name)}${m.rd.g ? ' (золотое)' : ''}, ${m.rd.atk}/${m.rd.hp}.</b>${tx ? ' ' + tx : ''}`, `<b>Бонус скакуна.</b> ${esc(bonFull(m, m.rd.id, App.view && App.view.me ? App.view.me.board : null))}`);
+  }
+  if (m.burn) l.push(`<b>Огонь: ${m.burn}.</b>`);
+  return l.join(' ');
+}
 // полный текст существа (для окна подробностей)
 function cardFullText(m) {
   const c = CARD[m.id];
@@ -155,6 +183,7 @@ function cardFullText(m) {
   for (const x of m.dr || []) if (EXTRA_DR[x]) t += (t ? ' ' : '') + `<b>Посмертие:</b> ${EXTRA_DR[x].text}.`;
   for (const x of m.rel || []) if (RELIC[x.id]) t += (t ? ' ' : '') + `<b>Реликвия «${esc(RELIC[x.id].name)}»:</b> ${esc(relicText(x.id, x.lv))}`;
   if (m.eq && m.eq.length) t += (t ? ' ' : '') + `<b>Вещи:</b> ${m.eq.map((x) => { const X = ITEM[x.id] || {}; return esc(X.name || '') + ` (+${x.a}/+${x.h}${X.kw && KW[X.kw] ? ', ' + KW[X.kw].name : ''})`; }).join(', ')}.`;
+  if (kw15(m)) t += (t ? ' ' : '') + kw15(m);
   if (m.mg && m.mg.length) t += (t ? ' ' : '') + `<span class="muted">Слиты: ${m.mg.map((x) => esc(CARD[x.id].name) + (x.g ? ' (золотое)' : '')).join(', ')}.</span>`;
   return t;
 }

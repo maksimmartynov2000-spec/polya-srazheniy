@@ -62,27 +62,27 @@ function dropRider(host) {
 // бонус скакуна по его фракции: text — для карточки пары; soc — в начале боя (и когда всадник пересел); k — признак, который
 // действует весь бой (m.bo[k]); sot и cast — в таверне. n — уровень таверны, x — сколько раз действует (Гвардеец степи — 2)
 const MOUNT = {
-  gr: { text: 'В начале боя получает Щит.', kw: 'shield' },
-  no: { text: 'Последний удар.', kw: 'last' },
-  eg: { text: 'Регенерация.', kw: 'regen' },
-  sl: { text: 'В начале хода получает +1/+1.', sot(R, m, x) { R.buff(m, x, x); } },
-  jp: { text: 'Погибая, скакун призывает Скелета: по 1/1 за уровень таверны.', k: 'bone' },
-  az: { text: 'В начале боя сильнейший враг теряет 2 атаки за уровень таверны.', soc(C, s, m, n, x) { const t = C.top(1 - s, (y) => y.atk); if (t && t.atk) { C.point(m, t); C.setAtk(t, Math.max(0, t.atk - 2 * n * x)); } } },
-  ne: { text: 'В начале боя получает +1/+1 за уровень таверны.', soc(C, s, m, n, x) { C.buff(m, n * x, n * x); } },
-  ce: { text: 'После вашего заклинания получает +1/+1.', cast(R, m, x) { R.buff(m, x, x); } },
-  cn: { text: 'Каменная кожа.', kw: 'stone' },
-  me: { text: 'Первое убийство за бой — 1 золотой в следующем ходу.', k: 'gold' },
-  pe: { text: 'Атакуя, обжигает соседей цели: 1 урон за уровень таверны.', k: 'breath' },
-  in: { text: 'Охота.', kw: 'hunt' },
-  po: { text: 'В начале боя получает +2 к атаке за каждый уровень вашего Прилива.', soc(C, s, m, n, x) { const k = C.tide(s); if (k) C.buff(m, 2 * k * x, 0); } },
-  gb: { text: 'В начале боя бросает кубик: столько же атаки и здоровья.', soc(C, s, m, n, x) { for (let i = 0; i < x; i++) { const k = C.dice(m, s); C.buff(m, k, k); } } },
-  rb: { text: 'Скрытность.', kw: 'stealth' },
-  gi: { text: 'Атакуя, бьёт цель и обоих её соседей.', k: 'sweep' },
-  va: { text: 'Жажда.', kw: 'thirst' },
-  zo: { text: 'В начале боя получает +3 здоровья за уровень таверны.', soc(C, s, m, n, x) { C.buff(m, 0, 3 * n * x); } },
-  na: { text: 'В начале боя сразу атакует.', k: 'dash' },
-  bu: { text: 'Атакуя, даёт вашей туче заряд.', k: 'charge' },
-  og: { text: 'Поджог.', kw: 'fire' },
+  gr: { s: 'Щит', text: 'В начале боя получает Щит.', kw: 'shield' },
+  no: { s: 'Посл. удар', text: 'Последний удар.', kw: 'last' },
+  eg: { s: 'Регенерация', text: 'Регенерация.', kw: 'regen' },
+  sl: { s: 'Растёт', text: 'В начале хода получает +1/+1.', sot(R, m, x) { R.buff(m, x, x); } },
+  jp: { s: 'Скелет', text: 'Погибая, скакун призывает Скелета: по 1/1 за уровень таверны.', k: 'bone' },
+  az: { s: 'Сглаз', text: 'В начале боя сильнейший враг теряет 2 атаки за уровень таверны.', soc(C, s, m, n, x) { const t = C.top(1 - s, (y) => y.atk); if (t && t.atk) { C.point(m, t); C.setAtk(t, Math.max(0, t.atk - 2 * n * x)); } } },
+  ne: { s: 'Сила', text: 'В начале боя получает +1/+1 за уровень таверны.', soc(C, s, m, n, x) { C.buff(m, n * x, n * x); } },
+  ce: { s: 'От чар', text: 'После вашего заклинания получает +1/+1.', cast(R, m, x) { R.buff(m, x, x); } },
+  cn: { s: 'Камень', text: 'Каменная кожа.', kw: 'stone' },
+  me: { s: 'Золотой', text: 'Первое убийство за бой — 1 золотой в следующем ходу.', k: 'gold' },
+  pe: { s: 'Пламя', text: 'Атакуя, обжигает соседей цели: 1 урон за уровень таверны.', k: 'breath' },
+  in: { s: 'Охота', text: 'Охота.', kw: 'hunt' },
+  po: { s: 'Прилив', text: 'В начале боя получает +2 к атаке за каждый уровень вашего Прилива.', soc(C, s, m, n, x) { const k = C.tide(s); if (k) C.buff(m, 2 * k * x, 0); } },
+  gb: { s: 'Кубик', text: 'В начале боя бросает кубик: столько же атаки и здоровья.', soc(C, s, m, n, x) { for (let i = 0; i < x; i++) { const k = C.dice(m, s); C.buff(m, k, k); } } },
+  rb: { s: 'Скрытность', text: 'Скрытность.', kw: 'stealth' },
+  gi: { s: 'Размах', text: 'Атакуя, бьёт цель и обоих её соседей.', k: 'sweep' },
+  va: { s: 'Жажда', text: 'Жажда.', kw: 'thirst' },
+  zo: { s: 'Стойкость', text: 'В начале боя получает +3 здоровья за уровень таверны.', soc(C, s, m, n, x) { C.buff(m, 0, 3 * n * x); } },
+  na: { s: 'Рывок', text: 'В начале боя сразу атакует.', k: 'dash' },
+  bu: { s: 'Заряд', text: 'Атакуя, даёт вашей туче заряд.', k: 'charge' },
+  og: { s: 'Поджог', text: 'Поджог.', kw: 'fire' },
 };
 
 // чьи бонусы действуют у пары m (Всадница тысячи земель — всех фракций стола) и сколько раз (Гвардеец степи — дважды)
@@ -92,6 +92,17 @@ const bonTribes = (m, board) => {
   return [...s];
 };
 const bonX = (m) => (CARD[m.rd.id].bonX ? 2 : 1);
+// бонус скакуна одной строкой — на карточку: h — на ком едут, r — id всадника
+function bonShort(h, r) {
+  if (CARD[r].allBon) return 'Все бонусы';
+  const l = tribesOf(CARD[h.id]).map((t) => MOUNT[t].s), s = (CARD[r].bonX ? '×2 ' : '') + l.join(' и ');
+  return s.length <= 12 ? s : l.length > 1 ? (CARD[r].bonX ? '×2 ' : '') + '2 бонуса' : l[0];
+}
+// и полностью — в окно подробностей
+const bonFull = (h, r, board) => {
+  const l = CARD[r].allBon && board ? bonTribes(Object.assign({ rd: { id: r } }, h.rd ? h : { id: h.id, rd: { id: r } }), board) : tribesOf(CARD[h.id]);
+  return l.map((t) => `${TRIBES[t].name}: ${MOUNT[t].text.charAt(0).toLowerCase() + MOUNT[t].text.slice(1).replace(/\.$/, '')}`).join('; ') + (CARD[r].bonX ? '. Действует дважды' : '') + '.';
+};
 
 // ---------- Гроза ----------
 const STORM_NEED = 5, STORM_HITS = 3;

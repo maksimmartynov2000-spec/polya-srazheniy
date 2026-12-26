@@ -85,7 +85,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 38;
+const APP_VER = 39;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 

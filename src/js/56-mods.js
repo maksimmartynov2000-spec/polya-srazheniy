@@ -6,7 +6,6 @@
 Object.assign(GLYPH, {
   i_quest: '<path d="M12 6h22a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H14" class="fo"/><path d="M12 6a4 4 0 0 0-4 4v4h8v-4a4 4 0 0 0-4-4zM16 14v28a4 4 0 0 1-8 0M20 16h12M20 22h12M20 28h8"/>',
   i_boon: '<path d="M14 8h20l8 10-18 24L6 18z" class="fo"/><path d="M6 18h36M18 8l-4 10 10 24 10-24-4-10M24 18v24"/>',
-  i_ally: '<path d="M4 16l9-6 9 4 4-2 9-2 9 6-6 16-6 1-9 8-6-2-8-8-9-2z" class="fo"/><path d="M4 16l6 15M44 16l-6 16M22 14l-7 9a4 4 0 0 0 6 3l5-4 12 10M15 31l8 8a3 3 0 0 0 5-1l1-3M32 33l-3 3"/>',
   i_place: '<path d="M24 45C14 32 9 25 9 18a15 15 0 0 1 30 0c0 7-5 14-15 27z" class="fo"/><path d="M17 23V13h3v3h2.500v-3h3v3H28v-3h3v10z" class="f"/>',
   i_guest: '<path d="M9 44V14a15 11 0 0 1 30 0v30z" class="fo"/><path d="M16 44V32q0-6 8-6t8 6v12M24 25a6 6.500 0 1 0 0-13 6 6.500 0 0 0 0 13zM16 17q8-5 16 0M5 44h38"/>',
   i_omen: '<path d="M4 24c6-10 13-14 20-14s14 4 20 14c-6 10-13 14-20 14S10 34 4 24z" class="fo"/><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="3" class="f"/><path d="M24 2v5M10 6l3 4M38 6l-3 4"/>',
@@ -41,7 +40,7 @@ function modsTitle(v) {
   if (m.q) a.push('Подвиг');
   if (m.b) a.push('Дары');
   if (m.r) a.push('Реликвии');
-  if (!a.length) return v.omen ? 'Знамение и союзы' : v.place ? 'Союзы и место боя' : 'Союзы';
+  if (!a.length) return v.omen ? 'Знамение' : m.p ? 'Место боя' : m.h ? 'Рост героя' : 'Гость таверны';
   return a.length > 1 ? a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1] : a[0];
 }
 // существа с реликвиями (стол и рука)
@@ -52,9 +51,10 @@ function modsBtnHTML(v) {
   const q = v.me.quest, rq = (v.me.relq || []).length;
   const onlyRel = v.mods && v.mods.r && !v.mods.q && !v.mods.b;
   const worn = relicHolders(v.me).reduce((n, m) => n + m.rel.length, 0);
-  const al = allyOn({ ally: v.ally }, v.me.board).length, plain = !(v.mods && (v.mods.q || v.mods.b || v.mods.r)) && !v.omen; // только союзы (и гость, место, рост героя)
-  const txt = rq ? '!' : q ? (q.done ? '✓' : `${q.n}/${q.need}`) : (v.me.perks || []).length ? String(v.me.perks.length) : onlyRel && worn ? String(worn) : plain && al ? String(al) : '';
-  const g = plain ? 'i_ally' : rq || onlyRel ? 'i_relic' : q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon';
+  if (!hasMods(v)) return ''; // обычная партия — кнопки нет
+  const plain = !(v.mods.q || v.mods.b || v.mods.r) && !v.omen; // только место, рост героя или гость
+  const txt = rq ? '!' : q ? (q.done ? '✓' : `${q.n}/${q.need}`) : (v.me.perks || []).length ? String(v.me.perks.length) : onlyRel && worn ? String(worn) : '';
+  const g = plain ? (v.mods.p ? 'i_place' : v.mods.h ? 'i_boon' : 'i_guest') : rq || onlyRel ? 'i_relic' : q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon';
   const t = modsTitle(v);
   return `<button type="button" class="tb mods${v.me.choice || rq ? ' due' : ''}${q && q.done ? ' done' : ''}" id="bMods" title="${esc(t)}" aria-label="${esc(t)}">${glyph(g)}${txt ? `<small>${txt}</small>` : ''}</button>`;
 }
@@ -64,7 +64,7 @@ function modsSheet(v) {
   const me = v.me, q = me.quest;
   const cnt = perkCount(ownPerks(v, me.perks));
   let h = `<h2>${esc(modsTitle(v))}</h2>`;
-  h += allyRows(v) + placeRow(v) + guestRow(v) + growRow(v) + omenRows(v);
+  h += placeRow(v) + guestRow(v) + growRow(v) + omenRows(v);
   if (v.mods && v.mods.q) {
     if (q) h += questRow(q);
     else h += `<div class="modrow muted">${glyph('i_quest')}<div><b>Подвиг</b><span>${v.round < 3 ? 'В начале 3-го хода — выбор одной из трёх задач с наградой: лёгкой, средней и трудной.' : 'Не выбран.'}</span></div></div>`;
@@ -88,27 +88,8 @@ function modsSheet(v) {
   if ($('#mdRel')) $('#mdRel').onclick = () => { s.close(); relicSheet(App.view); };
 }
 
-// ---------- союзы: пары фракций этой партии ----------
 const tribeDot = (t) => `<i class="tdot tr-${t}">${glyph('t_' + t)}</i>`;
-const allyName = ([a, b]) => `${TRIBES[a].name} и ${TRIBES[b].name}`;
-// сложившиеся союзы — значками у подписи «Стол»
-function allyMarks(v) {
-  const on = allyOn({ ally: v.ally }, v.me.board);
-  return on.length ? `<b class="lbx al" title="Союзы: ${on.map(allyName).join('; ')}" aria-label="Союзы: ${on.map(allyName).join('; ')}">${on.slice(0, 3).map(([a, b]) => `<span class="alp">${tribeDot(a)}${tribeDot(b)}</span>`).join('')}</b>` : '';
-}
-function allyRow(p, board, tier) {
-  const [a, b] = p, na = board ? allyCount(board, a) : 0, nb = board ? allyCount(board, b) : 0, on = board && allyIs(board, p);
-  return `<div class="modrow ally${on ? ' done' : ''}"><span class="alp big">${tribeDot(a)}${tribeDot(b)}</span><div><b>${allyName(p)}${on ? '<i class="qd">действует</i>' : ''}</b>`
-    + (board ? `<span class="muted">На столе: ${TRIBES[a].name} ${Math.min(na, ALLY_NEED)}/${ALLY_NEED}, ${TRIBES[b].name} ${Math.min(nb, ALLY_NEED)}/${ALLY_NEED}</span>` : '')
-    + `<span>${cap1(allyText(a, tier))}.</span><span>${cap1(allyText(b, tier))}.</span></div></div>`;
-}
 const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const allyHead = `<p class="muted">Если на вашем столе по ${ALLY_NEED} существа обеих фракций союза (призванные не в счёт), в начале боя он даёт оба подарка.</p>`;
-function allyRows(v) {
-  if (!v.ally || !v.ally.length) return '';
-  const on = (p) => allyIs(v.me.board, p) ? 0 : 1;
-  return '<h3 class="modh">Союзы</h3>' + allyHead + v.ally.slice().sort((p, q) => on(p) - on(q)).map((p) => allyRow(p, v.me.board, v.me.tier)).join('');
-}
 // место боя: правило арены, сколько ещё действует и что потом
 const PLACE = Object.fromEntries(PLACE_LIST.map((p) => [p.id, p]));
 const placeTitle = (id) => `${PLACE[id].name} — «${PLACE[id].rule}»`;

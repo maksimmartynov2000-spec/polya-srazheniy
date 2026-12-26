@@ -10,6 +10,7 @@ const CSC_SKY = {
   me: ['#B72C63', '#FFD0B8'], pe: ['#3D0C12', '#FF8145'], in: ['#1F1610', '#A5764A'], po: ['#2C4FCF', '#A9D2FF'],
   gb: ['#2E4A12', '#C6DE6A'],
   rb: ['#141F1C', '#5E8A5C'], gi: ['#6E93C4', '#F6E3C4'], va: ['#1B0716', '#A83252'],
+  zo: ['#6FA9D8', '#FBE3C2'], na: ['#2E8FB8', '#F9E9A8'], bu: ['#10163E', '#6A79D8'], og: ['#3A0B06', '#FF9A3C'],
   ne: ['#545C6E', '#D3D9E2'], sp: ['#3B1246', '#D763B2'], it: ['#6B2446', '#F0A9B4'],
 };
 const CSC = {
@@ -76,6 +77,25 @@ const CSC = {
   va: '<circle cx="66" cy="26" r="19" fill="#FF7A62"/><circle cx="66" cy="26" r="27" fill="#FF6A5A" opacity=".22"/><circle cx="60" cy="21" r="3.4" fill="#E2543F"/><circle cx="73" cy="32" r="4.600" fill="#E2543F"/><path d="M0 62q20-14 44-6t56-8v36H0z" fill="#5A1631"/>'
     + '<path d="M12 70V34l4-9 4 9v10h6V26l5-13 5 13v18h7v-8l4-8 4 8v34z" fill="#250717"/><path d="M15 36h2v5h-2zM29 26h3v6h-3zM29 40h3v6h-3zM46 40h2v5h-2z" fill="#FFC45A"/><path d="M70 12q4-5 8 0 2-2 4-1-2 1-3 4-3-1-5 2-1-3-4-5zM84 34q3-4 6 0 2-2 3-1-2 1-2 3-3-1-4 1-1-2-3-3zM48 10q3-4 6 0 2-2 3-1-2 1-2 3-3-1-4 1-1-2-3-3z" fill="#1B0716"/>'
     + '<path d="M0 72q26-8 52-2t48-3v17H0z" fill="#3A0C22"/><path d="M76 78V62q4-5 8 0v16zM90 78V66q3-4 6 0v12z" fill="#1B0716"/><path d="M80 63v7M77.500 66h5" stroke="#A83252" stroke-width="1.2"/><path d="M0 78q28-5 54-1t46-2v9H0z" fill="#1B0716"/>',
+  // Зодчие: стройка — недостроенная башня в лесах, деревянный кран с камнем, пила и доски
+  zo: '<path d="M8 18q6-7 14-2 6-5 11 1 6 0 5 5H6q-1-4 2-4zM66 12q5-5 10-1 5-2 6 3H64z" fill="#fff" opacity=".8"/><path d="M0 58q24-14 50-6t50-6v38H0z" fill="#9CC07A"/>'
+    + '<path d="M56 70V30h5v4h5v-4h5v4h5v-4h5v40z" fill="#B98A6A"/><path d="M56 40h25M56 48h25M56 56h25M56 64h25M64 34v6M72 40v8M62 48v8M74 56v8" stroke="#8A5A40" stroke-width="1.1"/><path d="M50 72V24M86 72V24M48 44h40M48 58h40M50 58l36-14" stroke="#6B4527" stroke-width="2.2"/>'
+    + '<path d="M18 72V14M8 22h36M18 14L42 22M18 14L9 22" stroke="#5E3A22" stroke-width="2.6" stroke-linecap="round"/><path d="M41 22v16" stroke="#3A2A1C" stroke-width="1.2"/><path d="M35 38h12v8H35z" fill="#E3D6C0"/>'
+    + '<path d="M0 70q28-8 54-2t46-4v20H0z" fill="#C79A5E"/><path d="M4 77h22v3H4zM8 73h20v3H8zM72 76h22v3H72z" fill="#8A5A30"/><path d="M0 80q30-4 56-1t44-2v7H0z" fill="#8F6636"/>',
+  // Наездники: степь с ветром в траве, юрты, табун на горизонте
+  na: '<circle cx="24" cy="22" r="10" fill="#FFF6C8"/><circle cx="24" cy="22" r="17" fill="#FFF0A0" opacity=".3"/><path d="M58 14q6-5 13-1 5-3 9 1 5 0 4 4H56q-1-3 2-4z" fill="#fff" opacity=".75"/><path d="M0 50q16-12 34-5 14-10 32-2 16-8 34 2v39H0z" fill="#8FC08A"/>'
+    + '<path d="M0 58q28-9 52-4t48-5v35H0z" fill="#D9C25A"/><path d="M66 64V54q0-9 11-11 11 2 11 11v10z" fill="#F4EBD6"/><path d="M66 55h22" stroke="#C8452E" stroke-width="2.6"/><path d="M74 64v-7h6v7z" fill="#8A4A22"/><path d="M77 43v-6l6 2-6 2" fill="#C8452E"/>'
+    + '<path d="M12 60l3-6 7 0 4-4 3 1-1 3-2 1v5h-1.500l-.5-4h-7l-1.500 4H12zM34 58l2-4 5 0 3-3 2 1-1 2-1 1v3h-1l-.5-2.500h-5l-1 2.500z" fill="#4A3418"/>'
+    + '<path d="M0 69q26-8 52-2t48-4v21H0z" fill="#BFA13A"/><path d="M8 76q3-9 9-11M14 77q3-8 9-9M82 75q3-9 9-10M88 77q2-7 7-9M44 78q3-7 8-9" stroke="#8C7420" stroke-width="1.600" fill="none"/><path d="M0 79q30-4 54-1t46-2v8H0z" fill="#8C7420"/>',
+  // Повелители бури: шторм над скалами, молнии, маяк-башня
+  bu: '<path d="M-4 10Q14-4 34 6 54-6 72 5 90-4 106 8v16Q90 34 74 25 58 36 42 26 22 36 8 27-2 30-4 24z" fill="#26306E"/><path d="M-4 6Q18-8 38 2 60-8 78 2 92-4 104 4v10Q86 22 70 14 50 24 34 15 14 23-4 15z" fill="#3E4A98"/>'
+    + '<path d="M26 24l-9 17h6l-5 16 15-22h-7l6-11zM78 22l7 13-5 1 8 14-14-15 5-1-6-11z" fill="#FFF3A0"/><path d="M8 30l-4 12M44 32l-4 12M56 30l-4 12M92 34l-4 12M66 40l-3 9M36 46l-3 8" stroke="#A9B8FF" stroke-width="1" opacity=".7"/>'
+    + '<path d="M0 62l14-14 10 8 12-16 14 18 14-10 12 12 12-16 12 14v26H0z" fill="#2B3478"/><path d="M56 60V38l4-6 4 6v22z" fill="#161C48"/><circle cx="60" cy="42" r="2.600" fill="#FFE77A"/><circle cx="60" cy="42" r="7" fill="#FFE77A" opacity=".25"/>'
+    + '<path d="M0 68q14-7 26 0t26 0 26 0 26 0v16H0z" fill="#1E2660"/><path d="M0 76q14-6 26 0t26 0 26 0 26 0v10H0z" fill="#131A48"/><path d="M4 70q6-4 11 0M54 70q6-4 11 0M30 78q6-4 11 0M80 78q6-4 11 0" stroke="#9AB0FF" stroke-width="1.300" fill="none"/>',
+  // Огнепоклонники: чаши с пламенем перед храмом на склоне вулкана
+  og: '<path d="M40 24Q50 4 64 10 58 18 66 22 60 30 50 28z" fill="#8A3A24" opacity=".7"/><path d="M0 66L36 24h22l42 42z" fill="#4A160C"/><path d="M36 24h22l-3 5-5-2-4 5-4-6z" fill="#FFC04A"/><path d="M47 28q-4 14 2 22t-3 18h7q2-12-3-19t2-21z" fill="#FF7A2A"/><path d="M38 40q-6 9-3 26h4q-3-16 1-25zM60 38q8 9 7 28h-4q2-17-4-27z" fill="#E8501A"/>'
+    + '<path d="M0 64q28-9 54-3t46-4v27H0z" fill="#2E0D07"/><path d="M6 74V56h4v18zM90 74V56h4v18z" fill="#7A4A2A"/><path d="M1 56h14l-3 5H4zM85 56h14l-3 5H88z" fill="#B87A3A"/><path d="M3 56q-1-10 5-16 6 6 5 16zM87 56q-1-10 5-16 6 6 5 16z" fill="#FF8A2A"/><path d="M6 56q0-6 2-9 3 3 3 9zM90 56q0-6 2-9 3 3 3 9z" fill="#FFE58A"/>'
+    + '<circle cx="8" cy="50" r="13" fill="#FFB03A" opacity=".25"/><circle cx="92" cy="50" r="13" fill="#FFB03A" opacity=".25"/><circle cx="24" cy="18" r="1.200" fill="#FFD27A"/><circle cx="76" cy="26" r="1.300" fill="#FFD27A"/><circle cx="84" cy="12" r="1" fill="#FFD27A"/><circle cx="16" cy="34" r="1" fill="#FFD27A"/><path d="M0 76q28-6 54-1t46-2v13H0z" fill="#170503"/>',
   ne: '<path d="M10 16q6-6 13-1 5-3 9 1 5 0 4 4H8q-1-3 2-4z" fill="#fff" opacity=".6"/><path d="M0 60l18-24 14 14 18-26 20 28 12-12 18 20v24H0z" fill="#98A2B4"/><path d="M50 24l7 10-4-1-3 4-4-4-3 1z" fill="#fff"/>'
     + '<path d="M0 66q26-10 52-4t48-5v27H0z" fill="#5E6778"/><path d="M66 70l14-20 14 20z" fill="#D9C39A"/><path d="M80 50l-5 20h10z" fill="#6B563A"/><path d="M80 50v-8l7 3-7 3" fill="#C8493F"/>'
     + '<path d="M0 76q26-7 52-1t48-2v11H0z" fill="#3E4555"/><path d="M12 76l10-3M12 73l10 3" stroke="#6B4A2E" stroke-width="2.4" stroke-linecap="round"/><path d="M13 73q-1-6 4-10 5 4 4 10z" fill="#FF9F3C"/><path d="M15 73q0-3 2-5 2 2 2 5z" fill="#FFE58A"/>',
@@ -107,5 +127,6 @@ cscStyles();
 const KWB = {
   k_stone: '#8C7F6C', k_hunt: '#B0522A', k_poison: '#2FA04C', k_reborn: '#C99A2E', k_wind: '#3C8FD0', k_thorns: '#A2502E', k_split: '#8A56C8',
   k_regen: '#D2506E', k_merge: '#3C9A6A', k_dr: '#5E3E96', k_fx: '#C07E14', k_last: '#C2362B', k_grow: '#2E9A4A', k_amb: '#5A6A2C', k_big: '#8A6A44', k_thirst: '#A01C3E', k_blood: '#C0243E',
+  k_build: '#A8553A', k_ride: '#12798C', k_fire: '#D8480F', k_bolt: '#3D4CB4',
 };
 const kwBadge = (k) => `<i class="kwb" style="--k:${KWB[k] || '#555'}">${glyph(k)}</i>`;

@@ -127,6 +127,10 @@ function fxKind(x) {
     case 'prey': return { c: '#E0603A', icon: 'k_hunt' };
     case 'bleed': return { c: '#D23A4C', icon: 'i_heart' };
     case 'hheal': return { c: '#6FE08A', icon: 'i_heart' };
+    case 'floor': return { c: '#E8B27A', icon: 'k_build' };
+    case 'mount': return { c: '#3FC4DC', icon: 'k_ride' };
+    case 'volt': return { c: '#A9B6FF', icon: 'k_bolt' };
+    case 'egg': return { c: '#FF9A5A', icon: 't_pe' };
     case 'turn': case 'mirror': return { c: '#C8A2FF', icon: 'k_fx' };
     default: return { c: '#FFD24A', icon: 'k_fx' };
   }
@@ -249,8 +253,7 @@ function animateTable(prev, v) {
   const me = v.me, rm = RM();
   const drop = App.dropFrom;
   App.dropFrom = null;
-  const al0 = prev && !prev.other && prev.round === v.round && App.tbl && App.tbl.ally;
-  App.tbl = { ally: allyOn({ ally: v.ally }, me.board).map((p) => p.join()), gold: me.gold, tier: me.tier, round: v.round, frozen: !!me.frozen, pcan: !!(me.power && me.power.can) };
+  App.tbl = { gold: me.gold, tier: me.tier, round: v.round, frozen: !!me.frozen, pcan: !!(me.power && me.power.can) };
   const els = $$('#game .zone .card');
   // новый ход (или первый показ): витрина выкладывается по одной
   if (!prev || prev.round !== v.round || prev.other) {
@@ -274,8 +277,6 @@ function animateTable(prev, v) {
     setTimeout(open, rm ? 5000 : 9000); // запасной путь: окно не ждёт дольше, даже если показ затянулся
     return;
   }
-  // сложился новый союз — подпись над столом
-  if (al0) for (const k of App.tbl.ally) if (!al0.includes(k)) { const zb = $('#zBoard'); if (zb) setTimeout(() => { if (!zb.isConnected) return; const c = ctr(zb); const a = fxFloat(c.x, c.y - c.r.height * 0.2, 'Союз: ' + allyName(k.split(',')), 'hero', 1700); a.effect.target.style.setProperty('--c', '#9FD0FF'); sfx('kw'); }, rm ? 200 : 700); }
   const r1 = FXL_RUN;
   const tgt = playFxl(me, prev, rm ? 150 : 320); // лучи: кто кого усилил
   if (FXL_RUN !== r1) App.sotWait = 0; // новое действие оборвало показ начала хода — окно можно сразу
@@ -466,6 +467,19 @@ const HERO_FX = {
   torbrand: { c: '#D9C2A0', beam: 'orb', snd: 'rock' },
   kazimir: { c: '#F0607A', beam: 'dark', snd: 'dark' },
   lucrezia: { c: '#E8508A', beam: 'dark', snd: 'venom' },
+  // Зодчие, Наездники, Повелители бури, Огнепоклонники и другие герои версии 15
+  gijom: { c: '#E8B27A', beam: 'orb', snd: 'build' },
+  brigitta: { c: '#D9C2A0', beam: 'rock', snd: 'build' },
+  rogneda: { c: '#3FC4DC', beam: 'orb', snd: 'hoof' },
+  eldar: { c: '#7FE0D0', beam: 'orb', snd: 'hoof' },
+  velimira: { c: '#A9C2FF', beam: 'lightning', snd: 'thunder' },
+  osvin: { c: '#C3CCFF', beam: 'orb', snd: 'bellt' },
+  ksantia: { c: '#FFB04A', beam: 'fire', snd: 'fire' },
+  baltazar: { c: '#FF8A3D', beam: 'fire', snd: 'fire' },
+  fitil: { c: '#F2C14E', beam: 'orb', snd: 'dice' },
+  zhil: { c: '#A5D06A', beam: 'arrow', snd: 'arrow' },
+  bruna: { c: '#FFD27A', beam: 'orb', snd: 'drum' },
+  severin: { c: '#E8A0B4', beam: 'dark', snd: 'venom' },
 };
 const hfx = (h) => HERO_FX[h] || { c: '#FFE07A', beam: 'orb', snd: 'power' };
 
@@ -598,7 +612,7 @@ function heroFx(hero, el, label) {
 }
 
 // ---------- журнал «кто кого усилил» в таверне ----------
-const KW_NAME = { last: 'Последний удар', taunt: 'Провокация', shield: 'Щит', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость', thorns: 'Шипы', split: 'Расщепление', stealth: 'Скрытность', regen: 'Регенерация', hunt: 'Охота', stone: 'Каменная кожа', amb: 'Засада', big: 'Громадина', thirst: 'Жажда' };
+const KW_NAME = { last: 'Последний удар', taunt: 'Провокация', shield: 'Щит', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость', thorns: 'Шипы', split: 'Расщепление', stealth: 'Скрытность', regen: 'Регенерация', hunt: 'Охота', build: 'Постройка', ride: 'Верхом', fire: 'Поджог', stone: 'Каменная кожа', amb: 'Засада', big: 'Громадина', thirst: 'Жажда' };
 function tavCard(u) { return u == null ? null : $(`#game .zone .card[data-u="${u}"]`); }
 function fxlSource(me, s, prev) {
   if (s === 'hero') { const b = $('#bPow'); return b ? ctr(b) : null; }
@@ -706,6 +720,36 @@ function fxlHit(x, el, opt) {
     fxBurst(c.x, c.y, '#D9C2FF', 16, c.r.width, 750);
     fxFloat(c.x, c.y - c.r.height * 0.35, 'Превращение: ' + (SHORT_NAME[x.id] || (CARD[x.id] ? CARD[x.id].name : '')), 'hero', 1500);
     sfx('summon');
+  } else if (x.k === 'floor' && c) {
+    // Постройка выросла на этаж: пыль снизу, столбик этажей подпрыгивает
+    fxBadge(c.x, c.y, 'k_build', '#C9785A', 900);
+    fxRing(c.x, c.y + c.r.height * 0.3, c.r.width * 1.5, 'rgba(232,178,122,.95)', 700, 5);
+    fxBurst(c.x, c.y + c.r.height * 0.4, '#D8C4A0', 14, c.r.width * 0.9, 700);
+    fxFloat(c.x, c.y - c.r.height * 0.3, `${x.n}-й этаж · +${x.h}`, 'hero', 1500);
+    { const p = $('.flr', el); if (p) p.animate([{ transform: 'none' }, { transform: 'translateY(-7px) scale(1.35)', offset: 0.35 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' }); }
+    sfx('build');
+  } else if (x.k === 'mount' && c) {
+    // всадник сел: стук копыт и бонус скакуна
+    const m = App.view && App.view.me && App.view.me.board.find((y) => y.u === x.t);
+    fxBadge(c.x, c.y, 'k_ride', '#1FA3B8', 900);
+    fxRing(c.x, c.y, c.r.width * 1.6, 'rgba(63,196,220,.95)', 700, 5);
+    fxGlow(el, 'rgba(63,196,220,.95)', 850);
+    fxFloat(c.x, c.y - c.r.height * 0.32, m && m.rd ? 'Верхом · ' + bonShort(m, m.rd.id) : 'Верхом', 'hero', 1600);
+    sfx('hoof');
+  } else if (x.k === 'volt' && c) {
+    fxRing(c.x, c.y, 64, 'rgba(169,182,255,.95)', 650, 4);
+    fxFloat(c.x, c.y + 16, `Молния +${x.n}`, 'coin', 1300);
+    sfx('zap');
+  } else if (x.k === 'egg' && c) {
+    fxFloat(c.x, c.y + 16, 'Яйцо съело: ' + (CARD[x.id] ? CARD[x.id].name : ''), 'hero', 1700);
+    sfx('merge');
+  } else if (x.k === 'sleep' && c) {
+    fxFloat(c.x, c.y - 10, 'Уснуло: ' + (CARD[x.id] ? CARD[x.id].name : ''), 'sleep', 1700);
+    sfx('sleep');
+  } else if (x.k === 'deal' && c) {
+    fxRing(c.x, c.y, Math.min(260, c.r.width * 0.5), 'rgba(224,64,90,.9)', 700, 5);
+    fxFloat(c.x, c.y, 'Существа — за здоровье', 'hero', 1600);
+    sfx('dark');
   } else if (x.k === 'mirror' && c) {
     fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(200,162,255,.95)', 700, 5);
     fxFloat(c.x, c.y - c.r.height * 0.3, 'Отражение', 'hero', 1300);
@@ -800,7 +844,10 @@ function fxlGone(x, prev) {
 }
 // куда летит луч
 function fxlTarget(x) {
+  if (x.k === 'egg' || x.k === 'sleep') return $('#bPow');
   if (x.t != null) return tavCard(x.t);
+  if (x.k === 'volt') return $('#zShop .lbx.vt') || $('#zShop .lbl');
+  if (x.k === 'deal') return $('#zShop');
   if (x.k === 'gold') return $('#game .goldb');
   if (x.k === 'free' || x.k === 'roll') return $('#bRoll');
   if (x.k === 'disc') return $('#bUp');
@@ -971,7 +1018,7 @@ function showEot(v) {
           if (!m) { const hEl = tavCard(x.t); if (hEl && !fast) fxlHit(x, hEl); } // существо в руке
           if (m) {
             if (x.k === 'grow' && CARD[x.id] && CARD[x.from]) { const k = m.g ? 2 : 1; m.atk += (CARD[x.id].atk - CARD[x.from].atk) * k; m.hp += (CARD[x.id].hp - CARD[x.from].hp) * k; m.id = x.id; delete m.gr; for (const q of CARD[x.id].kw) m.kw[q] = 1; } else if (x.k === 'sprout') m.gr = x.n;
-            else if (x.k === 'buff' || x.k === 'eat') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
+            else if (x.k === 'floor') { m.fl = x.n; m.hp += x.h; } else if (x.k === 'buff' || x.k === 'eat') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
             const el = tavCard(x.t);
             if (el) { const n = htmlEl(cardHTML(m)); el.className = n.className; el.innerHTML = n.innerHTML; if (!fast) fxlHit(x, el); }
           }

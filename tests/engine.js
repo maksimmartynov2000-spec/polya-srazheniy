@@ -3155,6 +3155,17 @@ console.log('Версия 15: Постройки, Наездники, Гроза
   { const G = newGame({ seed: 15201, players: NAMES8() }), P = G.players[0]; P.heroOpts[0] = 'freya'; act(G, 0, { t: 'hero', id: 'freya' }); P.gold = 9; const s0 = P.shop.find((x) => x.sp).u; act(G, 0, { t: 'roll' }); const s1 = P.shop.filter((x) => x.sp); ok(s1.length === 1 && s1[0].u !== s0, 'Каждое обновление — новое заклинание'); }
 }
 
+console.log('Исходники:');
+{
+  // файлы склеиваются в одну область: одинаковые имена на верхнем уровне молча перекрывают друг друга
+  const fs = require('fs'), dir = require('path').join(__dirname, '../src/js'), seen = {}, dup = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js'))) for (const l of fs.readFileSync(dir + '/' + f, 'utf8').split('\n')) {
+    const g = /^(?:async )?(?:function|const|let|var|class)\*? +([\w$]+)/.exec(l);
+    if (g) { if (seen[g[1]]) dup.push(`${g[1]} (${seen[g[1]]}, ${f})`); seen[g[1]] = f; }
+  }
+  eq(dup, [], 'Имена функций в разных файлах не совпадают');
+}
+
 console.log('Аудит карт (22.12.2026):');
 {
   const sd = (board, o) => Object.assign({ board, tier: 1, hero: null }, o || {});

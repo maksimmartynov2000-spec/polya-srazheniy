@@ -18,7 +18,7 @@ function showMenu() {
   const hasSolo = !!(gameOk(solo) && solo.phase !== 'over');
   const net = store.get('net', null);
   const el = show('menu', `<div class="page menu"><div class="wrap">
-    <div class="logo">${menuFan()}${glyph('logo', 'mark')}<h1 class="serif">Престол</h1><p>Таверна шестнадцати фракций: собери войско — и в бой за престол</p>${ratingPlaque()}</div>
+    <div class="logo">${menuFan()}${glyph('logo', 'mark')}<h1 class="serif">Престол</h1><p>Таверна двадцати фракций: собери войско — и в бой за престол</p>${ratingPlaque()}</div>
     <div class="mbtns">
       ${hasSolo ? `<button class="btn" id="mCont">Продолжить ${solo.daily ? 'испытание дня' : solo.rated ? 'рейтинговую партию' : 'партию'} · ход ${solo.round}</button>` : ''}
       ${net ? `<button class="btn" id="mNetCont">Вернуться в сетевую игру · ${esc(net.code || '')}</button>` : ''}
@@ -50,24 +50,49 @@ const BOT_CHOICE = [[1, 'Лёгкие'], [2, 'Средние'], [3, 'Сильн�
 function segHTML(id, opts, cur) {
   return `<div class="seg n${opts.length}" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
 }
-// дополнительные правила: семь независимых переключателей (SET.mods). Союзы включены всегда
+// дополнительные правила: семь переключателей (SET.mods) и готовые наборы (SET.mset): без правил, все семь, случайные три, свой набор
 const MOD_CHOICE = [['q', 'Подвиги', 'на 3-м ходу — задача с наградой: лёгкая, средняя или трудная'], ['b', 'Дары', 'на 6-м и 9-м ходу — бонус за золото'], ['o', 'Знамения', 'особое правило для всех; второе — на 8-м ходу'], ['r', 'Реликвии', 'на 4, 7 и 10-м ходу — предмет на существо'],
   ['h', 'Рост героя', `на ${GROW_ROUND}-м ходу — одно из двух улучшений силы героя`], ['g', 'Гость таверны', `с ${GUEST_FROM}-го хода каждые ${GUEST_EVERY} хода — предложение от проезжего`], ['p', 'Места боя', `у каждой арены своё правило; раз в ${PLACE_TURNS} хода арена меняется`]];
 const setMods = () => (SET.mods = Object.assign(Object.fromEntries(MOD_KEYS.map((k) => [k, false])), SET.mods || {}));
+const MOD_SETS = [['none', 'Классика', 'Только таверна и бой'], ['all', 'Всё включено', 'Все семь правил'], ['rnd', 'Случайные три', 'Каждую партию — другие'], ['own', 'Свой набор', '']];
+// какой набор выбран; у прежних настроек набора нет — определяем по переключателям
+function modSet() {
+  if (!SET.mset) { const m = setMods(), n = MOD_KEYS.filter((k) => m[k]).length; SET.mset = !n ? 'none' : n === MOD_KEYS.length ? 'all' : 'own'; }
+  return SET.mset;
+}
+const ownNote = () => { const m = setMods(), l = MOD_CHOICE.filter(([k]) => m[k]).map(([, t]) => t); return !l.length ? 'Выберите правила ниже' : l.length > 3 ? `${l.slice(0, 2).join(', ')} и ещё ${l.length - 2}` : l.join(', '); };
 function modsHTML(id) {
-  const m = setMods();
-  return `<div class="modtg" id="${id}">${MOD_CHOICE.map(([k, t, h]) => `<button type="button" data-k="${k}" aria-pressed="${!!m[k]}"><i></i><b>${t}</b><span>${h}</span></button>`).join('')}</div>`;
+  const m = setMods(), cur = modSet();
+  return `<div class="modset" id="${id}Set">${MOD_SETS.map(([k, t, h]) => `<button type="button" data-s="${k}" aria-pressed="${k === cur}"><b>${t}</b><span>${h || ownNote()}</span></button>`).join('')}</div>`
+    + `<div class="modtg" id="${id}"${cur === 'own' ? '' : ' hidden'}>${MOD_CHOICE.map(([k, t, h]) => `<button type="button" data-k="${k}" aria-pressed="${!!m[k]}"><i></i><b>${t}</b><span>${h}</span></button>`).join('')}</div>`;
 }
 function bindMods(id, fn) {
+  const box = $('#' + id), sets = $$('#' + id + 'Set button');
+  sets.forEach((b) => b.addEventListener('click', () => {
+    SET.mset = b.dataset.s;
+    sets.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    box.hidden = SET.mset !== 'own';
+    if (SET.mset === 'own' && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: RM() ? 'auto' : 'smooth' });
+    saveSettings();
+    if (fn) fn();
+  }));
   $$('#' + id + ' button').forEach((b) => b.addEventListener('click', () => {
     const m = setMods();
     m[b.dataset.k] = !m[b.dataset.k];
     b.setAttribute('aria-pressed', String(m[b.dataset.k]));
+    $('[data-s="own"] span', $('#' + id + 'Set')).textContent = ownNote();
     saveSettings();
     if (fn) fn(m);
   }));
 }
-const modsOpt = () => { const m = setMods(); return MOD_KEYS.some((k) => m[k]) ? Object.fromEntries(MOD_KEYS.map((k) => [k, !!m[k]])) : null; };
+// какие правила включить в новой партии («Случайные три» — каждый раз другие)
+function modsOpt() {
+  const cur = modSet(), m = setMods();
+  const on = cur === 'none' ? [] : cur === 'all' ? MOD_KEYS : cur === 'rnd' ? rngFrom({ s: newSeed() }, 's').shuffle(MOD_KEYS.slice()).slice(0, 3) : MOD_KEYS.filter((k) => m[k]);
+  return on.length ? Object.fromEntries(MOD_KEYS.map((k) => [k, on.includes(k)])) : null;
+}
+// для комнаты: чем играем, словами
+const modsLine = () => { const c = modSet(); return c === 'none' ? '' : c === 'rnd' ? 'три случайных правила' : c === 'all' ? 'все семь правил' : MOD_CHOICE.filter(([k]) => setMods()[k]).map(([, t]) => t).join(', '); };
 
 function bindSeg(id, fn) {
   const box = $('#' + id);
@@ -96,29 +121,27 @@ function newGameSheet() {
 
 // Фракции партии — видно ещё до первого хода (выбираются при создании партии).
 // Узкая полоса «знак и имя»; о чём каждая фракция — по нажатию (на больших экранах видно сразу).
-// Порядок — по кругу союзов: соседи в полосе (и последняя с первой) — союзники
-function tribeStrip(tribes, ally) {
+function tribeStrip(tribes) {
   if (!tribes || !tribes.length) return '';
-  if (ally && ally.length === tribes.length) tribes = ally.map((p) => p[0]);
-  return `<button type="button" class="ptribes" data-tribes="${tribes.join()}" data-ally="${(ally || []).map((p) => p.join('+')).join()}" aria-label="Фракции в партии: ${tribes.map((t) => TRIBES[t].name).join(', ')}. Подробнее"><span class="ptl">${tribes.concat(['ne']).map((t) =>
-    `<span class="ptr tr-${t}"><span class="pti">${glyph('t_' + t)}</span><span class="ptx"><b>${TRIBES[t].name}</b><small>${esc(TRIBES[t].hint)}</small></span></span>`).join('')}</span></button>`;
+  return `<button type="button" class="ptribes" data-tribes="${tribes.join()}" aria-label="Фракции в партии: ${tribes.map((t) => TRIBES[t].name).join(', ')}. Подробнее"><span class="ptl">${tribes.concat(['ne']).map((t) =>
+    `<span class="ptr tr-${t}"><span class="pti">${glyph('t_' + t)}</span><span class="ptx"><b>${tribeShort(t)}</b><small>${esc(TRIBES[t].hint)}</small></span></span>`).join('')}</span></button>`;
 }
 function bindTribes(el) {
   $$('.ptribes', el).forEach((b) => b.addEventListener('click', () => openSheet(`<h2 class="serif">Фракции в партии</h2>${b.dataset.tribes.split(',').concat(['ne']).map((t) =>
-    `<div class="ptrow tr-${t}"><span class="pti">${glyph('t_' + t)}</span><div><b>${TRIBES[t].name}</b><span>${esc(TRIBES[t].hint)}</span></div></div>`).join('')}${b.dataset.ally ? `<h3 class="modh">Союзы этой партии</h3>${allyHead}${b.dataset.ally.split(',').map((x) => allyRow(x.split('+'))).join('')}<p class="muted">N — уровень вашей таверны.</p>` : ''}<div class="acts stick"><button class="btn" data-close>Понятно</button></div>`)));
+    `<div class="ptrow tr-${t}"><span class="pti">${glyph('t_' + t)}</span><div><b>${TRIBES[t].name}</b><span>${esc(TRIBES[t].hint)}</span></div></div>`).join('')}<div class="acts stick"><button class="btn" data-close>Понятно</button></div>`)));
 }
 
 const powerCost = (P0, turn) => (P0.cost == null ? 'действует сама' : !P0.cost ? 'бесплатно' + (turn ? ', раз в ход' : '') : P0.cost + ' ' + plural(P0.cost, 'золотой', 'золотых', 'золотых') + (turn ? ', раз в ход' : ''));
 function showHeroPick(v) {
   const el = show('heroes', `<div class="page hpick"><div class="wrap" style="max-width:980px">
-    <div class="hptop"><div class="topbar">${BACK}<h1 class="serif">Выберите героя<span> и силу</span></h1></div>${tribeStrip(v.tribes, v.ally)}</div>
+    <div class="hptop"><div class="topbar">${BACK}<h1 class="serif">Выберите героя<span> и силу</span></h1></div>${tribeStrip(v.tribes)}</div>
     <div class="heroes">${v.me.heroOpts.map((id) => {
       const h = HERO[id];
       const head = `<div class="hhd">${heroPortrait(id)}<div><h3 class="serif">${esc(h.name)}</h3><div class="trb">${h.title ? esc(h.title) + ' · ' : ''}${tribeName(h.tribe)} · броня&nbsp;${h.armor || 0}</div></div></div>`;
       return `<div class="hcard two">${head}<div class="pws">${[h.power, h.power2].map((P0, i) =>
           `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b> <small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div>${t7Note(h)}</div>`;
     }).join('')}</div>
-    <p class="muted" style="margin-top:14px">Нажмите на силу, с которой хотите играть: у каждого героя их две. Брать можно любых существ. Фракция героя — для красоты, кроме героев, чья сила держится на своей фракции (Каменная кожа Гномов, Прилив Пиратов): они выпадают, только когда эта фракция есть в партии.</p>
+    <p class="muted" style="margin-top:14px">Нажмите на силу, с которой хотите играть: у каждого героя их две. Двое из трёх — из фракций этой партии, третий — с силой, которая пригодится с любыми. Брать можно каких угодно существ.</p>
   </div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
   bindTribes(el);
@@ -131,7 +154,7 @@ const t7Note = (h) => (h.t7 ? `<div class="pw t7"><i>Открывает себе
 function showWaitHeroes(v) {
   const left = v.players.filter((p) => !p.hero && !p.bot).map((p) => esc(p.name));
   const el = show('wait', `<div class="page"><div class="wrap"><div class="topbar">${BACK}<h1 class="serif">Ждём остальных</h1></div>
-    <div class="panel"><p>Вы выбрали: <b>${esc(HERO[v.me.hero].name)}</b> · сила «${esc(powerOf(v.me.hero, v.me.pw).name)}».</p><p class="muted">Ещё выбирают героя: ${left.join(', ') || '—'}</p></div>${tribeStrip(v.tribes, v.ally)}</div></div>`);
+    <div class="panel"><p>Вы выбрали: <b>${esc(HERO[v.me.hero].name)}</b> · сила «${esc(powerOf(v.me.hero, v.me.pw).name)}».</p><p class="muted">Ещё выбирают героя: ${left.join(', ') || '—'}</p></div>${tribeStrip(v.tribes)}</div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
   bindTribes(el);
 }
@@ -195,8 +218,8 @@ function showRules(back) {
       <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: атака и здоровье вдвое больше, а его эффекты (Клич, Посмертие, «В конце хода» и другие) срабатывают ещё раз. Когда выставляете золотое, можно выбрать существо уровнем выше.</li>
       <li>Карты «срабатывают <b>ещё раз</b>» складываются: каждая даёт ещё одно срабатывание, золотая («ещё 2 раза») — ещё два, Дар — ещё одно. Два Глашатая — Клич срабатывает 3 раза; золотое существо и два Глашатая — 1 + 1 + 2 = 4 раза.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
-      <li>В каждой партии — пять фракций из шестнадцати (какие — видно при выборе героя и в меню партии) и Наёмники — они есть всегда.</li>
-      <li>В витрине всегда есть одно <b>заклинание</b> (справа), новое — каждый ход, если витрина не заморожена: обновление меняет только существ. Заклинание стоит своё число золотых и после покупки лежит в руке (занимает место, как существо). Примените его, когда захотите: перетащите из руки на стол или нажмите «Применить». Заклинания, которые срабатывают сами (Волшебный котёл и другие), показываются крупно — видно, какое сработало.</li>
+      <li>В каждой партии — пять фракций из двадцати (какие — видно при выборе героя и в меню партии) и Наёмники — они есть всегда.</li>
+      <li>В витрине всегда есть одно <b>заклинание</b> (справа). Новое приходит каждый ход и при каждом обновлении витрины; заморозка оставляет и его. Заклинание стоит своё число золотых и после покупки лежит в руке (занимает место, как существо). Примените его, когда захотите: перетащите из руки на стол или нажмите «Применить». Заклинания, которые срабатывают сами (Волшебный котёл и другие), показываются крупно — видно, какое сработало.</li>
       <li>Заклинание со значком <b>прицела</b> действует на выбранное существо: перетащите его на это существо (подходящие светятся) или нажмите «Применить» и выберите. У каждой фракции есть два своих заклинания — они бывают в витрине, только если фракция есть в партии; знак фракции — в углу карточки.</li>
     </ul></div>
     <div class="panel"><h2>Экономика и находки</h2><ul>
@@ -218,11 +241,11 @@ function showRules(back) {
       <li><b>Громадина</b> (Великаны) — занимает на столе два места, зато бьёт цель и её соседа. Больше трёх на стол не поместится.</li>
       <li><b>Кровь</b> (Вампиры) — некоторых Вампиров покупают за здоровье героя (цена — красная, с сердечком), золото не тратится. Последнее здоровье отдать нельзя. <b>Жажда</b> возвращает здоровье в бою: +1 за каждое убийство, не больше ${THIRST_MAX} за бой и не выше ${RULES.hp}.</li>
       <li><b>Прилив</b> (Пираты) — у каждого свой, от 0 до 5 (с Владыкой пучины — до 8), в начале партии 1. Сам не меняется: его поднимают Пираты («ваш Прилив +1»), а <b>Отлив</b> тратит («Отлив 2» — Прилив опускается на 2 ради эффекта). Два пути: держать Прилив высоким — тогда Пираты сильнее в бою, или тратить его Отливом на рост навсегда и золото. Ваш Прилив виден рядом с надписью «Таверна».</li>
-    </ul></div>
-    <div class="panel"><h2>Союзы</h2><ul>
-      <li>Пять фракций партии стоят по кругу, соседи — <b>союзники</b>: у каждой фракции их два, а союзов в партии пять. Какие — видно при выборе героя (нажмите на полосу фракций) и в меню партии.</li>
-      <li>Если на вашем столе по ${ALLY_NEED} существа обеих фракций союза (призванные не в счёт, двойное считается за обе), в начале боя союз даёт оба своих подарка — по одному от каждой фракции. Сила многих растёт с уровнем таверны.</li>
-      <li>Сложившиеся союзы показаны знаками у надписи «Стол». Все подарки — в «Существах и героях», на вкладке «Союзы и места».</li>
+      <li><b>Постройки</b> (Зодчие) — башни и стены. Сами не атакуют, зато помогают соседям: стреляют, прикрывают, усиливают. Каждый ход на столе Постройка вырастает на этаж — до трёх (столбик слева на карточке) — и становится сильнее. Если на столе остались одни Постройки, атаковать некому.</li>
+      <li><b>Верхом</b> (Наездники) — всадника сажают на любое ваше существо: перетащите его на середину карточки или нажмите «Посадить верхом». Пара занимает одно место, скакун получает атаку, свойства и умения всадника и ещё <b>бонус скакуна</b> — у каждой фракции свой, он написан на карточке пары. Погиб скакун — всадник дерётся пешим. Все бонусы — в «Существах», на вкладке «Наездники».</li>
+      <li><b>Гроза</b> (Повелители бури) — у каждого своя туча. Любая гибель в бою, своя или чужая, — заряд; ${STORM_NEED} зарядов — молния в трёх случайных врагов. Её сила — по 2 за уровень вашей таверны и то, что накопили Повелители бури за партию; она видна рядом с надписью «Таверна».</li>
+      <li><b>Огонь</b> (Огнепоклонники) — <b>Поджог</b>: атакуя, существо поджигает цель. Горящее после каждой схватки со своим участием теряет столько здоровья, какова сила огня, а погибнет — огонь перейдёт на соседей. Лечение тушит огонь, Щит гасит один ожог, Каменная кожа ослабляет вдвое.</li>
+      <li>Молнии и огонь действуют только после первой атаки боя: первый удар всегда за существами.</li>
     </ul></div>
     <div class="panel"><h2>Дополнительные правила</h2><p class="muted">Включаются в «Новой партии» (каждое отдельно; по сети — у хозяина).</p><ul>
       <li><b>Подвиги</b> — в начале 3-го хода каждый выбирает одну из трёх задач: лёгкую (награда — малый Дар), среднюю (великий Дар) или трудную (великий Дар и ${QUEST_GOLD} золотых). Средняя часто связана с фракцией, у которой на вашем столе хотя бы два существа. Есть и задачи на отыгрыш («Переживите 4 поражения»). Выполнили — награда сразу и до конца партии. Прогресс — на кнопке ${glyph('i_quest')} сверху.</li>
@@ -231,7 +254,7 @@ function showRules(back) {
       <li><b>Реликвии</b> — на ${RELIC_ROUNDS.join(', ')}-м ходу каждый выбирает одну из трёх, бесплатно, и надевает на существо на столе: меч, щит, плащ тени, перо феникса… Реликвия остаётся с существом до конца партии, в том числе в золотом. Поздние реликвии сильнее. Список — в «Существах и героях».</li>
       <li><b>Рост героя</b> — в начале ${GROW_ROUND}-го хода каждый выбирает одно из двух улучшений: сила действует вдвое, открывается и вторая сила, сила дешевле или её можно применять дважды за ход… Действует до конца партии.</li>
       <li><b>Гость таверны</b> — в начале ${GUEST_FROM}-го хода и потом каждые ${GUEST_EVERY} хода заходит гость, ко всем один и тот же: кузнец, провидица, сборщик налогов… У него два предложения — примите одно или откажитесь.</li>
-      <li><b>Места боя</b> — у каждой арены своё правило для обеих сторон. Арена меняется раз в ${PLACE_TURNS} хода; нынешнюю и следующую видно в меню партии («Союзы и место боя»).</li>
+      <li><b>Места боя</b> — у каждой арены своё правило для обеих сторон. Арена меняется раз в ${PLACE_TURNS} хода; нынешнюю и следующую видно в меню партии («Место боя»).</li>
       <li>Чужие Дары, Подвиг, рост героя и реликвии видно, если нажать на героя соперника.</li>
       <li>Пока вы не выбрали, вместо «В бой» — кнопка «К выбору»; Дар можно пропустить. Ненадетая реликвия сама не надевается — ждёт, пока вы её наденете, хоть несколько ходов.</li>
     </ul></div>
@@ -242,6 +265,7 @@ function showRules(back) {
       <li>Проигравший теряет здоровье: уровень таверны победителя плюс уровни его выживших существ.</li>
       <li>Пока в партии больше четырёх героев, за один бой можно потерять не больше 5 (ходы 1–3), 10 (ходы 4–7) или 15 (с 8-го хода).</li>
       <li>Расстановка важна: кто атакует первым, кто стоит рядом с кем.</li>
+      <li>Ничья обычно никому не вредит, но с ${RULES.drawFrom}-го хода в ничьей оба героя теряют по ${RULES.drawDmg} здоровья — чтобы партия не длилась вечно.</li>
       <li>Усиления, полученные в бою, действуют до конца боя, если на карте не написано «навсегда».</li>
     </ul></div>
     <div class="panel"><h2>Свойства</h2><div class="kwlist">
@@ -276,12 +300,12 @@ function showRules(back) {
 
 function showCatalog(back, tab) {
   tab = tab || 'gr';
-  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии'], ['ally', 'Союзы и места']]);
+  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии'], ['places', 'Места и гости']]);
   let body = '';
   if (tab === 'sp') {
-    body = '<p class="muted">В витрине всегда есть одно заклинание, новое каждый ход (если витрина не заморожена). Купленное заклинание лежит в руке, пока вы его не примените. Значок прицела — заклинание на выбранное существо: перетащите его на существо. Нажмите, чтобы прочитать.</p>';
+    body = '<p class="muted">В витрине всегда есть одно заклинание, новое — каждый ход и при каждом обновлении. Купленное заклинание лежит в руке, пока вы его не примените. Значок прицела — заклинание на выбранное существо: перетащите его на существо. Нажмите, чтобы прочитать.</p>';
     for (let t = 1; t <= 6; t++) {
-      const list = SPELL_LIST.filter((c) => c.tier === t && !c.tr && !c.item);
+      const list = SPELL_LIST.filter((c) => c.tier === t && !c.tr && !c.item && !c.hid);
       if (list.length) body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${list.map((c, i) => cardHTML({ u: 950000 + i + t * 100, id: c.id, sp: 1 })).join('')}</div>`;
     }
     // заклинания фракций — бывают, только если фракция есть в партии
@@ -296,16 +320,14 @@ function showCatalog(back, tab) {
       + [h.power, h.power2].map((P0) => `<div class="pw"><b>${esc(P0.name)}</b> · ${powerCost(P0)}<br>${esc(P0.text)}</div>`).join('')
       + `<div class="pw gr"><i>Рост героя (${GROW_ROUND}-й ход, если включён)${[0, 1].map((i) => (POW_UP[h.id + (i ? '2' : '')] ? `<br><b>${esc(powerOf(h.id, i).name)}</b>: ${esc(POW_UP[h.id + (i ? '2' : '')])}` : '')).join('') || '. Сила дешевле, дважды за ход или с подарком случайному существу.'}</i></div>`
       + t7Note(h) + (h.needs ? `<div class="pw"><i>Выпадает, только когда в партии есть ${esc(TRIBES[h.needs].name)}.</i></div>` : '') + '</div>').join('')}</div>`;
-  } else if (tab === 'ally') {
-    body = `<p class="muted">Союзы действуют всегда. Какие фракции в союзе — у каждой партии своё. Если на столе по ${ALLY_NEED} существа обеих, в начале боя союз даёт оба подарка. N — уровень вашей таверны.</p>`
-      + `<div class="chlist">${TRIBE_IDS.map((t) => `<div class="modrow"><span class="alp big one">${tribeDot(t)}</span><div><b>${TRIBES[t].name}</b><span>${cap1(allyText(t))}.</span></div></div>`).join('')}</div>`
-      + `<h3 class="serif" style="margin-top:18px">Места боя</h3><p class="muted">Включаются в «Новой партии». Правило действует на обе стороны, арена меняется раз в ${PLACE_TURNS} хода.</p><div class="chlist">${PLACE_LIST.map((p) => `<div class="modrow plc">${glyph('i_place')}<div><b>${esc(placeTitle(p.id))}</b><span>${esc(p.text)}</span></div></div>`).join('')}</div>`
+  } else if (tab === 'places') {
+    body = `<h3 class="serif" style="margin-top:4px">Места боя</h3><p class="muted">Включаются в «Новой партии». Правило действует на обе стороны, арена меняется раз в ${PLACE_TURNS} хода.</p><div class="chlist">${PLACE_LIST.map((p) => `<div class="modrow plc">${glyph('i_place')}<div><b>${esc(placeTitle(p.id))}</b><span>${esc(p.text)}</span></div></div>`).join('')}</div>`
       + `<h3 class="serif" style="margin-top:18px">Гости таверны</h3><p class="muted">Включаются в «Новой партии». Приходят с ${GUEST_FROM}-го хода каждые ${GUEST_EVERY} хода.</p><div class="chlist">${GUEST_LIST.map((g) => `<div class="modrow gst">${cardArt('gs_' + g.id)}<div><b>${esc(g.name)}</b>${g.deals.map((d) => `<span><b>${esc(d.name)}</b> (${d.hp ? d.hp + ' здоровья' : d.cost ? d.cost + ' ' + plural(d.cost, 'золотой', 'золотых', 'золотых') : 'бесплатно'}). ${esc(d.text)}</span>`).join('')}</div></div>`).join('')}</div>`;
   } else if (tab === 'rel') {
     body = `<p class="muted">Реликвии включаются в «Новой партии». На ${RELIC_ROUNDS.join(', ')}-м ходу — одна из трёх, бесплатно; вы надеваете её на существо, и она остаётся с ним до конца партии, в том числе в золотом. Числа растут с ходом: на ${RELIC_ROUNDS[1]}-м — вдвое, на ${RELIC_ROUNDS[2]}-м — втрое; реликвии со свойством или Посмертием (кроме «Зеркала-двойника» и «Башенного щита») на поздних ходах дают ещё +2/+2 или +4/+4. Ниже — реликвии 4-го хода.</p>`
       + `<div class="chlist">${RELIC_LIST.map((x) => `<div class="modrow">${relicGlyph(x.id)}<div><b>${esc(x.name)}</b><span>${esc(relicText(x.id, 1))}</span></div></div>`).join('')}</div>`;
   } else {
-    body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять фракций из шестнадцати.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
+    body = `<p class="muted">${esc(TRIBES[tab].hint)}.${tab === 'ne' ? '' : ' В партии бывают пять фракций из двадцати.'} Нажмите на существо, чтобы прочитать о нём.</p>`;
     for (let t = 1; t <= 7; t++) {
       const cards = CARD_LIST.filter((c) => cardIs(c, tab) && c.tier === t && !c.token && !c.grown);
       body += `<div class="tierh">Уровень ${t}${t === 7 ? ' — открыт не всегда: знамение «Седьмая таверна», Дар «Ключ от сокровищницы» или герой' : ''}</div><div class="catgrid">${cards.map((c, i) => cardHTML({ u: 900000 + i + t * 100, id: c.id, atk: c.atk, hp: c.hp, g: 0, kw: Object.fromEntries(c.kw.map((k) => [k, 1])), dr: [] })).join('')}</div>`;
@@ -314,6 +336,8 @@ function showCatalog(back, tab) {
     if (big.length) body += `<div class="tierh">Вырастают из Всходов — в витрине их не бывает</div><div class="catgrid">${big.map((c, i) => cardHTML({ u: 965000 + i, id: c.id, atk: c.atk, hp: c.hp, g: 0, kw: Object.fromEntries(c.kw.map((k) => [k, 1])), dr: [] })).join('')}</div>`;
     const sps = SPELL_LIST.filter((c) => c.tr === tab);
     if (sps.length) body += `<div class="tierh">Заклинания</div><div class="catgrid">${sps.map((c, i) => cardHTML({ u: 970000 + i, id: c.id, sp: 1 })).join('')}</div>`;
+    // Наездники: что даёт скакун каждой фракции
+    if (tab === 'na') body = `<div class="mounts"><h3 class="serif">Бонус скакуна</h3><p class="muted">Всадника сажают на любое существо, кроме Построек и других всадников. Что получит пара — зависит от фракции скакуна; у двойного существа — оба бонуса.</p><div class="mtl">${TRIBE_IDS.concat('ne').map((t) => `<div class="ptrow tr-${t}"><span class="pti">${glyph('t_' + t)}</span><div><b>${TRIBES[t].name}</b><span>${esc(MOUNT[t].text)}</span></div></div>`).join('')}</div></div>` + body;
     // Гильдия: вещи, которые куют её мастера
     if (tab === 'me') body += `<div class="tierh">Вещи — куют мастера Гильдии, надеваются на существо</div><div class="catgrid">${ITEM_LIST.map((c, i) => cardHTML({ u: 975000 + i, id: c.id, sp: 1 })).join('')}</div>`;
   }
@@ -348,7 +372,7 @@ function showSettings(back) {
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, '×1'], [2, '×2'], [3, '×3']], SET.speed)}</div>
       <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
-    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты, гоблины с игральными костями, разбойники, великаны и вампиры. Существа, герои и рисунки — свои. Партия и рейтинг хранятся на этом устройстве, а если ввести личный код («Прогресс в облаке» в меню) — ещё и в облаке.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p></div>
+    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: рыцари и северяне, святой орден и эльфы, нежить и ведьмы, маги и гномы, гильдия купцов и драконы, оборотни и пираты, гоблины с игральными костями, разбойники, великаны и вампиры, зодчие и наездники, повелители бури и огнепоклонники. Существа, герои и рисунки — свои. Партия и рейтинг хранятся на этом устройстве, а если ввести личный код («Прогресс в облаке» в меню) — ещё и в облаке.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p></div>
   </div></div>`);
   onBack(el, back);
   $('#sName').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });

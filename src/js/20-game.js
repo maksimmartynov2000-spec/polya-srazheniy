@@ -194,7 +194,7 @@ function mountUp(G, P, m, x) {
   for (const y of P.board.slice()) if (P.board.includes(y)) runFx(G, P, y, 'mounted', m);
 }
 // силы героя в таверне (HFX в 06j): when — в какой момент, x — о ком речь
-function heroFx(G, P, when, x) {
+function heroHook(G, P, when, x) {
   const p = pwsOf(P);
   for (const k of Object.keys(p)) if (HFX[k] && HFX[k][when]) HFX[k][when](recruitCtx(G, P, 'hero'), p[k], x);
 }
@@ -510,7 +510,7 @@ function afterGone(G, P, m) {
   for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'sacr', m);
   perkFx(G, P, 'sacr', m);
   P.sacT = (P.sacT || 0) + 1;
-  heroFx(G, P, 'sac', m);
+  heroHook(G, P, 'sac', m);
   P.sacN = (P.sacN || 0) + 1;
   if (tonatN(P) && P.sacN % tonatN(P) === 0) recruitCtx(G, P, 'hero').discover({ tier: P.tier });
 }
@@ -934,7 +934,7 @@ function startRound(G) {
       recruitCtx(G, P, 'hero').buff(x.m, x.m.atk, x.m.hp);
       return false;
     });
-    if (P.frozen) { rollShop(G, P, false); heroFx(G, P, 'cold'); } else rollShop(G, P, true);
+    if (P.frozen) { rollShop(G, P, false); heroHook(G, P, 'cold'); } else rollShop(G, P, true);
     // Всходы на столе подросли (Королева эльфов — вдвое быстрее)
     hurryAll(G, P, P.board.some((m) => CARD[m.id].growX) ? 2 : 1);
     // Постройки выросли на этаж (с Великим зодчим — на два); выше некуда — ничего
@@ -956,7 +956,7 @@ function startRound(G) {
       on('shmyg2', (n) => { if (G.round % 3 === 0) for (let j = 0; j < n; j++) H.gold(H.dice()); });
       for (const m of P.board) { const g = hasRel(m, 'r_horn').reduce((t, x) => t + x.lv, 0); if (g) recruitCtx(G, P, m.u).gold(g); }
     }
-    heroFx(G, P, 'sot');
+    heroHook(G, P, 'sot');
     P.frozen = false;
     ripeAll(G, P);
     checkTriple(G, P);
@@ -1097,7 +1097,7 @@ function act0(G, pid, a) {
       if (typeof __bal !== 'undefined') __bal.buy(G, P, m.id, 0);
       questEv(G, P, 'buy');
       if (blood) recruitCtx(G, P, m.u).bleed(blood);
-      heroFx(G, P, 'buy', m);
+      heroHook(G, P, 'buy', m);
       checkTriple(G, P);
       // купить и сразу выставить или слить (перетащили из витрины на стол)
       if (a.onto != null && P.hand.includes(m) && (CARD[m.id].merge || isRider(m))) return act(G, pid, { t: 'play', u: m.u, onto: a.onto });
@@ -1119,7 +1119,7 @@ function act0(G, pid, a) {
       afterGone(G, P, m);
       // реликвия «Кошель мародёра»
       for (const x of P.board) { const k = relLv(x, 'r_loot'); if (k) recruitCtx(G, P, x.u).buff(x, k, k); }
-      heroFx(G, P, 'sold', m);
+      heroHook(G, P, 'sold', m);
       poolReturn(G, m);
       landRider(G, P, rider);
       return { ok: true };
@@ -1193,7 +1193,7 @@ function act0(G, pid, a) {
       P.flash.push(m.u);
       const gold = m.g;
       questEv(G, P, 'play');
-      heroFx(G, P, 'put', m);
+      heroHook(G, P, 'put', m);
       playedFx(G, P, m, m);
       if (gold) discover(G, P, { tier: nextTier(G, P), why: 'gold' });
       return { ok: true };
@@ -1231,7 +1231,7 @@ function act0(G, pid, a) {
       if (P.freeRef > 0) { P.freeRef--; fxLog(P, { s: 'hero', k: 'free' }); }
       rollShop(G, P, true);
       P.frozen = false;
-      heroFx(G, P, 'roll');
+      heroHook(G, P, 'roll');
       questEv(G, P, 'roll');
       for (const x of P.board.slice()) runFx(G, P, x, 'roll');
       return { ok: true };
@@ -1336,7 +1336,7 @@ function resolveRound(G) {
     for (const m of P.hand.slice()) if (!m.sp) runFx(G, P, m, 'hand');
     if (perkN(P, 'g_eot')) for (const m of P.board) recruitCtx(G, P, 'hero').buff(m, perkN(P, 'g_eot'), perkN(P, 'g_eot'));
     {
-      heroFx(G, P, 'eot');
+      heroHook(G, P, 'eot');
       // реликвия «Кольцо роста»
       for (const m of P.board) { const g = hasRel(m, 'r_ring').reduce((t, x) => t + x.lv, 0); if (g) recruitCtx(G, P, m.u).buff(m, g, g); }
     }
@@ -1517,6 +1517,7 @@ function viewFor(G, pid) {
     prey: P.prey || 0, tideMax: tideMax(G, P),
     grow: P.grow || null, bled: P.bled || 0, volt: P.volt || 0, bn: P.bn || 0, far: P.far || 0, flTop: flTop(P), sleep: (P.sleep || []).map((x) => ({ n: x.n, m: snap(x.m) })),
     minCost: Object.fromEntries(P.shop.filter((m) => !m.sp).map((m) => [m.u, buyCost(P, m, G)])), // цена каждого существа (скидка Освальда — не всем)
+    egg: P.egg || null, bolt: voltOf(P.tier, P.volt), // Драконье яйцо; сила молнии
     pwc: powCount(G, P), // счёт силы героя: «каждое третье», «каждая четвёртая»
   } : null;
   let f = P && P.fight && G.fights[P.fight.i] && G.fights[P.fight.i].round === P.fight.round ? G.fights[P.fight.i] : null;
