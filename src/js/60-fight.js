@@ -68,7 +68,7 @@ function cloudSet(side, n, need) {
   const el = $('#cl' + side);
   if (!el) return;
   el.hidden = false;
-  $('.cp', el).innerHTML = Array.from({ length: Math.max(need, Math.min(n, 9)) }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('');
+  $('.cp', el).innerHTML = Array.from({ length: need }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('');
 }
 // точка над полем стороны, откуда бьёт её молния
 function skyPoint(side) { const r = rowEl(1 - side).getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.max(8, r.top - 26), r }; }

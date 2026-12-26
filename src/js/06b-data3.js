@@ -20,7 +20,7 @@ CARD_LIST.push(
   // ---------- Маги: заклинания ----------
   { id: 'ce_sprite', name: 'Волшебная искорка', tribe: 'ce', tier: 1, atk: 2, hp: 2, text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
     fx: { cast(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'ce_hound', name: 'Гончая мага', tribe: 'ce', tier: 1, atk: 2, hp: 2, kw: ['taunt'], text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
+  { id: 'ce_hound', name: 'Гончая мага', tribe: 'ce', tier: 1, atk: 1, hp: 2, kw: ['taunt'], text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
     fx: { cast(R, m, n) { R.buff(m, n, n); } } },
   { id: 'ce_bard', name: 'Странствующий бард', tribe: 'ce', tier: 2, atk: 2, hp: 4, text: 'Заклинания в витрине стоят на 1 золотой меньше (не дешевле 1).', gtext: 'Заклинания в витрине стоят на 2 золотых меньше (не дешевле 1).' },
   { id: 'ce_selkie', name: 'Совёнок мага', tribe: 'ce', tier: 2, atk: 3, hp: 3, text: 'После того как вы применили заклинание, другое случайное ваше существо Магов получает +{2}/+{2}.',
@@ -55,7 +55,7 @@ CARD_LIST.push(
     fx: { ate(R, m, n, e) { if (e !== m) R.buff(e, 3 * n, 3 * n); } } },
   { id: 'pe_cupbearer', name: 'Укротитель драконов', tribe: 'pe', tier: 3, atk: 4, hp: 5, text: '<b>Клич:</b> два других случайных ваших существа Драконов поглощают по существу из витрины.',
     fx: { play(R, m) { const l = R.others(m, (x) => isTribe(x, 'pe')); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.consume(t); } } } },
-  { id: 'pe_serpent', name: 'Линдворм', tribe: 'pe', tier: 4, atk: 5, hp: 6, text: '<b>В начале хода:</b> поглощает случайное существо из витрины.',
+  { id: 'pe_serpent', name: 'Линдворм', tribe: 'pe', tier: 4, atk: 6, hp: 7, text: '<b>В начале хода:</b> поглощает случайное существо из витрины.',
     fx: { sot(R, m) { R.consume(m); } } },
   { id: 'pe_whitediv', name: 'Белый дракон', tribe: 'pe', tier: 5, atk: 6, hp: 8, text: 'Ваши существа, поглощая, получают и свойства поглощённого (Провокацию, Щит, Яд…).' },
   { id: 'pe_knight', name: 'Красный дракон', tribe: 'pe', tier: 5, atk: 7, hp: 7, text: '<b>Клич:</b> поглощает самое сильное существо витрины.',

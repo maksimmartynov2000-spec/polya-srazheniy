@@ -54,7 +54,7 @@ function play(E, seed, mode, mods, relics, acc) {
   for (const p of G.players) {
     const b = (G.boards[p.pid] || { board: [] }).board;
     const cnt = {};
-    for (const x of b.concat(b.filter((m) => m.rd).map((m) => m.rd))) { const c = E.CARD[x.id]; if (c.token) continue; for (const t of E.tribesOf(c)) if (t !== 'ne' && (G.tribes || []).includes(t)) cnt[t] = (cnt[t] || 0) + 1; }
+    for (const x of b.concat(b.filter((m) => m.rd).map((m) => m.rd))) { const c = E.CARD[x.id]; if (c.token) continue; for (const t of E.tribesOf(c)) if (t !== 'ne' && (G.tribes || []).includes(t)) cnt[t] = (cnt[t] || 0) + (b.includes(x) ? 1 : 0.5); } // всадник в паре — за полсущества: места он не занимает
     const tr = Object.keys(cnt).sort((a, c) => cnt[c] - cnt[a])[0] || 'none';
     out.push({ sp: [...(SPW.get(p) || [])], place: p.place, hero: p.hero, pk: p.pw ? p.hero + '2' : p.hero, rel: b.flatMap((x) => (x.rel || []).map((y) => y.id)), relCh: RELS.get(p) || [], perkSrc: PERKS.get(p) || [], quest: p.quest ? p.quest.id + (p.quest.done ? '+' : '-') : null, qd: p.quest ? p.quest.d || 0 : null, omen2: G.omen2 || null, perks: p.perks || [], omen: G.omen || null, tribe: tr, lvl: p.bot, cards: [...new Set(b.concat(b.filter((m) => m.rd).map((m) => m.rd)).filter((x) => !E.CARD[x.id].token).map((x) => x.id))], tribes: G.tribes, round: G.round, grow: p.balGrow || null, guest: p.balGuest || [], place0: E.placeOf(G), buy: BUY.get(p) || {} });
   }

@@ -61,7 +61,8 @@ const J = JSON.stringify;
   }, n);
   const finish = (p) => p.evaluate(() => { const G = App.ctrl.G; G.players[0].hp = 1; for (let i = 0; i < 40 && G.phase !== 'over'; i++) { const me = App.ctrl.view().me; if (me.disc) App.ctrl.act({ t: 'pick', u: me.disc[0].u }); markFight(App.ctrl.gid, G.round); App.ctrl.act({ t: 'ready' }); closeSheet(); } return { over: G.phase, res: G.rateRes }; });
   const sheet = (p, re, ms) => p.waitForFunction((re) => { const s = document.querySelector('#sheet'); return !s.hidden && new RegExp(re).test(s.textContent); }, re, { timeout: ms || 5000 }).then(() => true, () => false);
-  const noSheet = async (p) => { await nap(900); return p.evaluate(() => !sheetOpen()); };
+  // вопроса облака нет: ни окна, ни отложенного (clPend ждёт, пока закроют другое окно). Прочие окна игры не в счёт
+  const noSheet = async (p) => { await nap(900); return p.evaluate(() => !clPend && !document.querySelector('#clHere, #clThere, #clGo, #clMenu')); };
   const solo = async (p) => { const G = await get(p, 'solo'); return G && [G.seed, G.round].join(); };
   const clean = (S) => Object.values(S.db).every((d) => !zlib.inflateSync(Buffer.from(d.data, 'base64url')).toString().includes(NAME));
 
@@ -281,7 +282,7 @@ const J = JSON.stringify;
       if (side === 'here') { await day(a); so = await start(b); await turn(b, 1); } else { so = await start(a); await turn(a, 1); await day(b); }
       await menu(a); await login(a, A); await menu(b); await login(b, A);
       ok(await sheet(b, 'Какую партию продолжить'), side + ': вопрос'); await b.click(side === 'here' ? '#clHere' : '#clThere'); await push(b); await pull(a);
-      ok(await a.evaluate(() => !sheetOpen()) && await noSheet(b), side + ': повторно не спрашивает');
+      ok(await noSheet(a) && await noSheet(b), side + ': повторно не спрашивает');
       ok((await solo(a) || '').startsWith(so + ',') && (await solo(b) || '').startsWith(so + ',') && rec(S).s.seed === so, side + ': обычная партия — везде');
       ok(await canDay(a) === 'Начать' && await canDay(b) === 'Начать', side + ': испытание можно начать на обоих устройствах');
       await pull(b); await push(a); ok(await noSheet(b) && await noSheet(a) && rec(S).s.seed === so && !rec(S).y.length, side + ': и потом не вернулось само');

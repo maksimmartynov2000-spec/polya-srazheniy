@@ -241,10 +241,10 @@ async function views() {
       await page.evaluate(() => showCatalog(showMenu));
       await shot(page, `${name}-${scheme}-10catalog`);
       await layout(page, L + ' существа');
-      for (const tab of ['sl', 'gb', 'gi', 'ne', 'sp', 'heroes', 'ally']) {
+      for (const tab of ['sl', 'gb', 'gi', 'zo', 'na', 'bu', 'og', 'ne', 'sp', 'heroes', 'places']) {
         await page.evaluate((t) => showCatalog(showMenu, t), tab);
         await sleep(60);
-        if (['gb', 'gi', 'sp', 'ally'].includes(tab)) await shot(page, `${name}-${scheme}-10catalog-${tab}`);
+        if (['gb', 'gi', 'na', 'sp', 'heroes', 'places'].includes(tab)) await shot(page, `${name}-${scheme}-10catalog-${tab}`);
         await layout(page, L + ' существа: ' + tab);
       }
       const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !FIGS[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !HERO_FIG[h.id]).map((h) => h.id)));
@@ -471,6 +471,7 @@ async function modules() {
   for (const [w, h, nm] of [[852, 393, 'iphone15'], [667, 375, 'iphone-se']]) {
     const { ctx, page, errs } = await open(w, h);
     await page.click('#mNew');
+    await page.click('#ngModsSet button[data-s="own"]');
     for (const k of ['q', 'b', 'o', 'r']) await page.click(`#ngMods button[data-k="${k}"]`);
     ok(await page.evaluate(() => SET.mods.q && SET.mods.b && SET.mods.o && SET.mods.r), `${nm}: четыре переключателя включаются`);
     await shot(page, `${nm}-mods-new`);
@@ -967,7 +968,7 @@ async function splash() {
         crown: Math.abs(crown.left + crown.width / 2 - innerWidth / 2) < 6 && crown.bottom < h1.top + 10,
       };
     });
-    v.pet = mid.n === 16 && mid.first > 0.9 && mid.last < 0.1;
+    v.pet = mid.n === 20 && mid.first > 0.9 && mid.last < 0.1;
     if ([393, 1194].includes(w) || (w === 852 && h === 393)) { await sleep(150); await shot(page, `splash-${w}x${h}`); }
     await ctx.close();
     return [`${w}×${h}`, v, errs];
@@ -1254,14 +1255,15 @@ async function polish() {
 }
 
 // Единый вид (версия 36): под каждым экраном — деревянный стол, текст читается в обеих темах (контраст не ниже 4,5; крупный — 3)
-// «Версия 38»: Громадины и Кровь на столе, Засада в бою, союзы, гость, рост героя, места
+// «Версия 38»: Громадины и Кровь на столе, Засада в бою, гость, рост героя, места
 async function v14() {
-  console.log('Новые фракции, союзы, гость, рост героя, места боя:');
+  console.log('Громадины, Кровь, Засада, гость, рост героя, места боя:');
   const one = async (w, h, scheme) => {
     const { ctx, page, errs } = await open(w, h, scheme);
     const L = `${w}×${h}`, name = `v14-${w}x${h}`;
     await page.evaluate(() => showMenu());
     await page.click('#mNew');
+    await page.click('#ngModsSet button[data-s="own"]');
     for (const k of ['h', 'g', 'p']) await page.click(`#ngMods button[data-k="${k}"]`);
     await layout(page, `${L}: новая партия, семь переключателей`);
     await shot(page, name + '-new');
@@ -1287,7 +1289,7 @@ async function v14() {
     const t = await page.evaluate(() => {
       const c = (id) => document.querySelector(`#zBoard .card[data-id="${id}"]`).getBoundingClientRect(), P = App.ctrl.G.players[0];
       const cost = document.querySelector('#zShop .card[data-id="va_ancient"] .scost');
-      return { big: c('gi_titan').width / c('rb_purse').width, cost: cost && cost.textContent.trim(), blood: String(CARD.va_ancient.blood), marks: allyMarks(App.view), slots: slotsOf(P.board) };
+      return { big: c('gi_titan').width / c('rb_purse').width, cost: cost && cost.textContent.trim(), blood: String(CARD.va_ancient.blood), slots: slotsOf(P.board) };
     });
     ok(t.big > 1.9 && t.slots === 7, `${L}: Громадина занимает два места (${t.big.toFixed(2)} ширины)`);
     ok(t.cost && t.cost.startsWith(t.blood), `${L}: на карте — цена Кровью (${t.cost})`);
@@ -1306,10 +1308,10 @@ async function v14() {
     ok(new Set(said).size === said.length, `${L}: свойства в окне объяснены по одному разу (${said.join(', ')})`);
     await page.click('#aFirst');
     ok(await page.evaluate(() => App.ctrl.G.players[0].hand.find(isAmb).id === 'rb_cutthroat'), `${L}: «Выйти из Засады первым»`);
-    // союзы и место боя в сводке
+    // место боя в сводке
     await page.evaluate(() => { closeSheet(); modsSheet(App.view); });
     await sleep(300);
-    ok(await page.evaluate(() => document.querySelectorAll('#sheet .modrow.ally').length === 5 && /Место боя/.test(document.querySelector('#sheet').textContent)), `${L}: сводка — пять союзов и место боя`);
+    ok(await page.evaluate(() => /Место боя/.test(document.querySelector('#sheet').textContent)), `${L}: сводка — место боя`);
     await layout(page, `${L}: сводка`);
     await shot(page, name + '-mods');
     // гость и рост героя
@@ -1349,6 +1351,149 @@ async function v14() {
     await ctx.close();
   };
   await Promise.all([one(393, 852, 'light'), one(852, 393, 'dark'), one(667, 375, 'light')]);
+}
+
+// «Версия 39»: готовые наборы правил, выбор героя по фракциям, Постройки, посадка верхом, туча и огонь в бою, заклинание при обновлении
+async function v15() {
+  console.log('Версия 39: Зодчие, Наездники, Повелители бури, Огнепоклонники:');
+  const one = async (w, h, scheme) => {
+    const { ctx, page, errs } = await open(w, h, scheme);
+    const L = `${w}×${h}`, name = `v15-${w}x${h}`;
+    await page.evaluate(() => { delete SET.mset; SET.mods = {}; showMenu(); });
+    await page.click('#mNew');
+    // готовые наборы
+    const sets = {};
+    for (const k of ['none', 'all', 'rnd', 'own']) {
+      await page.click(`#ngModsSet button[data-s="${k}"]`);
+      sets[k] = await page.evaluate(() => { const m = modsOpt(); return [m ? MOD_KEYS.filter((x) => m[x]).length : 0, !document.querySelector('#ngMods').hidden]; });
+    }
+    ok(JSON.stringify(sets) === JSON.stringify({ none: [0, false], all: [7, false], rnd: [3, false], own: [0, true] }), `${L}: наборы правил — классика, всё, случайные три, свой ${JSON.stringify(sets)}`);
+    await page.click('#ngMods button[data-k="q"]');
+    ok(await page.evaluate(() => modsOpt().q && !modsOpt().b && /Подвиги/.test(document.querySelector('#ngModsSet [data-s="own"]').textContent)), `${L}: свой набор — выбранное видно в кнопке`);
+    await page.click('#ngModsSet button[data-s="none"]');
+    await sleep(250);
+    await layout(page, `${L}: новая партия, наборы`);
+    await shot(page, name + '-new');
+    // выбор героя: двое из фракций партии, третий — полезен с любыми
+    const heroes = await page.evaluate(() => {
+      closeSheet();
+      const bad = [];
+      for (let s = 1; s < 60; s++) {
+        const G = newGame({ seed: s, players: [{ name: 'Вы', bot: 0 }].concat(BOT_NAMES.slice(0, 7).map((name) => ({ name, bot: 2 }))) });
+        const o = G.players[0].heroOpts, own = o.filter((id) => G.tribes.includes(HERO[id].tribe));
+        if (o.length !== 3 || own.length < 2 || o.some((id) => HERO[id].needs && !G.tribes.includes(HERO[id].needs))) bad.push(s + ': ' + o.join());
+      }
+      return bad;
+    });
+    ok(!heroes.length, `${L}: двое из трёх героев — из фракций партии ${heroes.slice(0, 3).join('; ')}`);
+    await page.evaluate(() => {
+      const G = newGame({ seed: 91, players: [{ name: 'Вы', bot: 0 }].concat(BOT_NAMES.slice(0, 7).map((name) => ({ name, bot: 2 }))), tribes: ['zo', 'na', 'bu', 'og', 'gr'] });
+      G.players[0].heroOpts = ['gijom', 'velimira', 'baltazar'];
+      App.ctrl = soloCtrl(G); App.update();
+    });
+    await sleep(500);
+    await layout(page, `${L}: выбор героя`);
+    await shot(page, name + '-heroes');
+    await page.evaluate(() => {
+      const G = App.ctrl.G, P = G.players[0];
+      act(G, 0, { t: 'hero', id: 'baltazar', pw: 0 });
+      for (const m of P.shop) if (!m.sp) poolReturn(G, m);
+      G.round = 7; P.tier = 5; P.gold = 9; P.hp = 25; P.choice = null; P.volt = 4;
+      P.board = ['zo_dungeon', 'gr_centaur', 'zo_ballista', 'og_volcano', 'bu_caller'].map((id) => mkMinion(G, id, 0));
+      P.board[0].fl = 3; P.board[2].fl = 2;
+      P.hand = ['na_archer', 'na_squire', 'zo_bell'].map((id) => mkMinion(G, id, 0));
+      P.shop = ['zo_citadel', 'na_guard', 'bu_knight', 'og_bird'].map((id) => mkMinion(G, id, 0)).concat(P.shop.filter((m) => m.sp));
+      App.ctrl.save(); App.update();
+    });
+    await sleep(2600);
+    await page.evaluate(() => closeSheet());
+    await tableFits(page, `${L}: Постройки на столе`);
+    await layout(page, `${L}: Постройки на столе`);
+    await shot(page, name + '-table');
+    const t = await page.evaluate(() => {
+      const c = (id) => document.querySelector(`#zBoard .card[data-id="${id}"]`);
+      return { full: c('zo_dungeon').querySelectorAll('.flr i.on').length, two: c('zo_ballista').querySelectorAll('.flr i.on').length, volt: (document.querySelector('.lbx.vt') || {}).textContent || '' };
+    });
+    ok(t.full === 3 && t.two === 2, `${L}: этажи на карточке (${t.full} и ${t.two})`);
+    ok(/14/.test(t.volt), `${L}: сила молнии видна в таверне («${t.volt}»)`);
+    // обновление меняет и заклинание
+    const sp = await page.evaluate(() => { const P = App.ctrl.G.players[0], seen = new Set(); let got = 0; for (let i = 0; i < 6; i++) { const u = P.shop.find((m) => m.sp).u; P.gold = 9; App.ctrl.act({ t: 'roll' }); const n = P.shop.find((m) => m.sp); if (n && n.u !== u) got++; if (n) seen.add(n.id); } P.gold = 9; return [got, seen.size]; });
+    ok(sp[0] === 6 && sp[1] > 1, `${L}: новое заклинание при каждом обновлении (${sp.join(', ')})`);
+    await sleep(700);
+    // посадка верхом: перетащить всадника на середину карточки, потом — через окно
+    const at = (z, id) => page.evaluate(([zz, i]) => { const b = document.querySelector(`#${zz} .card[data-id="${i}"]`).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, [z, id]);
+    const [x0, y0] = await at('zHand', 'na_archer'), [x1, y1] = await at('zBoard', 'gr_centaur');
+    await page.mouse.move(x0, y0); await page.mouse.down();
+    await page.mouse.move(x0 + 5, y0 - 12, { steps: 3 });
+    await page.mouse.move(x1, y1, { steps: 10 });
+    await sleep(120);
+    ok(await page.evaluate(() => { const c = document.querySelector('#zBoard .card[data-id="gr_centaur"]'); return c.classList.contains('can-ride') && /Щит/.test((c.querySelector('.mnt') || {}).textContent || ''); }), `${L}: пока тащат всадника, на скакуне виден его бонус`);
+    await shot(page, name + '-drag');
+    await page.mouse.up();
+    await sleep(500);
+    ok(await page.evaluate(() => { const m = App.ctrl.G.players[0].board.find((x) => x.id === 'gr_centaur'); return m.rd && m.rd.id === 'na_archer' && !!document.querySelector('#zBoard .card[data-id="gr_centaur"] .rdr'); }), `${L}: всадник сел верхом перетаскиванием`);
+    await page.evaluate(() => cardTap('hand', App.ctrl.G.players[0].hand.find((m) => m.id === 'na_squire').u));
+    await sleep(250);
+    await layout(page, `${L}: окно всадника`);
+    await page.click('#aRide');
+    await sleep(250);
+    await layout(page, `${L}: на кого посадить`);
+    await shot(page, name + '-ride');
+    ok(await page.evaluate(() => [...document.querySelectorAll('#sheet .card')].map((c) => c.dataset.id).sort().join() === 'bu_caller,og_volcano'), `${L}: предлагаются только те, на кого можно сесть`);
+    await page.click('#sheet .card[data-id="bu_caller"]');
+    await sleep(400);
+    ok(await page.evaluate(() => App.ctrl.G.players[0].board.find((x) => x.id === 'bu_caller').rd.id === 'na_squire'), `${L}: всадник сел верхом через окно`);
+    await tableFits(page, `${L}: пары на столе`);
+    await page.evaluate(() => cardTap('board', App.ctrl.G.players[0].board.find((m) => m.rd).u));
+    await sleep(250);
+    ok(await page.evaluate(() => /Бонус скакуна/.test(document.querySelector('#sheet').textContent) && /Конный лучник/.test(document.querySelector('#sheet').textContent)), `${L}: в окне пары — кто едет и какой бонус`);
+    await layout(page, `${L}: окно пары`);
+    // бой: туча, огонь, Темница; поворот экрана
+    await page.evaluate(() => {
+      closeSheet();
+      const G = App.ctrl.G, P = G.players[0];
+      const enemy = ['zo_watch', 'gr_centaur', 'bu_wolf', 'og_salam', 'zo_bastion', 'na_pony'];
+      for (const q of G.players) if (q !== P) { q.choice = null; q.disc = null; q.discQ = []; q.tier = 5; q.hand = []; q.board = enemy.map((id) => { const m = mkMinion(G, id, 0); if (!isBuild(m)) { m.atk += 4; m.hp += 14; } return m; }); }
+      for (const m of P.board) if (!isBuild(m)) m.hp += 16;
+      G.players.forEach((q) => { if (q !== P) { q.bot = 0; q.ready = true; } }); // соперники стол не меняют
+      window.__ev = {}; SET.speed = 3;
+      App.update(); App.ctrl.act({ t: 'ready' });
+    });
+    ok(await until(page, () => App.screen === 'fight', null, 12000), `${L}: бой начался`);
+    const kinds = await page.evaluate(() => { const f = App.view.fight, o = {}; for (const e of f.log) o[e.e] = (o[e.e] || 0) + 1; return o; });
+    ok(kinds.jail && kinds.burn && kinds.scorch && kinds.cloud && kinds.bolt && kinds.mount === undefined, `${L}: в бою есть Темница, огонь и молния ${JSON.stringify(kinds)}`);
+    const saw = { bars: 0, flame: 0, cloud: 0, over: [], turned: 0 };
+    for (let i = 0; i < 90; i++) {
+      const r = await page.evaluate(() => {
+        if (App.screen !== 'fight') return null;
+        const vis = (e) => !!e && !e.hidden && e.getBoundingClientRect().width > 0;
+        const cl = ['#cl0', '#cl1'].map((s) => document.querySelector(s)).filter(vis);
+        const dots = cl.flatMap((c) => { const d = [...c.querySelectorAll('.cp > i')].map((x) => x.offsetTop); return d.length && Math.max(...d) - Math.min(...d) > 2 ? ['точки ' + d.join()] : []; }); // offsetTop — без «прыжка» точки при заряде
+        for (const c of cl) { const b = c.getBoundingClientRect(); if (b.left < -1 || b.right > innerWidth + 1 || b.top < -1 || b.bottom > innerHeight + 1) dots.push([b.left, b.top, b.right, b.bottom].map(Math.round).join() + ' на экране ' + innerWidth + '×' + innerHeight); }
+        return { bars: document.querySelectorAll('#fight .bars').length, flame: document.querySelectorAll('#fight .flm').length, cloud: cl.length, over: dots, end: !!document.querySelector('#fNext') };
+      });
+      if (!r) break;
+      for (const k of ['bars', 'flame', 'cloud']) saw[k] = Math.max(saw[k], r[k]);
+      for (const x of r.over) saw.over.push(`шаг ${i}: ${x}`);
+      if (i === 6) await shot(page, name + '-fight');
+      if (i === 12) { await page.setViewportSize({ width: h, height: w }); saw.turned = 1; await sleep(400); await shot(page, name + '-turn'); }
+      if (i === 20) await page.setViewportSize({ width: w, height: h });
+      if (r.end) break;
+      await sleep(260);
+    }
+    ok(saw.bars && saw.flame && saw.cloud === 2, `${L}: решётка, огонь и обе тучи видны ${JSON.stringify(saw)}`);
+    ok(!saw.over.length, `${L}: заряды тучи — одной строкой и на экране ${saw.over.slice(0, 4).join('; ')}`);
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate(() => { const s = document.querySelector('#fSkip'); if (s) s.click(); });
+    ok(await until(page, () => !!document.querySelector('#fNext'), null, 9000), `${L}: бой закончен`);
+    // справочник: бонусы скакунов всех фракций
+    await page.evaluate(() => showCatalog(showMenu, 'na'));
+    ok(await page.evaluate(() => document.querySelectorAll('.mounts .ptrow').length === TRIBE_IDS.length + 1), `${L}: в справочнике — бонусы скакунов всех фракций`);
+    ok(!errs.length, `${L}: без ошибок JS ${errs.join('; ')}`);
+    await ctx.close();
+  };
+  await Promise.all([one(393, 852, 'light'), one(852, 393, 'dark'), one(667, 375, 'light')]);
+  await Promise.all([one(834, 1194, 'light'), one(1440, 900, 'dark')]);
 }
 
 // «Испытание дня»: одна попытка, итог, второй игрок, брошенная партия
@@ -1462,14 +1607,15 @@ async function look() {
     await go('существа', () => showCatalog(showMenu, 'gb'));
     await go('герои', () => showCatalog(showMenu, 'heroes'));
     await go('реликвии', () => showCatalog(showMenu, 'rel'));
-    await go('союзы и места', () => showCatalog(showMenu, 'ally'));
+    await go('места', () => showCatalog(showMenu, 'places'));
+    await go('Наездники', () => showCatalog(showMenu, 'na'));
     await go('испытание', () => { store.set('daily', [{ d: '2026-12-01', p: 2, h: 'marika', n: 13, t: 1, o: 5, ot: 2 }, { d: '2026-12-02', p: 7, h: 'ursula', n: 9, t: 3, o: 3, ot: 4 }, { d: '2026-12-03', p: 4, h: 'kazimir', n: 12, t: 5 }]); showMenu(); dailySheet(); });
     await go('испытание, место второго', () => { closeSheet(); dailyRival('2026-12-02', dailySheet); });
     await go('испытание сыграно', () => { closeSheet(); store.set('daily', [{ d: today(), p: 1, h: 'marika', n: 13, t: 1 }]); dailySheet(); });
     await page.evaluate(() => { store.del('daily'); closeSheet(); });
     await go('настройки', () => showSettings(showMenu));
     await go('сеть', () => netMenu('mqtt'));
-    await go('новая партия', () => { showMenu(); SET.mods = { q: true, b: true }; newGameSheet(); });
+    await go('новая партия', () => { showMenu(); SET.mods = { q: true, b: true }; SET.mset = 'own'; newGameSheet(); });
     await go('рейтинговая', () => { closeSheet(); ratedSheet(); });
     await go('вопрос', () => { closeSheet(); confirmSheet('Сбросить рейтинг?', 'Рейтинг вернётся к 1000.', 'Сбросить', () => {}, true); });
     await go('облако', () => { closeSheet(); showMenu(); cloudSheet(); });
@@ -1485,6 +1631,10 @@ async function look() {
     await go('существо', () => { const G = App.ctrl.G, P = G.players[0]; P.disc = null; P.discQ = []; P.board = [mkMinion(G, 'gr_centaur', 0)]; App.update(); closeSheet(); cardTap('board', P.board[0].u); });
     await go('соперник', () => { closeSheet(); playerInfo(1); });
     await go('новые карты', () => { closeSheet(); const G = App.ctrl.G, P = G.players[0]; P.board = ['gi_titan', 'rb_king'].map((id) => mkMinion(G, id, 0)); P.hand = ['rb_archer', 'rb_cutthroat'].map((id) => mkMinion(G, id, 0)); P.shop = [mkMinion(G, 'va_ancient', 0)]; P.hp = 20; App.update(); closeSheet(); cardTap('shop', P.shop[0].u); });
+    await go('версия 39', () => { closeSheet(); const G = App.ctrl.G, P = G.players[0]; P.board = ['zo_watch', 'gr_centaur', 'bu_wolf', 'og_salam'].map((id) => mkMinion(G, id, 0)); P.board[0].fl = 3; putRider(P.board[1], mkMinion(G, 'na_guard', 0)); P.hand = ['na_archer'].map((id) => mkMinion(G, id, 0)); P.volt = 7; App.update(); closeSheet(); });
+    await go('пара', () => cardTap('board', App.ctrl.G.players[0].board[1].u));
+    await go('на кого посадить', () => { closeSheet(); cardTap('hand', App.ctrl.G.players[0].hand[0].u); document.querySelector('#aRide').click(); });
+    await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hand = ['rb_archer', 'rb_cutthroat'].map((id) => mkMinion(G, id, 0)); App.update(); });
     await go('Засада в руке', () => { closeSheet(); cardTap('hand', App.ctrl.G.players[0].hand[1].u); });
     await go('сводка', () => { closeSheet(); App.ctrl.G.mods = { h: true, g: true, p: true, q: true }; App.update(); closeSheet(); modsSheet(App.view); });
     await go('гость', () => { closeSheet(); const G = App.ctrl.G, P = G.players[0]; P.choice = null; G.guest = 'taxman'; offerGuest(G, P); App.sotWait = 0; App.update(); });
@@ -1504,7 +1654,7 @@ async function look() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, v14, daily };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, v14, v15, daily };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();
