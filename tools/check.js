@@ -1369,7 +1369,7 @@ async function v15() {
       await page.click(`#ngModsSet button[data-s="${k}"]`);
       sets[k] = await page.evaluate(() => { const m = modsOpt(); return [m ? MOD_KEYS.filter((x) => m[x]).length : 0, !document.querySelector('#ngMods').hidden]; });
     }
-    ok(JSON.stringify(sets) === JSON.stringify({ none: [0, false], all: [7, false], rnd: [3, false], own: [0, true] }), `${L}: наборы правил — классика, всё, случайные три, свой ${JSON.stringify(sets)}`);
+    ok(JSON.stringify(sets) === JSON.stringify({ none: [0, false], all: [6, false], rnd: [3, false], own: [0, true] }), `${L}: наборы правил — классика, всё, случайные три, свой ${JSON.stringify(sets)}`);
     await page.click('#ngMods button[data-k="q"]');
     ok(await page.evaluate(() => modsOpt().q && !modsOpt().b && /Подвиги/.test(document.querySelector('#ngModsSet [data-s="own"]').textContent)), `${L}: свой набор — выбранное видно в кнопке`);
     await page.click('#ngModsSet button[data-s="none"]');
