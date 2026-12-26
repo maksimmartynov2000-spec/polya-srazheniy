@@ -1439,7 +1439,8 @@ async function v15() {
     await sleep(250);
     await layout(page, `${L}: на кого посадить`);
     await shot(page, name + '-ride');
-    ok(await page.evaluate(() => [...document.querySelectorAll('#sheet .card')].map((c) => c.dataset.id).sort().join() === 'bu_caller,og_volcano'), `${L}: предлагаются только те, на кого можно сесть`);
+    ok(await page.evaluate(() => [...document.querySelectorAll('#sheet .card')].map((c) => c.dataset.id).sort().join() === 'bu_caller,gr_centaur,og_volcano'), `${L}: предлагаются только те, на кого можно сесть`);
+    ok(await page.evaluate(() => /Сменить:/.test(document.querySelector('#sheet .card[data-id="gr_centaur"]').parentNode.textContent) && /прежний всадник уйдёт/.test(document.querySelector('#sheet').textContent)), `${L}: на паре — сменить всадника`);
     await page.click('#sheet .card[data-id="bu_caller"]');
     await sleep(400);
     ok(await page.evaluate(() => App.ctrl.G.players[0].board.find((x) => x.id === 'bu_caller').rd.id === 'na_squire'), `${L}: всадник сел верхом через окно`);

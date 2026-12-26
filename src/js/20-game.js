@@ -1101,7 +1101,7 @@ function act0(G, pid, a) {
       heroHook(G, P, 'buy', m);
       checkTriple(G, P);
       // купить и сразу выставить или слить (перетащили из витрины на стол)
-      if (a.onto != null && P.hand.includes(m) && (CARD[m.id].merge || isRider(m))) return act(G, pid, { t: 'play', u: m.u, onto: a.onto });
+      if (a.onto != null && P.hand.includes(m) && (CARD[m.id].merge || (isRider(m) && P.board.some((x) => x.u === a.onto && canSeat(P.board, x))))) return act(G, pid, { t: 'play', u: m.u, onto: a.onto });
       if (a.at != null && P.hand.includes(m) && hasRoom(P.board, m)) return act(G, pid, { t: 'play', u: m.u, at: a.at });
       return { ok: true };
     }
@@ -1354,7 +1354,7 @@ function resolveRound(G) {
     // Хранитель казны (7-й уровень): неистраченное золото — на следующий ход
     { const tr = P.board.find((m) => m.id === 'mg_treasurer'), kg = moreFrom(G, P.board, 'mg_treasurer'); if (tr && rest > 0) { const n = Math.min(rest, 5 * kg); P.bank = (P.bank || 0) + n; fxLog(P, { s: tr.u, k: 'bank', n }); } }
     // Торвальд: до 2 (усиленная сила — 5) неистраченных золотых
-    { const n = Math.min(rest, [0, 2, 5][pwN(P, 'torvald2')]); if (n > 0) { P.bank = (P.bank || 0) + n; fxLog(P, { s: 'hero', k: 'bank', n }); } }
+    { const n = Math.min(rest, [0, 3, 6][pwN(P, 'torvald2')]); if (n > 0) { P.bank = (P.bank || 0) + n; fxLog(P, { s: 'hero', k: 'bank', n }); } }
     fitSmall(P);
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
