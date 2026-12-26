@@ -94,6 +94,51 @@ function modsOpt() {
 // для комнаты: чем играем, словами
 const modsLine = () => { const c = modSet(); return c === 'none' ? '' : c === 'rnd' ? 'три случайных правила' : c === 'all' ? 'все семь правил' : MOD_CHOICE.filter(([k]) => setMods()[k]).map(([, t]) => t).join(', '); };
 
+// фракции новой партии: случайные или свой выбор (SET.tset — 'own', SET.tpick — до пяти; недостающие — случайные).
+// Для партии с ботами и комнаты; в рейтинговой и в испытании дня фракции всегда случайные
+const TR_MAX = RULES.tribesPerGame;
+const setPick = () => (SET.tpick = [...new Set(Array.isArray(SET.tpick) ? SET.tpick : [])].filter((t) => TRIBE_IDS.includes(t)).slice(0, TR_MAX));
+const tribesOpt = () => (SET.tset === 'own' ? setPick().slice() : []);
+const pickNote = () => { const l = setPick().map((t) => TRIBES[t].name); return !l.length ? 'Отметьте до пяти ниже' : l.length > 3 ? `${l.slice(0, 2).join(', ')} и ещё ${l.length - 2}` : l.join(', '); };
+const pickCount = () => { const n = setPick().length; return !n ? 'Пока не отмечена ни одна — все пять будут случайными.' : n === TR_MAX ? 'Отмечены все пять.' : `Отмечено ${n} из ${TR_MAX}, остальные — случайные.`; };
+function pickHTML(id) {
+  const own = SET.tset === 'own', l = setPick();
+  return `<div class="modset" id="${id}Set">${[['rnd', 'Случайные', 'Каждую партию — другие пять'], ['own', 'Свой выбор', pickNote()]].map(([k, t, h]) => `<button type="button" data-s="${k}" aria-pressed="${(k === 'own') === own}"><b>${t}</b><span>${h}</span></button>`).join('')}</div>`
+    + `<div class="trpick" id="${id}"${own ? '' : ' hidden'}><div class="trg">${TRIBE_IDS.map((t) => `<button type="button" class="tr-${t}" data-t="${t}" aria-pressed="${l.includes(t)}" aria-label="${TRIBES[t].name}: ${esc(TRIBES[t].hint)}"><span class="pti">${glyph('t_' + t)}</span><b>${tribeShort(t)}</b></button>`).join('')}</div>`
+    + `<p class="hint trn" aria-live="polite">${pickCount()}</p><div class="tracts"><button type="button" class="btn sec" data-a="fill">Дополнить случайными</button><button type="button" class="btn sec" data-a="clear">Снять все</button></div></div>`;
+}
+function bindPick(id, fn) {
+  const box = $('#' + id), sets = $$('#' + id + 'Set button'), note = $('.trn', box), fill = $('[data-a="fill"]', box), clear = $('[data-a="clear"]', box);
+  const draw = (say, only) => {
+    const l = setPick();
+    $$('.trg button', box).forEach((b) => b.setAttribute('aria-pressed', String(l.includes(b.dataset.t))));
+    box.classList.toggle('full', l.length === TR_MAX);
+    fill.disabled = l.length === TR_MAX; clear.disabled = !l.length;
+    note.innerHTML = only ? say : (say ? say + ' ' : '') + pickCount();
+    $('[data-s="own"] span', $('#' + id + 'Set')).textContent = pickNote();
+  };
+  const save = (l, say) => { SET.tpick = l; saveSettings(); draw(say); if (fn) fn(); };
+  sets.forEach((b) => b.addEventListener('click', () => {
+    SET.tset = b.dataset.s;
+    sets.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    box.hidden = SET.tset !== 'own';
+    if (!box.hidden && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: RM() ? 'auto' : 'smooth' });
+    saveSettings();
+    if (fn) fn();
+  }));
+  $$('.trg button', box).forEach((b) => b.addEventListener('click', () => {
+    const l = setPick(), t = b.dataset.t, say = `<b>${TRIBES[t].name}</b> — ${esc(TRIBES[t].hint)}.`;
+    if (l.includes(t)) save(l.filter((x) => x !== t));
+    else if (l.length < TR_MAX) save(l.concat(t), say);
+    else draw('<b>Уже пять.</b> Чтобы взять другую, снимите одну из отмеченных.', true);
+  }));
+  fill.addEventListener('click', () => { const l = setPick(); save(l.concat(rngFrom({ s: newSeed() }, 's').shuffle(TRIBE_IDS.filter((t) => !l.includes(t)))).slice(0, TR_MAX)); });
+  clear.addEventListener('click', () => save([]));
+  draw();
+}
+// для комнаты: какие фракции выбрал хозяин, словами
+const tribesLine = () => { const l = tribesOpt(); return !l.length ? '' : l.map((t) => TRIBES[t].name).join(', ') + (l.length < TR_MAX ? ', остальные — случайные' : ''); };
+
 function bindSeg(id, fn) {
   const box = $('#' + id);
   $$('button', box).forEach((b) => b.addEventListener('click', () => {
@@ -106,9 +151,11 @@ function newGameSheet() {
   const s = openSheet(`<h2>Новая партия</h2>
     <div class="field"><label for="nmIn">Ваше имя</label><input type="text" id="nmIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
     <div class="field"><label>Боты</label>${segHTML('botSeg', BOT_CHOICE, SET.bots)}<div class="hint">7 ботов. Сильные собирают связки и тройки, вовремя улучшают таверну и продумывают расстановку.</div></div>
+    <div class="field"><label>Фракции</label>${pickHTML('ngTr')}</div>
     <div class="field"><label>Дополнительно</label>${modsHTML('ngMods')}</div>
     <div class="acts stick"><button class="btn sec" data-close>Отмена</button><button class="btn" id="ngGo">Начать</button></div>`);
   bindSeg('botSeg', (v) => { SET.bots = +v; saveSettings(); });
+  bindPick('ngTr');
   bindMods('ngMods');
   $('#nmIn').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });
   $('#ngGo').onclick = () => {
@@ -218,7 +265,7 @@ function showRules(back) {
       <li>Три одинаковых существа (призванные тоже) сливаются в одно <b>золотое</b>: атака и здоровье вдвое больше, а его эффекты (Клич, Посмертие, «В конце хода» и другие) срабатывают ещё раз. Когда выставляете золотое, можно выбрать существо уровнем выше.</li>
       <li>Карты «срабатывают <b>ещё раз</b>» складываются: каждая даёт ещё одно срабатывание, золотая («ещё 2 раза») — ещё два, Дар — ещё одно. Два Глашатая — Клич срабатывает 3 раза; золотое существо и два Глашатая — 1 + 1 + 2 = 4 раза.</li>
       <li>Все игроки берут существ из общего запаса: если кто-то собирает тех же, вам их достанется меньше.</li>
-      <li>В каждой партии — пять фракций из двадцати (какие — видно при выборе героя и в меню партии) и Наёмники — они есть всегда.</li>
+      <li>В каждой партии — пять фракций из двадцати (случайные или те, что вы выбрали в «Новой партии»; какие — видно при выборе героя и в меню партии) и Наёмники — они есть всегда.</li>
       <li>В витрине всегда есть одно <b>заклинание</b> (справа). Новое приходит каждый ход и при каждом обновлении витрины; заморозка оставляет и его. Заклинание стоит своё число золотых и после покупки лежит в руке (занимает место, как существо). Примените его, когда захотите: перетащите из руки на стол или нажмите «Применить». Заклинания, которые срабатывают сами (Волшебный котёл и другие), показываются крупно — видно, какое сработало.</li>
       <li>Заклинание со значком <b>прицела</b> действует на выбранное существо: перетащите его на это существо (подходящие светятся) или нажмите «Применить» и выберите. У каждой фракции есть два своих заклинания — они бывают в витрине, только если фракция есть в партии; знак фракции — в углу карточки.</li>
     </ul></div>

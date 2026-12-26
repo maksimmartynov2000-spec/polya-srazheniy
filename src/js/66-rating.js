@@ -54,7 +54,7 @@ function ratedSheet() {
   const cal = st.n < RATING_CALIB;
   const s = openSheet(`<h2>Рейтинговая партия</h2>
     <p>Ваш рейтинг: <b>${st.r}</b> ${leagueTag(st.r)}${cal ? ` · калибровка ${st.n} из ${RATING_CALIB}` : ''}</p>
-    <p class="muted">7 ботов из постоянного пула: пятеро близко к вашему рейтингу, один заметно сильнее, один слабее. Места 1–4 поднимают рейтинг, 5–8 — опускают; сколько — зависит от рейтингов соперников.${cal ? ' В калибровке изменения вдвое больше.' : ''} Если бросить партию, засчитается худшее из возможных мест.</p>
+    <p class="muted">7 ботов из постоянного пула: пятеро близко к вашему рейтингу, один заметно сильнее, один слабее. Места 1–4 поднимают рейтинг, 5–8 — опускают; сколько — зависит от рейтингов соперников.${cal ? ' В калибровке изменения вдвое больше.' : ''} Если бросить партию, засчитается худшее из возможных мест. Фракции здесь всегда случайные.</p>
     <div class="field"><label for="rnIn">Ваше имя</label><input type="text" id="rnIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
     <div class="field"><label>Дополнительно</label>${modsHTML('rgMods')}</div>
     <div class="acts stick"><button class="btn sec" data-close>Отмена</button><button class="btn" id="rgGo">Начать</button></div>`);

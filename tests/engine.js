@@ -3347,6 +3347,25 @@ console.log('Испытание дня:');
   ok(E.mergeDaily(days.concat(['2027-03-01', '2027-03-02']).map((d) => x(d, 1, 1)), []).length === E.DAILY_MAX, 'Хранятся последние ' + E.DAILY_MAX + ' дней');
   ok(!E.dailyOk({ d: 'x', p: 1, t: 1 }) && !E.dailyOk(null) && !E.dailyOk({ d: D, p: 9, t: 1 }) && E.dailyOk(x(D, 8, 1)), 'Чужие и испорченные записи отсеиваются');
 }
+// ---------- свой выбор фракций (версия 41) ----------
+{
+  const J = JSON.stringify, N5 = E.RULES.tribesPerGame, T = E.TRIBE_IDS, mk = (o) => newGame(Object.assign({ players: NAMES8() }, o)), r = E.rngFrom({ s: 4101 }, 's');
+  let exact = 0, part = 0, pool = 0, own = 0, n = 0;
+  for (let i = 0; i < 120; i++) {
+    const want = r.shuffle(T.slice()).slice(0, i % (N5 + 1)), G = mk({ seed: 4100 + i, pick: want }); n++;
+    if (G.tribes.length === N5 && new Set(G.tribes).size === N5 && want.every((t) => G.tribes.includes(t))) part++;
+    if (want.length === N5 ? J(want.slice().sort()) === J(G.tribes.slice().sort()) : 1) exact++;
+    if (Object.keys(G.pool).every((id) => E.tribesOf(CARD[id]).some((t) => t === 'ne' || G.tribes.includes(t))) && G.tribes.every((t) => Object.keys(G.pool).some((id) => CARD[id].tribe === t))) pool++;
+    const o = G.players[0].heroOpts; if (new Set(o).size === 3 && o.filter((h) => G.tribes.includes(HERO[h].tribe)).length >= 2 && o.every((h) => !HERO[h].needs || G.tribes.includes(HERO[h].needs))) own++;
+  }
+  eq([exact, part, pool, own], [n, n, n, n], 'Свой выбор фракций: выбранные есть в партии, недостающие добраны, таверна и герои — под них');
+  eq(J(mk({ seed: 77 })), J(mk({ seed: 77, pick: [] })), 'Ничего не выбрано — партия та же, что и раньше');
+  eq(mk({ seed: 78, pick: ['og', 'og', 'xx', 'gr', 'ne'] }).tribes.filter((t) => t === 'og' || t === 'gr' || !T.includes(t)), ['gr', 'og'], 'Повторы, чужие имена и Наёмники в выборе не считаются');
+  eq(mk({ seed: 79, pick: T.slice(0, 9) }).tribes, T.slice(0, N5), 'Больше пяти фракций не бывает');
+  // партия с выбранными фракциями доигрывается
+  let done = 0; for (const pick of [['zo', 'na', 'bu', 'og', 'va'], ['po', 'in', 'bu', 'me', 'gi'], ['zo']]) { const G = newGame({ seed: 4300 + done, players: NAMES8(2).map((p) => Object.assign(p, { bot: 2 })), pick }); for (let k = 0; k < 80 && G.phase !== 'over'; k++) { for (const P of G.players) if (P.alive) { E.botTurn(G, P); P.ready = true; } E.resolveRound(G); } if (G.phase === 'over') done++; }
+  eq(done, 3, 'Партии с выбранными фракциями доигрываются');
+}
 BOTS.then((R) => {
   if (!N) { console.log(fails ? `\nНе прошли: ${fails} (прошли ${passed})` : `\nВсё прошло: ${passed} проверок (без партий ботов)`); process.exit(fails ? 1 : 0); }
   console.log('Партии ботами:');

@@ -1534,6 +1534,71 @@ async function counters() {
   await Promise.all([one([[1440, 900], [1194, 834], [834, 1194]]), one([[852, 393], [667, 375], [744, 1133]]), one([[393, 852], [375, 667], [360, 780]])]);
 }
 
+// свой выбор фракций: окно «Новая партия», рейтинговая партия, комната
+async function pick() {
+  console.log('Свой выбор фракций:');
+  const one = async (w, h, scheme) => {
+    const { ctx, page, errs } = await open(w, h, scheme);
+    const L = `${w}×${h}`, name = `pick-${w}x${h}`;
+    await page.click('#mNew');
+    ok(await page.evaluate(() => document.querySelector('#ngTr').hidden && !tribesOpt().length), `${L}: сначала — случайные`);
+    await page.click('#ngTrSet button[data-s="own"]');
+    await sleep(500);
+    ok(await page.evaluate(() => !document.querySelector('#ngTr').hidden && document.querySelectorAll('#ngTr .trg button').length === TRIBE_IDS.length && /случайными/.test(document.querySelector('.trn').textContent)), `${L}: «Свой выбор» — все двадцать фракций, пока не отмечено — случайные`);
+    const want = ['og', 'gr', 'zo', 'gb', 'va'];
+    for (const x of want.slice(0, 3)) await page.click(`#ngTr button[data-t="${x}"]`);
+    ok(await page.evaluate(() => /Отмечено 3 из 5/.test(document.querySelector('.trn').textContent) && /Зодчие/.test(document.querySelector('.trn').textContent)), `${L}: счёт и о чём фракция`);
+    for (const x of want.slice(3)) await page.click(`#ngTr button[data-t="${x}"]`);
+    await page.click('#ngTr button[data-t="po"]');
+    ok(await page.evaluate((w) => tribesOpt().join() === w.join() && /Уже пять/.test(document.querySelector('.trn').textContent) && document.querySelector('[data-a="fill"]').disabled, want), `${L}: шестая не добавляется и сказано почему`);
+    await layout(page, `${L}: выбор фракций`);
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.trg button')].filter((b) => { const n = b.querySelector('b').getBoundingClientRect(), r = b.getBoundingClientRect(); return n.left < r.left + 1 || n.right > r.right - 1; }).map((b) => b.textContent));
+    ok(!cut.length, `${L}: имена помещаются ${cut.join()}`);
+    await page.evaluate(() => document.querySelector('#ngTr').scrollIntoView({ block: 'center' })); await sleep(300);
+    await shot(page, name);
+    // снять, дополнить, убрать все
+    await page.click('#ngTr button[data-t="gb"]');
+    ok(await page.evaluate(() => tribesOpt().join() === 'og,gr,zo,va'), `${L}: повторное нажатие снимает`);
+    await page.click('#ngTr [data-a="fill"]');
+    ok(await page.evaluate(() => { const l = tribesOpt(); return l.length === 5 && ['og', 'gr', 'zo', 'va'].every((t) => l.includes(t)); }), `${L}: «Дополнить случайными» — пять, отмеченные на месте`);
+    await page.click('#ngTr [data-a="clear"]');
+    ok(await page.evaluate(() => !tribesOpt().length && document.querySelector('[data-a="clear"]').disabled), `${L}: «Снять все»`);
+    for (const x of want) await page.click(`#ngTr button[data-t="${x}"]`);
+    // запоминается
+    await page.reload(); await until(page, () => typeof App !== 'undefined' && App.screen === 'menu');
+    await page.click('#mNew');
+    ok(await page.evaluate((w) => tribesOpt().join() === w.join() && !document.querySelector('#ngTr').hidden, want), `${L}: выбор запомнился`);
+    await page.click('#ngGo');
+    await until(page, () => App.screen === 'heroes'); await sleep(400);
+    const G = await page.evaluate(() => ({ t: App.ctrl.G.tribes, n: document.querySelector('.ptribes').getAttribute('aria-label') }));
+    ok(G.t.slice().sort().join() === want.slice().sort().join() && ['Рыцари', 'Огнепоклонники', 'Зодчие', 'Гоблины', 'Вампиры'].every((x) => G.n.includes(x)), `${L}: в партии — выбранные пять (${G.t.join()})`);
+    await shot(page, name + '-heroes');
+    await page.click(HERO_BTN); await until(page, () => App.screen === 'game');
+    ok(await page.evaluate(() => App.view.me.shop.filter((m) => !m.sp).every((m) => tribesOf(CARD[m.id]).some((t) => t === 'ne' || App.ctrl.G.tribes.includes(t)))), `${L}: в таверне — существа этих фракций`);
+    // рейтинговая и испытание дня — по-прежнему случайные
+    const rnd = await page.evaluate(() => { const out = []; for (let i = 0; i < 4; i++) { App.ctrl.leave(); store.del('solo'); startRated(); out.push(App.ctrl.G.tribes.join()); } App.ctrl.leave(); store.del('solo'); const D = dailyGame(today(), '').tribes.join(); startDaily(); const same = App.ctrl.G.tribes.join() === D; App.ctrl.leave(); store.del('solo'); showMenu(); return [new Set(out).size, same]; });
+    ok(rnd[0] > 1 && rnd[1], `${L}: рейтинговая партия и испытание дня выбор не слушают ${JSON.stringify(rnd)}`);
+    ok(!errs.length, `${L}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  // комната: выбирает хозяин, гость видит
+  const room = async () => {
+    const A = await open(393, 852), B = await open(852, 393), pages = [A.page, B.page];
+    await fakeNet(A.ctx, pages); await fakeNet(B.ctx, pages); await installFake(A.page); await installFake(B.page);
+    const H = A.page, G = B.page;
+    await H.click('#mNet'); await H.fill('#nName', 'Аня'); await H.click('#nHost'); await until(H, () => App.screen === 'lobby');
+    const code = (await H.textContent('.code')).trim();
+    await G.click('#mNet'); await G.fill('#nName', 'Боря'); await G.fill('#nCode', code); await G.click('#nJoin'); await until(H, () => document.querySelectorAll('.pli').length === 2);
+    await H.click('#lbTrSet button[data-s="own"]'); for (const x of ['pe', 'na', 'jp']) await H.click(`#lbTr button[data-t="${x}"]`);
+    ok(await until(G, () => /Фракции: Драконы, Наездники, Нежить, остальные — случайные/.test(document.body.textContent), null, 6000), 'комната: гость видит, какие фракции выбрал хозяин');
+    await layout(H, 'комната: выбор фракций'); await shot(H, 'pick-room');
+    await H.click('#lbGo');
+    ok(await until(G, () => App.screen === 'heroes', null, 9000) && await G.evaluate(() => ['pe', 'na', 'jp'].every((t) => App.view.tribes.includes(t)) && App.view.tribes.length === 5), 'комната: выбранные фракции — в партии у гостя');
+    ok(!A.errs.length && !B.errs.length, `комната: без ошибок JS ${A.errs.concat(B.errs).join('; ')}`); await A.ctx.close(); await B.ctx.close();
+  };
+  await Promise.all([one(393, 852, 'light'), one(852, 393, 'dark'), one(1440, 900, 'light')]);
+  await Promise.all([one(667, 375, 'light'), one(834, 1194, 'dark'), room()]);
+}
+
 // «Испытание дня»: одна попытка, итог, второй игрок, брошенная партия
 async function daily() {
   console.log('Испытание дня:');
@@ -1653,7 +1718,7 @@ async function look() {
     await page.evaluate(() => { store.del('daily'); closeSheet(); });
     await go('настройки', () => showSettings(showMenu));
     await go('сеть', () => netMenu('mqtt'));
-    await go('новая партия', () => { showMenu(); SET.mods = { q: true, b: true }; SET.mset = 'own'; newGameSheet(); });
+    await go('новая партия', () => { showMenu(); SET.mods = { q: true, b: true }; SET.mset = 'own'; SET.tset = 'own'; SET.tpick = ['gr', 'og', 'bu']; newGameSheet(); });
     await go('рейтинговая', () => { closeSheet(); ratedSheet(); });
     await go('вопрос', () => { closeSheet(); confirmSheet('Сбросить рейтинг?', 'Рейтинг вернётся к 1000.', 'Сбросить', () => {}, true); });
     await go('облако', () => { closeSheet(); showMenu(); cloudSheet(); });
@@ -1692,7 +1757,7 @@ async function look() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, v14, v15, counters, daily };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, v14, v15, counters, pick, daily };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();

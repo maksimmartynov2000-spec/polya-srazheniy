@@ -63,7 +63,9 @@ function newGame(opts) {
     for (const k of ['r', 'h', 'g', 'p']) if (opts.mods[k]) G.mods[k] = true;
     if (G.mods.o) G.omen = opts.omen || r.pick(OMEN_LIST).id;
   }
-  G.tribes = opts.tribes || r.shuffle(TRIBE_IDS.slice()).slice(0, RULES.tribesPerGame).sort((a, b) => TRIBE_IDS.indexOf(a) - TRIBE_IDS.indexOf(b));
+  // opts.pick — фракции, которые выбрал игрок (до пяти); недостающие — случайные
+  const pick = [...new Set(opts.pick || [])].filter((t) => TRIBE_IDS.includes(t));
+  G.tribes = opts.tribes || pick.concat(r.shuffle(TRIBE_IDS.slice()).filter((t) => !pick.includes(t))).slice(0, RULES.tribesPerGame).sort((a, b) => TRIBE_IDS.indexOf(a) - TRIBE_IDS.indexOf(b));
   for (const id of POOL_IDS) if (tribesOf(CARD[id]).some((t) => t === 'ne' || G.tribes.includes(t))) G.pool[id] = RULES.copies[CARD[id].tier];
   (opts.players || []).forEach((p, i) => {
     G.players.push({
