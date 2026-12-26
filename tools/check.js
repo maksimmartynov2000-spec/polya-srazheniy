@@ -363,8 +363,8 @@ async function wholeGame() {
     await shot(page, 'flow-merge');
     await page.mouse.up();
     await sleep(250);
-    const r = await page.evaluate(() => { const me = App.view.me; return { n: me.board.length, h: me.hand.length, atk: me.board[1].atk, mg: (me.board[1].mg || []).length }; });
-    ok(lit && r.n === 2 && r.h === 0 && r.atk === 3 + 3 && r.mg === 1, `Слияние перетаскиванием: цель подсвечена, существо слито, место не занято (${JSON.stringify(r)})`);
+    const r = await page.evaluate(() => { const me = App.view.me; return { n: me.board.length, h: me.hand.length, atk: me.board[1].atk, mg: (me.board[1].mg || []).length, want: CARD.gr_muse.atk + CARD.gr_talos.atk }; });
+    ok(lit && r.n === 2 && r.h === 0 && r.atk === r.want && r.mg === 1, `Слияние перетаскиванием: цель подсвечена, существо слито, место не занято (${JSON.stringify(r)})`);
   }
   // заклинание: из витрины на стол — сработало, золото списано
   await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.gold = 5; P.shop = P.shop.filter((x) => !x.sp); P.shop.push({ u: G.uid++, id: 'sp_feast', sp: 1 }); App.update(); });
