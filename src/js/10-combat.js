@@ -340,7 +340,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   function strike(s, m) {
     const en = C.alive(1 - s);
     if (!en.length) return;
-    const n = voltOf(sides[s].tier, (sides[s].volt || 0) + volt[s] + 5 * pk(s, 'volt2'));
+    const n = voltOf(sides[s].tier, (sides[s].volt || 0) + volt[s] + 2 * pk(s, 'volt2'));
     const hits = anyFlag(s, 'boltAll') ? en : r.shuffle(en).slice(0, STORM_HITS + sumFlag(s, 'boltN') + pk(s, 'volt2'));
     bolts[s]++;
     log.push({ e: 'bolt', s, t: hits.map((t) => t.u), n, u: m ? m.u : null });

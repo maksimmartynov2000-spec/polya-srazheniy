@@ -28,7 +28,7 @@ function boltsExp(P, m) {
   for (const x of m && !P.board.includes(m) ? P.board.concat(m) : P.board) c += (CHARGERS[x.id] || 0) * (x.g ? 2 : 1);
   return Math.min(4, c / (STORM_NEED - (pkey(P) === 'velimira' ? 1 : 0)));
 }
-const boltPow = (P) => voltOf(P.tier, P.volt) + 5 * perkN(P, 'f5_bu2');
+const boltPow = (P) => voltOf(P.tier, P.volt) + 2 * perkN(P, 'f5_bu2');
 // сколько врагов поджигает стол и с какой силой
 const firersOn = (l) => l.reduce((a, x) => a + (FIRERS[x.id] || (x.kw.fire ? 1.2 : 0)) * (x.g ? 1.4 : 1), 0);
 
