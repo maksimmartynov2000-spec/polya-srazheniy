@@ -8,6 +8,7 @@
 //   w: [показанный бой, знамение, второе знамение] — что из партии s уже показывали
 //   e: [[номер, время], …] партии, которые доиграли или бросили
 //   n: закрытые подсказки
+//   y: итоги «Испытания дня» — дата, место, герой, ходы, место второго игрока (33-daily, версия 38)
 // Не отправляется никогда: имя игрока, сетевая партия, настройки, тема, звук, номер устройства из сетевой игры
 // (у облака свой случайный номер — pan:cldev). Незнакомые поля (из новой версии игры) остаются в записи как были.
 const CL_V = 1, CL_MAX = 40000, CL_HINTS = ['hinted', 'hintMin'];
@@ -31,6 +32,7 @@ function clParse(text) {
   d.w = Array.isArray(d.w) ? [0, 1, 2].map((i) => +d.w[i] || 0) : [0, 0, 0];
   d.e = (Array.isArray(d.e) ? d.e : []).filter((x) => Array.isArray(x) && num(x[0]) && num(x[1]));
   d.n = (Array.isArray(d.n) ? d.n : []).filter((x) => typeof x === 'string');
+  d.y = (Array.isArray(d.y) ? d.y : []).filter(dailyOk);
   return d;
 }
 
@@ -68,6 +70,7 @@ function clJoin(was) {
     clKnow(s);
   }
   d.e = m.done;
+  d.y = mergeDaily(was ? was.y : [], dailyList());
   d.n = [...new Set((was ? was.n : []).concat(CL_HINTS.filter((k) => store.get(k, false))))].sort();
   return d;
 }
@@ -84,6 +87,7 @@ function clTake(d) {
     if (JSON.stringify(l.rbots) !== JSON.stringify(m.rbots)) { if (m.rbots) set.rbots = clPool(m.rbots); else if (m.rating.z) del.push('rbots'); }
   }
   if (JSON.stringify(l.done) !== JSON.stringify(m.done)) set.done = m.done;
+  { const y = mergeDaily(d.y, dailyList()); if (JSON.stringify(y) !== JSON.stringify(dailyList())) set.daily = y; }
   for (const k of CL_HINTS) if (d.n.includes(k) && !store.get(k, false)) set[k] = true;
 
   // партия: другой версии правил — не берём, свою ею не затираем
@@ -129,7 +133,7 @@ function clAsk() {
   // окно кода уступает место вопросу, остальные окна, бой и заставка — нет
   if (clBusy() || clSplash() || document.hidden || (sheetOpen() && !$('#clBox'))) { clAskSoon(700); return; }
   const mine = App.ctrl && App.ctrl.kind === 'solo' ? App.ctrl.G : store.get('solo', null), rec = p.solo;
-  const line = (G) => { const me = G.players.find(isMe), h = me && HERO[me.hero]; return `ход ${G.round}${h ? ' · ' + esc(h.name) : ''}${G.rated ? ' · рейтинговая' : ''}`; };
+  const line = (G) => { const me = G.players.find(isMe), h = me && HERO[me.hero]; return `ход ${G.round}${h ? ' · ' + esc(h.name) : ''}${G.rated ? ' · рейтинговая' : G.daily ? ' · испытание дня' : ''}`; };
   if (p.k === 'ask' && !clLive(mine)) { clPend = null; cloud.sync({ read: 1 }); return; }
   if (p.k === 'done') {
     const s = openSheet(`<h2>Партия уже закончена</h2><p>Её доиграли или начали новую на другом устройстве.</p>
@@ -147,14 +151,14 @@ function clAsk() {
     s.close();
     mine.mt = Math.max(Date.now(), (rec.mt || 0) + 1);
     store.set('solo', mine);
-    if (!same) soloDone(rec);
+    if (!same) { dailyAbandon(rec); soloDone(rec); }
     end();
     if (App.ctrl) App.update();
   };
   $('#clThere').onclick = () => {
     const was = !!App.ctrl;
     s.close();
-    if (!same) soloDone(mine);
+    if (!same) { dailyAbandon(mine); soloDone(mine); }
     clPut(rec, p.w);
     App.ctrl = null;
     end();
@@ -185,15 +189,15 @@ const cloud = cloudMake({
   parse: clParse, text: (d) => JSON.stringify(d), join: clJoin, take: clTake,
   count: () => 0, less: (d) => d, // жертвовать нечем: самая большая партия с полной историей занимает меньше половины места
   busy: clBusy, fresh: clFresh,
-  empty: () => { const l = clLocal(); return !l.solo && !(l.rating && l.rating.n); },
+  empty: () => { const l = clLocal(); return !l.solo && !(l.rating && l.rating.n) && !dailyList().length; },
 });
-const CL_KEYS = /^(rating|rbots|solo|done|hinted|hintMin)$/;
+const CL_KEYS = /^(rating|rbots|solo|done|daily|hinted|hintMin)$/;
 storeWatch = (k) => { if (!clQuiet && CL_KEYS.test(k) && cloud.on()) { cloud.touch(); cloud.save(); } };
 
 // ---------- «Прогресс в облаке»: кнопка в меню и окно ----------
 const cloudBtn = () => `<button class="btn ghost" id="mCloud">Прогресс в облаке${cloud.on() && cloud.state[1] === 'bad' ? ' <i class="clbad">!</i>' : ''}</button>`;
 function cloudSheet() {
-  const s = openSheet('<h2>Прогресс в облаке</h2><div class="cl" id="clBox"></div><p class="muted">Сохраняются рейтинг и незаконченная партия с ботами. Имя и настройки остаются на устройстве.</p><div class="acts"><button class="btn sec" data-close>Закрыть</button></div>', { onClose: () => { if (App.screen === 'menu') showMenu(); } });
+  const s = openSheet('<h2>Прогресс в облаке</h2><div class="cl" id="clBox"></div><p class="muted">Сохраняются рейтинг, незаконченная партия с ботами и итоги «Испытания дня». Имя и настройки остаются на устройстве.</p><div class="acts"><button class="btn sec" data-close>Закрыть</button></div>', { onClose: () => { if (App.screen === 'menu') showMenu(); } });
   cloudBox($('#clBox'), cloud, { ico: glyph('i_cloud'), done: () => { if ($('#clBox')) cloudSheet(); } });
   return s;
 }

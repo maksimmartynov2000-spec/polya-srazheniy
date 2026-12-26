@@ -176,7 +176,7 @@ const J = JSON.stringify;
   });
 
   part('7. Запись частями, одновременно, потерянный ответ', async () => {
-    const S = srv({ part: 3000 }), a = await dev(S), b = await dev(S);
+    const S = srv({ part: 1000 }), a = await dev(S), b = await dev(S);
     await start(a, true); await turn(a, 6); await login(a, A); await login(b, A);
     ok(S.log.some((x) => x.part > 1) && await solo(a) === await solo(b), 'большая запись прочитана частями');
     await menu(a); await menu(b);
@@ -244,7 +244,7 @@ const J = JSON.stringify;
       // самая большая партия: последние ходы, полный модуль; история — 100 партий
       const c = App.ctrl; for (let i = 0; i < 25 && c.G.phase !== 'over'; i++) { c.G.players.forEach((p) => { p.hp = 30; }); const me = c.view().me; if (me.disc) c.act({ t: 'pick', u: me.disc[0].u }); markFight(c.gid, c.G.round); c.act({ t: 'ready' }); closeSheet(); }
       const h = []; for (let i = 0; i < 100; i++) h.push({ t: 1.7e12 + i * 7654321, g: (Math.random() * 4e9) | 0, place: 1 + (i % 8), d: (i * 37) % 90 - 40, before: 1000 + i, r: 1001 + i, opp: 900 + i * 3, hero: Object.keys(HERO)[i % 50] });
-      clQuiet = true; store.set('rating', { r: 1100, n: 100, best: 1200, hist: h }); ratingPool(); store.set('done', h.slice(0, 30).map((x) => [x.g, x.t])); clQuiet = false; const t = performance.now(), d = clJoin(null), ms = performance.now() - t; return [(await cloudPack(JSON.stringify(d))).length, c.G.round, Math.round(ms)];
+      clQuiet = true; store.set('rating', { r: 1100, n: 100, best: 1200, hist: h }); ratingPool(); store.set('done', h.slice(0, 30).map((x) => [x.g, x.t])); store.set('daily', h.slice(0, 60).map((x, i) => ({ d: dayKey(x.t + i * 864e5), p: x.place, h: x.hero, n: 14, t: x.t, o: 3, ot: x.t + 5 }))); clQuiet = false; const t = performance.now(), d = clJoin(null), ms = performance.now() - t; return [(await cloudPack(JSON.stringify(d))).length, c.G.round, Math.round(ms)];
     });
     ok(n[0] < 32000, `поздняя партия (ход ${n[1]}) и 100 партий истории — ${n[0]} знаков из 40 000, сборка записи ${n[2]} мс`); console.log(`   размер: ${n.join(' / ')}`); await login(a, A); ok(rec(S).r.n === 100, 'и сохраняется'); await close(a);
   });
@@ -256,6 +256,18 @@ const J = JSON.stringify;
       const small = await p.evaluate(() => [...document.querySelectorAll('#sheet button, #sheet input')].filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent)); ok(!small.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#sheet').scrollWidth <= document.querySelector('#sheet').clientWidth), nm + ': помещается, кнопки не меньше 44 px ' + small);
       await p.screenshot({ path: path.join(WORK, nm + '-ok.png') }); await p.click('[data-cl=out]'); await p.screenshot({ path: path.join(WORK, nm + '-out.png') }); await p.evaluate(() => closeSheet()); await nap(400); await p.screenshot({ path: path.join(WORK, nm + '-menu.png') }); await close(p);
     }
+  });
+
+  part('13. Испытание дня', async () => {
+    const S = srv(), a = await dev(S), b = await dev(S); await login(a, A); await login(b, A);
+    await a.evaluate(() => { startDaily(); App.ctrl.act({ t: 'hero', id: App.ctrl.view().me.heroOpts[0], pw: 0 }); closeSheet(); }); await turn(a, 2); await menu(a); await push(a); await pull(b);
+    ok(await b.evaluate(() => { const G = store.get('solo'); showMenu(); return G && G.daily === today() && /ход 3/.test(document.querySelector('#mDay').textContent); }), 'начатое испытание продолжается на другом устройстве');
+    await b.evaluate(() => resumeSolo()); await finish(b); await menu(b); const x = (await get(b, 'daily'))[0]; await push(b); await pull(a);
+    ok(x && J(await get(a, 'daily')) === J([x]) && !await get(a, 'solo'), `итог виден на обоих, партия не возвращается (${x && x.p}-е место)`);
+    await a.evaluate((d) => { dailyRival(d, dailySheet); document.querySelector('.places [data-n="4"]').click(); closeSheet(); }, x.d); await push(a); await pull(b);
+    ok((await get(b, 'daily'))[0].o === 4 && rec(S).y.length === 1, 'место второго игрока — тоже');
+    ok(clean(S) && !J(rec(S).y).includes(NAME), 'имени игрока в облаке нет');
+    await close(a, b);
   });
 
   // части независимы — по четыре рядом

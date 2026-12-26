@@ -1,7 +1,7 @@
 // Лист рисунков: существа, заклинания и герои на сценах своих фракций и арены боя — одной картинкой.
 // node tools/sheet.js gr sl             — существа этих фракций → .work/sheet-gr-sl.png
 // node tools/sheet.js el_oak sp_coin    — отдельные карты
-// node tools/sheet.js heroes | spells | signs | arenas | all
+// node tools/sheet.js heroes | spells | guests | signs | arenas | all
 // --w=86 — ширина рисунка; --out=путь.png — куда сохранить
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
@@ -32,6 +32,7 @@ const ids = want.filter((a) => X.CARD[a]);
 if (ids.length) row('Карты', ids.map((i) => cardTile(X.CARD[i])).join(''));
 if (all || want.includes('spells')) row('Заклинания и вещи', cards.filter((c) => c.spell).map(cardTile).join(''));
 if (all || want.includes('heroes')) row('Герои', Object.values(X.HERO).map((h) => tile(X.HERO_FIG[h.id] && X.figSVG(h.id, 264, 1), h.tribe, h.name, h.title)).join(''));
+if (all || want.includes('guests')) row('Гости таверны', Object.keys(X.FIGS).filter((k) => k.startsWith('gs_')).map((k) => tile(X.figSVG(k, 264), 'ne', k, '')).join(''));
 if (all || want.includes('signs')) row('Знаки фракций', X.TRIBE_IDS.concat('ne').map((t) => `<div class="sg">${X.glyph('t_' + t)}${X.TRIBES[t].name}</div>`).join(''));
 if (all || want.includes('arenas')) row('Арены', X.ARENAS.map((a) => `<div><img src="${uri(X.arenaSVG(a.id, 393, 852))}" width="196"><br>${a.name}</div>`).join(''));
 

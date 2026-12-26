@@ -85,7 +85,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 37;
+const APP_VER = 38;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -139,7 +139,10 @@ function infoHTML(m) {
   const txt = cardText(m.id, m.g);
   let terms = '';
   const low = txt.toLowerCase();
+  // что уже объяснено как свойство — вторым разом как термин не повторяем
+  const said = new Set(c.spell ? [] : KW_IDS.filter((k) => (m.kw && m.kw[k]) || kwInText(low).includes(k)).map((k) => KW[k].name));
   for (const [t, d, stem] of TERMS) {
+    if (said.has(t)) continue;
     if ((stem || t).toLowerCase().split('|').some((x) => low.includes(x)) || (t === 'Посмертие' && (m.dr || []).length) || (t === 'Слияние' && c.merge)) terms += `<p class="kwx"><b>${t}</b> — ${d}</p>`;
   }
   if (c.item) {

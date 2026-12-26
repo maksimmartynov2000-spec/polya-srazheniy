@@ -308,6 +308,76 @@ const FIGS = {
   gb_trick: 'g c=vest:pur:gld hat=jest:red:grn r=wand:pnk l=die aura=pnk m=hap',
   tk_goblin: 'g c=rags:brn:grn r=dagger m=hap',
 
+  // ---- Разбойники ----
+  rb_lookout: 'm s=o h=short:brn c=tun:mos:brn hat=leafh:grn:orn r=spy l=horn m=calm',
+  rb_purse: 'm s=l h=curly:red c=vest:brn:bon hat=cap:mos r=dagger l=bag:red mask=blk m=sly',
+  rb_dog: 'quad c=brn:tan h=dog collar=red eye=yel ang',
+  rb_archer: 'm s=t h=long:brn c=tun:dgr:lim hat=hood:dgr:lim r=bow back=quiver:lea m=calm',
+  rb_singer: 'm s=o b=full:orn c=vest:mos:wht hat=cap:orn:grn l=lute r=mug m=hap',
+  rb_robber: 'm s=l b=short:blk h=long:blk c=coat:brn:red hat=tri:blk:gry mask=red r=xbow l=bag:lea m=ang',
+  rb_brothers: '@34,48,0.74 m s=o h=short:bln c=tun:mos:brn r=axe m=ang | @67,48,0.74 m s=o b=full:bln c=tun:brn:mos hat=hood:brn:mos l=mace m=ang',
+  rb_trapper: 'm s=t h=short:gry b=short:gry c=apron:lea:mos hat=furh:brn:tan r=hook l=gear m=sly',
+  rb_avenger: 'm s=l h=wild:blk c=tun:dgr:blk hat=hood:dgr:blk r=saber scar eye=lim m=ang',
+  rb_poison: 'm s=p c=coat:blk:grn hat=hood:blk:grn mask=dgr r=dagger:#93C83E l=potion:lim aura=lim m=evl',
+  rb_chiefess: 'm s=o h=long:red c=coat:dgr:gld hat=bandana:red:wht r=saber l=dagger m=sly',
+  rb_fence: 'm s=l h=ring:blk b=goat:blk c=coat:vio:mos hat=top:blk:grn l=gem:grn r=bag:lea specs m=sly',
+  rb_ataman: 'm s=t b=long:blk h=long:blk c=plate:lea:mos hat=furh:blk:gry r=baxe furc=blk cape=dgr m=ang',
+  rb_cutthroat: 'm s=p h=moh:blk c=bare:blk:red r=dagger l=dagger mask=blk scar eye=red m=evl',
+  rb_king: 'm s=o b=full:brn h=long:brn c=coat:dgr:gld hat=crown:gld:grn r=gsword back=flags:dgr:gld cape=dgr m=sly',
+  rb_keeper: 'm s=l h=ring:wht b=long:wht c=robe:mos:gld r=key l=candle back=coinsb specs m=calm',
+  rb_storm: 'm s=o h=wild:blk b=full:blk c=plate:blk:mos r=baxe l=baxe aura=yel eye=yel cape=blk m=ang',
+  rb_shadow: 'm s=v c=robe:blk:dgr hat=hood:blk:dgr r=scythe aura=lim eye=lim m=evl',
+  tk_thug: 'm s=o h=short:brn b=short:brn c=tun:brn:mos mask=blk r=mace m=ang',
+  dd_ambgob: 'g c=tun:dgr:brn hat=leafh:grn:orn r=die l=dagger m=sly',
+  dd_rivpir: 'm s=t h=short:blk b=short:blk c=vest:tea:wht band=red r=oar l=dagger m=sly',
+
+  // ---- Великаны ----
+  gi_boy: 'o s=o h=short:orn c=vest:brn:wht r=mace m=hap',
+  gi_goat: 'quad c=wht:bon h=deer ant=ash collar=blu eye=yel',
+  gi_herder: 'm s=l h=short:bln c=vest:tan:wht hat=straw:yel:red r=crook:brn m=hap',
+  gi_club: 'o s=o b=full:brn h=short:brn c=fur:brn:tan r=bigham:#7C4E2C m=ang',
+  gi_shepherd: 'm s=l h=braids:brn c=gown:sky:wht hat=wreath:grn:yel r=crook:brn l=horn m=hap',
+  gi_slinger: 'm s=t h=wild:brn c=bare:lea:brn r=sling l=orb:stn m=ang',
+  gi_ogre: 'o s=g h=moh:blk c=bare:pur:brn r=meat l=mug fang m=hap',
+  gi_cook: 'm s=o h=bun:gry c=apron:wht:red hat=chef:wht r=ladle l=meat m=hap',
+  gi_rider: 'm s=t h=short:blk c=tun:red:tan hat=cap:red:yel r=whip l=flag:red:yel m=hap',
+  gi_stone: 'golem c=stn:grn moss',
+  gi_tailor: 'o s=l h=bun:red c=gown:pur:yel r=needle l=flower:yel m=hap',
+  gi_stomper: 'o s=t h=ring:blk b=mous:blk c=bare:blu:brn r=mace l=mace aura=tan m=ang',
+  gi_cyclops: 'o s=z h=moh:brn c=bare:brn:lea r=bigham:#8D8A9A cyc m=ang fang',
+  gi_cloud: 'o s=i h=long:wht c=gown:sky:wht hat=circ:gld:sky aura=wht r=staff:sky m=calm',
+  gi_titan: 'o s=y h=long:gry b=long:gry c=plate:stn:dgy furc=wht r=bigham:#8D8A9A m=calm',
+  gi_king: 'o s=o h=long:wht b=long:wht c=robe:crm:gld hat=crown:gld:red r=bigham:#EDB233 cape=crm m=calm',
+  gi_sky: 'o s=v h=long:nav b=long:nav c=robe:nav:gld back=stars:yel hat=circ:gld:sky l=orb:sky r=orb:yel m=calm',
+  gi_eater: 'golem c=mud:orn sp eye=orn riv',
+  tk_boulder: '@50,56,0.8 golem c=ash:sky moss',
+  dd_icegiant: 'o s=i h=wild:wht b=full:wht c=fur:sky:wht hat=horn:ice:wht r=baxe eye=ice m=ang',
+  dd_granite: 'golem c=dgy:orn riv rune',
+
+  // ---- Вампиры ----
+  va_bat: 'batb c=blk:crm eye=red',
+  va_fledgling: 'm s=p h=short:brn c=tun:crm:wht fang eye=red l=candle m=sad',
+  va_servant: 'm s=p h=side:blk c=coat:blk:wht l=chalice:red m=calm',
+  va_hound: 'quad c=blk:crm h=wolf eye=red collar=red ang',
+  va_cup: 'm s=p h=ring:gry b=goat:gry c=vest:crm:wht r=potion:red l=chalice:red m=sly fang',
+  va_countess: 'm s=p h=puffs:blk c=gown:crm:ros hat=tiara:gld:red l=flower:red fang eye=red m=sly',
+  va_knight: 'm s=p h=long:wht c=plate:crm:blk r=sword:#D8402E l=kite:blk:red cape=blk fang eye=red m=ang',
+  va_singer: 'm s=p h=long:red c=gown:blk:crm l=harp r=flower:red fang eye=red m=calm',
+  va_nurse: 'm s=p h=bun:blk c=apron:crm:wht hat=veil:wht:red l=potion:red r=candle m=calm fang',
+  va_fencer: 'm s=p h=pony:blk b=goat:blk c=vest:blk:wht r=saber l=dagger cape=crm fang eye=red m=sly',
+  va_lady: 'm s=p h=long:blk c=gown:red:crm hat=circ:gld:red l=mirror r=flower:red fang eye=red m=sly',
+  va_coffin: 'coffin',
+  va_baron: 'm s=p h=ring:blk b=mous:blk c=coat:mud:crm hat=top:blk:crm r=staff:red l=bag:gry fang eye=red m=sad',
+  va_count: 'm s=p h=long:blk c=coat:blk:crm cape=red back=bat:blk l=chalice:red fang eye=red m=evl',
+  va_queen: 'm s=p h=long:wht c=gown:blk:red hat=crown:gld:red r=staff:red cape=crm fang eye=red m=calm',
+  va_ancient: 'm s=z h=ring:wht b=long:wht c=robe:crm:gld back=bat:crm r=staff:red fang eye=yel m=evl',
+  va_first: 'm s=v h=long:wht c=plate:blk:gld hat=crown:gld:red back=bat:blk r=gsword:#C8382E aura=red fang eye=red m=ang',
+  va_ball: 'm s=p h=bun:wht c=gown:crm:gld r=candle l=chalice:red back=moon:red mask=gld eye=red m=sly',
+  tk_vamp: 'm s=p h=short:blk c=robe:blk:crm fang eye=red m=ang',
+  dd_wraith: 'u h=long:wht c=coat:crm:blk fang eye=red l=candle m=sad',
+  dd_bloodwitch: 'm s=p h=long:red c=gown:blk:red hat=witch:blk:red l=potion:red r=wand:red fang m=evl',
+  dd_bloodwolf: 'w fur=dbr eye=red aura=red cape=crm',
+
   // ---- Наёмники ----
   ne_merchant: 'm s=o b=full:brn c=coat:tan:grn hat=cap:grn:gld back=pack:lea r=coin l=bag:lea m=hap',
   rp_builder: 'm s=t h=short:blk c=vest:orn:wht hat=cap:yel r=hammer l=scroll:sky m=hap',
@@ -352,6 +422,12 @@ const FIGS = {
   sp_dusk: 'rain',
   sp_dice: '@34,62,1.7 die | @70,44,1.45 die c=red',
   sp_jackpot: 'rays c=yel | @24,86,1.5 coins | @76,86,1.5 coins | @50,90,1.700 coins | @50,46,1.8 die c=red',
+  sp_hideout: 'brier c=dgr fl=lim big | @40,50,1 eyesb c=yel | @66,66,0.8 eyesb c=yel',
+  sp_highway: '@33,50,0.7 m s=o h=short:brn b=short:brn c=tun:brn:mos mask=blk r=mace m=ang | @68,50,0.7 m s=t c=tun:mos:brn hat=hood:mos:brn mask=red l=dagger m=evl',
+  sp_porridge: 'pot c=yel | @76,18,1 ladle',
+  sp_growth: 'rays c=lim | @50,72,2.1 potion c=lim',
+  sp_cup: 'rays c=red | @50,72,2.1 chalice c=red',
+  sp_ball: 'moonr | @36,54,0.74 m s=p h=long:red c=gown:crm:gld mask=gld m=hap | @66,54,0.74 m s=p h=side:blk c=coat:blk:crm fang eye=red m=sly',
   sp_cranes: '@50,46,1.5 skull c=lim | @26,70,1.5 skull c=lim | @74,70,1.5 skull c=lim',
   sp_parade: '@24,60,0.62 s hat=top:blk:pur | @76,60,0.62 s hat=wreath:grn:pnk | @50,54,0.8 s l=lute r=die',
   sp_knife: 'rays c=red | @50,76,2.6,1,24 dagger c=stl:red',
@@ -377,6 +453,17 @@ const FIGS = {
   it_cloak: 'cloak c=vio:lav',
   it_spiked: '@50,50,1.65 spiked c=ros',
   it_lance: '@36,84,1.45,1,28 lance',
+  // гости таверны (окно выбора)
+  gs_smith: 'd s=o b=full:red h=ring:red c=apron:lea:brn r=hammer l=tongs m=hap',
+  gs_seer: 'e s=p h=long:sil c=gown:vio:lav hat=veil:lav:wht l=orb:lav r=staff:pur eye=wht m=calm',
+  gs_taxman: 'm s=l h=ring:gry b=mous:gry c=coat:blk:crm hat=top:blk:gld l=book:crm r=bag:lea specs m=calm',
+  gs_healer: 'm s=t b=long:wht c=robe:grn:bon hat=hood:grn:bon l=potion:lim r=staff:grn m=hap',
+  gs_peddler: 'm s=o b=short:brn c=vest:orn:bon hat=straw:tan:red back=pack:lea r=lantern l=scroll:gld m=hap',
+  gs_recruiter: 'm s=l b=mous:blk h=short:blk c=plate:red:gld hat=plume:stl:red r=spear l=scroll:wht m=sly',
+  gs_minstrel: 'm s=l h=curly:bln c=vest:tea:wht hat=cap:tea:orn l=lute m=hap',
+  gs_brewer: 'g c=apron:pur:lim hat=gogg:lea:lim r=potion:pnk l=potion:sky m=sly',
+  gs_dicer: 'm s=t b=goat:blk h=pony:blk c=coat:nav:gld hat=bandana:nav:gld r=cards l=coins m=sly',
+  gs_mentor: 'm s=o h=ring:wht b=long:wht c=mail:gry:nav r=sword l=kite:nav:gld scar m=calm',
 };
 // портреты героев — те же куклы, по пояс
 const HERO_FIG = {
@@ -424,8 +511,24 @@ const HERO_FIG = {
   kornelia: 'm s=b h=curly:blk c=coat:pur:gld hat=bandana:pur:gld l=bag:gld r=dagger chain=gld m=sly',
   shmyg: 'g c=coat:orn:red hat=tri:orn:gld l=die r=mace scar m=sly',
   grymza: 'g h=puffs:orn c=apron:pur:mos hat=mushh:red l=potion:pnk r=ladle m=evl',
+  reynar: 'm s=o h=short:orn b=short:orn c=coat:dgr:gld hat=cap:dgr:red r=bow back=quiver:lea m=sly',
+  marika: 'm s=t h=curly:blk c=vest:crm:wht hat=bandana:red:gld l=bag:gld r=dagger m=hap',
+  ursula: 'm s=o h=braids:brn c=tun:tan:brn furc=brn r=whip l=meat m=hap',
+  torbrand: 'o s=o h=long:red b=full:red c=plate:brz:nav hat=crown:gld:blu r=bigham furc=wht m=ang',
+  kazimir: 'm s=p h=side:blk b=goat:blk c=coat:blk:crm cape=red l=chalice:red fang eye=red m=sly',
+  lucrezia: 'm s=p h=long:blk c=gown:crm:gld hat=crown:gld:red back=bat:vio l=flower:red fang eye=red m=calm',
 };
 FIG_KIND.moonr = (P) => FIG_BACK.moon(P, '#D8402E');
 FIG_KIND.rays = (P, o) => FIG_BACK.rays(P, figC(o.c && o.c[0], 'yel'));
 FIG_KIND.stars = (P, o) => FIG_BACK.stars(P, figC(o.c && o.c[0], 'yel'));
 FIG_KIND.moonb = (P) => FIG_BACK.moon(P, '#FFF0C4');
+// летучая мышь, гроб, глаза в кустах
+FIG_KIND.batb = (P, o) => { const c = figC(o.c && o.c[0], 'blk'), i = figC(o.c && o.c[1], 'crm');
+  for (const k of [1, -1]) P.at(50, 52, 0, k, 1, () => P.S('M8-6Q22-34 48-38 42-22 49-4 38-6 36 8 26 2 20 16 12 8 6 14z', c, { in: `<path d="M10 0L46-34M12 2L36 4M12 0L46-6" stroke="${i}" stroke-width="2"/>` }));
+  P.S('M36 34L34 12 46 24H54L66 12 64 34Q70 60 50 74 30 60 36 34z', c, { hi: 'M40 34Q40 28 45 27' }); P.F('M39 26L38 18 43 24zM61 26L62 18 57 24z', i);
+  for (const x of [43, 57]) { P.glow(x, 38, 8, figC(o.eye && o.eye[0], 'red'), 0.9); P.C(x, 38, 3.4, '#FFE9A8', 1.4); P.C(x, 38.6, 1.6, FIG_INK, 0); }
+  P.S('M47 44H53L50 48z', i, { w: 1.4 }); P.F('M44 51l2 6 2-5zM52 52l2 5 2-6z', '#fff'); P.L('M42 51Q50 55 58 51', FIG_INK, 1.8); };
+FIG_KIND.coffin = (P) => { P.glow(50, 50, 48, '#D8402E', 0.55); P.S('M34 2H66L82 30 70 98H30L18 30z', '#4E2F1C', { hi: 'M27 30L38 9' }); P.S('M38 9H62L74 31 64 91H36L26 31z', '#8E1F35', { in: '<path d="M30 26L70 40M28 40L70 54M31 56L68 68M33 70L66 80" stroke="#C8384E" stroke-width="2.4" opacity=".6"/>', w: 2 });
+  for (const x of [42, 58]) { P.glow(x, 36, 8, '#FF5A4A', 1); P.C(x, 36, 3, '#FFD9A8', 1.3); } P.S('M41 46Q50 50 59 46 58 53 50 54 42 53 41 46z', '#3A0A12', { w: 1.6 }); P.F('M43 47l2 6 2-5zM53 48l2 5 2-6z', '#fff');
+  P.S('M20 58Q30 54 34 60L32 66Q24 66 18 64z', '#DCE3EA', { w: 1.8 }); P.L('M22 60v5M26 60v5M30 61v4', FIG_INK, 1.4); };
+FIG_KIND.eyesb = (P, o) => { for (const x of [40, 60]) { P.C(x, 50, 8, FIG_INK, 0); P.C(x, 50, 6, figC(o.c && o.c[0], 'yel'), 0); P.C(x + 1, 50, 2.4, FIG_INK, 0); } };

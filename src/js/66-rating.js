@@ -36,9 +36,7 @@ function rateAbandon(G) {
 }
 
 function startRated() {
-  const old = store.get('solo', null);
-  if (old && gameOk(old)) rateAbandon(old);
-  soloDone(old);
+  soloDrop();
   const st = ratingState(), pool = ratingPool();
   const r = rngFrom({ s: newSeed() }, 's');
   const opps = pickOpponents(pool, st.r, r);
@@ -67,7 +65,7 @@ function ratedSheet() {
     const old = store.get('solo', null);
     if (old && gameOk(old) && old.phase !== 'over') {
       s.close();
-      confirmSheet('Начать заново?', `Сохранённая партия (ход ${old.round}) пропадёт.${old.rated ? ' Она рейтинговая: засчитается худшее из возможных мест.' : ''}`, 'Начать', startRated, true);
+      confirmSheet('Начать заново?', dropText(old), 'Начать', startRated, true);
     } else { s.close(); startRated(); }
   };
 }

@@ -2,7 +2,23 @@
 // и прогон целых партий ботами с проверкой, что ничего не теряется и не ломается.
 // Запуск: node tests/engine.js          node tests/engine.js 50 — меньше партий (быстро)
 const { load } = require('./load');
+const { Worker } = require('worker_threads');
 const E = load();
+// партии ботов (tests/bots.js) идут в рабочих потоках, пока здесь проверяются правила; итоги — в конце файла
+const N = +(process.argv[2] || 300);
+const BOTS = (() => {
+  const M = Math.max(24, Math.min(60, N)), jobs = [];
+  const add = (kind, n, step) => { for (let i = 0; i < n; i += step) jobs.push({ kind, from: i, to: Math.min(n, i + step) }); };
+  add('smart', M, 4); add('mods', M, 5); add('same', 2, 1); add('plain', N, 10);
+  const sum = (a, b) => (Array.isArray(a) ? (typeof a[0] === 'number' || typeof b[0] === 'number' ? a.map((x, i) => x + b[i]) : a.concat(b)) : typeof a === 'number' ? a + b : typeof a === 'object' ? Object.keys(Object.assign({}, a, b)).reduce((o, k) => { o[k] = a[k] == null ? b[k] : b[k] == null ? a[k] : sum(a[k], b[k]); return o; }, {}) : a);
+  const res = {}, n = Math.min(4, Math.max(2, require('os').cpus().length));
+  return Promise.all(Array.from({ length: n }, () => new Promise((done, fail) => {
+    const w = new Worker(require('path').join(__dirname, 'bots.js'));
+    const next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { w.terminate(); done(); } };
+    w.on('message', (S) => { const mr = Math.max(S.maxR || 0, (res[S.kind] || {}).maxR || 0); res[S.kind] = res[S.kind] ? sum(res[S.kind], S) : S; if (mr) res[S.kind].maxR = mr; next(); });
+    w.on('error', fail); next();
+  }))).then(() => res);
+})();
 const { CARD, HERO, HERO_LIST, RULES, runCombat, newGame, act, resolveRound, viewFor, POOL_IDS, cardText } = E;
 
 // Учебные карты: простые существа только для тестов (в игре их нет), чтобы проверки правил не зависели от списка карт
@@ -434,7 +450,7 @@ console.log('Новые фракции и механики:');
 }
 // --- таверна ---
 function put(G, P, id, g, where) { const x = E.mkMinion(G, id, g); if (!CARD[id].token) G.pool[id] -= g ? 3 : 1; (where || P.board).push(x); return x; }
-// партия со всеми тринадцатью фракциями
+// партия со всеми шестнадцатью фракциями
 function soloT(seed, hero) {
   const G = newGame({ seed, players: NAMES8(), tribes: E.TRIBE_IDS.slice() });
   const P = G.players[0];
@@ -445,7 +461,7 @@ function soloT(seed, hero) {
 }
 {
   const G = newGame({ seed: 31, players: NAMES8() });
-  ok(G.v === E.GAME_V && E.TRIBE_IDS.length === 13 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять фракций из тринадцати');
+  ok(G.v === E.GAME_V && E.TRIBE_IDS.length === 16 && G.tribes.length === 5 && new Set(G.tribes).size === 5, 'Новая партия: пять фракций из шестнадцати');
   ok(POOL_IDS.every((id) => (E.tribesOf(CARD[id]).some((t) => t === 'ne' || G.tribes.includes(t)) ? G.pool[id] > 0 : !(id in G.pool))), 'Пул: только пять фракций партии (двойное — если есть хоть одна из двух) и Наёмники');
   const seen = new Set();
   for (let s = 0; s < 60; s++) seen.add(newGame({ seed: 100 + s, players: NAMES8() }).tribes.join());
@@ -1152,29 +1168,6 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   G = omen('o_harvest');
   { const Q = G.players[0]; Q.board = [E.mkMinion(G, 't_guard', 0)]; const a0 = Q.board[0].atk, h0 = Q.board[0].hp; act(G, 0, { t: 'ready' }); resolveRound(G); const x = Q.board.find((y) => y.id === 't_guard'); ok(!x || (x.atk >= a0 + 1 && x.hp >= h0 + 1), 'Праздник урожая: +1/+1 в конце хода'); }
 }
-{
-  // партии ботов со всеми модулями: ничего не ломается, по зерну повторяется
-  let bad = 0, quests = 0, done = 0, boons = 0;
-  const runOne = (seed) => {
-    const G = newGame({ seed, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 1 + (i % 3) })), mods: { q: 1, b: 1, o: 1 } });
-    for (let guard = 0; G.phase === 'recruit' && guard < 80; guard++) {
-      resolveRound(G);
-      for (const p of G.players) if (p.gold < 0 || p.board.length > 7 || p.hand.length > 10 || (p.alive && p.choice && G.phase === 'recruit' && false)) bad++;
-      if (poolTotal(G) !== pool0(G)) { bad++; break; }
-    }
-    if (G.phase !== 'over') bad++;
-    return G;
-  };
-  for (let g = 0; g < 60; g++) {
-    const G = runOne(4000 + g);
-    for (const p of G.players) { if (p.quest) quests++; if (p.quest && p.quest.done) done++; boons += (p.perks || []).length; }
-  }
-  eq(bad, 0, '60 партий ботов со всеми модулями: без ошибок, пул сходится, партия заканчивается');
-  const a = JSON.stringify(runOne(4100)), b = JSON.stringify(runOne(4100));
-  ok(a === b, 'С модулями партия повторяется по зерну');
-  console.log(`  Подвигов взято ${quests}, выполнено ${done} (${Math.round(100 * done / Math.max(1, quests))}%); Даров у игроков ${boons}`);
-}
-
 // каждое новое существо: выставить, продать, сыграть бой — без ошибок, пул сходится
 {
   let bad = 0;
@@ -1206,7 +1199,7 @@ const { perkN, grantPerk, upCost, nextOpp } = E;
   const txt = E.CARD_LIST.concat(E.SPELL_LIST).filter((c) => /\{\d+\}/.test(c.text || '') && !c.token);
   ok(E.CARD_LIST.every((c) => c.token || c.text !== undefined), 'У каждого существа есть текст (хотя бы пустой)');
   ok(txt.every((c) => !/\{\d+\}/.test(E.cardText(c.id, 1)) && !/\{\d+\}/.test(E.cardText(c.id, 0))), 'Числа в текстах подставляются');
-  ok(E.HERO_LIST.length === 44 && new Set(E.HERO_LIST.map((h) => h.id)).size === 44, '44 героя, без повторов');
+  ok(E.HERO_LIST.length === 50 && new Set(E.HERO_LIST.map((h) => h.id)).size === 50, '50 героев, без повторов');
 }
 
 // ---------- свойства, Реликвии, вторые силы ----------
@@ -1342,7 +1335,8 @@ console.log('Шипы, Расщепление, Скрытность, Реген�
         const { G: G3, P: P3 } = soloT(7100 + E.HERO_LIST.indexOf(hh) * 2 + pw);
         P3.hero = hh.id; P3.pw = pw;
         P3.board = []; P3.hand = [];
-        for (const id of ['t_cry', 'iw_pup', 'rp_wallgnome', 'eg_ushabti']) put(G3, P3, id, 0);
+        for (const id of ['t_cry', 'iw_pup', 'rp_wallgnome', 'eg_ushabti', 'gi_boy']) put(G3, P3, id, 0);
+        put(G3, P3, 'rb_lookout', 0, P3.hand);
         P3.lastSold = 't_guard'; // Гретта: есть кого откопать
         const ps = E.powerState(G3, P3);
         if (ps.active) {
@@ -1370,9 +1364,9 @@ console.log('Шипы, Расщепление, Скрытность, Реген�
 console.log('Заклинания фракций, цель, место в витрине:');
 {
   const NEW = E.SPELL_LIST.filter((s) => s.tr);
-  eq(NEW.length, 26, 'Заклинаний фракций — по два на каждую из тринадцати');
-  ok(E.TRIBE_IDS.every((t) => NEW.filter((s) => s.tr === t).length === 2), 'У каждой из 12 фракций — по два заклинания');
-  ok(NEW.every((s) => s.tier >= 1 && s.tier <= 6 && s.cost >= 1 && s.text && s.name), 'У каждого есть уровень, цена, имя и текст');
+  eq(NEW.length, 32, 'Заклинаний фракций — по два на каждую из шестнадцати');
+  ok(E.TRIBE_IDS.every((t) => NEW.filter((s) => s.tr === t).length === 2), 'У каждой фракции — по два заклинания');
+  ok(NEW.every((s) => s.tier >= 1 && s.tier <= 6 && (s.cost >= 1 || s.id === 'sp_cup') && s.text && s.name), 'У каждого есть уровень, цена (Кубок крови — здоровьем), имя и текст');
   // набор заклинаний партии: только фракции партии
   {
     const G = newGame({ seed: 81, players: NAMES8(), tribes: ['gr', 'no', 'eg', 'sl', 'jp'] });
@@ -1501,7 +1495,7 @@ console.log('Заклинания фракций, цель, место в вит
 console.log('7-й уровень таверны:');
 {
   const T7 = E.POOL7_IDS;
-  ok(T7.length === 28 && T7.every((id) => CARD[id].tier === 7 && !CARD[id].token), '28 существ 7-го уровня');
+  ok(T7.length === 34 && T7.every((id) => CARD[id].tier === 7 && !CARD[id].token), '34 существа 7-го уровня');
   for (const t of E.TRIBE_IDS.concat(['ne'])) ok(T7.filter((id) => CARD[id].tribe === t).length === 2, `${E.TRIBES[t].name}: два существа 7-го уровня`);
   const at6 = (seed, hero, round) => {
     const { G, P } = soloT(seed, hero);
@@ -1564,11 +1558,11 @@ console.log('7-й уровень таверны:');
     E.grantPerk(G, P, 'g_t7');
     eq([E.maxTier(G, P), E.upCost(P, G)], [7, RULES.upBase[7] - 2], 'Ключ от сокровищницы: 7-й уровень открыт, на 2 дешевле');
     let offered = 0;
-    for (let j = 0; j < 60; j++) { E.offerBoons(G, P, 2); if (P.choice.opts.some((o) => o.id === 'g_t7')) offered++; }
+    for (let j = 0; j < 60; j++) { P.choice = null; P.choiceQ = []; E.offerBoons(G, P, 2); if (P.choice.opts.some((o) => o.id === 'g_t7')) offered++; }
     eq(offered, 0, 'Ключ не предлагают, когда 7-й уровень уже открыт');
     const b = at6(907, 'odin');
     let k9 = 0;
-    for (let j = 0; j < 80; j++) { E.offerBoons(b.G, b.P, 2); if (b.P.choice.opts.some((o) => o.id === 'g_t7')) k9++; }
+    for (let j = 0; j < 80; j++) { b.P.choice = null; b.P.choiceQ = []; E.offerBoons(b.G, b.P, 2); if (b.P.choice.opts.some((o) => o.id === 'g_t7')) k9++; }
     ok(k9 > 0, `Ключ предлагают, пока 7-й уровень закрыт (${k9} из 80)`);
   }
   // каждое существо 7-го уровня (и золотое): выставить, бой, продать — без ошибок, пул сходится
@@ -1763,21 +1757,21 @@ console.log('Дары фракций, Подвиги, Знамения, Рели
     for (let i = 0; i < 3; i++) put(G, P, 't_guard', 0);
     let fine = true, f2 = true;
     for (let i = 0; i < 20; i++) {
-      E.offerBoons(G, P, 1);
+      P.choice = null; P.choiceQ = []; E.offerBoons(G, P, 1);
       const o = P.choice.opts;
       if (!(o.some((x) => x.id === 'f_gr1') && o.some((x) => x.cost <= 1) && new Set(o.map((x) => x.id)).size === 4 && o.filter((x) => PERK[x.id].tr).length === 1)) fine = false;
-      E.offerBoons(G, P, 2);
+      P.choice = null; P.choiceQ = []; E.offerBoons(G, P, 2);
       if (!P.choice.opts.some((x) => x.id === 'f_gr2')) f2 = false;
     }
     ok(fine, '3 Рыцаря на столе — среди четырёх малых Даров ровно один Дар Рыцарей, вариант за 0–1 остаётся');
     ok(f2, '…и великий Дар Рыцарей на 9-м ходу');
     P.board.pop();
     let any = false;
-    for (let i = 0; i < 30; i++) { E.offerBoons(G, P, 1); if (P.choice.opts.some((o) => PERK[o.id].tr)) any = true; }
+    for (let i = 0; i < 30; i++) { P.choice = null; P.choiceQ = []; E.offerBoons(G, P, 1); if (P.choice.opts.some((o) => PERK[o.id].tr)) any = true; }
     ok(!any, 'Меньше 3 существ фракции — Даров фракции нет');
     P.board = []; for (let i = 0; i < 3; i++) put(G, P, 'tk_hito', 0);
     any = false;
-    for (let i = 0; i < 30; i++) { E.offerBoons(G, P, 1); if (P.choice.opts.some((o) => PERK[o.id].tr)) any = true; }
+    for (let i = 0; i < 30; i++) { P.choice = null; P.choiceQ = []; E.offerBoons(G, P, 1); if (P.choice.opts.some((o) => PERK[o.id].tr)) any = true; }
     ok(!any, 'Жетоны для Дара фракции не считаются');
     P.choice = null;
   }
@@ -1917,7 +1911,7 @@ console.log('Дары фракций, Подвиги, Знамения, Рели
     P.board = []; P.hand = [];
     put(G, P, 'jp_kodama', 0); put(G, P, 'jp_tanuki', 0);
     let mine = 0, other = 0;
-    for (let i = 0; i < 40; i++) { E.offerQuests(G, P); const q = QUEST[P.choice.opts[1].id]; if (q.tr === 'jp') mine++; else if (q.tr) other++; }
+    for (let i = 0; i < 40; i++) { P.choice = null; P.choiceQ = []; E.offerQuests(G, P); const q = QUEST[P.choice.opts[1].id]; if (q.tr === 'jp') mine++; else if (q.tr) other++; }
     ok(mine > 10 && !other, 'Средний Подвиг — часто задача своей фракции (2 существа), чужих фракций — нет');
     P.choice = null;
     const tri = E.QUEST_LIST.filter((q) => q.tr);
@@ -2075,9 +2069,9 @@ console.log('Охота, вещи, Каменная кожа, существа 7
   const sd = (board, o) => Object.assign({ board, tier: 1, hero: null }, o || {});
   const h0 = (o) => m('t_guard', Object.assign({ atk: 0, hp: 1, kw: {} }, o || {}));
   // ---- версия правил: прежних карт и партий больше нет (решение владельца от 22.12.2026) ----
-  ok(E.GAME_V === 13 && [undefined, 1, 5, 12].every((v) => !E.gameOk({ v })) && !E.gameOk(null) && E.gameOk(newGame({ seed: 12000, players: NAMES8() })), 'Продолжаются только партии нынешней версии правил');
+  ok(E.GAME_V === 14 && [undefined, 1, 5, 12, 13].every((v) => !E.gameOk({ v })) && !E.gameOk(null) && E.gameOk(newGame({ seed: 12000, players: NAMES8() })), 'Продолжаются только партии нынешней версии правил');
   ok([E.CARD_LIST, E.SPELL_LIST, HERO_LIST, E.PERK_LIST, E.QUEST_LIST, E.OMEN_LIST, E.RELIC_LIST].every((l) => l.every((x) => !['v', 'gone', 'old', 'n0', 'gtext3', 'text8'].some((k) => k in x))), 'В данных нет пометок прежних версий');
-  ok(NEWC.filter((c) => c.tier === 7).length === 28, 'На 7-м уровне — 28 существ');
+  ok(NEWC.filter((c) => c.tier === 7).length === 34, 'На 7-м уровне — 34 существа');
   {
     const G = newGame({ seed: 12100, players: NAMES8(), tribes: ['in', 'me', 'cn', 'gr', 'no'] });
     ok(NEWC.filter((c) => ['in', 'me', 'cn'].includes(c.tribe) && !c.token && !c.grown).every((c) => G.pool[c.id] === RULES.copies[c.tier]), 'Новые существа трёх фракций — в пуле новой партии');
@@ -2401,7 +2395,7 @@ console.log('Версия 13: Последний удар, Всходы, куб�
   const next = (G) => { for (const p of G.players) p.ready = true; resolveRound(G); };
 
   // ---- фракции и двойные ----
-  ok(E.TRIBE_IDS.includes('gb') && E.TRIBES.gb.name === 'Гоблины' && E.CARD_LIST.filter((c) => c.tribe2).length === 17, 'Гоблины — тринадцатая фракция; 16 двойных существ (и взрослый Медведь-оборотень)');
+  ok(E.TRIBE_IDS.includes('gb') && E.TRIBES.gb.name === 'Гоблины' && E.CARD_LIST.filter((c) => c.tribe2).length === 24, 'Гоблины — тринадцатая фракция; 23 двойных существа (и взрослый Медведь-оборотень)');
   ok(E.CARD_LIST.every((c) => !c.tribe2 || (c.tribe2 !== c.tribe && E.TRIBES[c.tribe2])), 'У двойного — две разные фракции');
   for (const t of E.TRIBE_IDS) if (t !== 'ne') ok(E.CARD_LIST.some((c) => c.tribe2 && E.cardIs(c, t)), 'Двойное существо есть у каждой фракции: ' + E.TRIBES[t].name);
   for (const t of E.TRIBE_IDS) for (let k = 1; k <= 7; k++) { const n = POOL_IDS.filter((id) => !id.startsWith('t_') && E.cardIs(CARD[id], t) && CARD[id].tier === k).length; ok(n >= 2, `${E.TRIBES[t].name}, уровень ${k}: не меньше двух существ (${n})`); }
@@ -2603,6 +2597,355 @@ console.log('Версия 13: Последний удар, Всходы, куб�
   }
 }
 
+console.log('Версия 14: Засада, Громадина, Кровь, союзы, рост героя, гости, места:');
+{
+  const sd = (board, o) => Object.assign({ board, tier: 1, hero: null }, o || {});
+  const dummy = (o) => m('t_guard', Object.assign({ atk: 0, hp: 99, kw: {} }, o || {}));
+  const F = (a, b, oa, ob, seed) => runCombat(sd(a, oa), sd(b, ob), seed || 1);
+  const amb = (r, s) => ev(r, 'sum').filter((x) => x.amb && (s == null || x.s === s));
+  const sum = (l) => l.reduce((a, b) => a + b, 0);
+  const play = (G, P, id, g, at) => { const x = put(G, P, id, g, P.hand); ok(act(G, 0, { t: 'play', u: x.u, at }).ok, 'выставили ' + CARD[id].name); return x; };
+  const fresh = (seed, hero) => { const q = soloT(seed, hero || 'athena'); q.P.board = []; q.P.hand = []; q.P.perks = []; return q; };
+  const next = (G) => { for (const p of G.players) p.ready = true; resolveRound(G); };
+  const last = (r, u) => { const l = ev(r, 'buf').filter((e) => e.u === u); return l.length ? [l[l.length - 1].atk, l[l.length - 1].hp] : null; };
+  const weak = () => m('t_guard', { atk: 1, hp: 1, kw: { taunt: 1 } });
+  const big = (o) => dummy(Object.assign({ atk: 5, hp: 200 }, o || {}));
+
+  // ---- фракции ----
+  ok(['rb', 'gi', 'va'].every((t) => E.CARD_LIST.filter((c) => c.tribe === t && !c.token && !c.tribe2).length === 18), 'Разбойники, Великаны, Вампиры — по 18 своих существ');
+  ok(E.CARD_LIST.every((c) => !c.blood || /<b>Кровь:<\/b> стоит \d/.test(c.text)), 'Цена Кровью написана на карте');
+
+  // ---- Засада ----
+  {
+    const l = [weak(), m('t_guard', { atk: 0, hp: 50, kw: {} }), weak(), weak()];
+    const h = [m('rb_lookout'), m('rb_lookout'), m('rb_lookout')];
+    const r = F(l, [big()], { hand: h }), a = amb(r);
+    ok(a.length === 2 && a[0].m.u === h[0].u && a[1].m.u === h[1].u, 'Засада: за бой выходят двое, по порядку в руке');
+    const d0 = ev(r, 'die')[0].u, i0 = l.findIndex((x) => x.u === d0);
+    eq(a[0].i, i0, 'Засада: выходит на место погибшего');
+    const full = [weak()].concat(Array.from({ length: 6 }, () => dummy({ hp: 200 })));
+    ok(amb(F(full, [big()], { hand: h })).length >= 1, 'Засада: на полном столе место освобождает погибший');
+    const giants = [weak(), m('gi_boy', { atk: 0, hp: 200 }), m('gi_boy', { atk: 0, hp: 200 }), m('gi_boy', { atk: 0, hp: 200 })];
+    const hb = [m('gi_club', { kw: { big: 1, amb: 1 } }), m('rb_lookout')];
+    ok(amb(F(giants, [big()], { hand: hb }))[0].m.id === 'rb_lookout', 'Засада: Громадине не хватило места — выходит следующий');
+    ok(!amb(F([weak()], [big()], {})).length, 'Засада: пустая рука — никто не выходит');
+    const x = m('rb_archer'), e1 = big();
+    const r2 = F([weak()], [e1], { hand: [x] });
+    ok(ev(r2, 'hit').some((z) => z.u === e1.u && z.d === 3), 'Лучник из чащи: 3 урона, выходя из Засады');
+    const dog = m('rb_dog', { atk: 0, hp: 90 }), k0 = m('rb_lookout');
+    eq(last(F([dog, weak()], [big()], { hand: [k0] }), dog.u), [2, 92], 'Пёс шайки: +2/+2, когда вышли из Засады');
+    const br = F([weak()], [big()], { hand: [m('rb_brothers')] });
+    ok(ev(br, 'sum').some((z) => !z.amb && z.m.id === 'tk_thug'), 'Братья: рядом — Головорез');
+    const av = m('rb_avenger'), dead = m('t_guard', { atk: 9, hp: 1, kw: { taunt: 1 } });
+    eq(last(F([dead], [big()], { hand: [av] }), av.u)[0], CARD.rb_avenger.atk + 9, 'Лесной мститель: прибавил атаку погибшего');
+    const ag = m('rb_avenger', { g: 1 }), dg = m('t_guard', { atk: 9, hp: 1, kw: { taunt: 1 } });
+    eq(last(F([dg], [big()], { hand: [ag] }), ag.u)[0], 2 * CARD.rb_avenger.atk + 9, 'Золотой мститель: тоже один раз');
+    const cut = m('rb_cutthroat'), rc = F([weak(), dummy({ hp: 200 })], [big()], { hand: [cut] }), ic = rc.log.findIndex((z) => z.amb);
+    eq((rc.log.slice(ic).find((z) => z.e === 'att') || {}).u, cut.u, 'Душегуб: вышел и сразу атакует');
+    const st = m('rb_storm', { atk: 0, hp: 200 }), lk = m('rb_lookout'), rs = F([weak(), st], [big()], { hand: [lk] }), is = rs.log.findIndex((z) => z.amb);
+    eq((rs.log.slice(is).find((z) => z.e === 'att') || {}).u, lk.u, 'Гроза дорог: любой из Засады сразу атакует');
+    const many = () => Array.from({ length: 6 }, () => m('rb_lookout', { atk: 0, hp: 1 }));
+    eq(amb(F([m('rb_ataman', { atk: 0, hp: 300 }), weak(), weak()], [big({ atk: 9 })], { hand: many() })).length, 3, 'Атаман: на одного больше');
+    eq(amb(F([m('rb_ataman', { g: 1, atk: 0, hp: 300 }), weak(), weak()], [big({ atk: 9 })], { hand: many() })).length, 4, 'Золотой Атаман: на двоих больше');
+    eq(amb(F([m('rb_shadow', { atk: 0, hp: 300 }), weak(), weak()], [big({ atk: 9 })], { hand: many() })).length, 6, 'Тень леса: выходят все');
+    eq(amb(F([dummy({ hp: 300 }), weak(), weak()], [big({ atk: 9 })], { hand: many(), pws: { reynar2: 1 } })).length, 3, 'Рейнар, «Живая ограда»: на одного больше');
+    eq(amb(F([dummy({ hp: 300 }), weak(), weak()], [big({ atk: 9 })], { hand: many(), perk: { amb: 1 } })).length, 3, 'Дар «Тайная тропа»: на одного больше');
+    const pb = m('rb_lookout');
+    eq(last(F([weak()], [big()], { hand: [pb], perk: { ambB: 1 } }), pb.u), [CARD.rb_lookout.atk + 6, CARD.rb_lookout.hp + 6], 'Дар «Лесное братство»: +6/+6');
+    const g1 = m('dd_ambgob'), eg = big(), rg = F([weak()], [eg], { hand: [g1] }), dc = ev(rg, 'dice')[0];
+    ok(dc && ev(rg, 'hit').some((z) => z.u === eg.u && z.d === dc.n), 'Гоблин-засадник: урон по кубику');
+    const rp = m('dd_rivpir');
+    eq(last(F([weak()], [big()], { hand: [rp], tide: 4 }), rp.u), [CARD.dd_rivpir.atk + 4, CARD.dd_rivpir.hp + 4], 'Речной пират: +1/+1 за уровень Прилива');
+  }
+  { // рост навсегда и порядок — в настоящей партии
+    const { G, P } = fresh(14001);
+    const kg = put(G, P, 'rb_king', 0); kg.atk = 0; kg.hp = 900; put(G, P, 't_guard', 0); P.board[1].atk = 0; P.board[1].hp = 1;
+    const x = put(G, P, 'rb_lookout', 0, P.hand), y = put(G, P, 't_bun', 0, P.hand);
+    for (const p of G.players.slice(1)) { p.board = [E.mkMinion(G, 'tk_thug', 0)]; p.board[0].atk = 2; p.board[0].hp = 400; }
+    const h0 = [x.atk, x.hp]; next(G);
+    eq([x.atk, x.hp], [h0[0] + 3, h0[1] + 3], 'Король разбойников: существо в руке выросло навсегда');
+    ok(P.hand.includes(x) && P.hand.includes(y), 'После боя засадник снова в руке');
+    ok(E.viewFor(G, 0).fight.log.some((e) => e.amb && e.m.u !== undefined), 'Засада видна в журнале боя');
+  }
+  { // таверна Разбойников
+    const { G, P } = fresh(14002); G.round = 3;
+    const tr = put(G, P, 't_guard', 0, P.hand); const a0 = tr.atk;
+    play(G, P, 'rb_trapper', 0);
+    ok(tr.kw.amb && tr.atk === a0 + 3, 'Мастер ловушек: существо в руке получило Засаду и +3/+3');
+    const f = put(G, P, 'rb_fence', 0), s = put(G, P, 't_guard', 0); const a1 = tr.atk;
+    act(G, 0, { t: 'sell', u: s.u }); eq(tr.atk, a1 + 1, 'Скупщик краденого: +1/+1 засадникам в руке после продажи');
+    P.board = [put(G, P, 'rb_singer', 0, []), put(G, P, 'rb_keeper', 0, []), put(G, P, 'rb_chiefess', 0, [])];
+    const no = put(G, P, 't_guard', 0, P.hand), n0 = no.atk, a2 = tr.atk, hn = P.hand.length;
+    for (const p of G.players.slice(1)) p.board = [];
+    next(G);
+    eq([tr.atk - a2, no.atk - n0], [5, 0], 'Запевала и Хранитель: только существа с Засадой в руке (+1 и +4)');
+    ok(P.hand.length === hn + 1 && P.hand[P.hand.length - 1].id === 'tk_thug' && E.isAmb(P.hand[P.hand.length - 1]), 'Атаманша: Головорез с Засадой в руку');
+    P.hand = Array.from({ length: RULES.maxHand }, () => E.mkMinion(G, 'tk_thug', 1)); next(G);
+    eq(P.hand.length, RULES.maxHand, 'Атаманша: рука полна — ничего');
+  }
+  { // грабёж
+    const { G, P } = fresh(14003); G.round = 4;
+    P.board = [put(G, P, 'rb_robber', 0, [])]; P.board[0].atk = 50; P.board[0].hp = 90;
+    for (const p of G.players.slice(1)) p.board = [E.mkMinion(G, 't_guard', 0), E.mkMinion(G, 't_guard', 0)];
+    next(G); eq(P.gold, RULES.goldAt(G.round) + 1, 'Дорожный грабитель: +1 золотой, только за первое убийство');
+    const pr = m('rb_purse', { atk: 0, hp: 1 }), gp = m('rb_purse', { g: 1, atk: 0, hp: 1 });
+    eq([F([pr], [big()]).loot[0], F([gp], [big()]).loot[0]], [1, 2], 'Срезатель кошельков: 1 золотой, золотой — 2');
+    eq(F([dummy({ atk: 9, hp: 99 })], [weak(), weak()], { pws: { marika2: 1 } }).loot[0], 1, 'Марика: золотой за первое убийство');
+    eq(F([dummy({ atk: 9, hp: 99 })], [weak(), weak(), weak()], { pws: { marika2: 2 } }).loot[0], 2, 'Марика (усиленная): за два');
+  }
+
+  // ---- Громадина ----
+  {
+    const { G, P } = fresh(14010);
+    for (const id of ['gi_boy', 'gi_club', 'gi_ogre']) play(G, P, id, 0);
+    eq(E.slotsOf(P.board), 6, 'Три Громадины — шесть мест');
+    const c = put(G, P, 'gi_stone', 0, P.hand);
+    eq(act(G, 0, { t: 'play', u: c.u }).err, 'Громадине нужно два места', 'Четвёртой Громадине места нет');
+    play(G, P, 't_guard', 0);
+    const z = put(G, P, 't_bun', 0, P.hand); ok(!act(G, 0, { t: 'play', u: z.u }).ok, 'Три Громадины и ещё одно — стол полон');
+    let one = 0, both = 0;
+    for (let s = 1; s <= 20; s++) {
+      const b = m('gi_boy', { atk: 3, hp: 90 }), en = [dummy({ hp: 50 }), dummy({ hp: 50 }), dummy({ hp: 50 })];
+      const r = F([b], en, null, null, s), at = r.log.findIndex((e) => e.e === 'att' && e.u === b.u), nx = r.log.findIndex((e, i) => i > at && e.e === 'att');
+      const h = r.log.slice(at, nx < 0 ? undefined : nx).filter((e) => e.e === 'hit' && e.d === 3).length; if (h === 2) one++;
+      const cy = m('gi_cyclops', { atk: 3, hp: 90 }), t2 = dummy({ hp: 50, kw: { taunt: 1 } }), r2 = F([cy], [dummy({ hp: 50 }), t2, dummy({ hp: 50 })], null, null, s);
+      const a2 = r2.log.findIndex((e) => e.e === 'att' && e.u === cy.u), n2 = r2.log.findIndex((e, i) => i > a2 && e.e === 'att');
+      if (r2.log.slice(a2, n2 < 0 ? undefined : n2).filter((e) => e.e === 'hit' && e.d === 3).length === 3) both++;
+    }
+    eq([one, both], [20, 20], 'Громадина бьёт цель и одного соседа, Одноглазый великан — обоих');
+    const sk = m('gi_sky', { atk: 0, hp: 300 }), b2 = m('gi_boy', { atk: 3, hp: 90 }), mid = dummy({ hp: 500, kw: { taunt: 1 } }), rk = F([b2, sk], [dummy({ hp: 500 }), mid, dummy({ hp: 500 })]);
+    const k1 = rk.log.findIndex((e) => e.e === 'att' && e.u === b2.u), k2 = rk.log.findIndex((e, i) => i > k1 && e.e === 'att');
+    eq(rk.log.slice(k1, k2).filter((e) => e.e === 'hit' && e.d === 3).length, 3, 'Держатель неба: Громадины бьют обоих соседей');
+    const one1 = m('gi_boy', { atk: 3, hp: 5 }), t = dummy({ atk: 2, hp: 50, kw: { taunt: 1 } }), n1 = dummy({ atk: 2, hp: 50 });
+    const r1 = F([one1], [t, n1]); const ia = r1.log.findIndex((e) => e.e === 'att' && e.u === one1.u), ib = r1.log.findIndex((e, i) => i > ia && e.e === 'att');
+    eq(sum(r1.log.slice(ia, ib < 0 ? undefined : ib).filter((e) => e.e === 'hit' && e.u === one1.u).map((e) => e.d)), 2, 'В ответ бьёт только цель');
+  }
+  {
+    const { G, P } = fresh(14011);
+    const b = play(G, P, 'gi_boy', 0), he = play(G, P, 'gi_herder', 0), a0 = he.atk;
+    play(G, P, 'gi_goat', 0); eq([b.atk, b.hp], [CARD.gi_boy.atk + 2, CARD.gi_boy.hp + 2], 'Горная коза: Громадине +2/+2');
+    P.board.splice(P.board.findIndex((x) => x.id === 'gi_goat'), 1);
+    const c = play(G, P, 'gi_club', 0); ok(he.atk === a0 + 2, 'Подпасок: +2/+2, когда выставили Громадину');
+    P.board = [b, put(G, P, 'gi_tailor', 0, [])]; const o = play(G, P, 'gi_ogre', 0); eq([o.atk, o.hp], [CARD.gi_ogre.atk + 4, CARD.gi_ogre.hp + 4], 'Великанья портниха: выставленной Громадине +4/+4');
+    P.board = [b, put(G, P, 'gi_cook', 0, []), put(G, P, 'gi_king', 0, []), put(G, P, 't_guard', 0, [])]; const q = [b.atk, b.hp], g0 = P.board[3].atk;
+    for (const p of G.players.slice(1)) p.board = [];
+    next(G); eq([b.atk - q[0], b.hp - q[1], P.board[3].atk - g0], [6, 6, 0], 'Кухарка (+2/+2) и Король великанов (+4/+4) — только Громадинам');
+    // Слияние с Погонщиком: Громадина не становится «двойной», обычное существо не вырастает в Громадину
+    const rd = put(G, P, 'gi_rider', 0, P.hand), gu = P.board[3], ga = gu.atk; ok(act(G, 0, { t: 'play', u: rd.u, onto: gu.u }).ok && gu.atk === ga + CARD.gi_rider.atk && !E.isBig(gu), 'Погонщик: Слияние с обычным существом');
+  }
+  { // бой Великанов
+    const g = m('gi_boy', { atk: 0, hp: 200 }), sh = m('gi_shepherd', { atk: 0, hp: 1, kw: { taunt: 1 } });
+    eq(last(F([sh, g], [big()]), g.u), [3, 203], 'Пастушка великанов: Посмертие — Громадинам +3/+3');
+    const e = [dummy({ hp: 60 }), dummy({ hp: 60 }), dummy({ hp: 60 })], sl = F([m('gi_slinger', { atk: 0 })], e), zs = ev(sl, 'hit').filter((x) => x.d === 2);
+    ok(zs.length >= 2 && zs.length <= 3, `Метатель валунов: цель и её соседи (${zs.length})`);
+    eq(ev(F([m('gi_stomper', { atk: 0 })], [dummy(), dummy(), dummy()]), 'hit').filter((x) => x.d === 2).length, 3, 'Топотун: 2 урона всем');
+    const cl = m('gi_cloud', { atk: 0 }), gb = m('gi_boy', { atk: 0, hp: 9 }), nb = dummy();
+    const rc = F([cl, gb, nb], [dummy()]); ok(last(rc, gb.u) && last(rc, gb.u)[0] === 4 && !last(rc, nb.u), 'Облачная великанша: Громадинам +4/+4, другим — нет');
+    const og = m('gi_ogre', { atk: 9, hp: 50 }); eq(last(F([og], [weak()]), og.u), [11, 51], 'Огр-обжора: +2/+2 за убийство');
+    const ea = m('gi_eater', { atk: 10, hp: 5 }), re = F([ea], [big({ atk: 9 })]), bs = ev(re, 'sum').filter((x) => x.m.id === 'tk_boulder');
+    ok(bs.length === 2 && bs.every((x) => x.m.atk === 5 && x.m.hp === 3 && !x.m.kw.big), 'Пожиратель гор: два валуна с половиной атаки и здоровья');
+    const ur = m('gi_boy', { atk: 5, hp: 9 }); eq(last(F([m('gi_boy', { atk: 1 }), ur], [dummy()], { tier: 3, pws: { ursula2: 1 } }), ur.u), [8, 12], 'Урсула: сильнейшей Громадине +1/+1 за уровень таверны');
+    const e1 = dummy({ atk: 9 }), e2 = dummy({ atk: 2 }), e3 = dummy({ atk: 9 }), rt = F([dummy()], [e1, e3, e2], { tier: 3, pws: { torbrand: 1 } });
+    eq([last(rt, e1.u)[0], last(rt, e2.u)[0], last(rt, e3.u)], [6, 1, null], 'Торбранд: крайним — минус уровень таверны, но не ниже 1');
+    eq(last(F([m('gi_boy', { atk: 0, hp: 9 })], [dummy()], { perk: { big: 1 } }), U - 2), [5, 14], 'Дар «Тяжёлая поступь»: Громадинам +5/+5');
+  }
+
+  // ---- Кровь и Жажда ----
+  {
+    const { G, P } = fresh(14020);
+    P.shop = [E.mkMinion(G, 'va_bat', 0), E.mkMinion(G, 't_guard', 0)]; P.gold = 5; P.armor = 7; P.hp = 20; P.cheap = 1;
+    const sv = put(G, P, 'va_servant', 0), ld = put(G, P, 'va_lady', 0), s0 = sv.atk;
+    ok(E.buyCost(P, P.shop[0]) === 0 && E.bloodOf(P.shop[0]) === CARD.va_bat.blood, 'Кровь: золотом не стоит ничего');
+    ok(act(G, 0, { t: 'buy', u: P.shop[0].u }).ok && P.gold === 5 && P.hp === 20 - CARD.va_bat.blood && P.armor === 7, 'Кровь: платим здоровьем, броня цела');
+    eq([P.cheap, sv.atk - s0], [1, 2], 'Скидка на золото не потрачена; Слуга (+1) и Леди в алом (+1)');
+    P.hp = CARD.va_bat.blood; P.shop = [E.mkMinion(G, 'va_bat', 0)];
+    ok(act(G, 0, { t: 'buy', u: P.shop[0].u }).err === 'Здоровья слишком мало', 'Кровь: до смерти доплатиться нельзя');
+    P.hp = 20; const cp = put(G, P, 'va_cup', 0, P.hand), l0 = ld.atk; act(G, 0, { t: 'play', u: cp.u, at: 2 });
+    ok(P.hp === 18 && ld.atk === l0 + 2 + 1, 'Виночерпий: −2 здоровья, соседу +2/+2 (и Леди в алом +1)');
+    P.board = [cp, put(G, P, 'va_queen', 0, []), put(G, P, 'va_nurse', 0, [])]; P.hp = 20; const c0 = cp.atk;
+    for (const p of G.players.slice(1)) p.board = [];
+    next(G); eq([cp.atk - c0, P.hp], [3, 20], 'Королева ночи: −2 здоровья, Вампирам +3/+3; Сиделка: +2 здоровья в начале хода');
+    P.hp = 2; const c1 = cp.atk; P.board = [cp, P.board[1]]; next(G); eq([cp.atk, P.hp], [c1, 2], 'Королева ночи: здоровья не хватает — ничего');
+    const w = put(G, P, 'dd_bloodwitch', 0); P.hp = 10; for (let i = 0; i < 3; i++) act(G, 0, { t: 'sell', u: put(G, P, 't_guard', 0).u });
+    eq(P.hp, 12, 'Кровавая ведьма: +1 здоровье за жертву, не больше 2 за ход');
+    const cu = put(G, P, 't_guard', 0), x0 = cu.atk; P.hand = []; P.hp = 10; castIn14(G, P, 'sp_cup', cu.u); ok(P.hp === 8 && cu.atk === x0 + 2, 'Кубок крови: −2 здоровья, +2/+2');
+    P.hp = 28; castIn14(G, P, 'sp_ball'); eq(P.hp, RULES.hp, 'Бал вампиров: лечит не выше полного');
+  }
+  function castIn14(G, P, id, tg) { const x = { u: G.uid++, id, sp: 1 }; P.hand.push(x); return act(G, 0, { t: 'play', u: x.u, tg }); }
+  { // Жажда в бою
+    const f = (o, oa, en) => F([m('va_fledgling', Object.assign({ atk: 9, hp: 300 }, o))], en || Array.from({ length: 7 }, weak), Object.assign({ miss: 20 }, oa));
+    eq([f().heal[0], f({ g: 1 }).heal[0], f({}, { miss: 2 }).heal[0], f({}, { miss: 0 }).heal[0]], [E.THIRST_MAX, E.THIRST_MAX, 2, 0], 'Жажда: +1 за убийство, не больше 5 за бой и не выше полного');
+    eq([f({}, {}, [weak(), weak()]).heal[0], f({ g: 1 }, {}, [weak(), weak()]).heal[0]], [2, 4], 'Жажда: 1 за убийство, у золотого — 2');
+    const fr = m('va_first', { atk: 9, hp: 300 }), t = m('t_guard', { atk: 9, hp: 300, kw: {} });
+    eq(F([fr, t], Array.from({ length: 7 }, weak), { miss: 20 }).heal[0], 7, 'Прародитель: Жажда у всех и без предела');
+    const co = m('va_countess', { atk: 9, hp: 99, ou: 5 }), rc = F([co], [weak(), weak()], { miss: 9 }); ok(ev(rc, 'perm').length === 2, 'Юная графиня: растёт навсегда с каждым восстановлением');
+    const cn = m('va_count', { atk: 9, hp: 99 }), r2 = F([cn], [weak()], { miss: 9 }); eq([ev(r2, 'perm')[0].a, ev(r2, 'perm')[0].h], [1, 2], 'Ночной граф: +1/+2 навсегда');
+    const si = m('va_singer', { atk: 0, hp: 99 }), fl = m('va_fledgling', { atk: 9, hp: 99 }); eq(last(F([fl, si], [weak()], { miss: 9 }), si.u), [2, 100], 'Ночная певица: Вампирам +2/+1');
+    ok(ev(F([m('va_coffin', { atk: 0, hp: 1 })], [big()]), 'sum').some((x) => x.m.id === 'tk_vamp' && x.m.kw.thirst), 'Бархатный гроб: призывает вампира с Жаждой');
+    const bl = m('va_ball', { atk: 0, hp: 9 }); eq(last(F([bl], [dummy()], { miss: 13 }), bl.u), [4, 13], 'Хозяйка бала: +1/+1 за каждые 3 недостающих здоровья');
+    eq([F([t], [weak(), weak(), weak()], { miss: 9, pws: { kazimir2: 1 } }).heal[0], F([t], Array.from({ length: 6 }, weak), { miss: 9, pws: { kazimir2: 2 } }).heal[0]], [2, 4], 'Казимир: первые два убийства за бой (усиленный — четыре)');
+  }
+  { // лечение и спасение — в партии
+    const { G, P } = fresh(14021, 'lucrezia'); P.pw = 0; P.hp = 3; P.armor = 0; P.board = [put(G, P, 't_guard', 0, [])]; P.board[0].atk = 0; P.board[0].hp = 1; G.round = 9;
+    for (const p of G.players.slice(1)) { p.tier = 6; p.board = Array.from({ length: 5 }, () => { const x = E.mkMinion(G, 'gr_titan', 0); x.atk = 90; x.hp = 900; return x; }); }
+    next(G); ok(P.alive && P.hp === 5 && P.saves === 1 && E.viewFor(G, 0).fight.saved === E.viewFor(G, 0).fight.side, 'Лукреция: вместо гибели — 5 здоровья');
+    P.hp = 1; next(G); ok(!P.alive, 'Лукреция: во второй раз — уже нет');
+    const q = fresh(14022); q.P.hp = 10; q.P.board = [put(q.G, q.P, 'va_fledgling', 0, [])]; q.P.board[0].atk = 90; q.P.board[0].hp = 900;
+    for (const p of q.G.players.slice(1)) p.board = [E.mkMinion(q.G, 't_guard', 0), E.mkMinion(q.G, 't_guard', 0)];
+    next(q.G); eq([q.P.hp, E.viewFor(q.G, 0).fight.heal[E.viewFor(q.G, 0).fight.side]], [12, 2], 'Жажда: здоровье вернулось герою');
+  }
+
+  // ---- союзы ----
+  {
+    const G = newGame({ seed: 14030, players: NAMES8() });
+    ok(G.ally.length === 5 && G.tribes.every((t) => G.ally.filter((p) => p.includes(t)).length === 2), 'Союзы: пять, у каждой фракции по два союзника');
+    ok(E.TRIBE_IDS.every((t) => E.ALLY_GIFT[t]) && E.allyText('no', 4).includes('+4') && E.allyText('me', 3).includes('+6/+6'), 'Союзный дар есть у каждой фракции, число — по уровню таверны');
+    G.ally = [['gr', 'no']];
+    const b = [m('gr_titan'), m('gr_titan'), m('nv_viking')]; ok(!E.allyOn(G, b).length, 'Союз: нужны двое обеих фракций');
+    b.push(m('nv_viking')); eq(E.allyOn(G, b).length, 1, 'Союз сложился');
+    b[3] = m('tk_skel'); ok(!E.allyOn(G, b).length, 'Союз: жетоны не считаются');
+    const n = 3, al = (t, my, en) => F(my, en || [dummy()], { tier: n, ally: [[t, t]] }); // дар одной фракции — дважды: так видно, что второй раз ищет другое существо
+    const kw = (r, k) => ev(r, 'kw').filter((e) => e.k === k && e.v === 1).length, my = (o) => [dummy(o), dummy(o), dummy(o)];
+    eq([kw(al('gr', my()), 'shield'), kw(al('no', my()), 'last'), kw(al('eg', my()), 'reborn'), kw(al('cn', my()), 'stone'), kw(al('in', my()), 'hunt')], [2, 2, 2, 2, 1], 'Дары Рыцарей, Северян, Ордена, Гномов, Оборотней');
+    const e2 = [dummy({ atk: 9 }), dummy()];
+    ok(ev(al('ce', my(), [dummy(), dummy()]), 'hit').filter((x) => x.d === n).length === 4 && ev(al('pe', my(), [dummy(), dummy(), dummy()]), 'hit').filter((x) => x.d === n).length === 4, 'Дары Магов и Драконов: урон двоим');
+    eq(last(al('az', my(), e2), e2[0].u)[0], 9 - 2 * n, 'Дар Ковена: сильнейшему −N атаки');
+    ok(ev(al('jp', my()), 'sum').filter((x) => x.m.id === 'tk_hito').length === 2, 'Дар Нежити: Скелет N/N');
+    const one = dummy({ atk: 1 }); eq(last(al('me', [one]), one.u), [1 + 4 * n, 99 + 4 * n], 'Дар Гильдии: слабейшему +2N/+2N');
+    const l3 = my(); eq(last(al('sl', l3), l3[1].u), [2 * n, 99 + 2 * n], 'Дар Эльфов: двум крайним правым');
+    const gi = dummy({ hp: 120 }); eq(last(al('gi', [dummy(), gi]), gi.u), [0, 120 + 6 * n], 'Дар Великанов: +3N здоровья');
+    const rb = dummy(); ok(kw(al('rb', [dummy(), rb]), 'stealth') === 1 && kw(al('va', [dummy()]), 'thirst') === 1 && ev(al('gb', my()), 'dice').length === 2 && ev(al('po', my()), 'buf').some((x) => x.atk === 2 * n), 'Дары Разбойников, Вампиров, Гоблинов, Пиратов');
+  }
+
+  // ---- места ----
+  {
+    const n = 2, pl = (p, my, en) => F(my, en, { place: p, tier: n }, { place: p, tier: n }), D = () => dummy({ hp: 60 });
+    const a = [D(), D()], b = [D(), D()], c = pl('castle', a, b);
+    ok(last(c, a[0].u)[1] === 64 && last(c, b[0].u)[1] === 64 && ev(c, 'kw').filter((x) => x.k === 'taunt').length === 2, 'Двор замка: крайнему левому +0/+2 за уровень и Провокация — обеим сторонам');
+    const f = pl('forest', a, b); eq(ev(f, 'kw').filter((x) => x.k === 'stealth' && x.v === 1).map((x) => x.u).sort(), [a[1].u, b[1].u].sort(), 'Лесная поляна: крайнему правому — Скрытность');
+    eq(ev(pl('pass', a, b), 'hit').filter((x) => x.d === n).length, 4, 'Горный перевал: урон крайним');
+    eq(ev(pl('mine', a, b), 'kw').filter((x) => x.k === 'stone').length, 2, 'Подземелье: Каменная кожа крайнему правому');
+    const j = pl('joust', [dummy({ atk: 3, hp: 90 })], [dummy({ atk: 3, hp: 90 })]); eq(ev(j, 'hit').filter((x) => x.d === 6).length, 2, 'Турнирное поле: первая атака каждой стороны — двойной урон');
+    const g = pl('grave', [weak(), weak(), D()], [big()]); const sk = ev(g, 'sum').filter((x) => x.m.id === 'tk_hito' && x.s === 0); ok(sk.length === 1 && sk[0].m.atk === n && sk[0].m.hp === n, 'Кладбище: Скелет на месте первого погибшего');
+    const G = newGame({ seed: 14040, players: NAMES8(), mods: { p: 1 } }); act(G, 0, { t: 'hero', id: G.players[0].heroOpts[0] });
+    const seen = []; for (let r = 1; r <= 12; r++) { G.round = r; seen.push(E.placeOf(G)); }
+    ok(new Set(seen).size === 4 && [0, 3, 6, 9].every((i) => seen[i] === seen[i + 1] && seen[i] === seen[i + 2]), 'Место меняется каждые три хода и не повторяется подряд');
+    G.round = 5; const v = E.viewFor(G, 0); ok(v.place === E.placeOf(G) && v.placeLeft === 2 && E.PLACE_LIST[v.ar].id === v.place, 'Вид игрока: место, его арена и сколько ходов осталось');
+    ok(!('place' in E.viewFor(newGame({ seed: 14041, players: NAMES8() }), 0)), 'Без переключателя мест нет');
+    // причал: золото обеим сторонам
+    let pg = null; for (let s = 0; s < 200 && !pg; s++) { const X = newGame({ seed: 15000 + s, players: NAMES8(), mods: { p: 1 } }); if (E.placeOf(X) === 'pier') pg = X; }
+    const Q = pg.players[0]; act(pg, 0, { t: 'hero', id: Q.heroOpts[0] }); Q.hero = 'athena'; Q.board = [E.mkMinion(pg, 't_guard', 0)]; Q.board[0].atk = 99; Q.board[0].hp = 99; next(pg);
+    eq(Q.gold, RULES.goldAt(pg.round) + 1, 'Старый причал: победителю +1 золотой');
+    Q.board = []; for (const p of pg.players.slice(1)) { p.board = [E.mkMinion(pg, 't_guard', 0)]; p.board[0].hp = 99; } next(pg); eq(Q.gold, RULES.goldAt(pg.round) + 2, 'Старый причал: проигравшему +2');
+  }
+
+  // ---- рост героя ----
+  {
+    ok(E.HERO_LIST.every((h) => [0, 1].every((pw) => (E.powerOf(h.id, pw).cost == null) === !!E.POW_UP[h.id + (pw ? '2' : '')])), 'Усиленный текст есть у каждой силы, которая действует сама, и только у них');
+    const G = newGame({ seed: 14050, players: NAMES8(), mods: { h: 1, b: 1, g: 1 } }), P = G.players[0]; act(G, 0, { t: 'hero', id: P.heroOpts[0], pw: 0 });
+    while (G.round < 5) { P.hp = 30; next(G); }
+    ok(P.choice && P.choice.k === 'guest' && G.guest === P.choice.id && P.choice.opts.length === 2, '5-й ход: гость таверны');
+    ok(G.players.slice(1).every((p) => !p.alive || !p.choice), 'Боты гостю ответили');
+    ok(act(G, 0, { t: 'choose', i: -1 }).ok && !P.choice, 'Гостю можно отказать');
+    P.hp = 30; next(G);
+    ok(P.choice.k === 'grow' && P.choiceQ.length === 1 && P.choiceQ[0].k === 'boon', '6-й ход: рост героя, следом — Дар');
+    ok(!act(G, 0, { t: 'choose', i: -1 }).ok && !act(G, 0, { t: 'choose', i: 5 }).ok, 'От роста отказаться нельзя');
+    const id = P.choice.opts[1].id; act(G, 0, { t: 'choose', i: 1 }); ok(P.grow === id && P.choice.k === 'boon', 'Выбрали рост — открылся Дар');
+    act(G, 0, { t: 'ready' }); ok(!P.choice, 'Ход закончен — Дар пропущен');
+    const H = newGame({ seed: 14051, players: NAMES8(), mods: { h: 1, r: 1, q: 1, b: 1 } }), Q = H.players[0]; act(H, 0, { t: 'hero', id: Q.heroOpts[0] });
+    while (H.round < 6) { Q.hp = 30; next(H); } act(H, 0, { t: 'ready' }); ok(Q.grow && !Q.choice && !(Q.choiceQ || []).length, 'Не выбрали рост — берётся первый вариант');
+    // варианты для каждой силы
+    let bad = 0; for (const h of E.HERO_LIST) for (const pw of [0, 1]) { const q = fresh(14052, h.id); q.P.pw = pw; const o = E.growOpts(q.G, q.P); if (o.length !== 2 || o[0] === o[1] || o.some((i) => !E.growText(h.id, pw, i))) { bad++; console.log(h.id, pw, o); } }
+    eq(bad, 0, 'У каждой силы два разных улучшения с текстом');
+  }
+  { // сами улучшения
+    const q = fresh(14060, 'torbrand'); q.P.pw = 1; q.P.gold = 9; const t = put(q.G, q.P, 't_guard', 0), a0 = t.atk;
+    q.P.grow = 'cheap'; eq(E.powerState(q.G, q.P).cost, 1, 'Сноровка: сила дешевле на 1');
+    q.P.grow = 'twice'; ok(act(q.G, 0, { t: 'power' }).ok && act(q.G, 0, { t: 'power' }).ok && !act(q.G, 0, { t: 'power' }).ok && t.atk === a0 + 2 && q.P.gold === 5, 'Второе дыхание: дважды за ход');
+    q.P.used = false; q.P.usedN = 0; q.P.grow = 'gift'; act(q.G, 0, { t: 'power' }); eq(t.atk, a0 + 2 + 1 + 2, 'Пример для всех: ещё +2/+2');
+    q.P.grow = 'sec'; eq([E.pwN(q.P, 'torbrand2'), E.pwN(q.P, 'torbrand')], [1, 1], 'Вторая сила: действуют обе');
+    ok(E.powerState(q.G, q.P).active, 'Вторая сила: кнопка прежней силы на месте');
+    const o = fresh(14061, 'torbrand'); o.P.pw = 0; ok(!E.powerState(o.G, o.P).active, 'Сила действует сама — кнопки нет');
+    o.P.grow = 'sec'; ok(E.powerState(o.G, o.P).active && E.powerState(o.G, o.P).pw === 1, 'Вторая сила с кнопкой — кнопка появилась');
+    o.P.grow = 'up'; eq(E.pwsOf(o.P).torbrand, 2, 'Мастерство: сила вдвое');
+  }
+  { // усиленные силы в бою: по тексту POW_UP
+    const X = (k, n, a, b, o) => F(a, b, Object.assign({ tier: 2, round: 6, pws: { [k]: n } }, o)), D = (o) => dummy(o);
+    const kw = (r, k) => ev(r, 'kw').filter((e) => e.k === k && e.v === 1).length;
+    eq([1, 2].map((n) => kw(X('athena2', n, [D(), D(), D()], [D()]), 'shield')), [1, 2], 'Щит: одному / двум');
+    eq([1, 2].map((n) => ev(X('thor', n, [D()], [D()]), 'hit').filter((x) => x.d === 3).length), [1, 2], 'Гром: раз / дважды');
+    const s = D({ atk: 5 }); eq(last(X('thor2', 2, [s], [D()]), s.u)[0], 9, 'Ярость и +4/+4');
+    const e = D({ atk: 5 }); eq(last(X('ra2', 2, [D()], [e]), e.u)[0], 3, 'Ослепление: −2');
+    eq([1, 2].map((n) => kw(X('isis', n, [D(), D(), D()], [D()]), 'reborn')), [1, 2], 'Возрождение: одному / двум');
+    eq([1, 2].map((n) => kw(X('isis2', n, [D(), D(), D()], [D()]), 'regen')), [1, 2], 'Регенерация: одному / двум');
+    eq([1, 2].map((n) => ev(X('babayaga2', n, [D()], [D({ atk: 8 }), D({ atk: 8 }), D({ atk: 8 })]), 'buf').filter((x) => x.atk === 4).length), [1, 2], 'Половина атаки: одному / двум');
+    eq([1, 2].map((n) => ev(X('pele', n, [D()], [D(), D(), D(), D(), D()]), 'hit').filter((x) => x.d === 2).length), [2, 4], 'Пороховой залп: двоим / четверым');
+    eq([1, 2].map((n) => kw(X('grimbold', n, [D(), D(), D()], [D()]), 'stone')), [1, 2], 'Каменная кожа: одному / двум');
+    eq([1, 2].map((n) => kw(X('rowena2', n, [D(), D(), D()], [D()]), 'stealth')), [1, 2], 'Скрытность: одному / двум');
+    eq([1, 2].map((n) => ev(X('grymza2', n, [D()], [D()]), 'dice').length), [1, 2], 'Кубик: раз / дважды');
+    eq([1, 2].map((n) => ev(X('darina2', n, [D()], [D(), D(), D()]), 'hit').filter((x) => x.d === 4).length), [1, 2], 'Огонь дракона: одному / двум');
+    for (const [k, l] of [['rostam2', 3], ['torvald2', 0], ['lukan', 2]]) { const a = [D(), D()]; const v = [1, 2].map((n) => last(X(k, n, a, [D()]), a[0].u)); ok(v[1][0] === 2 * v[0][0] && v[1][1] - 99 === 2 * (v[0][1] - 99) && v[0][0] === l, 'Усиленная сила — вдвое: ' + k); }
+    const w = D(); eq([1, 2].map((n) => last(X('osvald2', n, [w], [D(), D()]), w.u)[0]), [2, 4], 'Освальд: +2/+2, усиленная +4/+4');
+    eq([1, 2].map((n) => ev(X('izanami', n, [weak(), weak(), weak()], [big()]), 'sum').length), [1, 2], 'Изабо: Скелет за первого / за двоих');
+    eq([1, 2].map((n) => ev(X('gretta', n, [weak(), weak(), weak()].map((x) => Object.assign(x, { ou: x.u })), [big()]), 'perm').length), [1, 2], 'Гретта: первые один / два погибших');
+    eq([1, 2].map((n) => ev(X('ranulf2', n, [big({ atk: 20 })], Array.from({ length: 7 }, weak)), 'perm').length), [3, 6], 'Ранульф: три / шесть раз');
+  }
+
+  // ---- гости ----
+  {
+    eq(E.GUEST_LIST.length, 10, 'Десять гостей'); ok(E.GUEST_LIST.every((g) => g.deals.length === 2 && g.deals.some((d) => d.cost <= 2)), 'У каждого два предложения, одно — недорогое');
+    let bad = 0;
+    for (const g of E.GUEST_LIST) for (const i of [0, 1]) for (const empty of [0, 1]) {
+      const { G, P } = fresh(14100); G.guest = g.id; G.tribes = E.TRIBE_IDS.slice(); P.tier = 3; P.hp = 20; P.gold = 10;
+      if (!empty) for (const id of ['t_guard', 'rb_lookout', 'gi_boy']) put(G, P, id, 0);
+      P.choice = null; E.offerGuest(G, P); const why = E.dealWhy(G, P, g.id, i), g0 = P.gold, h0 = P.hp, p0 = poolTotal(G), r = act(G, 0, { t: 'choose', i });
+      if (r.ok === !!why) { bad++; console.log('  гость', g.id, i, why, r.err); }
+      if (r.ok && g.deals[i].cost && P.gold > g0 - g.deals[i].cost && !['taxman', 'dicer'].includes(g.id)) { bad++; console.log('  цена', g.id, i); }
+      if (r.ok && g.deals[i].hp && P.hp !== h0 - g.deals[i].hp) { bad++; console.log('  здоровье', g.id, i); }
+      while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u });
+      if (poolTotal(G) !== pool0(G) || p0 !== pool0(G) || E.slotsOf(P.board) > 7) { bad++; console.log('  пул/места', g.id, i, poolTotal(G), pool0(G)); }
+    }
+    eq(bad, 0, 'Каждое предложение каждого гостя: цена, условие, пул сходится — и с пустым столом');
+    const { G, P } = fresh(14101); G.guest = 'brewer'; P.tier = 4; const x = put(G, P, 't_guard', 0); x.atk += 5; x.hp += 6; E.offerGuest(G, P); act(G, 0, { t: 'choose', i: 0 });
+    const y = P.board[0], c = CARD[y.id]; ok(c.tier === 2 && y.atk === c.atk + 5 && y.hp === c.hp + 6 && y.u === x.u, 'Зелье перемен: уровень выше, усиления остались');
+    P.choice = null; G.guest = 'mentor'; E.offerGuest(G, P); P.gold = 0; { const w = E.viewFor(G, 0).me.choice.why; ok(w.length === 2 && w.every((z, i) => z === (E.dealWhy(G, P, 'mentor', i) || '')) && w[1], 'Гость: экран знает, какое предложение нельзя принять и почему'); }
+    ok(!act(G, 0, { t: 'choose', i: 1 }).ok && P.choice, 'Гость: нет золота — нельзя, выбор остаётся');
+    const gs = []; const H = newGame({ seed: 14102, players: NAMES8(), mods: { g: 1 } }), Q = H.players[0]; act(H, 0, { t: 'hero', id: Q.heroOpts[0] });
+    while (H.phase === 'recruit' && H.round < 14) { Q.hp = 30; if (H.guest) gs.push([H.round, H.guest]); next(H); } if (H.guest) gs.push([H.round, H.guest]);
+    ok(gs.length >= 3 && gs.every(([r], i) => r === 5 + 3 * i) && new Set(gs.map((z) => z[1])).size === gs.length, `Гости приходят на 5, 8, 11-м… ходу и не повторяются (${gs.map((z) => z.join(':')).join(' ')})`);
+  }
+
+  { // порядок в руке важен для Засады — его можно менять; следующее место боя видно заранее
+    const { G, P } = fresh(14103), l = ['rb_lookout', 'rb_archer', 'rb_dog'].map((id) => put(G, P, id, 0, P.hand));
+    ok(act(G, 0, { t: 'move', u: l[2].u, at: 0 }).ok, 'Переставить в руке'); eq(P.hand.map((x) => x.u), [l[2].u, l[0].u, l[1].u], 'Порядок в руке новый');
+    const H = newGame({ seed: 14104, players: NAMES8(), mods: { p: 1 } }); act(H, 0, { t: 'hero', id: H.players[0].heroOpts[0] });
+    let bad = 0, was = null; for (let i = 0; i < 7; i++) { H.players[0].hp = 30; const v = E.viewFor(H, 0); if (was && v.place !== (was.placeLeft === 1 ? was.placeNext : was.place)) bad++; was = v; next(H); }
+    eq(bad, 0, 'Место боя меняется тогда и на то, что обещано');
+  }
+
+  // ---- заклинания, Дары, Подвиги, герои ----
+  {
+    const { G, P } = fresh(14110); const h = put(G, P, 't_guard', 0, P.hand), a0 = h.atk;
+    castIn14(G, P, 'sp_hideout'); ok(E.isAmb(h) && h.atk === a0 + 2, 'Лесное укрытие: Засада и +2/+2 существу в руке');
+    const n0 = P.hand.length; castIn14(G, P, 'sp_highway'); eq(P.hand.length, n0 + 2, 'Лихие люди: два Головореза в руку');
+    const b = put(G, P, 'gi_boy', 0), t = put(G, P, 't_guard', 0), b0 = b.hp; castIn14(G, P, 'sp_porridge', b.u); eq(b.hp, b0 + 3, 'Великанья каша: Громадине +2/+3');
+    castIn14(G, P, 'sp_growth', t.u); ok(E.isBig(t) && t.atk === CARD.t_guard.atk + 6, 'Зелье роста: стало Громадиной, +6/+7');
+    P.board = [b, t, put(G, P, 'gi_club', 0, []), put(G, P, 't_guard', 0, [])]; ok(!castIn14(G, P, 'sp_growth', P.board[3].u).ok, 'Зелье роста: нет второго места — нельзя'); P.hand = [];
+    P.perks = ['f4_gi1', 'f4_va2']; const v = put(G, P, 'va_bat', 0, P.hand); P.board = [b]; act(G, 0, { t: 'play', u: v.u }); const v0 = v.atk, bb = b.atk; P.hp = 20; E.recruitCtx(G, P, 'hero').bleed(1); eq(v.atk, v0 + 2, 'Дар «Вечная ночь»: Вампирам +2/+2');
+    for (const p of G.players.slice(1)) p.board = []; P.perks.push('f4_va1'); P.hp = 10; next(G); eq([b.atk - bb, P.hp], [1, 13], 'Дары «Крепкие кости» (+1/+1 Громадинам) и «Сытный ужин» (+3 после победы)');
+    P.quest = { id: 'q_bled', n: 0, need: 3, r: 'g_armor', done: 0 }; E.recruitCtx(G, P, 'hero').bleed(3); ok(P.quest.done, 'Подвиг «Кровавый договор»');
+    P.quest = { id: 'q_bigs', n: 0, need: 1, r: 'g_armor', done: 0 }; next(G); ok(P.quest.done, 'Подвиг «Парад великанов»');
+    P.quest = { id: 'q_amb', n: 0, need: 1, r: 'g_armor', done: 0 }; const w = put(G, P, 't_guard', 0); w.hp = 1; w.atk = 0; w.kw = { taunt: 1 }; P.board = [w, put(G, P, 't_guard', 0, [])]; P.board[1].atk = 0; P.board[1].hp = 500; P.hand = [put(G, P, 'rb_lookout', 0, [])];
+    for (const p of G.players.slice(1)) { p.board = [E.mkMinion(G, 'tk_thug', 0)]; p.board[0].atk = 1; p.board[0].hp = 500; } next(G); ok(P.quest.done, 'Подвиг «Лесной закон»');
+    P.quest = { id: 'q_full', n: 0, need: 7, r: 'g_armor', done: 0 }; P.hp = 30; P.board = ['gi_boy', 'gi_boy', 'gi_club', 't_guard'].map((id) => put(G, P, id, 0, [])); next(G); ok(P.quest.done, 'Подвиг «Полный стол»: считаются места, а не существа');
+    const R = fresh(14111, 'marika'); R.P.pw = 0; R.P.tier = 3; act(R.G, 0, { t: 'power' }); ok(R.P.hand[0].id === 'tk_thug' && R.P.hand[0].atk === 3 + 2, 'Марика: Головорез +1/+1 за уровень выше первого');
+    const K = fresh(14112, 'kazimir'); K.P.pw = 0; K.P.hp = 20; const k1 = put(K.G, K.P, 't_guard', 0), k0 = k1.atk; act(K.G, 0, { t: 'power' }); ok(K.P.hp === 19 && k1.atk === k0 + 1, 'Казимир: −1 здоровье, сильнейшему +1/+1');
+    const L = fresh(14113, 'lucrezia'); L.P.pw = 1; const l1 = put(L.G, L.P, 't_guard', 0); act(L.G, 0, { t: 'power' }); ok(l1.kw.thirst, 'Лукреция: Жажда случайному');
+    const Y = fresh(14114, 'reynar'); Y.P.pw = 0; ok(!act(Y.G, 0, { t: 'power' }).ok, 'Рейнар: без Засады в руке — нельзя'); const y1 = put(Y.G, Y.P, 'rb_lookout', 0, Y.P.hand), y0 = y1.atk; act(Y.G, 0, { t: 'power' }); eq(y1.atk, y0 + 2, 'Рейнар: засаднику +2/+2');
+    const Z = fresh(14115, 'ursula'); Z.P.pw = 0; const z1 = put(Z.G, Z.P, 'gi_boy', 0), z0 = z1.atk; act(Z.G, 0, { t: 'power' }); eq(z1.atk, z0 + 2, 'Урсула: Громадине +2/+2');
+  }
+}
+
 console.log('Аудит карт (22.12.2026):');
 {
   const sd = (board, o) => Object.assign({ board, tier: 1, hero: null }, o || {});
@@ -2698,72 +3041,6 @@ console.log('Аудит карт (22.12.2026):');
 }
 
 unfix();
-console.log('Партии ботами:');
-const N = +(process.argv[2] || 300);
-const won = {}, tribes = {}, heroes = {};
-let rounds = 0, bad = 0, maxR = 0;
-const t0 = Date.now();
-for (let g = 0; g < N; g++) {
-  const G = newGame({ seed: 1000 + g, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 1 + (i % 3) })) });
-  let guard = 0;
-  while (G.phase === 'recruit' && guard++ < 80) {
-    resolveRound(G);
-    for (const p of G.players) {
-      if (p.gold < 0 || p.board.length > 7 || p.hand.length > 10) bad++;
-      if (p.alive && (p.board.some((x) => x.hp <= 0) || p.shop.length > 8 || (p.hero !== 'scheherazade' && p.shop.filter((x) => !x.sp).length > RULES.shopSize[p.tier] + (p.hero === 'hermes' ? 1 : 0)))) { bad++; console.log('  витрина/стол', g, G.round, p.hero, p.shop.map((x) => x.id + (x.sp ? '*' : '')).join(' '), p.board.filter((x) => x.hp <= 0).map((x) => x.id).join(' ')); }
-    }
-    if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул разошёлся в партии', g, 'ход', G.round); break; }
-    const us = new Set();
-    for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop)) { if (us.has(x.u)) bad++; us.add(x.u); }
-  }
-  if (G.phase !== 'over') { bad++; console.log('  партия не закончилась', g); }
-  const places = G.players.map((p) => p.place).sort((a, b) => a - b).join();
-  if (places !== '1,2,3,4,5,6,7,8') { bad++; console.log('  места не 1…8:', places); }
-  const w = G.players.find((p) => p.place === 1);
-  won[w.bot] = (won[w.bot] || 0) + 1;
-  heroes[w.hero] = (heroes[w.hero] || 0) + 1;
-  const tc = {};
-  for (const x of w.board) tc[CARD[x.id].tribe] = (tc[CARD[x.id].tribe] || 0) + 1;
-  const main = Object.keys(tc).sort((a, b) => tc[b] - tc[a])[0];
-  tribes[main] = (tribes[main] || 0) + 1;
-  rounds += G.round; maxR = Math.max(maxR, G.round);
-  JSON.parse(JSON.stringify(viewFor(G, 0)));
-}
-eq(bad, 0, `${N} партий: золото ≥ 0, стол ≤ 7, рука ≤ 10, пул сходится, номера существ не повторяются, места 1…8`);
-{
-  const a = newGame({ seed: 5, players: NAMES8(3).map((p) => Object.assign(p, { bot: 3 })) });
-  const b = newGame({ seed: 5, players: NAMES8(3).map((p) => Object.assign(p, { bot: 3 })) });
-  while (a.phase === 'recruit') resolveRound(a);
-  while (b.phase === 'recruit') resolveRound(b);
-  eq(JSON.stringify(a) === JSON.stringify(b), true, 'Партия с тем же зерном идёт одинаково');
-}
-// сильные боты (30b-smart): играют сильнее средних, ходят по правилам, бой без журнала считает то же самое
-{
-  const SK = [0.95, 0.75, 0.45], pl = [0, 0, 0], cnt = [0, 0, 0];
-  let stuck = 0, badRun = 0;
-  const M = Math.max(24, Math.min(60, N));
-  for (let g = 0; g < M; g++) {
-    const G = newGame({ seed: 91000 + g, players: Array.from({ length: 8 }, (_, i) => ({ name: 'Б' + i, bot: 3, botSk: SK[(i + g) % 3], botStyle: 'bal' })), mods: g % 2 ? { q: 1, b: 1, o: 1, r: 1 } : null });
-    let k = 0;
-    while (G.phase === 'recruit' && k++ < 80) {
-      const [a, b] = G.players.filter((p) => p.alive && p.board.length).slice(0, 2);
-      if (a && b) {
-        const s = (p) => E.clone({ board: p.board, tier: p.tier, hero: p.hero, pw: E.pkey(p), tide: p.tide || 0, perk: E.perkSide(G, p), casts: p.casts || 0 });
-        const x = runCombat(s(a), s(b), 77 + k), y = runCombat(s(a), s(b), 77 + k, true);
-        if (JSON.stringify([x.w, x.dmg, x.perm, x.prey]) !== JSON.stringify([y.w, y.dmg, y.perm, y.prey])) badRun++;
-      }
-      // после хода у сильного бота нет ни невыбранных Раскопок, ни Дара, а живой стол к 5-му ходу не пуст
-      for (const p of G.players) if (p.alive && p.botSk >= E.SMART_SK && (p.disc || p.choice || (G.round >= 5 && !p.board.length))) stuck++;
-      resolveRound(G);
-    }
-    for (const p of G.players) { const i = SK.indexOf(p.botSk); pl[i] += p.place; cnt[i]++; }
-  }
-  const av = pl.map((x, i) => x / cnt[i]);
-  eq(stuck, 0, 'Сильный бот заканчивает ход: всё выбрано, стол не пуст');
-  eq(badRun, 0, 'Бой без журнала: тот же победитель, урон, рост навсегда и Добыча');
-  ok(av[1] < av[2] - 0.8 && av[0] < av[2] - 0.8, `Сильные боты заметно сильнее средних: места ${av.map((x) => x.toFixed(2)).join(' / ')} (умение ${SK.join(' / ')})`);
-  console.log(`  среднее место по умению ${SK.join(' / ')}: ${av.map((x) => x.toFixed(2)).join(' / ')} (${M} партий)`);
-}
 // прогресс с двух устройств (32-progress): рейтинг — цепочка партий, партия с ботами — цельная
 {
   const { mergeRating, mergeProgress, soloStrip, soloNamed } = E;
@@ -2812,11 +3089,47 @@ eq(bad, 0, `${N} партий: золото ≥ 0, стол ≤ 7, рука ≤ 
   const pool = (r) => [{ id: 0, r, n: 1 }];
   eq(mergeProgress({ rating: a, rbots: pool(1) }, { rating: play(b, 10), rbots: pool(2) }).rbots[0].r, 2, 'Пул ботов — от рейтинга, где больше партий');
 }
-const pct = (o) => Object.keys(o).sort((x, y) => o[y] - o[x]).map((k) => `${k} ${Math.round((100 * o[k]) / N)}%`).join(', ');
-console.log(`  ходов в партии: в среднем ${(rounds / N).toFixed(1)}, самое большее ${maxR}; ${Date.now() - t0} мс`);
-console.log('  победы по уровню бота: ' + pct(Object.fromEntries(Object.entries(won).map(([k, v]) => [E.BOT_LEVELS[k], v]))));
-console.log('  победы по фракции: ' + pct(Object.fromEntries(Object.entries(tribes).map(([k, v]) => [E.TRIBES[k].name, v]))));
-console.log('  победы по герою: ' + pct(Object.fromEntries(Object.entries(heroes).map(([k, v]) => [HERO[k].name, v]))));
-
-console.log(fails ? `\nНе прошли: ${fails} (прошли ${passed})` : `\nВсё прошло: ${passed} проверок`);
-process.exit(fails ? 1 : 0);
+console.log('Испытание дня:');
+{
+  const J = JSON.stringify, D = '2026-12-26', a = E.dailyGame(D, 'Аня'), b = E.dailyGame(D, 'Боря');
+  const nameless = (G) => { const c = E.clone(G); c.players[0].name = ''; return J(c); };
+  eq(nameless(a), nameless(b), 'Один день — одна и та же партия, кто бы ни играл');
+  ok(a.daily === D && !a.rated && a.players[0].heroOpts.length === 3 && a.players.slice(1).every((p) => p.bot), 'Дата, три героя на выбор, семь ботов, без рейтинга');
+  const days = Array.from({ length: 60 }, (_, i) => E.dayKey(new Date(2026, 11, 1 + i, 12).getTime())), gs = days.map((d) => E.dailyGame(d, 'x'));
+  ok(new Set(days).size === 60 && new Set(gs.map((G) => G.seed)).size === 60 && new Set(gs.map((G) => G.tribes.join())).size > 50, 'Разные дни — разные партии');
+  ok(gs.every((G) => E.MOD_KEYS.filter((k) => G.mods[k]).length === 3) && E.MOD_KEYS.every((k) => gs.some((G) => G.mods[k])), 'Каждый день включены три дополнительных правила, за два месяца — все');
+  ok(gs.every((G) => new Set(G.players.map((p) => p.name)).size === 8 && new Set(G.players.slice(1).map((p) => p.botSk)).size === 7), 'Имена не повторяются, сила ботов каждый день одна и та же');
+  eq([E.dayKey(new Date(2027, 0, 5, 0, 1).getTime()), E.dayKey(new Date(2027, 0, 5, 23, 59).getTime())], ['2027-01-05', '2027-01-05'], 'День — по часам устройства');
+  const x = (d, p, t, o, ot) => Object.assign({ d, p, h: 'athena', n: 12, t }, o ? { o, ot } : {});
+  const l = [x('2026-12-24', 3, 10), x('2026-12-25', 5, 30, 6, 31)], m = [x('2026-12-25', 2, 40, 1, 50), x('2026-12-26', 1, 60)];
+  const u = E.mergeDaily(l, m); eq(u.map((z) => [z.d, z.p, z.o || 0]), [['2026-12-24', 3, 0], ['2026-12-25', 5, 1], ['2026-12-26', 1, 0]], 'Итоги двух устройств: по одному на день, считается законченный раньше, место второго — отмеченное позже');
+  eq(J(E.mergeDaily(m, l)), J(u), 'Порядок устройств не важен'); eq(J(E.mergeDaily(u, u)), J(u), 'Повторное объединение ничего не меняет');
+  eq(E.mergeDaily([Object.assign(x('2026-12-25', 5, 30, 6, 31), { o: 0, ot: 90 })], m)[0].o, 0, 'Убранное место второго игрока не возвращается');
+  eq(E.dailyScore([x('a', 1, 1, 2, 1), x('b', 4, 1, 4, 1), x('c', 8, 1, 3, 1), x('d', 2, 1)]), [1, 1, 1], 'Счёт: победы, ничьи, поражения');
+  ok(E.mergeDaily(days.concat(['2027-03-01', '2027-03-02']).map((d) => x(d, 1, 1)), []).length === E.DAILY_MAX, 'Хранятся последние ' + E.DAILY_MAX + ' дней');
+  ok(!E.dailyOk({ d: 'x', p: 1, t: 1 }) && !E.dailyOk(null) && !E.dailyOk({ d: D, p: 9, t: 1 }) && E.dailyOk(x(D, 8, 1)), 'Чужие и испорченные записи отсеиваются');
+}
+BOTS.then((R) => {
+  if (!N) { console.log(fails ? `\nНе прошли: ${fails} (прошли ${passed})` : `\nВсё прошло: ${passed} проверок (без партий ботов)`); process.exit(fails ? 1 : 0); }
+  console.log('Партии ботами:');
+  for (const k in R) for (const t of R[k].msgs) console.log('  ' + k + ': ' + t);
+  eq(R.plain.bad, 0, `${N} партий: золото ≥ 0, мест на столе ≤ 7, рука ≤ 10, пул сходится, номера существ не повторяются, места 1…8`);
+  eq(R.mods.bad, 0, `${R.mods.n} партий со всеми переключателями: без ошибок, пул сходится, партия заканчивается`);
+  eq(R.same.bad, 0, 'Партия с тем же зерном идёт одинаково, с модулем тоже');
+  const m = R.mods, S = R.smart, av = S.pl.map((x, i) => x / S.cnt[i]);
+  ok(m.grow > m.n * 6 && m.guests >= m.n * 3, `Рост героя и гости у ботов: ${m.grow} улучшений, ${m.guests} гостей`);
+  console.log(`  Подвигов взято ${m.quests}, выполнено ${m.done} (${Math.round(100 * m.done / Math.max(1, m.quests))}%); Даров у игроков ${m.boons}, улучшений силы ${m.grow}, гостей ${m.guests}`);
+  // сильные боты (30b-smart): играют сильнее средних, ходят по правилам, бой без журнала считает то же самое
+  eq(S.bad, 0, 'Партии ботов разного умения: без ошибок');
+  eq(S.stuck, 0, 'Сильный бот заканчивает ход: всё выбрано, стол не пуст');
+  eq(S.quiet, 0, 'Бой без журнала: тот же победитель, урон, рост навсегда, Добыча, золото и здоровье');
+  ok(av[1] < av[2] - 0.8 && av[0] < av[2] - 0.8, `Сильные боты заметно сильнее средних: места ${av.map((x) => x.toFixed(2)).join(' / ')} (умение 0,95 / 0,75 / 0,45)`);
+  console.log(`  среднее место по умению 0,95 / 0,75 / 0,45: ${av.map((x) => x.toFixed(2)).join(' / ')} (${S.n} партий)`);
+  const pct = (o) => Object.keys(o).sort((x, y) => o[y] - o[x]).map((k) => `${k} ${Math.round((100 * o[k]) / N)}%`).join(', '), P = R.plain, by = (o, f) => pct(Object.fromEntries(Object.entries(o).map(([k, v]) => [f(k), v])));
+  console.log(`  ходов в партии: в среднем ${(P.rounds / N).toFixed(1)}, самое большее ${P.maxR}`);
+  console.log('  победы по уровню бота: ' + by(P.won, (k) => E.BOT_LEVELS[k]));
+  console.log('  победы по фракции: ' + by(P.tribes, (k) => E.TRIBES[k].name));
+  console.log('  победы по герою: ' + by(P.heroes, (k) => HERO[k].name));
+  console.log(fails ? `\nНе прошли: ${fails} (прошли ${passed})` : `\nВсё прошло: ${passed} проверок`);
+  process.exit(fails ? 1 : 0);
+}).catch((e) => { console.log(e); process.exit(1); });

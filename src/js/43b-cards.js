@@ -9,6 +9,7 @@ const CSC_SKY = {
   jp: ['#2B1454', '#A877E6'], az: ['#33500F', '#BFE063'], ce: ['#053D38', '#37CFA8'], cn: ['#45200A', '#F79A3E'],
   me: ['#B72C63', '#FFD0B8'], pe: ['#3D0C12', '#FF8145'], in: ['#1F1610', '#A5764A'], po: ['#2C4FCF', '#A9D2FF'],
   gb: ['#2E4A12', '#C6DE6A'],
+  rb: ['#141F1C', '#5E8A5C'], gi: ['#6E93C4', '#F6E3C4'], va: ['#1B0716', '#A83252'],
   ne: ['#545C6E', '#D3D9E2'], sp: ['#3B1246', '#D763B2'], it: ['#6B2446', '#F0A9B4'],
 };
 const CSC = {
@@ -62,6 +63,19 @@ const CSC = {
     + '<path d="M-2 22q26 14 52 2t52 2" stroke="#3A2A12" stroke-width="1.200" fill="none"/><path d="M10 26l6 2-4 5zM28 29l6-1-2 6zM46 26l6-3-1 7zM84 21l6 2-4 5z" fill="#E9603A"/>'
     + '<path d="M0 68q26-9 52-3t48-3v22H0z" fill="#48631A"/><path d="M0 77q30-7 56-1t44-2v10H0z" fill="#2C400E"/><path d="M8 74v-6M90 76v-7" stroke="#F0EBC0" stroke-width="2.600"/><path d="M2 69q6-9 12 0zM84 70q6-9 12 0z" fill="#D8453A"/>'
     + '<path d="M40 74l6-3 6 3v6l-6 3-6-3z" fill="#F4F1EA"/><path d="M46 77v6M40 74l6 3 6-3" stroke="#6A6458" stroke-width="1" fill="none"/>',
+  // Разбойники: ночная чаща, костёр у шалаша, верёвочный мост между деревьями
+  rb: '<circle cx="78" cy="18" r="9" fill="#F4F0CF"/><circle cx="78" cy="18" r="15" fill="#F4F0CF" opacity=".18"/><path d="M0 40q12-16 24-6 10-14 22-4 12-12 24 0 14-12 30 2v52H0z" fill="#2C4A38"/>'
+    + '<path d="M6 84V0h10v84zM84 84V0h11v84z" fill="#1A1410"/><path d="M0 0h100v12q-10 9-20 2-9 10-20 1-10 9-22 0-9 8-20 1-10 6-18-2z" fill="#13241B"/><path d="M14 30q36 14 72 0" stroke="#7A5C38" stroke-width="2" fill="none"/><path d="M24 34v7M36 37v7M50 38v7M64 37v7M76 34v7" stroke="#7A5C38" stroke-width="1.4"/><path d="M14 41q36 13 72 0" stroke="#7A5C38" stroke-width="2.6" fill="none"/>'
+    + '<path d="M0 66q28-8 54-2t46-4v24H0z" fill="#1D3326"/><path d="M58 70l12-22 14 22z" fill="#4A3A22"/><path d="M70 48l-5 22h9z" fill="#17120C"/><circle cx="32" cy="64" r="16" fill="#FFB347" opacity=".3"/><path d="M25 70q-1-9 7-16 7 7 6 16z" fill="#FF8A2A"/><path d="M29 70q0-5 3-8 4 4 3 8z" fill="#FFE58A"/><path d="M22 71l18-3M22 68l18 3" stroke="#6B4A2E" stroke-width="2.6" stroke-linecap="round"/>'
+    + '<path d="M0 75q28-6 54-1t46-2v12H0z" fill="#0E1C14"/>',
+  // Великаны: пики выше облаков, крохотная деревня внизу, след огромной ноги
+  gi: '<circle cx="22" cy="16" r="9" fill="#FFF6D8"/><circle cx="22" cy="16" r="15" fill="#FFF3C0" opacity=".3"/><path d="M-4 70L20 20l10 16L48 2l20 34 10-12 26 46z" fill="#8D8FA8"/><path d="M48 2l11 19-6-2-5 6-5-7-6 3zM20 20l6 10-4-1-3 4-3-5-3 1zM78 24l7 11-4-1-3 3-3-4-3 1z" fill="#FDFBF4"/>'
+    + '<path d="M-6 50q8-8 18-3 8-9 20-2 10-6 18 2 12-7 22 0 12-6 34 3v10H-6z" fill="#FFF9EC" opacity=".88"/><path d="M0 60q26-10 52-4t48-5v33H0z" fill="#B79A72"/><path d="M66 62h8v-5l4-4 4 4v5h7v6H66zM18 64h5v-4l4-3 4 3v4h4v5H18z" fill="#7A5236"/><path d="M69 62h2v3h-2zM78 58h2v3h-2zM26 62h2v3h-2z" fill="#FFE27A"/>'
+    + '<path d="M0 72q28-7 54-2t46-3v17H0z" fill="#7C6242"/><path d="M42 78q2-6 9-5 8 0 8 5 0 4-8 4-9 0-9-4z" fill="#543F28"/><circle cx="43" cy="73" r="1.7" fill="#543F28"/><circle cx="47" cy="71" r="1.6" fill="#543F28"/><circle cx="51" cy="70.400" r="1.5" fill="#543F28"/><circle cx="55" cy="71" r="1.4" fill="#543F28"/>',
+  // Вампиры: замок на скале, красная луна, летучие мыши
+  va: '<circle cx="66" cy="26" r="19" fill="#FF7A62"/><circle cx="66" cy="26" r="27" fill="#FF6A5A" opacity=".22"/><circle cx="60" cy="21" r="3.4" fill="#E2543F"/><circle cx="73" cy="32" r="4.600" fill="#E2543F"/><path d="M0 62q20-14 44-6t56-8v36H0z" fill="#5A1631"/>'
+    + '<path d="M12 70V34l4-9 4 9v10h6V26l5-13 5 13v18h7v-8l4-8 4 8v34z" fill="#250717"/><path d="M15 36h2v5h-2zM29 26h3v6h-3zM29 40h3v6h-3zM46 40h2v5h-2z" fill="#FFC45A"/><path d="M70 12q4-5 8 0 2-2 4-1-2 1-3 4-3-1-5 2-1-3-4-5zM84 34q3-4 6 0 2-2 3-1-2 1-2 3-3-1-4 1-1-2-3-3zM48 10q3-4 6 0 2-2 3-1-2 1-2 3-3-1-4 1-1-2-3-3z" fill="#1B0716"/>'
+    + '<path d="M0 72q26-8 52-2t48-3v17H0z" fill="#3A0C22"/><path d="M76 78V62q4-5 8 0v16zM90 78V66q3-4 6 0v12z" fill="#1B0716"/><path d="M80 63v7M77.500 66h5" stroke="#A83252" stroke-width="1.2"/><path d="M0 78q28-5 54-1t46-2v9H0z" fill="#1B0716"/>',
   ne: '<path d="M10 16q6-6 13-1 5-3 9 1 5 0 4 4H8q-1-3 2-4z" fill="#fff" opacity=".6"/><path d="M0 60l18-24 14 14 18-26 20 28 12-12 18 20v24H0z" fill="#98A2B4"/><path d="M50 24l7 10-4-1-3 4-4-4-3 1z" fill="#fff"/>'
     + '<path d="M0 66q26-10 52-4t48-5v27H0z" fill="#5E6778"/><path d="M66 70l14-20 14 20z" fill="#D9C39A"/><path d="M80 50l-5 20h10z" fill="#6B563A"/><path d="M80 50v-8l7 3-7 3" fill="#C8493F"/>'
     + '<path d="M0 76q26-7 52-1t48-2v11H0z" fill="#3E4555"/><path d="M12 76l10-3M12 73l10 3" stroke="#6B4A2E" stroke-width="2.4" stroke-linecap="round"/><path d="M13 73q-1-6 4-10 5 4 4 10z" fill="#FF9F3C"/><path d="M15 73q0-3 2-5 2 2 2 5z" fill="#FFE58A"/>',
@@ -92,6 +106,6 @@ cscStyles();
 // значки свойств — эмалевые кружки своего цвета (и на карточке, и в подсказках)
 const KWB = {
   k_stone: '#8C7F6C', k_hunt: '#B0522A', k_poison: '#2FA04C', k_reborn: '#C99A2E', k_wind: '#3C8FD0', k_thorns: '#A2502E', k_split: '#8A56C8',
-  k_regen: '#D2506E', k_merge: '#3C9A6A', k_dr: '#5E3E96', k_fx: '#C07E14', k_last: '#C2362B', k_grow: '#2E9A4A',
+  k_regen: '#D2506E', k_merge: '#3C9A6A', k_dr: '#5E3E96', k_fx: '#C07E14', k_last: '#C2362B', k_grow: '#2E9A4A', k_amb: '#5A6A2C', k_big: '#8A6A44', k_thirst: '#A01C3E', k_blood: '#C0243E',
 };
 const kwBadge = (k) => `<i class="kwb" style="--k:${KWB[k] || '#555'}">${glyph(k)}</i>`;
