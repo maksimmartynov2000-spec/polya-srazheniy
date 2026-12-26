@@ -667,6 +667,12 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .zone .lbl > * { white-space: nowrap; }
 /* в подписи есть Прилив или Добыча — слово «Таверна» уступает место */
 .zone .lbl:has(.lbx) .lbw { display: none; }
+/* Прилив, Добыча и Молния сразу — три столбика: места слева больше; стоя уступает место слово «Таверна» */
+.game:not(.two) .zone.shop.l3 { padding-left: 62px; }
+.game:not(.two) .zone.shop.l3 > .lbl { width: 60px; }
+.game.short:not(.two) .zone.shop.l3 { padding-left: 54px; }
+.game.short:not(.two) .zone.shop.l3 > .lbl { width: 52px; }
+.game.two.pp .zone.shop.l3 > .lbl .lbw { display: none; }
 .zone .empty { color: #E9D7B4; font-size: 15px; pointer-events: none; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .zone::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .18s; }
 .zone.drop::after { opacity: 1; box-shadow: inset 0 0 0 3px var(--gold2), inset 0 0 26px rgba(255, 205, 90, .5); }
@@ -888,6 +894,8 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
   .cat-tabs .seg button { flex: 0 0 auto; white-space: nowrap; padding: 6px 13px; }
 }
 .catgrid { display: flex; flex-wrap: wrap; gap: 16px 12px; --cw: 84px; justify-content: center; padding-top: 6px; }
+/* на большом экране вкладки по размеру слова: последняя не растягивается на весь ряд */
+@media (min-width: 700px) and (min-height: 501px) { .cat-tabs .seg { justify-content: center; gap: 4px 2px; } .cat-tabs .seg button { flex: 0 0 auto; padding: 6px 8px; } }
 @media (min-width: 700px) and (min-height: 600px) { .catgrid { --cw: 118px; gap: 22px 18px; } }
 .tierh { font-weight: 800; color: var(--muted); margin: 14px 0 4px; font-size: 15px; }
 .kwlist { display: grid; gap: 8px; }
@@ -1032,6 +1040,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .game.tiny .zone .lbl { font-size: 12px; }
 .game.short .lbl .tdp { gap: 2px; margin-left: 3px; }
 .game.short .lbl .tdp > i { width: 7px; height: 7px; border-width: 1px; }
+.game.short .l3 > .lbl .tdp { gap: 1px; margin-left: 1px; }
 .game.two:not(.pp) .zone .lbl { font-size: 17px; }
 .game.pp .zone.hand { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; padding-left: 8px; padding-right: 8px; scrollbar-width: none; }
 .game.pp .zone.hand::-webkit-scrollbar { display: none; }
