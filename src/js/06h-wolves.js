@@ -1,0 +1,51 @@
+// ===================== ОБОРОТНИ: Обращение (kw.were) и полнолуние =====================
+// Первая рана — и существо становится зверем (C.turn в 10-combat): здоровье полное, атака вдвое больше, другой рисунок (FIGS[id + '_b']).
+// Каждый третий ход — полнолуние: все с Обращением начинают бой зверями; P.moonR — ход, в который полнолуние только у этого игрока,
+// P.moon — сегодня ли полнолуние для него (moonSet в 20-game).
+// turned(C, s, m, n, t) — ваше существо t обратилось. Признаки: moonAll — полнолуние всегда, beastRush, beastCleave.
+BREW.in = { s: 'Обращение', kw: 'were' };
+const MOON_EVERY = 3;
+const moonIn = (round) => (MOON_EVERY - (round % MOON_EVERY)) % MOON_EVERY; // через сколько ходов полнолуние (0 — сегодня)
+const isMoon = (G, P) => !!G.round && (!moonIn(G.round) || P.moonR === G.round || pwN(P, 'lukan') > (G.round % 2) || P.board.some((m) => CARD[m.id].moonAll));
+const isWere = (x) => !!x.kw.were;
+
+CARD_LIST.push(
+  { id: 'iw_pup', name: 'Деревенский подпасок', tribe: 'in', tier: 1, atk: 2, hp: 3, kw: ['were'], text: '' },
+  { id: 'iw_hound', name: 'Лунная борзая', tribe: 'in', tier: 1, atk: 1, hp: 3, text: 'Когда ваше существо обращается в бою, навсегда получает +{1}/+{1} (до 2 раз за бой).', gtext: 'Когда ваше существо обращается в бою, навсегда получает +1/+1 (до 4 раз за бой). <i>Золотое: срабатывает ещё раз.</i>',
+    fx: { turned(C, s, m, n) { if (m.cnt < (m.g ? 4 : 2)) { m.cnt++; C.perm(m, n, n); } } }, bv: (x) => 0.35 * x.left * Math.min(2, x.kw('were')) },
+  { id: 'rp_scout', name: 'Лунный следопыт', tribe: 'in', tier: 1, atk: 2, hp: 3, text: 'Когда вы продаёте это существо, случайное ваше существо без Обращения получает его.',
+    fx: { sell(R) { R.give(R.rand(R.P.board.filter((x) => !isWere(x))), 'were'); } }, bv: (x) => (x.mates.length ? 1.5 : 0.5) },
+  { id: 'iw_stalker', name: 'Загонщик', tribe: 'in', tier: 2, atk: 3, hp: 3, kw: ['were', 'stealth'], text: '' },
+  { id: 'iw_skinner', name: 'Старейшина стаи', tribe: 'in', tier: 2, atk: 3, hp: 4, text: '<b>В начале хода:</b> если сегодня полнолуние, ваши Оборотни получают +{2}/+{2}.',
+    fx: { sot(R, m, n) { if (isMoon(R.G, R.P)) for (const t of R.P.board) if (isTribe(t, 'in')) R.buff(t, 2 * n, 2 * n); } }, bv: (x) => 0.35 * x.left * (1 + x.tr('in')) * 0.7 },
+  { id: 'iw_howler', name: 'Волк-ревун', tribe: 'in', tier: 2, atk: 3, hp: 4, text: 'Когда ваше существо обращается в бою, ваши Оборотни получают +{1} к атаке до конца боя.',
+    fx: { turned(C, s, m, n) { for (const t of C.alive(s)) if (isTribe(t, 'in')) C.buff(t, n, 0); } }, bv: (x) => 0.6 * x.kw('were') * Math.min(4, 1 + x.tr('in')) },
+  { id: 'iw_packlead', name: 'Вожак своры', tribe: 'in', tier: 3, atk: 4, hp: 5, kw: ['were'], flat: true, text: 'Когда обращается, обращаются и соседние существа с Обращением.',
+    fx: { turned(C, s, m, n, t) { if (t === m) for (const x of C.near(m)) C.turn(x); } }, bv: (x) => 1.5 * Math.min(2, x.kw('were')) },
+  { id: 'iw_dire', name: 'Лесоруб-бородач', tribe: 'in', tier: 3, atk: 3, hp: 7, kw: ['were', 'taunt'], text: '' },
+  { id: 'iw_herbal', name: 'Лесная ведунья', tribe: 'in', tier: 3, atk: 2, hp: 5, text: '<b>В конце хода:</b> ваши существа с Обращением получают +{1}/+{1}.',
+    fx: { eot(R, m, n) { for (const t of R.P.board) if (isWere(t)) R.buff(t, n, n); } }, bv: (x) => 1.7 * x.kw('were') * Math.min(1.6, x.left / 4) },
+  { id: 'iw_bloodpriest', name: 'Жрец кровавой луны', tribe: 'in', tier: 4, atk: 4, hp: 6, text: '<b>Клич:</b> сегодня для вас полнолуние, а если оно уже наступило — ваши Оборотни получают +{3}/+{3}.',
+    fx: { play(R, m, n) { if (isMoon(R.G, R.P)) { for (const t of R.P.board) if (isTribe(t, 'in')) R.buff(t, 3 * n, 3 * n); } else R.moon(); } }, bv: (x) => (x.shop ? 2.5 * Math.min(4, x.kw('were')) : 0) },
+  { id: 'iw_trophy', name: 'Хранитель трофеев', tribe: 'in', tier: 4, atk: 4, hp: 6, text: 'Когда ваше существо обращается в бою, оно навсегда получает +{1}/+{2} (до 3 раз за бой).', gtext: 'Когда ваше существо обращается в бою, оно навсегда получает +1/+2 (до 6 раз за бой). <i>Золотое: срабатывает ещё раз.</i>',
+    fx: { turned(C, s, m, n, t) { if (m.cnt < (m.g ? 6 : 3)) { m.cnt++; C.perm(t, n, 2 * n); } } }, bv: (x) => 0.8 * x.left * Math.min(3, x.kw('were')) },
+  { id: 'rp_shewolf', name: 'Волчица-мать', tribe: 'in', tier: 4, atk: 4, hp: 5, kw: ['were'], text: '<b>Посмертие:</b> призывает двух Волчат {2}/{3} с Обращением.',
+    fx: { dr(C, s, m) { C.summonFor(s, m, 'tk_cub', 0, 2); } } },
+  { id: 'iw_grey', name: 'Седой вожак', tribe: 'in', tier: 5, atk: 6, hp: 7, text: '<b>В начале боя:</b> два ваших крайних левых существа с Обращением сразу становятся зверями.',
+    fx: { soc(C, s, m) { const l = C.alive(s).filter((x) => isWere(x) && !x.beast).slice(0, 2); if (!l.length) return; C.trig(m); l.forEach((x) => C.turn(x)); } }, bv: (x) => 5 * Math.min(2 * x.k, x.kw('were')) },
+  { id: 'iw_nightmare', name: 'Ночной сторож', tribe: 'in', tier: 5, atk: 5, hp: 7, kw: ['were'], beastRush: 1, text: 'Обратившись, сразу атакует.' },
+  { id: 'iw_prince', name: 'Волчий князь', tribe: 'in', tier: 6, atk: 7, hp: 8, text: 'Когда ваше существо обращается в бою, оно получает Щит и +{2}/+{2} до конца боя.',
+    fx: { turned(C, s, m, n, t) { C.give(t, 'shield'); C.buff(t, 2 * n, 2 * n); } }, bv: (x) => 4 * x.kw('were') },
+  { id: 'iw_bloodbeast', name: 'Проклятый рыцарь', tribe: 'in', tier: 6, atk: 7, hp: 8, kw: ['were'], beastCleave: 1, text: 'Став зверем, бьёт и обоих соседей цели.', bv: (x) => 0.9 * x.m.atk },
+  { id: 'iw_wolfking', name: 'Король волков', tribe: 'in', tier: 7, atk: 9, hp: 10, kw: ['were'], moonAll: 1, text: 'Для вас каждый ход — полнолуние.', bv: (x) => 6 * x.kw('were') },
+  { id: 'iw_eternal', name: 'Неутомимый охотник', tribe: 'in', tier: 7, atk: 8, hp: 9, kw: ['were'], chain: 1, text: 'Убив существо, сразу атакует снова.' },
+  { id: 'tk_wolfpet', name: 'Волк-спутник', tribe: 'in', tier: 1, atk: 2, hp: 2, kw: ['were'], token: true, text: '' },
+  { id: 'tk_cub', name: 'Волчонок', tribe: 'in', tier: 1, atk: 2, hp: 3, kw: ['were'], token: true, text: '' },
+);
+
+SPELL_LIST.push(
+  { id: 'sp_bloodmoon', name: 'Кровавая луна', tr: 'in', tier: 3, cost: 2, text: 'Сегодня для вас <b>полнолуние.</b>',
+    can: (P) => (P.moon ? 'Полнолуние уже наступило' : P.board.some(isWere) ? '' : 'Нет существ с Обращением'), cast(R) { R.moon(); } },
+  { id: 'sp_battue', name: 'Укус оборотня', tr: 'in', tier: 2, cost: 2, text: 'Выбранное существо без Обращения получает его и +1/+1.',
+    tg: (P, m) => !isWere(m), tgWhy: 'Нужно существо без Обращения', cast(R, t) { R.give(t, 'were'); R.buff(t, 1, 1); } },
+);
