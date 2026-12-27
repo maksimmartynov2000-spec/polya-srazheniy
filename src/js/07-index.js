@@ -7,6 +7,11 @@ const CARD_KEYS = {};
 for (const c of CARD_LIST) for (const k in c) CARD_KEYS[k] = undefined;
 CARD_LIST.forEach((c, i) => { c = CARD_LIST[i] = Object.assign({}, CARD_KEYS, c); c.kw = c.kw || []; c.fx = c.fx || {}; CARD[c.id] = c; });
 // заклинания — тоже в CARD (их показывают те же витрина и окна), но с пометкой spell
+// заклинанию на существо нужна подходящая цель на столе: проверка — в can, как у остальных условий
+for (const sp of SPELL_LIST) if (sp.tg) {
+  const c0 = sp.can;
+  sp.can = (P) => (c0 && c0(P)) || (P.board.some((m) => sp.tg(P, m)) ? '' : sp.tgWhy || (P.board.length ? 'Нет подходящего существа' : 'Нужно существо на столе'));
+}
 for (const sp of SPELL_LIST) { Object.assign(sp, { spell: true, tribe: 'sp', atk: 0, hp: 0, kw: [], fx: {} }); CARD[sp.id] = sp; }
 const SPELL = {};
 for (const sp of SPELL_LIST) SPELL[sp.id] = sp;

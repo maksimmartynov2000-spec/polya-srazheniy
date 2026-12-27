@@ -599,6 +599,107 @@ console.log('Раскопки, знамения, реликвии, гости п
   { const { G, P } = soloT(5600); let two = 0; for (let i = 0; i < 40; i++) { P.board = []; for (const id of ['dw_miner', 'dw_brewer', 'dw_hammer', 'va_bat', 'va_hound', 'va_cup']) put(G, P, id, 0); P.choice = null; P.choiceQ = []; E.offerBoons(G, P, 2); const tr = P.choice.opts.map((o) => E.PERK[o.id].tr).filter(Boolean); if (tr.slice().sort().join() === 'cn,va' && P.choice.opts.some((o) => o.cost <= 1) && new Set(P.choice.opts.map((o) => o.id)).size === 4) two++; } eq(two, 40, 'Дары: по три существа двух фракций — по Дару обеих, и дешёвый вариант остался'); }
   { let n = 0, bad = 0; for (let s = 0; s < 80; s++) { const { G, P } = soloT(5700 + s); P.board = []; P.hand = []; put(G, P, 'va_bat', 0); put(G, P, 'va_hound', 0); P.choice = null; E.offerQuests(G, P); const o = P.choice.opts[1]; if (E.QUEST[o.id].tr) { n++; if (E.QUEST[o.id].tr !== 'va' || o.r !== 'f4_va2') bad++; } } ok(n > 25 && !bad, `Подвиг фракции — её великий Дар (${n})`); }
 }
+//@@HER@@
+console.log('Силы сорока героев:');
+{
+  const seen = new Set(), H = (id, pw, seed) => { const x = soloT(seed || 7001); x.P.hero = id; x.P.pw = pw || 0; x.P.board = []; x.P.hand = []; x.P.perks = []; x.P.shop = []; x.P.used = false; x.P.usedN = 0; x.P.pot = []; seen.add(id + (pw ? 2 : '')); return x; };
+  const use = (x) => act(x.G, 0, { t: 'power' }), next = (x) => { for (const p of x.G.players) p.ready = true; resolveRound(x.G); };
+  const lay = (x, ...ids) => ids.map((id) => put(x.G, x.P, id, 0)), sell = (x, m) => act(x.G, 0, { t: 'sell', u: m.u });
+  const hs = (id, pw, board, o) => { seen.add(id + (pw ? 2 : '')); return sd(board, Object.assign({ hero: id, pws: { [id + (pw ? 2 : '')]: 1 }, tier: 3 }, o || {})); };
+  const D = (...a) => dummy(...a), P0 = kwm('taunt');
+  // --- Северяне
+  { const x = H('odin'); x.P.freeRef = 1; x.P.gold = 5; x.P.shop = []; next(x); eq(x.P.freeRef, 1, 'Хальвдан: первое обновление бесплатно'); const g = x.P.gold; act(x.G, 0, { t: 'roll' }); eq(x.P.gold, g, '…золото не потрачено'); }
+  { const x = H('odin', 1); x.P.tier = 3; use(x); ok(x.P.disc.every((m) => CARD[m.id].tier === 4), 'Хальвдан 2: Раскопки уровнем выше'); }
+  { const r = runCombat(hs('thor', 0, [D(0, 9)]), sd([D(0, 50)]), 1); eq(ev(r, 'hit').map((e) => e.d), [3], 'Бьёрн: 3 урона в начале боя'); }
+  { const a = D(5, 9), r = runCombat(hs('thor', 1, [D(1, 9), a]), sd([D(0, 5)]), 1); ok(ev(r, 'kw').some((e) => e.u === a.u && e.k === 'wind') && atkOf(r, a.u) === 7, 'Бьёрн 2: Ярость и +2/+2 самому сильному'); }
+  { const x = H('hel'); const [a] = lay(x, 't_guard'); next(x); ok(E.hasDr(a) && a.dr.includes('shade'), 'Сигрун: Посмертие «Тень»'); }
+  { const r = runCombat(hs('hel', 1, [D(3, 1), D(3, 1), D(3, 1)]), sd([D(9, 900)]), 1); eq(ev(r, 'zap').filter((e) => e.k === 'last').length, 2, 'Сигрун 2: Последний удар двух первых погибших'); }
+  { const x = H('freya'); use(x); eq(x.P.bank, 3, 'Астрид: 3 золотых в следующем ходу'); }
+  { const r = runCombat(hs('freya', 1, [D(0, 1, { kw: P0 }), D(0, 1, { kw: P0 }), D(0, 900), D(0, 900)]), sd([D(9, 900)]), 1); eq(ev(r, 'kw').filter((e) => e.k === 'shield' && e.v === 1).length, 2, 'Астрид 2: Щит после гибели двух первых'); }
+  // --- Нежить
+  { const x = H('amaterasu'); x.P.grave = ['nv_giant', 'dw_miner']; const was = poolTotal(x.G); use(x); ok(x.P.hand[0].id === 'nv_giant' && x.P.grave.join() === 'dw_miner' && poolTotal(x.G) === was, 'Мортимер: сильнейший с Кладбища — в руку'); }
+  { const r = runCombat(hs('amaterasu', 1, [m('jp_kappa', { atk: 0, hp: 1 }), m('jp_kappa', { atk: 0, hp: 1 })]), sd([D(9, 900)]), 1); eq(ev(r, 'sum').filter((e) => e.s === 0).map((e) => !!e.m.g), [false, false, true, false], 'Мортимер 2: каждое третье призванное — золотое'); }
+  { const r = runCombat(hs('susanoo', 0, [D(9, 900)]), sd([m('dw_miner', { atk: 0, hp: 1 }), m('dw_miner', { atk: 0, hp: 1 })]), 1); eq(ev(r, 'sum').filter((e) => e.s === 0).length, 1, 'Вальдрик: первый убитый враг — на вашей стороне'); }
+  { const k = D(8, 80), r = runCombat(hs('susanoo', 1, [D(0, 1), D(0, 1)]), sd([k]), 1); eq(ev(r, 'buf').filter((e) => e.u === k.u).map((e) => e.atk), [4], 'Вальдрик 2: убийца крайнего левого слабеет вдвое, один раз'); }
+  { const r = runCombat(hs('izanami', 0, [D(0, 1), D(0, 1)], { grave: ['nv_giant'] }), sd([D(9, 900)]), 1); eq(ev(r, 'sum').map((e) => e.m.id), ['nv_giant'], 'Изабо: на место первого погибшего — с Кладбища'); }
+  { const x = H('izanami', 1); const [a] = lay(x, 't_guard'); use(x); ok(a.dr.includes('hito2'), 'Изабо 2: Посмертие «два Скелета»'); }
+  { const x = H('gretta'); const [a] = lay(x, 'dw_miner'); a.hp = 1; const foe = x.G.players[E.nextOpp(x.G, 0)]; if (foe) { foe.board = [E.mkMinion(x.G, 'ne_kraken', 0)]; x.G.pool.ne_kraken--; foe.board[0].atk = 50; foe.board[0].hp = 500; } next(x); ok(x.P.shop.some((m) => m.id === 'dw_miner'), 'Гретта: копия погибшего первым — в витрине'); }
+  { const x = H('gretta', 1); const [a] = lay(x, 'dw_miner'); a.atk += 5; sell(x, a); use(x); ok(x.P.hand[0].id === 'dw_miner' && x.P.hand[0].atk === CARD.dw_miner.atk, 'Гретта 2: проданное возвращается'); }
+  // --- Ковен
+  { const x = H('tonatiuh'); for (const a of lay(x, 'dw_miner', 'dw_miner', 'nv_dog', 'ne_merchant')) { ok(!x.P.disc, 'Гризельда: раньше четвёртой жертвы Раскопок нет'); sell(x, a); } ok(x.P.disc && x.P.disc.length === 3, 'Гризельда: четвёртая жертва — Раскопки'); }
+  { const x = H('tonatiuh', 1), h = x.P.hp, g = x.P.gold; x.P.armor = 5; use(x); eq([x.P.hp - h, x.P.gold - g, x.P.armor], [-1, 1, 5], 'Гризельда 2: здоровье за золото, броня не тратится'); }
+  { const x = H('tlaloc'); const l = lay(x, 'dw_miner', 'dw_miner'); for (const a of l) sell(x, a); eq(x.P.shop.filter((m) => m.sp).length, 1, 'Агата: заклинание — после первой жертвы за ход'); }
+  { const t = D(0, 90, { kw: kwm('taunt', 'shield', 'wind') }), r = runCombat(hs('tlaloc', 1, [D(0, 9)]), sd([D(0, 90, { kw: P0 }), t]), 1); eq(ev(r, 'kw').filter((e) => e.u === t.u && e.v === 0).length, 3, 'Агата 2: смывает все свойства с одного врага'); }
+  { const x = H('xochiquetzal'); lay(x, 'dw_miner'); const g = x.P.gold; use(x); eq([x.P.gold - g, x.P.board.length], [4, 0], 'Розамунда: 4 золотых за жертву'); }
+  { const x = H('xochiquetzal', 1); const [a, b] = lay(x, 't_guard', 'dw_miner'); b.atk = 9; b.hp = 7; const a0 = a.atk, h0 = a.hp; sell(x, b); eq([a.atk - a0, a.hp - h0], [4, 3], 'Розамунда 2: половина атаки и здоровья жертвы'); }
+  { const x = H('jadwiga'); lay(x, 'dw_miner'); use(x); eq(CARD[x.P.board[0].id].tier, CARD.dw_miner.tier + 1, 'Ядвига: существо уровнем выше'); }
+  { const t = D(5, 90), r = runCombat(hs('jadwiga', 1, [D(0, 9)]), sd([D(1, 9), t]), 1); ok(ev(r, 'buf').some((e) => e.u === t.u && e.atk === 2 && e.hp === 87), 'Ядвига 2: Порча — по 1 за уровень таверны'); }
+  // --- Маги
+  { const x = H('morrigan'); E.rollShop(x.G, x.P, true); eq(x.P.shop.filter((m) => m.sp).length, 2, 'Вивиана: в витрине два заклинания'); }
+  { const r = runCombat(hs('morrigan', 1, [D(0, 1), D(0, 1)]), sd([D(9, 900)]), 1); eq(ev(r, 'hit').filter((e) => e.d === 1).length, 2, 'Вивиана 2: 1 урон за каждого погибшего'); }
+  { const x = H('dagda'); const [a, b, c] = lay(x, 't_guard', 't_guard', 't_guard'); x.P.hand = [{ u: x.G.uid++, id: 'sp_rune', sp: 1 }]; act(x.G, 0, { t: 'play', u: x.P.hand[0].u, tg: a.u }); eq([a, b, c].map((m) => !!m.kw.last), [true, true, false], 'Альдемар: заклинание — и на соседа справа'); }
+  { const x = H('dagda', 1); lay(x, 't_guard'); use(x); eq(x.P.casts, 1, 'Альдемар 2: применяет случайное заклинание'); }
+  { const x = H('selina'); x.P.bank = 0; for (let i = 0; i < 3; i++) { x.P.hand = [{ u: x.G.uid++, id: 'sp_coin', sp: 1 }]; act(x.G, 0, { t: 'play', u: x.P.hand[0].u }); } eq(x.P.bank, 8, 'Селина: третье заклинание — дважды'); }
+  { const x = H('selina', 1); use(x); ok(x.P.hand.length === 1 && x.P.hand[0].sp && CARD[x.P.hand[0].id].tier <= x.P.tier, 'Селина 2: заклинание в руку'); }
+  { const x = H('thoth'); x.P.tier = 2; x.P.upDisc = 0; const c = E.upCost(x.P, x.G); x.P.hero = 'freya'; eq(c - E.upCost(x.P, x.G), 2, 'Бенедикт: улучшение дороже на 2'); x.P.hero = 'thoth'; act(x.G, 0, { t: 'up' }); ok(x.P.disc.every((m) => CARD[m.id].tier === 2), 'Бенедикт: Раскопки прежнего уровня'); }
+  { const x = H('thoth', 1); x.G.round = 4; next(x); ok(x.P.disc && x.P.disc.every((m) => CARD[m.id].tier === x.P.tier), 'Бенедикт 2: на 5-м ходу Раскопки'); }
+  // --- Гномы
+  { const x = H('hilda'); const [a] = lay(x, 't_guard'); use(x); ok(a.kw.stone, 'Хильда: Каменная кожа'); }
+  { const x = H('hilda', 1); x.G.round = 9; x.P.buys = 0; let got = []; for (let i = 0; i < 3; i++) { const m = E.mkMinion(x.G, 'nv_dog', 0); x.G.pool.nv_dog--; x.P.shop = [m]; act(x.G, 0, { t: 'buy', u: m.u }); got.push(!!m.kw.stone); } eq(got.slice(0, 2), [false, false], 'Хильда 2: первые два куплены как есть'); ok(x.P.hand.concat(x.P.board).some((m) => m.kw.stone), 'Хильда 2: третье купленное — с Каменной кожей'); }
+  { const a = D(0, 9), r = runCombat(hs('grimbold', 0, [a, D(0, 9)]), sd([D(0, 9)]), 1); eq(ev(r, 'kw').filter((e) => e.k === 'stone').map((e) => e.u), [a.u], 'Гримбольд: Каменная кожа крайнему левому'); }
+  { const r = runCombat(hs('grimbold', 1, [D(0, 9, { kw: kwm('stone') }), D(0, 9)]), sd([D(0, 9)]), 1); eq(ev(r, 'rec')[0].n, 3, 'Гримбольд 2: Отдача — по 1 за уровень таверны'); }
+  { const x = H('torvald'); x.P.gold = 20; const c = E.upCost(x.P, x.G); act(x.G, 0, { t: 'up' }); eq(x.P.gold, 20 - c + 2, 'Торвальд: +2 золотых за улучшение'); }
+  { const x = H('torvald', 1); x.P.gold = 9; next(x); eq(x.P.gold - x.P.maxGold, 3, 'Торвальд 2: до 3 золотых — на следующий ход'); }
+  { const r = runCombat(hs('brigitta', 0, [D(0, 9)]), sd([D(3, 90)]), 1), w = ev(r, 'sum')[0]; ok(w.m.id === 'tk_wall' && w.m.hp === 15 && w.m.kw.taunt && w.i === 0, 'Бригитта: стена слева, 5 здоровья за уровень'); }
+  { const r = runCombat(hs('brigitta', 1, [D(0, 90)]), sd([D(3, 90)]), 1); eq(ev(r, 'miss').length, 1, 'Бригитта 2: первая атака противника — мимо'); }
+  // --- Гильдия
+  { const x = H('konrad'); use(x); ok(E.ITEM[x.P.hand[0].id], 'Конрад: случайная вещь'); }
+  { const x = H('konrad', 1); x.G.round = 3; next(x); eq(x.P.hand.filter((m) => E.ITEM[m.id]).length, 2, 'Конрад 2: на 4-м ходу две вещи'); }
+  { const x = H('matias'); const [a] = lay(x, 't_guard'), h0 = a.hp; E.equipItem(x.G, x.P, a, 'it_sword', null); eq(a.hp - h0, 0, 'Матиас: первая вещь — без добавки'); E.equipItem(x.G, x.P, a, 'it_cloak', null); eq(a.hp - h0 >= 4, true, 'Матиас: вторая вещь — ещё +4/+4'); }
+  { const x = H('matias', 1); x.G.round = 2; next(x); eq(x.P.hand.filter((m) => E.ITEM[m.id]).length, 1, 'Матиас 2: на 3-м ходу вещь'); }
+  { const x = H('frederika'); const id = POOL_IDS.find((i) => CARD[i].tier === 4 && x.G.pool[i]); put(x.G, x.P, id, 0); put(x.G, x.P, id, 0, x.P.hand); const was = poolTotal(x.G); E.checkTriple(x.G, x.P); ok(x.P.hand.some((m) => m.g && m.id === id) && poolTotal(x.G) === was, 'Фредерика: золотое из двух, пул сходится'); }
+  { const x = H('frederika', 1); use(x); eq(x.P.hand[0].id, 'it_amulet', 'Фредерика 2: Талисман'); }
+  { const x = H('hermes'); E.rollShop(x.G, x.P, true); eq(x.P.shop.filter((m) => !m.sp).length, RULES.shopSize[1] + 1, 'Бертран: в витрине на одно существо больше'); }
+  { const x = H('hermes', 1); const a = E.mkMinion(x.G, 'nv_dog', 0); next(x); const c2 = E.buyCost(x.P, a, x.G); next(x); eq(E.buyCost(x.P, a, x.G) - c2, 1, 'Бертран 2: в чётный ход первое существо дешевле'); }
+  // --- Драконы
+  { const x = H('rostam'); const [a] = lay(x, 't_guard'), h0 = a.hp; x.P.shop = [E.mkMinion(x.G, 'ne_kraken', 0)]; x.G.pool.ne_kraken--; use(x); ok(a.hp > h0 && !x.P.shop.length, 'Арвид: существо поглощает из витрины'); }
+  { const G = newGame({ seed: 7100, players: NAMES8(), tribes: E.TRIBE_IDS.slice() }), P = G.players[0]; P.heroOpts[0] = 'rostam'; act(G, 0, { t: 'hero', id: 'rostam', pw: 1 }); seen.add('rostam2'); while (G.round < 6) { P.hp = 99; for (const p of G.players) p.ready = true; resolveRound(G); } ok(P.hand.some((m) => m.id === 'tk_eggdrake' && m.atk > 5) && poolTotal(G) === pool0(G), 'Арвид 2: на 6-м ходу вылупился дракон, пул сходится'); }
+  { const x = H('scheherazade'); x.P.tier = 3; use(x); ok(x.P.shop.length === 1 && CARD[x.P.shop[0].id].tier === 3, 'Мирабель: существо уровня таверны в витрину'); }
+  { const x = H('scheherazade', 1); const a = E.mkMinion(x.G, 'nv_dog', 0); x.G.pool.nv_dog--; x.P.shop = [a]; const t0 = a.atk; act(x.G, 0, { t: 'freeze' }); next(x); eq(a.atk - t0, 2, 'Мирабель 2: замороженное +2/+2'); }
+  { const go = (pw, win, id) => { const x = H(id, pw, 7200); const [a] = lay(x, 't_guard'); a.atk = win ? 90 : 0; a.hp = win ? 900 : 1; for (const p of x.G.players.slice(1)) { p.board = [E.mkMinion(x.G, 't_guard', 0)]; x.G.pool.t_guard--; p.board[0].atk = win ? 0 : 50; p.board[0].hp = win ? 1 : 90; } x.P.bank = 0; next(x); return x; };
+    { const x = go(0, true, 'darina'); eq(x.P.gold - x.P.maxGold, 1, 'Дарина: 1 золотой после победы'); } { const x = go(1, false, 'lucrezia'); eq(x.P.gold - x.P.maxGold, 2, 'Лукреция 2: 2 золотых после поражения'); }
+    { const x = go(0, false, 'severin'); ok(x.P.board[0].hp > 1, 'Северин: урон героя — здоровьем крайнему левому'); } { const x = go(1, true, 'zhil'); ok(x.P.hand.some((m) => m.sp && CARD[m.id].tier === 1), 'Жиль 2: после победы заклинание 1-го уровня'); }
+    { const x = go(1, true, 'lukan'); ok(x.P.shop.some((m) => m.id === 't_guard'), 'Лукан 2: копия существа противника — в витрине'); }
+    { const x = H('lucrezia', 0, 7200); x.P.hp = 1; x.P.armor = 0; lay(x, 't_guard'); x.P.board[0].atk = 0; for (const p of x.G.players.slice(1)) { p.board = [E.mkMinion(x.G, 't_guard', 0)]; x.G.pool.t_guard--; p.board[0].atk = 50; p.board[0].hp = 90; } next(x); ok(x.P.alive && x.P.hp === 5, 'Лукреция: один раз остаётся с 5 здоровья'); } }
+  { const t = D(0, 90), r = runCombat(hs('darina', 1, [D(0, 9)]), sd([t, D(0, 90)]), 1); eq(ev(r, 'hit').map((e) => [e.u === t.u, e.d]), [[true, 6]], 'Дарина 2: удвоенный уровень таверны — крайнему левому врагу'); }
+  { const x = H('athena'); const c = E.upCost(x.P, x.G); x.P.hero = 'freya'; eq(E.upCost(x.P, x.G) - c, 1, 'Изольда: улучшение дешевле на 1'); }
+  { const a = D(0, 9), r = runCombat(hs('athena', 1, [a, D(0, 9)]), sd([D(0, 9)]), 1); eq(ev(r, 'kw').filter((e) => e.k === 'shield').map((e) => e.u), [a.u], 'Изольда 2: Щит крайнему левому'); }
+  // --- Оборотни
+  { const a = D(9, 9), r = runCombat(hs('ranulf', 0, [D(1, 9), a]), sd([D(0, 9)]), 1); eq(ev(r, 'kw').filter((e) => e.k === 'were').map((e) => e.u), [a.u], 'Ранульф: Обращение самому сильному'); }
+  { const a = D(50, 900), b = D(1, 900), r = runCombat(hs('ranulf', 1, [a, b]), sd(Array.from({ length: 7 }, () => D(1, 9))), 1); let n = 0; const l = ev(r, 'att'); l.forEach((e, i) => { if (e.u === b.u && i && l[i - 1].u === a.u) n++; }); ok(n >= 1 && n <= 4, `Ранульф 2: сосед справа сразу атакует (${n})`); }
+  { const x = H('rowena'); x.P.tier = 3; use(x); const w = x.P.board[0]; ok(w.kw.were && w.atk === 4 && w.hp === 4, 'Ровена: Волк-спутник 2/2 и +1/+1 за уровень выше 1-го'); }
+  { const l = [D(0, 5), D(0, 90), D(0, 6)], r = runCombat(hs('rowena', 1, l), sd([D(0, 9)]), 1); eq(ev(r, 'kw').filter((e) => e.k === 'stealth').map((e) => e.u).sort(), [l[0].u, l[2].u].sort(), 'Ровена 2: Скрытность двум слабым здоровьем'); }
+  { const x = H('lukan'); eq([1, 2, 3, 4, 5].map((n) => { x.G.round = n; return E.isMoon(x.G, x.P); }), [false, true, true, true, false], 'Лукан: полнолуние и на чётных ходах'); }
+  { const x = H('veles'); lay(x, 'dw_miner', 'dw_miner'); let n = 0; for (let i = 0; i < 12; i++) { E.rollShop(x.G, x.P, true); if (x.P.shop.some((m) => !m.sp && E.isTribe(m, 'cn'))) n++; } eq(n, 12, 'Тандор: в каждой витрине — существо главной фракции'); }
+  { const r = runCombat(hs('veles', 1, [D(0, 9)]), sd([D(0, 90)]), 1), w = ev(r, 'sum')[0]; ok(w.m.id === 'tk_beast' && w.m.atk === 6 && w.m.hp === 6, 'Тандор 2: Лесной зверь, 2/2 за уровень'); }
+  // --- Разбойники
+  { const x = H('reynar'); put(x.G, x.P, 't_guard', 0, x.P.hand); put(x.G, x.P, 'dw_miner', 0, x.P.hand); eq(E.fightSide(x.G, x.P).hand.length, 2, 'Рейнар: вся рука — Засада'); }
+  { const l = () => [m('rb_lookout'), m('rb_lookout'), m('rb_lookout'), m('rb_lookout')], r = runCombat(hs('reynar', 1, [D(0, 1), D(0, 1), D(0, 1)], { hand: l() }), sd([D(9, 900)]), 1); eq(ev(r, 'sum').filter((e) => e.amb).length, 3, 'Рейнар 2: из Засады выходят трое'); }
+  { const x = H('marika'); x.P.tier = 3; use(x); const w = x.P.hand[0]; ok(w.id === 'tk_thug' && w.kw.amb && w.atk === 5 && w.hp === 4, 'Марика: Головорез с Засадой'); }
+  { const r = runCombat(hs('marika', 1, [D(50, 900)]), sd([D(0, 1), D(0, 1)]), 1); eq(r.loot[0], 1, 'Марика 2: 1 золотой за первое убийство'); }
+  { const r = runCombat(hs('zhil', 0, [D(0, 1), D(0, 1)]), sd([D(9, 900)]), 1); eq(ev(r, 'hit').filter((e) => e.d === 9 && e.hp > 800).length, 1, 'Жиль: 3 урона за уровень убийце первого'); }
+  { const x = H('maui'); x.P.shop = ['ne_kraken', 'nv_dog'].map((id) => { x.G.pool[id]--; return E.mkMinion(x.G, id, 0); }); use(x); eq(x.P.hand[0].id, CARD.ne_kraken.atk >= CARD.nv_dog.atk ? 'ne_kraken' : 'nv_dog', 'Рыжебород: самое сильное из витрины — в руку'); }
+  { const t = D(9, 90), a = D(1, 9), r = runCombat(hs('maui', 1, [a, D(0, 9)]), sd([D(2, 90), t]), 1); eq([atkOf(r, a.u), ev(r, 'buf').find((e) => e.u === t.u).atk], [4, 6], 'Рыжебород 2: крадёт атаку'); }
+  // --- Вампиры
+  { const x = H('kazimir'); use(x); const a = E.mkMinion(x.G, 'nv_dog', 0); x.G.pool.nv_dog--; x.P.shop = [a]; const h = x.P.hp, g = x.P.gold; act(x.G, 0, { t: 'buy', u: a.u }); eq([x.P.hp - h, x.P.gold - g], [-3, 0], 'Казимир: следующее существо — за 3 здоровья'); }
+  { const a = D(0, 9), r = runCombat(hs('kazimir', 1, [a, D(0, 9)]), sd([D(0, 9)]), 1); eq(ev(r, 'kw').filter((e) => e.k === 'leech').map((e) => e.u), [a.u], 'Казимир 2: Вампиризм крайнему левому'); }
+  { const t = D(0, 90), w = D(0, 5), r = runCombat(hs('severin', 1, [D(0, 9), w]), sd([D(0, 9), t]), 1); eq([hpOf(r, t.u), hpOf(r, w.u)], [87, 8], 'Северин 2: здоровье самого здорового врага — самому слабому'); }
+  { const x = H('hercules'); const l = lay(x, 'dw_miner', 'dw_miner', 'va_bat', 'nv_dog'), a0 = l.map((m) => m.atk); act(x.G, 0, { t: 'ready' }); resolveRound(x.G); const d = l.filter((m, i) => m.atk > a0[i]); ok(d.length === 2 && !d.every((m) => m.id === 'dw_miner'), 'Эдгар: двое разных фракций +1/+1 в конце хода'); }
+  { const x = H('hercules', 1); lay(x, 'dw_miner', 'ne_kraken'); x.P.board[0].atk += 5; x.G.round = 2; next(x); const c = x.P.board.find((m) => m.id !== 'ne_kraken'); ok(c && CARD[c.id].tier === CARD.dw_miner.tier + 1 && c.atk === CARD[c.id].atk + 5, 'Эдгар 2: на 3-м ходу слабейшее — уровнем выше, усиления остались'); }
+  const all = E.HERO_LIST.flatMap((h) => [h.id, h.id + '2']); eq(all.filter((k) => !seen.has(k)), [], `Проверены все силы (${seen.size})`);
+  const passive = E.HERO_LIST.flatMap((h) => [h.power, h.power2]).filter((p) => p.cost == null).length; ok(passive >= 56, `Сил, которые действуют сами: ${passive} из 80 (не меньше 70 %)`);
+}
+//@@/HER@@
 //@@END@@
 // ===== золотые, броня, ограничение урона =====
 {
