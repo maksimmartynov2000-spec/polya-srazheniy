@@ -970,14 +970,14 @@ async function splash() {
         crown: Math.abs(crown.left + crown.width / 2 - innerWidth / 2) < 6 && crown.bottom < h1.top + 10,
       };
     });
-    v.pet = mid.n === 20 && mid.first > 0.9 && mid.last < 0.1;
+    v.pet = mid.n === 10 && mid.first > 0.9 && mid.last < 0.1;
     if ([393, 1194].includes(w) || (w === 852 && h === 393)) { await sleep(150); await shot(page, `splash-${w}x${h}`); }
     await ctx.close();
     return [`${w}×${h}`, v, errs];
   }));
   const badAt = (key) => res.filter((x) => !x[1][key]).map((x) => x[0]).join(', ');
   ok(res.every((x) => x[1].on), `заставка показана ${badAt('on')}`);
-  ok(res.every((x) => x[1].pet), `16 витражей загораются по очереди ${badAt('pet')}`);
+  ok(res.every((x) => x[1].pet), `десять витражей загораются по очереди ${badAt('pet')}`);
   ok(res.every((x) => x[1].noX), `нет прокрутки вбок ${badAt('noX')}`);
   ok(res.every((x) => x[1].bottom), `фон до самого низа экрана, цвет строки состояния — как у сцены ${badAt('bottom')}`);
   ok(res.every((x) => x[1].fits && x[1].text), `название, подписи, полоса и «Коснитесь» на экране, не наезжают ${badAt('fits')} ${badAt('text')}`);
