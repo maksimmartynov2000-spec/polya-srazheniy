@@ -125,7 +125,6 @@ function clang(f, dur, o) {
 }
 
 const SFX = {
-  dice() { [0, 0.07, 0.13, 0.2].forEach((t, i) => { tone(420 - i * 45, 0.05, { f2: 240, vol: 0.12, at: t }); hiss(0.03, { ft: 'bandpass', f: 1800, vol: 0.12, at: t }); }); },
   coin() { clang(1900, 0.22, { vol: 0.07 }); clang(2350, 0.3, { vol: 0.055, at: 0.07 }); },
   // вещь надета: два удара молота по наковальне
   forge() { clang(760, 0.32, { vol: 0.1 }); clang(1140, 0.28, { vol: 0.08, at: 0.11 }); },
@@ -171,20 +170,20 @@ const SFX = {
   dirge() { [69, 67, 65, 64, 62, 64, 65, 62].forEach((n, i) => lute(n, { at: i * 0.2, vol: 0.28 })); [50, 46, 45, 50].forEach((n, i) => lute(n, { at: i * 0.4, vol: 0.22 })); },
   out() { [55, 51, 48, 43].forEach((n, i) => tone(NOTE(n), 0.4, { type: 'sawtooth', vol: 0.04, at: i * 0.12 })); },
   tick() { tone(1200, 0.03, { type: 'square', vol: 0.03 }); },
-  // стройка: два удара молотка и глухой камень; копыта; гром сильнее; набат
+  // стройка: два удара молотка и глухой камень
   build() { clang(520, 0.16, { vol: 0.09 }); clang(560, 0.16, { vol: 0.08, at: 0.12 }); tone(95, 0.24, { f2: 50, vol: 0.34, at: 0.22 }); hiss(0.16, { ft: 'lowpass', f: 700, vol: 0.2, at: 0.22 }); },
-  hoof() { [0, 0.09, 0.2, 0.29].forEach((t, i) => { tone(i % 2 ? 190 : 230, 0.07, { f2: 95, vol: 0.3, at: t }); hiss(0.03, { f: 1100, q: 1.5, vol: 0.14, at: t }); }); },
-  storm() { hiss(0.05, { ft: 'highpass', f: 3000, vol: 0.4 }); tone(1400, 0.12, { type: 'sawtooth', f2: 160, vol: 0.09 }); hiss(1.2, { ft: 'lowpass', f: 800, f2: 90, vol: 0.45, at: 0.06 }); tone(52, 0.9, { f2: 30, vol: 0.36, at: 0.05 }); tone(70, 0.5, { f2: 36, vol: 0.22, at: 0.4 }); },
-  crackle() { hiss(0.12, { ft: 'lowpass', f: 1800, f2: 500, vol: 0.18 }); for (let i = 0; i < 3; i++) hiss(0.025, { f: 2600 + i * 500, q: 3, vol: 0.16, at: 0.03 + i * 0.05 }); },
-  bellt() { [NOTE(57), NOTE(64), NOTE(69.4)].forEach((f, i) => tone(f, 1.2 - i * 0.25, { vol: 0.13 / (i + 1), att: 0.004 })); clang(880, 0.3, { vol: 0.04 }); },
-  cage() { clang(300, 0.4, { vol: 0.11 }); clang(410, 0.3, { vol: 0.09, at: 0.09 }); tone(80, 0.25, { f2: 45, vol: 0.3, at: 0.02 }); },
+  // вой и рык оборотней, зов с Кладбища, бульканье Котла, глоток крови, ловкая рука вора
+  howl() { tone(NOTE(57), 1.15, { type: 'triangle', f2: NOTE(66), vol: 0.13, att: 0.12 }); tone(NOTE(64), 1.0, { f2: NOTE(69), vol: 0.07, at: 0.16, att: 0.14 }); hiss(0.9, { f: 900, f2: 1500, q: 3, vol: 0.03, at: 0.1 }); },
+  growl() { tone(95, 0.42, { type: 'sawtooth', f2: 62, vol: 0.13 }); tone(142, 0.34, { type: 'sawtooth', f2: 88, vol: 0.07, at: 0.04 }); hiss(0.36, { ft: 'lowpass', f: 700, f2: 250, vol: 0.2 }); },
+  dirge1() { [NOTE(50), NOTE(57), NOTE(58)].forEach((f, i) => tone(f, 0.9 - i * 0.15, { vol: 0.1 / (i + 1) + 0.03, at: i * 0.06, att: 0.03 })); hiss(0.4, { ft: 'lowpass', f: 420, vol: 0.18 }); },
+  brew() { for (let i = 0; i < 6; i++) tone(260 + ((i * 137) % 220), 0.09, { f2: 520 + ((i * 91) % 260), vol: 0.1, at: i * 0.065 }); hiss(0.45, { ft: 'lowpass', f: 900, vol: 0.1 }); },
+  leech() { tone(210, 0.2, { f2: 420, vol: 0.13 }); hiss(0.16, { f: 700, f2: 1600, q: 3, vol: 0.12 }); tone(660, 0.18, { type: 'triangle', vol: 0.06, at: 0.1 }); },
+  steal() { hiss(0.12, { f: 2400, f2: 900, q: 2, vol: 0.18 }); [1568, 2093].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.09, at: 0.08 + i * 0.05 })); },
   // новые фракции и механики
   sac() { tone(110, 0.28, { f2: 55, vol: 0.4 }); hiss(0.18, { ft: 'lowpass', f: 600, vol: 0.25 }); tone(NOTE(45), 0.6, { type: 'sawtooth', vol: 0.04, at: 0.12 }); },
   spell() { [79, 86, 91, 98].forEach((n, i) => tone(NOTE(n), 0.45, { vol: 0.07, at: i * 0.05 })); hiss(0.5, { ft: 'highpass', f: 5000, vol: 0.06 }); },
   merge() { tone(300, 0.16, { f2: 140, vol: 0.32 }); tone(NOTE(84), 0.45, { type: 'triangle', vol: 0.1, at: 0.1 }); tone(NOTE(91), 0.45, { vol: 0.06, at: 0.15 }); },
   bank() { hiss(0.12, { ft: 'lowpass', f: 900, vol: 0.2 }); [1568, 1760, 2093].forEach((f, i) => tone(f, 0.14, { type: 'triangle', vol: 0.12, at: 0.06 + i * 0.05 })); },
-  pluck() { [69, 76, 81].forEach((n, i) => tone(NOTE(n), 0.7, { type: 'triangle', vol: 0.13, at: i * 0.11, att: 0.002 })); },
-  drum() { [0, 0.14, 0.28].forEach((t, i) => tone(i === 2 ? 95 : 130, 0.22, { f2: 60, vol: 0.38, at: t })); },
   rain() { hiss(0.9, { f: 4200, q: 0.6, vol: 0.1 }); for (let i = 0; i < 5; i++) tone(1800 + (i % 3) * 400, 0.05, { vol: 0.05, at: 0.08 + i * 0.12 }); },
   flower() { [72, 76, 79, 83].forEach((n, i) => tone(NOTE(n), 0.5, { vol: 0.07, at: i * 0.08, att: 0.03 })); },
 };

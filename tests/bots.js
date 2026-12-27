@@ -8,8 +8,8 @@ const ALL = Object.fromEntries(E.MOD_KEYS.map((k) => [k, 1]));
 const poolTotal = (G) => {
   let n = 0;
   for (const id of POOL_IDS) n += G.pool[id] || 0;
-  const cnt = (x) => (CARD[x.id].token || CARD[x.id].grown ? 0 : x.g ? 3 : 1); // взрослые из Всходов — не из пула
-  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [], (p.sleep || []).map((y) => y.m), p.board.filter((y) => y.rd).map((y) => y.rd))) if (!x.sp) { n += cnt(x); for (const y of x.mg || []) n += cnt(y); }
+  const cnt = (x) => (CARD[x.id].token ? 0 : x.g ? 3 : 1);
+  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [])) if (!x.sp) { n += cnt(x); for (const y of x.mg || []) n += cnt(y); }
   return n;
 };
 const pool0 = (G) => POOL_IDS.filter((id) => E.tribesOf(CARD[id]).some((t) => t === 'ne' || G.tribes.includes(t))).reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
@@ -17,7 +17,7 @@ const eight = (f) => Array.from({ length: 8 }, (_, i) => Object.assign({ name: '
 // что должно быть верно после каждого хода
 function look(G, err) {
   for (const p of G.players) {
-    if (p.gold < 0 || E.slotsOf(p.board) > RULES.maxBoard || p.hand.length > RULES.maxHand) err(`золото/места/рука: ${p.gold} ${E.slotsOf(p.board)} ${p.hand.length}`);
+    if (p.gold < 0 || p.board.length > RULES.maxBoard || p.hand.length > RULES.maxHand) err(`золото/места/рука: ${p.gold} ${E.slotsOf(p.board)} ${p.hand.length}`);
     if (p.hp > RULES.hp || (p.alive && p.hp < 1)) err('здоровье ' + p.hp);
     if (p.alive && p.board.some((x) => x.hp <= 0)) err('на столе мёртвые: ' + p.board.filter((x) => x.hp <= 0).map((x) => x.id));
     const max = RULES.shopSize[p.tier] + (E.pwN(p, 'hermes') ? 1 : 0) + (E.omenOn(G, 'o_wide') ? 1 : 0);
@@ -57,7 +57,7 @@ const KIND = {
     const G = play({ seed: 91000 + g, players: eight((i) => ({ bot: 3, botSk: SK[(i + g) % 3], botStyle: 'bal' })), mods: g % 2 ? ALL : null }, err, (G, k) => {
       const [a, b] = G.players.filter((p) => p.alive && p.board.length).slice(0, 2);
       if (a && b) {
-        const s = (p) => E.clone(E.fightSide(G, p)), T = (x) => JSON.stringify([x.w, x.dmg, x.perm, x.prey, x.loot, x.heal]);
+        const s = (p) => E.clone(E.fightSide(G, p)), T = (x) => JSON.stringify([x.w, x.dmg, x.perm, x.grave, x.loot, x.heal]);
         if (T(runCombat(s(a), s(b), 77 + k)) !== T(runCombat(s(a), s(b), 77 + k, true))) S.quiet++;
       }
       // после хода у сильного бота нет ни невыбранных Раскопок, ни Дара, а живой стол к 5-му ходу не пуст

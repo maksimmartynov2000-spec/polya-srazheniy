@@ -6,10 +6,10 @@ function ratingState() { return Object.assign({ r: RATING_START, n: 0, best: RAT
 function ratingPool() {
   let p = store.get('rbots', null);
   if (!Array.isArray(p) || p.length < 8) { p = makeBotPool(); store.set('rbots', p); }
-  // имена — из кода (с 18.12.2026 средневековые), рейтинги и число партий — сохранённые
+  // имена — из кода, рейтинги и число партий — сохранённые; любимая фракция, которой больше нет, — заменяется
   const fresh = makeBotPool();
   let ch = false;
-  for (const b of p) { const f = fresh[b.id]; if (f && b.name !== f.name) { b.name = f.name; ch = true; } }
+  for (const b of p) { const f = fresh[b.id]; if (f && b.name !== f.name) { b.name = f.name; ch = true; } if (f && b.fav && !TRIBES[b.fav]) { b.fav = f.fav || TRIBE_IDS[b.id % TRIBE_IDS.length]; ch = true; } }
   if (ch) store.set('rbots', p);
   return p;
 }

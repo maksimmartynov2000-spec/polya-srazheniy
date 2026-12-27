@@ -26,26 +26,16 @@
   color-scheme: light;
   --shadow: 0 0 0 1.5px var(--p-edge), 0 6px 18px rgba(0, 0, 0, .45), inset 0 1px 0 var(--p-sheen);
   /* цвета фракций — яркие (стиль карт D «Цветная карта», 17.12.2026) */
-  --gr: #2F8FE0; --gr2: #1C5FA8;
   --no: #26B0C4; --no2: #167585;
-  --eg: #F2AE2E; --eg2: #C27A12;
-  --sl: #2DB463; --sl2: #1A7A40;
   --jp: #A05BE0; --jp2: #6B33A8;
   --az: #8DBE2B; --az2: #57801A;
-  --ce: #13A98C; --ce2: #0B7360;
+  --ce: #2F7FE0; --ce2: #1B4F9C;
   --cn: #E8862E; --cn2: #A8561A;
   --me: #D9407A; --me2: #9A1F4F;
   --pe: #E2473F; --pe2: #A82822;
   --in: #9A6B3E; --in2: #634222;
-  --po: #4568E6; --po2: #2A44A8;
-  --gb: #C9B81F; --gb2: #7E7110;
-  --rb: #5F7038; --rb2: #36431C;
-  --gi: #C2A27A; --gi2: #7D6243;
+  --rb: #2E9A58; --rb2: #17602F;
   --va: #96204A; --va2: #5A102C;
-  --zo: #C9785A; --zo2: #84432B;
-  --na: #1FA3B8; --na2: #0E6272;
-  --bu: #5B6BD0; --bu2: #313C8C;
-  --og: #F2662A; --og2: #A83A0C;
   --ne: #8B93A3; --ne2: #5B6272;
   --sp: #D14FA6; --sp2: #8E2A70;
   --ivory: #F7EFDC;
@@ -308,7 +298,7 @@ input { -webkit-user-select: text; user-select: text; }
    внизу — атака, знак фракции и здоровье, сверху слева — вымпел с уровнем таверны, справа — эмалевые значки свойств.
    Состояния: --ro — внешнее кольцо (Провокация, Шипы), Каменная кожа — сама рамка каменная, Щит — золотой купол. */
 .card {
-  --tc: var(--gr); --tc2: var(--gr2); --r: calc(var(--cw, 90px) * .13);
+  --tc: var(--no); --tc2: var(--no2); --r: calc(var(--cw, 90px) * .13);
   --edge: color-mix(in srgb, var(--tc2) 52%, #000);
   position: relative; flex: 0 0 auto; box-sizing: border-box;
   width: var(--cw, 90px); height: calc(var(--cw, 90px) * var(--cr, 1.28));
@@ -318,10 +308,7 @@ input { -webkit-user-select: text; user-select: text; }
   touch-action: none; cursor: pointer;
   transition: transform .24s var(--spring), opacity .22s ease, box-shadow .2s;
 }
-.tr-gr { --tc: var(--gr); --tc2: var(--gr2); }
 .tr-no { --tc: var(--no); --tc2: var(--no2); }
-.tr-eg { --tc: var(--eg); --tc2: var(--eg2); }
-.tr-sl { --tc: var(--sl); --tc2: var(--sl2); }
 .tr-jp { --tc: var(--jp); --tc2: var(--jp2); }
 .tr-az { --tc: var(--az); --tc2: var(--az2); }
 .tr-ce { --tc: var(--ce); --tc2: var(--ce2); }
@@ -329,15 +316,8 @@ input { -webkit-user-select: text; user-select: text; }
 .tr-me { --tc: var(--me); --tc2: var(--me2); }
 .tr-pe { --tc: var(--pe); --tc2: var(--pe2); }
 .tr-in { --tc: var(--in); --tc2: var(--in2); }
-.tr-po { --tc: var(--po); --tc2: var(--po2); }
-.tr-gb { --tc: var(--gb); --tc2: var(--gb2); }
 .tr-rb { --tc: var(--rb); --tc2: var(--rb2); }
-.tr-gi { --tc: var(--gi); --tc2: var(--gi2); }
 .tr-va { --tc: var(--va); --tc2: var(--va2); }
-.tr-zo { --tc: var(--zo); --tc2: var(--zo2); }
-.tr-na { --tc: var(--na); --tc2: var(--na2); }
-.tr-bu { --tc: var(--bu); --tc2: var(--bu2); }
-.tr-og { --tc: var(--og); --tc2: var(--og2); }
 .tr-ne { --tc: var(--ne); --tc2: var(--ne2); }
 .tr-sp { --tc: var(--sp); --tc2: var(--sp2); }
 /* окно со сценой и рисунок: картинка чуть выше окна — существо «выходит» из рамки */
@@ -382,10 +362,7 @@ input { -webkit-user-select: text; user-select: text; }
 .card .trb .gl { width: 74%; height: 74%; color: var(--tc2); stroke-width: 3.4; }
 /* двойное существо: рамка двух цветов по диагонали и два знака */
 .card.duo:not(.gold):not(.stn) { background: linear-gradient(118deg, color-mix(in srgb, var(--tc) 60%, #fff) 0%, var(--tc) 14%, var(--tc2) 49.5%, var(--dc2) 50.5%, var(--dc) 88%, color-mix(in srgb, var(--dc) 70%, #fff) 100%); }
-.d-gr { --dc: var(--gr); --dc2: var(--gr2); }
 .d-no { --dc: var(--no); --dc2: var(--no2); }
-.d-eg { --dc: var(--eg); --dc2: var(--eg2); }
-.d-sl { --dc: var(--sl); --dc2: var(--sl2); }
 .d-jp { --dc: var(--jp); --dc2: var(--jp2); }
 .d-az { --dc: var(--az); --dc2: var(--az2); }
 .d-ce { --dc: var(--ce); --dc2: var(--ce2); }
@@ -393,57 +370,13 @@ input { -webkit-user-select: text; user-select: text; }
 .d-me { --dc: var(--me); --dc2: var(--me2); }
 .d-pe { --dc: var(--pe); --dc2: var(--pe2); }
 .d-in { --dc: var(--in); --dc2: var(--in2); }
-.d-po { --dc: var(--po); --dc2: var(--po2); }
-.d-gb { --dc: var(--gb); --dc2: var(--gb2); }
 .d-rb { --dc: var(--rb); --dc2: var(--rb2); }
-.d-gi { --dc: var(--gi); --dc2: var(--gi2); }
 .d-va { --dc: var(--va); --dc2: var(--va2); }
-.d-zo { --dc: var(--zo); --dc2: var(--zo2); }
-.d-na { --dc: var(--na); --dc2: var(--na2); }
-.d-bu { --dc: var(--bu); --dc2: var(--bu2); }
-.d-og { --dc: var(--og); --dc2: var(--og2); }
 .card.duo .trb { left: 38.5%; }
 .card.duo .trb.t2 { left: 61.5%; }
-/* Всход — сколько ходов до взрослого */
-.card .grw {
-  position: absolute; left: -4%; top: 27%; width: max(17px, calc(var(--cw, 90px) * .21)); height: max(17px, calc(var(--cw, 90px) * .21)); z-index: 3;
-  border-radius: 50% 50% 50% 8%; display: flex; align-items: center; justify-content: center; font: 700 max(12px, calc(var(--cw, 90px) * .15))/1 var(--fc);
-  color: #fff; background: radial-gradient(circle at 38% 28%, #8FE07A, #2E8A3C); box-shadow: 0 0 0 1.5px #F2FFE6, 0 1px 3px rgba(0, 0, 0, .5); text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
-}
-.card .grw ~ .rlc, .card .rlc ~ .grw, .card .eqb ~ .grw { top: 45%; }
-/* Постройка: этажи — столбик кирпичей на левом краю, снизу вверх */
-.card .flr {
-  position: absolute; left: -5%; top: 27%; width: max(16px, calc(var(--cw, 90px) * .2)); padding: 2px; box-sizing: border-box; z-index: 3; display: flex; flex-direction: column; gap: 1.5px;
-  border-radius: 4px 4px 2px 2px; background: linear-gradient(#5B4636, #2E2118); box-shadow: 0 0 0 1.5px #FFF3D0, 0 1px 3px rgba(0, 0, 0, .5);
-}
-.card .flr > i { height: max(5px, calc(var(--cw, 90px) * .062)); border-radius: 1.5px; background: rgba(255, 243, 208, .2); }
-.card .flr > i.on { background: linear-gradient(#FFE08A, #D98E3A); box-shadow: inset 0 0 0 .5px rgba(80, 40, 10, .6); }
-.card .flr ~ .rlc, .card .flr ~ .eqb, .card .rlc ~ .flr, .card .eqb ~ .flr { top: 47%; }
-.card .rlc:has(~ .flr) { top: 24%; }
-/* пара: портрет всадника в правом верхнем углу и бонус скакуна строкой над именем */
-.card .rdr {
-  position: absolute; right: -7%; top: calc(var(--cw, 90px) * -.09); width: max(27px, calc(var(--cw, 90px) * .4)); height: max(27px, calc(var(--cw, 90px) * .4)); z-index: 3; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 40% 28%, color-mix(in srgb, var(--tc) 40%, #fff), var(--tc) 75%); box-shadow: 0 0 0 max(1.5px, calc(var(--cw, 90px) * .022)) #F3D486, 0 0 0 max(2.5px, calc(var(--cw, 90px) * .034)) rgba(58, 34, 8, .9), 0 2px 5px rgba(0, 0, 0, .5);
-}
-.card .rdr img.ci { display: block; width: 112%; height: 112%; margin: -6% 0 0 -6%; pointer-events: none; -webkit-user-drag: none; }
-.card.pair .kws { top: calc(var(--cw, 90px) * .36); }
-.card .mnt {
-  position: absolute; left: 5.5%; right: 5.5%; top: 62%; transform: translateY(-100%); z-index: 2; padding: 1px 2px; box-sizing: border-box; text-align: center; white-space: nowrap; overflow: hidden; pointer-events: none;
-  font: 700 max(12px, calc(var(--cw, 90px) * .125))/1.15 var(--fc); color: #E9FBFF; background: linear-gradient(180deg, rgba(10, 74, 88, .88), rgba(6, 46, 56, .95)); box-shadow: 0 -1px 0 rgba(150, 232, 246, .8);
-}
-.card .mnt.pv { background: linear-gradient(180deg, rgba(20, 110, 60, .92), rgba(10, 66, 36, .96)); box-shadow: 0 -1px 0 #A8F5C0; }
-.card.can-ride { box-shadow: 0 0 0 2.5px #52D27E, 0 0 12px 2px rgba(80, 220, 130, .5); }
-.ride-pick .rp { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.ride-pick .rp small { font: 700 14px/1.1 var(--fc); color: var(--gold); }
-/* огонь: язычки снизу карточки и сила огня; решётка Темницы */
-.card .flm { position: absolute; inset: auto 3% 34% 3%; height: 40%; z-index: 1; pointer-events: none; border-radius: 40% 40% 0 0; transform-origin: 50% 100%;
-  background: radial-gradient(60% 100% at 22% 100%, rgba(255, 190, 60, .95), transparent 72%), radial-gradient(55% 118% at 52% 100%, rgba(255, 120, 30, .95), transparent 72%), radial-gradient(60% 96% at 82% 100%, rgba(255, 170, 50, .95), transparent 72%); animation: flame .9s ease-in-out infinite alternate; }
-@keyframes flame { from { transform: scaleY(.82) skewX(-3deg); opacity: .72; } to { transform: scaleY(1.12) skewX(3deg); opacity: .95; } }
-.card .brn { position: absolute; left: 50%; top: calc(var(--cw, 90px) * -.09); transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 1px; padding: 1px 5px 1px 2px; border-radius: 12px;
-  font: 700 max(14px, calc(var(--cw, 90px) * .18))/1.1 var(--fc); color: #fff; background: linear-gradient(180deg, #F2662A, #A32C06); box-shadow: 0 0 0 1.5px #FFE0A0, 0 2px 4px rgba(0, 0, 0, .5); text-shadow: 0 1px 1px rgba(0, 0, 0, .5); font-variant-numeric: tabular-nums; }
-.card .brn .gl { width: max(13px, calc(var(--cw, 90px) * .17)); height: max(13px, calc(var(--cw, 90px) * .17)); color: #FFE58A; }
-.card .bars { position: absolute; inset: 0 0 34% 0; z-index: 3; pointer-events: none; border-radius: inherit; background: repeating-linear-gradient(90deg, transparent 0 14%, #1E1826 14% 15.5%, #AEB8C4 15.5% 19%, #1E1826 19% 20.5%, transparent 20.5% 26%); box-shadow: inset 0 0 0 2px #1E1826, inset 0 0 18px rgba(30, 24, 38, .8); }
+/* в бою: заморожен свитком; зверь (Обращение) — лунная кайма; поднятый с Кладбища — бледная зелёная */
 .card.stund .art { opacity: .6; }
+.card.stund::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(160deg, rgba(225, 245, 255, .75), rgba(140, 200, 240, .25) 45%, rgba(225, 245, 255, .6)); box-shadow: inset 0 0 0 2px rgba(225, 245, 255, .9); }
 /* уровень таверны — вымпел слева сверху */
 .card .tier {
   position: absolute; left: 7%; top: calc(var(--cw, 90px) * -.03); width: max(17px, calc(var(--cw, 90px) * .2)); height: max(21px, calc(var(--cw, 90px) * .255));
@@ -460,13 +393,23 @@ input { -webkit-user-select: text; user-select: text; }
 .card .kwb { width: max(15px, calc(var(--cw, 90px) * .185)); height: max(15px, calc(var(--cw, 90px) * .185)); }
 .card .kwb .gl { width: 74%; height: 74%; color: #fff; stroke-width: 3.6; }
 .card .kwb .gl .fo { fill-opacity: .9; }
-/* реликвии и вещи — на левом краю */
-.card .rlc, .card .eqb { position: absolute; left: -4%; top: 27%; width: max(17px, calc(var(--cw, 90px) * .21)); height: max(17px, calc(var(--cw, 90px) * .21)); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .5); }
+/* левый край: реликвии, вещи, боевые свитки, сытость дракона */
+.card .lfs { position: absolute; left: -4%; top: 27%; z-index: 3; display: flex; flex-direction: column; gap: max(2px, calc(var(--cw, 90px) * .028)); --lb: max(17px, calc(var(--cw, 90px) * .21)); }
+.card .lfs.n4 { top: 24%; gap: 2px; --lb: max(14px, calc(var(--cw, 90px) * .172)); }
+.card .rlc, .card .eqb, .card .scb, .card .fdb { position: relative; width: var(--lb); height: var(--lb); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .5); }
 .card .rlc { background: radial-gradient(circle at 38% 28%, #FFF3BE, #D9A21B); }
 .card .eqb { background: radial-gradient(circle at 38% 28%, #FFDDB6, #B8692E); }
-.card .rlc + .eqb { top: 45%; }
-.card .rlc .gl, .card .eqb .gl { width: 74%; height: 74%; color: #4A2A10; stroke-width: 3.4; }
-.card .rlc b, .card .eqb b { position: absolute; right: -35%; bottom: -30%; font: 700 max(12px, calc(var(--cw, 90px) * .12))/1 var(--fc); padding: 1px 3px; border-radius: 6px; background: #4A2A10; color: #FFE2B0; }
+.card .eqb.fine { background: radial-gradient(circle at 38% 28%, #FFF7D0, #F2B92E 70%); }
+.card .eqb.set { box-shadow: 0 0 0 1.5px #fff, 0 0 0 max(3px, calc(var(--cw, 90px) * .035)) #F2B92E, 0 0 8px 3px rgba(255, 205, 90, .8); }
+.card .scb { background: radial-gradient(circle at 38% 28%, #EAF2FF, #5B8DF0); }
+.card .fdb { background: radial-gradient(circle at 38% 28%, #FFE0A0, #E2532E); }
+.card .rlc .gl, .card .eqb .gl, .card .scb .gl, .card .fdb .gl { width: 74%; height: 74%; color: #4A2A10; stroke-width: 3.4; }
+.card .scb .gl { color: #16305E; }
+.card .fdb .gl { color: #6A1608; }
+/* накопленная Отдача — над атакой, к которой она прибавится */
+.card .rcb { position: absolute; left: -5%; bottom: calc(var(--cw, 90px) * .27); z-index: 3; padding: 2px 5px; border-radius: 8px; font: 700 max(13px, calc(var(--cw, 90px) * .16))/1 var(--fc); color: #FFF3D0; font-variant-numeric: tabular-nums;
+  background: linear-gradient(#8A7C66, #4C4335); box-shadow: 0 0 0 1.5px #FFE9BE, 0 1px 3px rgba(0, 0, 0, .55); }
+.card .rlc b, .card .eqb b, .card .scb b { position: absolute; right: -35%; bottom: -30%; font: 700 max(12px, calc(var(--cw, 90px) * .12))/1 var(--fc); padding: 1px 3px; border-radius: 6px; background: #4A2A10; color: #FFE2B0; }
 
 /* заклинание: круглое окно-медальон, цена вместо атаки и здоровья */
 .card.spell .art { left: 13%; right: 13%; top: 4%; height: auto; aspect-ratio: 1; border-radius: 50%; }
@@ -483,11 +426,6 @@ input { -webkit-user-select: text; user-select: text; }
 /* Кровь: цена здоровьем героя */
 .card .scost.blood { width: auto; padding: 0 max(4px, calc(var(--cw, 90px) * .06)); gap: 1px; border-radius: 14px; color: #fff; background: linear-gradient(180deg, #D23A4C, #86122A); border-color: #FFD3D3; box-shadow: 0 0 0 1px rgba(60, 4, 14, .9), 0 2px 4px rgba(0, 0, 0, .45); }
 .card .scost.blood .gl { width: max(12px, calc(var(--cw, 90px) * .15)); height: max(12px, calc(var(--cw, 90px) * .15)); color: #FFE3E3; }
-/* Громадина на столе и в бою — шириной в два места (в витрине и руке — обычная, со значком) */
-#zBoard > .card.big, .fight .frow > .card.big { width: calc(var(--cw, 90px) * 2 + var(--gap, 8px)); }
-#zBoard > .card.big .art, .fight .frow > .card.big .art { left: 2.6%; right: 2.6%; }
-#zBoard > .card.big .art img.ci, .fight .frow > .card.big .art img.ci { height: 124%; margin-top: -9%; }
-#zBoard > .card.big .kws, .fight .frow > .card.big .kws { right: -2%; }
 /* знак фракции — в правом верхнем углу (внизу у заклинания цена), значок цели — в левом нижнем */
 .card.spell .trb { left: auto; right: -5%; top: -4%; bottom: auto; transform: none; background: radial-gradient(circle at 40% 28%, color-mix(in srgb, var(--tc) 60%, #fff), var(--tc) 60%); box-shadow: 0 0 0 1.5px #FFF3D0, 0 2px 3px rgba(0, 0, 0, .4); }
 .card.spell .trb .gl { color: #fff; }
@@ -498,17 +436,27 @@ input { -webkit-user-select: text; user-select: text; }
 .card.spell .tgt .gl { width: 76%; height: 76%; color: var(--sp2); stroke-width: 3.4; }
 /* вещь Гильдии */
 .card.item .trb { --tc: #B8692E; }
+/* зелье и боевой свиток */
+.card.brew .trb { --tc: var(--az); }
+.card.brew .ibon { color: #fff; background: linear-gradient(#A765E0, #5F2E94); box-shadow: 0 0 0 1.5px #EBD6FF, 0 0 0 2.5px rgba(50, 16, 80, .85), 0 2px 4px rgba(0, 0, 0, .45); }
+.card.scrl .trb { --tc: var(--ce); }
+.card.scrl .ibon { color: #fff; background: linear-gradient(#4F92EC, #1F57A8); box-shadow: 0 0 0 1.5px #DCEAFF, 0 0 0 2.5px rgba(12, 34, 80, .85), 0 2px 4px rgba(0, 0, 0, .45); }
 .card .ibon { position: absolute; bottom: calc(var(--cw, 90px) * -.07); left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 9px; white-space: nowrap;
   font: 700 max(14px, calc(var(--cw, 90px) * .18))/1.1 var(--fc); color: #3A2410; background: linear-gradient(#FFE8C8, #D9A06A); box-shadow: 0 0 0 1.5px #FFF0D8, 0 0 0 2.5px rgba(90, 50, 16, .85), 0 2px 4px rgba(0, 0, 0, .45); font-variant-numeric: tabular-nums; }
 
 /* числа, вымпел и значки — поверх купола Щита */
-.card .st, .card .tier, .card .kws, .card .trb, .card .rlc, .card .eqb { z-index: 3; }
+.card .st, .card .tier, .card .kws, .card .trb { z-index: 3; }
 
 /* состояния */
 .card.taunt { --ro: 0 0 0 2.5px #39404C, 0 0 0 5px #C6CEDA, 0 0 0 6px #4C5564; border-radius: var(--r) var(--r) calc(var(--r) * 2.7) calc(var(--r) * 2.7); }
 .card.thn { --ro: 0 0 0 2px #4A1D10, 0 0 0 4px #C8643C; }
 .card.taunt.thn { --ro: 0 0 0 2.5px #39404C, 0 0 0 5px #C6CEDA, 0 0 0 7px #C8643C; }
 .card.stn { --edge: #3E382F; background: linear-gradient(160deg, #D9D1C2 0%, #A89E8C 30%, #7C7363 62%, #5B5347 100%); }
+.card.beast { --ro: 0 0 0 2px #1C2747, 0 0 0 4px #C9D6FF; }
+.card.taunt.beast { --ro: 0 0 0 2.5px #39404C, 0 0 0 5px #C6CEDA, 0 0 0 7px #8FA6F0; }
+.card.beast .nm { background: linear-gradient(180deg, #33457A, #18223F); }
+.card.und { --ro: 0 0 0 2px #17352B, 0 0 0 4px #8FE0B0; }
+.card.und .nm { background: linear-gradient(180deg, #2F5B4B, #15322A); }
 .card.stn .nm { background: linear-gradient(180deg, #57503F, #37322A); }
 .card.gold { --edge: #6E470A; color: #3A2A08; background: linear-gradient(150deg, #FFF8D8 0%, #F6D063 22%, #B87B18 48%, #FFE694 70%, #C48C22 100%); }
 .card.gold.stn { background: linear-gradient(150deg, #FFF8D8 0%, #F6D063 22%, #8C7F6C 48%, #FFE694 70%, #8C7F6C 100%); }
@@ -665,9 +613,9 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .zone.hand { --cw: var(--hw, 72px); min-height: calc(var(--hw, 72px) * (var(--cr, 1.28) + .1) + 6px); }
 .zone .lbl { position: absolute; left: 1px; top: 0; bottom: 0; width: 28px; display: flex; flex-flow: column nowrap; align-items: center; justify-content: center; gap: 1px; transform: rotate(180deg); writing-mode: vertical-rl; font: 700 14px/1 var(--fd); letter-spacing: .03em; color: #EBCF97; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); pointer-events: none; }
 .zone .lbl > * { white-space: nowrap; }
-/* в подписи есть Прилив или Добыча — слово «Таверна» уступает место */
+/* в подписи есть Луна, Котёл или Кладбище — слово «Таверна» уступает место */
 .zone .lbl:has(.lbx) .lbw { display: none; }
-/* Прилив, Добыча и Молния сразу — три столбика: места слева больше; стоя уступает место слово «Таверна» */
+/* все три сразу — три столбика: места слева больше; стоя уступает место слово «Таверна» */
 .game:not(.two) .zone.shop.l3 { padding-left: 62px; }
 .game:not(.two) .zone.shop.l3 > .lbl { width: 60px; }
 .game.short:not(.two) .zone.shop.l3 { padding-left: 54px; }
@@ -749,13 +697,8 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .fight .fh .fhp { font-weight: 800; color: var(--danger); font-size: 17px; display: inline-flex; align-items: center; gap: 4px; }
 .fight .fh .fhp .gl { width: 18px; height: 18px; }
 .fight .fh.top { grid-column: 1; grid-row: 1; }
-/* туча стороны: заряды до молнии */
-.fcl { transform-origin: 0 50%; display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px 2px 4px; border-radius: 12px; background: rgba(20, 26, 74, .82); box-shadow: 0 0 0 1px rgba(154, 176, 255, .7); }
-.fcl[hidden] { display: none; }
-.fcl .gl { width: 20px; height: 20px; color: #CFE0FF; stroke-width: 3; }
-.fcl .cp { display: inline-flex; gap: 3px; }
-.fcl .cp > i { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #9AB0FF; box-sizing: border-box; }
-.fcl .cp > i.on { background: #FFE45A; border-color: #FFF6C0; }
+/* полнолуние: лунный свет над полем боя */
+.fight.moon { background: radial-gradient(70% 60% at 50% 46%, rgba(190, 210, 255, .22), rgba(120, 150, 240, .08) 55%, transparent 80%); }
 .fight .fh.bot { grid-column: 1; grid-row: 2; }
 .fight .frow { grid-column: 2; display: flex; align-items: center; justify-content: center; gap: var(--gap, 8px); min-height: calc(var(--cw) * 1.4); }
 .fight .frow.opp { grid-row: 1; align-self: end; padding-bottom: max(14px, 3.5vh); }
@@ -783,7 +726,6 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .fight.portrait .fh.bot { grid-row: 4; grid-column: 1; }
 .fight.portrait .fctl { grid-row: 5; grid-column: 1; flex-direction: row; justify-content: center; }
 .fight .card { cursor: default; }
-@keyframes shake { 0%, 100% { translate: 0 0; } 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
 .fight .card.trig { animation: trig .45s ease; }
 @keyframes trig { 50% { filter: brightness(1.5) drop-shadow(0 0 10px var(--gold2)); } }
 .fight .fh.glow .hp-port { animation: trig .6s ease; }
@@ -808,8 +750,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 #fxl > .bolt { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#FFF6D0, #F2B33D 60%, rgba(242, 179, 61, 0)); box-shadow: 0 0 16px 6px rgba(255, 190, 80, .55); }
 #fxl > .fxdrop { width: 20px; height: 26px; background: radial-gradient(circle at 40% 35%, #D9FFD9, #3DBE5C 55%, #167A32); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: 0 0 10px rgba(80, 220, 110, .7); }
 #fxl > .fxbadge { width: 64px; height: 64px; }
-#fxl > .fxdice { width: 58px; height: 58px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
-#fxl > .fxdice svg { display: block; width: 100%; height: 100%; }
+#fxl > .moonfx { border-radius: 50%; background: radial-gradient(circle at 34% 34%, rgba(170, 182, 214, .5) 0 7%, transparent 8%), radial-gradient(circle at 62% 58%, rgba(170, 182, 214, .45) 0 10%, transparent 11%), radial-gradient(circle at 58% 26%, rgba(170, 182, 214, .4) 0 5%, transparent 6%), radial-gradient(circle at 40% 36%, #FFFFFF, #E9EEFF 55%, #B9C6EE); box-shadow: 0 0 30px 12px rgba(200, 214, 255, .65), 0 0 90px 34px rgba(150, 175, 255, .35); }
 #fxl > .dmg.hero { color: #fff; font-size: 20px; text-shadow: 0 0 6px var(--c, #FFD66B), 0 0 16px var(--c, #FFD66B), 0 2px 0 rgba(0, 0, 0, .55); }
 #fxl > .dmg.wind { color: #EAF7FF; font-size: 22px; text-shadow: 0 0 6px #2C7FB8, 0 2px 0 #1D5F8E, 0 0 14px rgba(120, 200, 255, .8); }
 #fxl > .dmg.sleep { color: #F1E6FF; font-size: 20px; text-shadow: 0 0 6px #5B2E9E, 0 2px 0 #4A2384, 0 0 14px rgba(170, 120, 255, .8); }
@@ -923,7 +864,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 @media (prefers-reduced-motion: reduce) { .card { transition: none !important; } .card::before, .card.gold .art::after, .lbi.opp .hp-port { animation: none !important; } }
 #hostOff { bottom: 58px; background: var(--danger); color: #fff; }
 
-/* Прилив и Добыча — в подписи зоны */
+/* Луна, Котёл и Кладбище — в подписи витрины; нажать — подробно */
 .lbl .lbx { font-weight: 800; color: color-mix(in srgb, var(--me) 70%, var(--text)); margin-left: 4px; }
 
 /* ===== модуль «Подвиги, Дары, Знамения» (15.12.2026) ===== */
@@ -940,7 +881,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .modset button span { font-size: 13px; line-height: 1.2; color: var(--muted); }
 .modset button[aria-pressed="true"] { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
 .modset button[aria-pressed="true"] b::before { content: '✓ '; color: var(--good); }
-/* свой выбор фракций: сетка из двадцати «знак и имя» */
+/* свой выбор фракций: сетка из десяти «знак и имя» */
 .trpick { scroll-margin: 12px 0 96px; }
 .trpick[hidden] { display: none; }
 .trg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -953,6 +894,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .tracts { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 4px; }
 .tracts .btn { min-width: 0; min-height: 44px; padding: 6px 6px; font-size: 15px; line-height: 1.15; }
 @media (min-width: 560px) { .trg { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.trule { line-height: 1.45; }
 .mounts summary { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 18px; font-weight: 700; cursor: pointer; list-style: none; }
 .mounts summary::-webkit-details-marker { display: none; }
 .mounts summary::before { content: ''; flex: none; width: 9px; height: 9px; margin: 0 4px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(-45deg); transition: transform .2s; }
@@ -1071,13 +1013,22 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .fight.pp .fh .hp-port { width: 44px; height: 44px; }
 .fight.pp .fctl { padding: 6px 10px; }
 
-/* ---------- свойства, реликвии, Прилив ---------- */
+/* ---------- свойства, реликвии ---------- */
 .merge-pick .card { cursor: pointer; }
-.lbl .lbx.td { color: #A9C2FF; }
-/* Прилив — пять делений-волн (19.12.2026): закрашенные — сколько сейчас */
+.zone .lbl.tap { cursor: pointer; z-index: 2; pointer-events: auto; }
+.game.two .zone .lbl.tap::after { content: ''; position: absolute; inset: -16px -10px -10px; } /* палец крупнее строки */
+.zone .lbl.tap:active { filter: brightness(1.2); }
+/* деления: сколько ходов луны прошло, сколько жертв в Котле */
 .lbl .tdp { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: middle; }
-.lbl .tdp > i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #A9C2FF; box-sizing: border-box; }
-.lbl .tdp > i.on { background: radial-gradient(circle at 35% 30%, #CFE0FF, #4E7BFF 70%); border-color: #DCE8FF; }
+.lbl .tdp > i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #C9D6FF; box-sizing: border-box; }
+.lbl .tdp > i.on { background: radial-gradient(circle at 35% 30%, #fff, #AFC0F5 70%); border-color: #EEF3FF; }
+.lbl .tdp.pt > i { border-color: #C79BF0; }
+.lbl .tdp.pt > i.on { background: radial-gradient(circle at 35% 30%, #F0DCFF, #9A55DE 70%); border-color: #EBD6FF; }
+.lbl .lbx.mn { color: #C9D6FF; }
+.lbl .lbx.mn.full { color: #fff; text-shadow: 0 0 8px #AFC4FF, 0 0 3px #AFC4FF; }
+.lbl .lbx.pt { color: #D9B4FA; }
+.lbl .lbx.gr { color: #A9E0C2; }
+.sheet h3 > .gl { width: 24px; height: 24px; vertical-align: -5px; margin-right: 4px; color: var(--gold); }
 /* номер хода на кнопке меню (19.12.2026) */
 .tb.mnb { flex-direction: column; justify-content: center; gap: 0; padding: 2px 8px; }
 .tb.mnb .gl { width: 20px; height: 20px; }
@@ -1094,10 +1045,6 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .pwb b { color: var(--gold); font-size: 16px; }
 .pwb small { font-size: 13px; color: var(--muted); }
 .pwb span { font-size: 15px; line-height: 1.3; }
-
-.lbl .lbx.pr { color: #FFC48A; }
-.lbl .lbx.vt { color: #C3CCFF; }
-.lbl .tdp > i[data-x] { border-style: dashed; }
 
 /* выбор героя: портрет рядом с именем; на телефоне — компактно, чтобы все три героя были видны сразу */
 .hhd { display: flex; align-items: center; gap: 12px; }
@@ -1162,7 +1109,8 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
   .lbi .lbh { font-size: 24px; } .lbi .lbt { font-size: 17px; }
   .lbi .lba { left: 36px; top: 36px; min-width: 23px; height: 23px; line-height: 23px; font-size: 16px; }
   .lbi .rdy { left: 42px; width: 15px; height: 15px; }
-  .zone .lbl { font-size: 18px; } .zone .lbl:has(.lbx + .lbx) { font-size: 14px; }
+  .zone .lbl { font-size: 18px; } .zone .lbl:has(.lbx + .lbx) { font-size: 17px; }
+  .game:not(.two) .zone.shop.l3 { padding-left: 76px; } .game:not(.two) .zone.shop.l3 > .lbl { width: 72px; gap: 2px; }
   .zone .empty { font-size: 18px; }
   .bar { gap: 11px; min-height: 54px; }
   .tb { min-height: 50px; padding: 5px 15px; } .tb .cost { font-size: 18px; } .tb .cost .gl { width: 19px; height: 19px; } .tb small { font-size: 15px; } .tb .gl { width: 25px; height: 25px; }

@@ -7,12 +7,16 @@ const CARD_KEYS = {};
 for (const c of CARD_LIST) for (const k in c) CARD_KEYS[k] = undefined;
 CARD_LIST.forEach((c, i) => { c = CARD_LIST[i] = Object.assign({}, CARD_KEYS, c); c.kw = c.kw || []; c.fx = c.fx || {}; CARD[c.id] = c; });
 // заклинания — тоже в CARD (их показывают те же витрина и окна), но с пометкой spell
+// заклинанию на существо нужна подходящая цель на столе: проверка — в can, как у остальных условий
+for (const sp of SPELL_LIST) if (sp.tg) {
+  const c0 = sp.can;
+  sp.can = (P) => (c0 && c0(P)) || (P.board.some((m) => sp.tg(P, m)) ? '' : sp.tgWhy || (P.board.length ? 'Нет подходящего существа' : 'Нужно существо на столе'));
+}
 for (const sp of SPELL_LIST) { Object.assign(sp, { spell: true, tribe: 'sp', atk: 0, hp: 0, kw: [], fx: {} }); CARD[sp.id] = sp; }
 const SPELL = {};
 for (const sp of SPELL_LIST) SPELL[sp.id] = sp;
 // в пуле и существа 7-го уровня: этот уровень открыт не всем (maxTier в 20-game)
-const POOL_IDS = CARD_LIST.filter((c) => !c.token && !c.grown).map((c) => c.id);
-const POOL7_IDS = CARD_LIST.filter((c) => !c.token && !c.grown && c.tier === 7).map((c) => c.id);
+const POOL_IDS = CARD_LIST.filter((c) => !c.token).map((c) => c.id);
 
 // есть ли у существа Посмертие (своё или полученное)
 function hasDr(m) { return !!(CARD[m.id].fx.dr || (m.dr && m.dr.length)); }

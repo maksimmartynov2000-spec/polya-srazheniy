@@ -85,7 +85,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 42;
+const APP_VER = 43;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -151,8 +151,17 @@ function infoHTML(m) {
       + `<h3>${esc(c.name)}</h3><div class="sub">Вещь Гильдии · надевается на существо</div>`
       + `<p class="txt">${esc(X.text)}</p>`
       + (X.kw ? `<p class="kwx"><b>${KW[X.kw].name}</b> — ${KW[X.kw].text}</p>` : '')
-      + '<p class="kwx"><b>Вещь</b> — перетащите её на своё существо на столе или нажмите «Надеть». Вещь остаётся с существом навсегда: и в тройке, и в Слиянии. Продали существо — вещь пропала (если на столе нет Старьёвщика). Вещи куют мастера Гильдии, в витрине их не бывает.</p>'
+      + SETS.filter((x) => x.items.includes(c.id)).map((x) => `<p class="kwx"><b>${esc(x.name)}</b> (${x.items.map((i) => esc(ITEM[i].name)).join(', ')}) — ${esc(x.text)}.</p>`).join('')
+      + `<p class="kwx"><b>Отличная вещь</b> — наденьте вторую такую же на то же существо: ещё +${FINE}/+${FINE}.</p>`
+      + '<p class="kwx"><b>Вещь</b> — перетащите её на своё существо на столе или нажмите «Надеть». Вещь остаётся с существом навсегда: и в тройке, и в Слиянии. Продали существо — вещь пропала. Вещи куют мастера Гильдии, в витрине их не бывает.</p>'
       + '</div></div>';
+  }
+  if (c.potion || c.scroll) {
+    return `<div class="info">${cardHTML(m)}<div>`
+      + `<h3>${esc(c.name)}</h3><div class="sub">${c.potion ? 'Сварено в Котле' : 'Боевой свиток'} · даётся существу</div>`
+      + `<p class="txt">${cardFullText(m) || txt}</p>` + kwInText(low).map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('')
+      + TERMS.filter(([t]) => t === (c.potion ? 'Зелье' : 'Боевой свиток')).map(([t, d]) => `<p class="kwx"><b>${t}</b> — ${d}</p>`).join('')
+      + '<p class="kwx"><b>На существо</b> — перетащите на нужное существо на столе или нажмите «Дать» и выберите.</p></div></div>';
   }
   if (c.spell) {
     return `<div class="info">${cardHTML(m)}<div>`
@@ -165,7 +174,7 @@ function infoHTML(m) {
   }
   return `<div class="info">${cardHTML(m)}<div>`
     + `<h3>${esc(c.name)}${m.g ? ' · золотое' : ''}</h3>`
-    + `<div class="sub">${esc(tribeTitle(c))}${c.grown ? ' · вырастает из Всхода' : c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`
+    + `<div class="sub">${esc(tribeTitle(c))}${c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`
     + (cardFullText(m) ? `<p class="txt">${cardFullText(m)}</p>` : '<p class="txt muted">Без особых свойств.</p>')
     + kws.concat(kwInText(low).filter((k) => !kws.includes(k))).map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('')
     + terms

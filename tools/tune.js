@@ -56,7 +56,7 @@ function picks(E, from, to) {
     for (const t of G.tribes) o[t][0] += 8;
     for (const p of G.players) {
       const n = {};
-      for (const [x, w] of (G.boards[p.pid] || { board: [] }).board.flatMap((m) => (m.rd ? [[m, 1], [m.rd, 0.5]] : [[m, 1]]))) if (!E.CARD[x.id].token) for (const t of E.tribesOf(E.CARD[x.id])) if (t !== 'ne' && G.tribes.includes(t)) n[t] = (n[t] || 0) + w; // всадник в паре — за полсущества
+      for (const x of (G.boards[p.pid] || { board: [] }).board) if (!E.CARD[x.id].token) for (const t of E.tribesOf(E.CARD[x.id])) if (t !== 'ne' && G.tribes.includes(t)) n[t] = (n[t] || 0) + 1; // всадник в паре — за полсущества
       const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
       if (k) { o[k][1]++; o[k][2] += p.place; }
     }
@@ -96,10 +96,10 @@ async function main() {
   const all = set !== 'tribes', big = all ? 1 : 2.5;
   const only = set.startsWith('ids:') ? new RegExp(set.slice(4)) : null;
   if (set !== 'cards' && !only) for (const t of E.TRIBE_IDS) if (t !== 'ne') { add('t:' + t, SIG_T * big); add('f:' + t, SIG_F * big); }
-  if (only) for (const c of E.CARD_LIST.concat(E.SPELL_LIST)) { if (!c.token && !c.grown && !c.item && only.test(c.id)) add(c.id, SIG_CARD); }
+  if (only) for (const c of E.CARD_LIST.concat(E.SPELL_LIST)) { if (!c.token && !c.item && only.test(c.id)) add(c.id, SIG_CARD); }
   else if (all) {
     for (const k in SIG) add(k, SIG[k]);
-    for (const c of E.CARD_LIST) if (!c.token && !c.grown) add(c.id, SIG_CARD);
+    for (const c of E.CARD_LIST) if (!c.token) add(c.id, SIG_CARD);
     for (const s of E.SPELL_LIST) if (!s.item) add(s.id, SIG_CARD);
   }
   const W = Math.max(1, os.cpus().length);

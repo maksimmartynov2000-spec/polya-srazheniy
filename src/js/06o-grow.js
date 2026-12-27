@@ -1,0 +1,94 @@
+// ===================== РОСТ ГЕРОЯ (G.mods.h): на GROW_ROUND-м ходу одно из двух улучшений силы =====================
+// up — сила действует вдвое (текст — поле up у силы, 06n-heroes), sec — открывается и вторая сила героя,
+// cheap — сила на 1 золотой дешевле, twice — её можно применить дважды за ход, gift — после неё растёт случайное существо.
+const GROW_ROUND = 6;
+const POW_UP = {}; // ключ силы → текст усиленной
+for (const h of HERO_LIST) { if (h.power.up) POW_UP[h.id] = h.power.up; if (h.power2.up) POW_UP[h.id + '2'] = h.power2.up; }
+// силы, которые позже открываются не так, как написано в них самих
+const POW_SEC = {
+  rostam2: 'У вас появляется яйцо: пять ходов оно съедает по случайному существу из витрины, а потом из него вылупится дракон с их атакой и здоровьем.',
+};
+const GROW_LIST = {
+  up: { name: 'Мастерство' },
+  sec: { name: 'Вторая сила' },
+  cheap: { name: 'Сноровка', text: 'Ваша сила стоит на 1 золотой меньше.' },
+  twice: { name: 'Второе дыхание', text: 'Вашу силу можно применять дважды за ход.' },
+  gift: { name: 'Пример для всех', text: 'После каждого применения силы случайное ваше существо получает +2/+2.' },
+};
+
+// ===================== ГОСТИ ТАВЕРНЫ (G.mods.g): с GUEST_FROM-го хода, каждые GUEST_EVERY =====================
+// Гость один на всех, у каждого своё решение: одно из двух предложений или отказ. cost — золото, hp — здоровье;
+// why(G, P) — почему сейчас нельзя; run(R, P, G) — что произойдёт; bot(G, P) — чего это стоит в золотых (для ботов).
+const GUEST_FROM = 5, GUEST_EVERY = 3;
+const needOnBoard = (G, P) => (P.board.length ? '' : 'Нужно существо на столе');
+const needInHand = (G, P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : '');
+const GUEST_LIST = [
+  { id: 'smith', name: 'Бродячий кузнец', text: 'Развернул походную наковальню прямо у очага.', deals: [
+    { name: 'Наточить клинки', cost: 2, text: 'Все ваши существа получают +2 к атаке.', why: needOnBoard, run(R, P) { for (const m of P.board) R.buff(m, 2, 0); }, bot: (G, P) => 0.45 * P.board.length },
+    { name: 'Подогнать доспех', cost: 2, text: 'Ваше крайнее левое существо получает +0/+3 за каждый уровень таверны и Провокацию.', why: needOnBoard, run(R, P) { const m = P.board[0]; R.buff(m, 0, 3 * P.tier); if (!m.kw.taunt) R.give(m, 'taunt'); }, bot: (G, P) => 0.9 + 0.35 * P.tier },
+  ] },
+  { id: 'seer', name: 'Слепая провидица', text: 'Говорит, что видит сквозь стены таверны.', deals: [
+    { name: 'Указать путь', cost: 2, text: 'Раскопки: существо уровня вашей таверны.', run(R, P) { R.discover({ tier: P.tier }); }, bot: () => 3.4 },
+    { name: 'Перетасовать судьбу', cost: 0, text: 'Три бесплатных обновления витрины.', run(R) { R.freeRoll(3); }, bot: () => 1.8 },
+  ] },
+  { id: 'taxman', name: 'Сборщик налогов', text: 'Достал гроссбух и вежливо кашлянул.', deals: [
+    { name: 'Заплатить вперёд', cost: 3, text: 'В следующем ходу вы получаете 5 золотых.', run(R) { R.bank(5); }, bot: () => 3.7 },
+    { name: 'Поторговаться', cost: 0, hp: 3, text: 'Вы теряете 3 здоровья и сразу получаете 3 золотых.', run(R) { R.gold(3); }, bot: (G, P) => (P.hp > 18 ? 1.6 : -5) },
+  ] },
+  { id: 'healer', name: 'Странствующий лекарь', text: 'Пахнет травами и чем-то подозрительно крепким.', deals: [
+    { name: 'Крепкий отвар', cost: 2, text: 'Ваш герой восстанавливает 6 здоровья.', why: (G, P) => (P.hp >= RULES.hp ? 'Вы и так здоровы' : ''), run(R) { R.heal(6); }, bot: (G, P) => Math.min(6, RULES.hp - P.hp) * (P.hp < 14 ? 0.7 : 0.35) },
+    { name: 'Вторая жизнь', cost: 3, text: 'Ваше существо с наибольшей атакой без Возрождения получает его.', why: (G, P) => (P.board.some((m) => !m.kw.reborn) ? '' : 'Нет существа без Возрождения'), run(R, P) { R.give(P.board.filter((m) => !m.kw.reborn).reduce((b, m) => (b && b.atk >= m.atk ? b : m), null), 'reborn'); }, bot: () => 3.3 },
+  ] },
+  { id: 'peddler', name: 'Коробейник', text: 'В коробе звенит, шуршит и один раз чихнуло.', deals: [
+    { name: 'Две вещи наугад', cost: 3, text: 'Вы получаете в руку две случайные вещи Гильдии.', why: needInHand, run(R) { R.forgeRand(); R.forgeRand(); }, bot: (G, P) => (P.board.length ? 3.2 : 0) },
+    { name: 'Свитки по дешёвке', cost: 1, text: 'Вы получаете в руку случайное заклинание не выше уровня вашей таверны.', why: needInHand, run(R) { R.giveSpell(); }, bot: () => 1.5 },
+  ] },
+  { id: 'recruiter', name: 'Вербовщик', text: 'Уверяет, что его люди лучшие по эту сторону гор.', deals: [
+    { name: 'Отборный боец', cost: 4, text: 'В вашу руку попадает случайное существо уровнем выше таверны (на высшем — того же).', why: needInHand, run(R, P, G) { R.drawTo(nextTier(G, P)); }, bot: (G, P) => 3.4 + 0.25 * P.tier },
+    { name: 'Двое новобранцев', cost: 2, text: 'В вашу руку попадают два случайных существа 2-го уровня.', why: needInHand, run(R) { R.drawTo(2); R.drawTo(2); }, bot: (G) => (G.round < 8 ? 3 : 1.6) },
+  ] },
+  { id: 'minstrel', name: 'Заезжий менестрель', text: 'Настраивает лютню и требует тишины.', deals: [
+    { name: 'Застольная песня', cost: 1, text: 'По одному случайному существу каждой фракции на вашем столе получает +2/+2.', why: needOnBoard, run(R, P) { for (const t of Object.keys(tribeCount(P))) R.buff(R.rand(P.board.filter((m) => isTribe(m, t))), 2, 2); }, bot: (G, P) => 0.75 * Object.keys(tribeCount(P)).length },
+    { name: 'Походный марш', cost: 3, text: 'Ваше крайнее левое существо получает Ярость.', why: (G, P) => (P.board.length && !P.board[0].kw.wind ? '' : 'Крайнему левому Ярость не нужна'), run(R, P) { R.give(P.board[0], 'wind'); }, bot: (G, P) => (P.board.length ? Math.min(5, P.board[0].atk / 5) : 0) },
+  ] },
+  { id: 'brewer', name: 'Странствующий алхимик', text: 'Просит не трясти склянки и не дышать.', deals: [
+    { name: 'Эликсир перемен', cost: 1, text: 'Ваше крайнее левое существо превращается в случайное существо уровнем выше. Его усиления остаются.', why: (G, P) => (P.board.length && CARD[P.board[0].id].tier < maxTier(G, P) ? '' : 'Крайнее левое уже высшего уровня'), run(R, P) { R.morph(P.board[0]); }, bot: (G, P) => (P.board.length ? (P.tier - CARD[P.board[0].id].tier >= 1 && !P.board[0].g ? 2.6 : 0) : 0) },
+    { name: 'Эликсир силы', cost: 3, text: 'Атака вашего крайнего правого существа удваивается, но прибавка — не больше 12.', why: needOnBoard, run(R, P) { const m = P.board[P.board.length - 1]; R.buff(m, Math.min(12, m.atk), 0); }, bot: (G, P) => (P.board.length ? Math.min(12, P.board[P.board.length - 1].atk) * 0.35 : 0) },
+  ] },
+  { id: 'mentor', name: 'Старый наставник', text: 'Молча оглядел ваше войско и вздохнул.', deals: [
+    { name: 'Урок для слабых', cost: 0, text: 'Ваше существо с самым низким уровнем получает +3/+3.', why: needOnBoard, run(R, P) { R.buff(P.board.reduce((b, m) => (b && CARD[b.id].tier <= CARD[m.id].tier ? b : m), null), 3, 3); }, bot: () => 1.6 },
+    { name: 'Урок для всех', cost: 4, text: 'Все ваши существа получают +2/+2.', why: needOnBoard, run(R, P) { for (const m of P.board) R.buff(m, 2, 2); }, bot: (G, P) => 0.8 * P.board.length },
+  ] },
+  // гости фракций (tr): заходят, только если хотя бы одна из двух есть в партии; их дела полезны любому столу
+  { id: 'carver', tr: ['cn', 'no'], name: 'Сказитель рун', text: 'Чертит углём на столешнице и бормочет старые клятвы.', deals: [
+    { name: 'Высечь руну', cost: 2, text: 'Ваше крайнее левое существо без Каменной кожи получает её.', why: (G, P) => (P.board.some((m) => !m.kw.stone) ? '' : 'Нет существа без Каменной кожи'),
+      run(R, P) { R.give(P.board.find((m) => !m.kw.stone), 'stone'); }, bot: (G, P) => 1.4 + 0.45 * P.tier },
+    { name: 'Клятва у очага', cost: 1, text: 'Два ваших крайних левых существа без Последнего удара получают его.', why: (G, P) => (P.board.some((m) => !m.kw.last) ? '' : 'Нет существа без Последнего удара'),
+      run(R, P) { for (const m of P.board.filter((x) => !x.kw.last).slice(0, 2)) R.give(m, 'last'); }, bot: (G, P) => 0.9 + 0.3 * P.tier },
+  ] },
+  { id: 'herbalist', tr: ['az', 'in'], name: 'Болотная травница', text: 'Из котомки что-то капает, а за окном завыли.', deals: [
+    { name: 'Наспех сваренное', cost: 2, text: 'Ваше крайнее правое существо отправляется в Котёл, и он сразу варит зелье из того, что в нём есть.', why: (G, P) => (!P.board.length ? 'Нужно существо на столе' : needInHand(G, P)),
+      run(R, P, G) { R.sacrifice(P.board[P.board.length - 1], 1); brewAll(G, P, 1); }, bot: (G, P) => (P.board.length > 5 ? 2.4 + 0.2 * (P.pot || []).length : 0) },
+    { name: 'Волчья ягода', cost: 1, text: 'Сегодня для вас полнолуние, а ваше крайнее левое существо без Обращения получает его.', why: (G, P) => (P.board.some((m) => !m.kw.were) ? '' : 'Нет существа без Обращения'),
+      run(R, P) { R.moon(); R.give(P.board.find((m) => !m.kw.were), 'were'); }, bot: (G, P) => 1.2 + 0.3 * P.tier + 0.5 * P.board.filter((m) => m.kw.were).length },
+  ] },
+  { id: 'digger', tr: ['jp', 'rb'], name: 'Гробокопатель', text: 'Опёрся на лопату и огляделся: нет ли стражи.', deals: [
+    { name: 'Вскрыть могилу', cost: 3, text: 'В вашу руку попадает копия самого сильного существа с вашего Кладбища. На Кладбище его больше нет.', why: (G, P) => (!(P.grave || []).length ? 'Кладбище пусто' : needInHand(G, P)),
+      run(R) { const id = R.unbury(); if (id) R.bring(id); }, bot: (G, P) => ((P.grave || []).length ? 1 + 0.9 * CARD[P.grave[0]].tier : 0) },
+    { name: 'Спрятать в кустах', cost: 1, text: 'Самое сильное существо в вашей руке без Засады получает её и +4/+4.', why: (G, P) => (P.hand.some((m) => !m.sp && !m.kw.amb) ? '' : 'В руке нет существа без Засады'),
+      run(R, P) { const m = P.hand.filter((x) => !x.sp && !x.kw.amb).reduce((b, x) => (b && b.atk + b.hp >= x.atk + x.hp ? b : x), null); R.give(m, 'amb'); R.buff(m, 4, 4); }, bot: () => 2.2 },
+  ] },
+  { id: 'stranger', tr: ['va', 'pe'], name: 'Бледный незнакомец', text: 'Не снял капюшон и не отбрасывает тени.', deals: [
+    { name: 'Поцелуй в шею', cost: 0, hp: 3, text: 'Вы теряете 3 здоровья, а два ваших крайних левых существа без Вампиризма получают его.', why: (G, P) => (P.board.some((m) => !m.kw.leech) ? '' : 'Нет существа без Вампиризма'),
+      run(R, P) { for (const m of P.board.filter((x) => !x.kw.leech).slice(0, 2)) R.give(m, 'leech'); }, bot: (G, P) => (P.hp > 14 ? 1.5 + 0.2 * P.tier : -3) },
+    { name: 'Ужин при свечах', cost: 1, text: 'Ваше крайнее левое существо поглощает самое сильное существо витрины.', why: (G, P) => (!P.board.length ? 'Нужно существо на столе' : P.shop.some((x) => !x.sp) ? '' : 'Витрина пуста'),
+      run(R, P) { R.consume(P.board[0], 'best'); }, bot: (G, P) => 1 + 0.35 * P.tier },
+  ] },
+  { id: 'scribe', tr: ['ce', 'me'], name: 'Писарь с ярмарки', text: 'Разложил на столе товар и трижды его пересчитал.', deals: [
+    { name: 'Свитки на вес', cost: 2, text: 'Два раза Раскопки: боевой свиток.', why: needInHand, run(R) { R.discover({ sp: 'scroll' }); R.discover({ sp: 'scroll' }); }, bot: (G, P) => (P.board.length ? 2.6 : 0) },
+    { name: 'Вещь на заказ', cost: 2, text: 'Раскопки: вещь. Ваше крайнее левое существо получает +2/+2.', why: (G, P) => needOnBoard(G, P) || needInHand(G, P), run(R, P) { R.buff(P.board[0], 2, 2); R.discover({ sp: 'item' }); }, bot: () => 2.7 },
+  ] },
+];
+const GUEST = {};
+for (const g of GUEST_LIST) GUEST[g.id] = g;
+const guestTurn = (G) => !!(G.mods && G.mods.g) && G.round >= GUEST_FROM && (G.round - GUEST_FROM) % GUEST_EVERY === 0;
