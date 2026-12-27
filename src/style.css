@@ -1016,7 +1016,8 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 
 /* ---------- свойства, реликвии ---------- */
 .merge-pick .card { cursor: pointer; }
-.zone .lbl.tap { cursor: pointer; z-index: 2; }
+.zone .lbl.tap { cursor: pointer; z-index: 2; pointer-events: auto; }
+.game.two .zone .lbl.tap::after { content: ''; position: absolute; inset: -16px -10px -10px; } /* палец крупнее строки */
 .zone .lbl.tap:active { filter: brightness(1.2); }
 /* деления: сколько ходов луны прошло, сколько жертв в Котле */
 .lbl .tdp { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: middle; }
@@ -1109,7 +1110,8 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
   .lbi .lbh { font-size: 24px; } .lbi .lbt { font-size: 17px; }
   .lbi .lba { left: 36px; top: 36px; min-width: 23px; height: 23px; line-height: 23px; font-size: 16px; }
   .lbi .rdy { left: 42px; width: 15px; height: 15px; }
-  .zone .lbl { font-size: 18px; } .zone .lbl:has(.lbx + .lbx) { font-size: 14px; }
+  .zone .lbl { font-size: 18px; } .zone .lbl:has(.lbx + .lbx) { font-size: 17px; }
+  .game:not(.two) .zone.shop.l3 { padding-left: 76px; } .game:not(.two) .zone.shop.l3 > .lbl { width: 72px; gap: 5px; }
   .zone .empty { font-size: 18px; }
   .bar { gap: 11px; min-height: 54px; }
   .tb { min-height: 50px; padding: 5px 15px; } .tb .cost { font-size: 18px; } .tb .cost .gl { width: 19px; height: 19px; } .tb small { font-size: 15px; } .tb .gl { width: 25px; height: 25px; }

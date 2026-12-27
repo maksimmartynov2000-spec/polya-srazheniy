@@ -723,7 +723,7 @@ function botPowerOk(G, P) {
   if (k === 'gretta2') return CARD[P.lastSold].tier >= P.tier - 1 || !!fxOf({ id: P.lastSold }).sell || !!fxOf({ id: P.lastSold }).play;
   if (k === 'amaterasu') { const id = (P.grave || [])[0]; return !!id && CARD[id].tier >= Math.min(P.tier, 5) - 1 && P.hand.length <= RULES.maxHand - 2; }
   if (k === 'jadwiga') {
-    const v2 = (x) => botValue(G, P, x), t = P.board.reduce((b, x) => (v2(x) < v2(b) ? x : b));
+    const v2 = (x) => botValue(G, P, x) - goneValue(P, x) - sacPayoff(P), t = P.board.reduce((b, x) => (v2(x) < v2(b) ? x : b));
     if (P.board.length < 3 || v2(t) > 6 + 4.5 * CARD[t.id].tier) return false;
     if (P.board[0] !== t) act(G, P.pid, { t: 'move', u: t.u, at: 0 });
     return true;

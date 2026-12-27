@@ -104,20 +104,21 @@ function mkMinion(G, id, g) {
 const inPool = (id) => !CARD[id].token;
 
 // ---------- общий пул существ ----------
-function poolDraw(G, maxTier, count, exactTier) {
+// ok(карта) — кто ещё подходит
+function poolDraw(G, maxTier, count, exactTier, ok) {
   const r = gameRng(G);
   const out = [];
   for (let i = 0; i < count; i++) {
     let total = 0;
     for (const id of POOL_IDS) {
       const t = CARD[id].tier;
-      if ((exactTier ? t === exactTier : t <= maxTier) && G.pool[id] > 0) total += G.pool[id];
+      if ((exactTier ? t === exactTier : t <= maxTier) && G.pool[id] > 0 && (!ok || ok(CARD[id]))) total += G.pool[id];
     }
     if (!total) break;
     let x = r.int(total);
     for (const id of POOL_IDS) {
       const t = CARD[id].tier;
-      if (!((exactTier ? t === exactTier : t <= maxTier) && G.pool[id] > 0)) continue;
+      if (!((exactTier ? t === exactTier : t <= maxTier) && G.pool[id] > 0 && (!ok || ok(CARD[id])))) continue;
       x -= G.pool[id];
       if (x < 0) { G.pool[id]--; out.push(id); break; }
     }
@@ -342,7 +343,7 @@ function recruitCtx(G, P, src) {
     },
     // превратить в случайное существо уровнем выше: усиления, вещи и реликвии остаются
     morph(m) {
-      const old = CARD[m.id], id = poolDraw(G, 7, 1, Math.min(maxTier(G, P), old.tier + 1))[0];
+      const old = CARD[m.id], id = poolDraw(G, 7, 1, Math.min(maxTier(G, P), old.tier + 1), (c) => tribesOf(c).some((t) => cardIs(old, t)))[0];
       if (!id) return;
       const c = CARD[id], k = m.g ? 2 : 1;
       poolReturn(G, { id: m.id, g: m.g });
@@ -457,7 +458,7 @@ function equipItem(G, P, t, id, src, copy) {
   { const k = relLv(t, 'r_anvil'); if (k) R.buff(t, 2 * k, 2 * k); } // реликвия «Ремень оружейника»
   const pe = perkN(P, 'f2_me2');
   if (pe) H.buff(t, 2 * pe, 2 * pe);
-  { const n = pwN(P, 'matias'); if (n && eqN(t) % 2 === 0) H.buff(t, 4 * n, 4 * n); }
+  { const n = pwN(P, 'matias'); if (n) H.buff(t, 3 * n, 3 * n); }
   P.equips = (P.equips || 0) + 1;
   questEv(G, P, 'equip');
   for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'equip', t);
@@ -1211,9 +1212,9 @@ function act0(G, pid, a) {
       const k = activePower(P).k;
       const best = (l, f) => l.reduce((b, x) => (b && f(b) >= f(x) ? b : x), null);
       if (HERO_USE[k]) HERO_USE[k].run(R, P, G);
-      else if (k === 'xochiquetzal') { if (R.sacrifice(P.board[0])) R.gold(4); }
+      else if (k === 'xochiquetzal') { if (R.sacrifice(P.board[0])) R.gold(3); }
       else if (k === 'freya') R.bank(3);
-      else if (k === 'rostam') R.consume(R.rand(P.board));
+      else if (k === 'rostam') R.consume(P.board[0], 'best');
       else if (k === 'scheherazade') {
         const id = P.shop.length >= SHOP_MAX ? null : poolDraw(G, P.tier, 1, P.tier)[0] || poolDraw(G, P.tier, 1)[0];
         if (id) { const m = mkMinion(G, id, 0); P.shop.splice(P.shop.filter((x) => !x.sp).length, 0, m); P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'card' }); }
@@ -1231,7 +1232,7 @@ function act0(G, pid, a) {
       }
       else if (k === 'jadwiga') {
         const old = P.board[0], id = poolDraw(G, 7, 1, Math.min(maxTier(G, P), CARD[old.id].tier + 1))[0];
-        if (id) { const m = mkMinion(G, id, 0); poolReturn(G, old); m.u = old.u; P.board[0] = m; P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'turn', id }); }
+        if (id && R.sacrifice(old)) { const m = mkMinion(G, id, 0); if (hasRoom(P.board)) P.board.unshift(m); else P.hand.push(m); P.flash.push(m.u); fxLog(P, { s: 'hero', t: m.u, k: 'sum', id }); checkTriple(G, P); }
       }
       else if (k === 'dagda2') R.castRandom();
       else if (k === 'maui') {
@@ -1290,7 +1291,7 @@ function resolveRound(G) {
     // Хранитель казны (7-й уровень): неистраченное золото — на следующий ход
     { const tr = P.board.find((m) => m.id === 'mg_treasurer'), kg = moreFrom(G, P.board, 'mg_treasurer'); if (tr && rest > 0) { const n = Math.min(rest, 5 * kg); P.bank = (P.bank || 0) + n; fxLog(P, { s: tr.u, k: 'bank', n }); } }
     // Торвальд: до 2 (усиленная сила — 5) неистраченных золотых
-    { const n = Math.min(rest, [0, 3, 6][pwN(P, 'torvald2')]); if (n > 0) { P.bank = (P.bank || 0) + n; fxLog(P, { s: 'hero', k: 'bank', n }); } }
+    { const n = Math.min(rest, [0, 4, 8][pwN(P, 'torvald2')]); if (n > 0) { P.bank = (P.bank || 0) + n; fxLog(P, { s: 'hero', k: 'bank', n }); } }
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
@@ -1416,7 +1417,7 @@ function powCount(G, P) {
   if (tonatN(P)) return of((P.sacN || 0) % tonatN(P), tonatN(P));
   if (selinaN(P)) return of((P.casts || 0) % selinaN(P), selinaN(P));
   if (n('lucrezia')) return of(P.saves || 0, n('lucrezia'));
-  if (n('hercules2')) { const k = n('hercules2') > 1 ? 2 : 3; return of(R % k || k, k); }
+  if (n('hercules2') === 1) return of(R % 2 || 2, 2);
   if (n('lukan') === 1) return of(R % 2 || 2, 2);
   if (n('hilda2')) return of(P.hb || 0, n('hilda2') > 1 ? 2 : 3);
   if (n('amaterasu2')) return of((P.mirN || 0) % (4 - n('amaterasu2')), 4 - n('amaterasu2'));

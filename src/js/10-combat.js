@@ -305,6 +305,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (moon[s] && t.kw.were) q.push(() => C.turn(t));
     q.push(() => { const e = r.pick(C.alive(1 - s)); if (e) C.rob(t, e); });
     if (has(t, 'amb')) q.push(() => { if (live(t)) { C.trig(t); fx(t, 'amb', d); } });
+    if (pw(s, 'reynar')) { log.push({ e: 'hero', s }); C.buff(t, 3, 3); }
     if (on.ambF) q.push(() => { for (const f of C.alive(s)) if (f !== t && live(t) && has(f, 'ambF')) { C.trig(f); fx(f, 'ambF', t); } });
     if (flag(t, 'ambRush') || anyFlag(s, 'ambRushAll')) rush.push(t);
   }
@@ -503,7 +504,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     log.push({ e: 'att', u: a.u, t: t.u });
     if (a.kw.stealth) C.take(a, 'stealth');
     // Глубокий ров: первая атака противника — мимо
-    if (nth(1 - s, 'moat', pw(1 - s, 'brigitta2'))) { log.push({ e: 'hero', s: 1 - s }); log.push({ e: 'miss', u: a.u, t: t.u }); settle(s); return; }
+    if (nth(1 - s, 'moat', 2 * pw(1 - s, 'brigitta2'))) { log.push({ e: 'hero', s: 1 - s }); log.push({ e: 'miss', u: a.u, t: t.u }); settle(s); return; }
     if (has(a, 'att')) { C.trig(a); fx(a, 'att', t); }
     const rec = a.rec, da = blow(a), dt = blow(t);
     // бьёт и обоих соседей цели: рубака с Отдачей, Проклятый рыцарь зверем, Рыцарский комплект
@@ -553,8 +554,9 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (pw(s, 'rowena2')) { const l = my().filter((x) => !x.kw.stealth).sort((a, b) => a.hp - b.hp).slice(0, 2 * pw(s, 'rowena2')); if (l.length) { h1(); for (const t of l) C.give(t, 'stealth'); } }
     if (pw(s, 'darina2')) { firsts('darina2', en(), (t) => C.dmg(null, t, 2 * lv, s)); settle(s); }
     if (pw(s, 'jadwiga2')) firsts('jadwiga2', en().sort((a, b) => b.hp - a.hp), (t) => C.buff(t, -Math.min(lv, t.atk), -Math.min(lv, t.hp - 1)));
+    if (pw(s, 'ranulf2')) { const t = my()[0]; if (t && !t.kw.were) { h1(); C.give(t, 'were'); } }
     if (pw(s, 'ranulf')) firsts('ranulf', my().filter((x) => !x.kw.were).sort((a, b) => b.atk - a.atk), (t) => C.give(t, 'were'));
-    if (pw(s, 'tlaloc2')) { const kws = (x) => kwList(x).filter((k) => !KW_BODY.includes(k)).length; firsts('tlaloc2', en().filter(kws).sort((a, b) => kws(b) - kws(a)), (t) => C.strip(t)); }
+    if (pw(s, 'tlaloc2')) firsts('tlaloc2', r.shuffle(en().filter((x) => kwList(x).some((k) => !KW_BODY.includes(k)))), (t) => C.strip(t));
     if (pw(s, 'veles2') && hasRoom(onBoard(s))) { const n = 2 * lv * pw(s, 'veles2'); h1(); C.summonFor(s, null, 'tk_beast', 0, 1, false, (t) => { t.atk = n; t.hp = n; t.mhp = n; }); }
     if (pw(s, 'brigitta') && hasRoom(onBoard(s))) { const n = 5 * lv * pw(s, 'brigitta'); h1(); C.summonFor(s, 'first', 'tk_wall', 0, 1, false, (t) => { t.hp = n; t.mhp = n; }); }
     if (pw(s, 'severin2') && my().length && en().length) { const t = top(en(), (x) => x.hp), m = top(my(), (x) => -x.hp), n = Math.min(lv * pw(s, 'severin2'), t.hp - 1); if (n > 0) { h1(); C.point(m, t); C.buff(t, 0, -n); C.buff(m, 0, n); } }

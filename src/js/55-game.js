@@ -31,7 +31,7 @@ function stateSheet(v) {
   }
   if (t.includes('jp') || grave.length) h += `<h3>${glyph('i_grave')} Кладбище: ${grave.length}</h3><p class="muted">${grave.length ? 'Первым поднимается самое сильное — с числами карты, без ваших усилений.' : 'Здесь окажутся ваши существа, погибшие в бою.'}</p>`
     + (grave.length ? `<div class="mini">${grave.map((x) => cardHTML(plainCard(x))).join('')}</div>` : '');
-  openSheet(h + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>');
+  openSheet(h + '<div class="acts stick"><button class="btn sec" data-close>Закрыть</button></div>');
 }
 const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h28M10 34h28"/></svg>';
 

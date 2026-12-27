@@ -247,7 +247,7 @@ async function views() {
         if (['az', 'ce', 'me', 'sp', 'heroes', 'guests'].includes(tab)) await shot(page, `${name}-${scheme}-10catalog-${tab}`);
         await layout(page, L + ' существа: ' + tab);
       }
-      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !FIGS[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !HERO_FIG[h.id]).map((h) => h.id), CARD_LIST.filter((c) => c.kw.includes('were') && !FIGS[c.id + '_b'] && !beastArt(c.id)).map((c) => c.id + ' зверь'), (Object.keys(FIGS).forEach((id) => figSVG(id, 60)), Object.keys(HERO_FIG).forEach((id) => figSVG(id, 60, 1)), [...FIG_LOST].map((x) => 'неизвестная часть ' + x))));
+      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !FIGS[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !HERO_FIG[h.id]).map((h) => h.id), CARD_LIST.filter((c) => c.kw.includes('were') && !FIGS[c.id + '_b']).map((c) => c.id + ' зверь'), (Object.keys(FIGS).forEach((id) => figSVG(id, 60)), Object.keys(HERO_FIG).forEach((id) => figSVG(id, 60, 1)), [...FIG_LOST].map((x) => 'неизвестная часть ' + x))));
       ok(!noArt.length, `${L}: у каждой карты и героя есть рисунок ${noArt.join(', ')}`);
       await page.evaluate(() => showSettings(showMenu));
       await shot(page, `${name}-${scheme}-11settings`);
@@ -608,9 +608,9 @@ async function spellsHand() {
     await shot(page, `${nm}-spell-cast`);
     await sleep(1500);
     // заклинание на существо: из руки — перетащить на нужное существо; из витрины — «Купить и применить» → выбрать
-    await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hand = [{ u: G.uid++, id: 'sp_rune', sp: 1 }]; P.shop.push({ u: G.uid++, id: 'sp_venom', sp: 1 }); App.update(); });
+    await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.hand = [{ u: G.uid++, id: 'sp_rune', sp: 1 }]; P.shop.push({ u: G.uid++, id: 'sp_stonerune', sp: 1 }); App.update(); });
     await sleep(500);
-    ok(await page.evaluate(() => { const c = document.querySelector('#zShop .card.spell[data-id="sp_venom"]'); return !!c && !!c.querySelector('.trb') && !!c.querySelector('.tgt'); }), `${nm}: у заклинания фракции — знак фракции и прицел`);
+    ok(await page.evaluate(() => { const c = document.querySelector('#zShop .card.spell[data-id="sp_stonerune"]'); return !!c && !!c.querySelector('.trb') && !!c.querySelector('.tgt'); }), `${nm}: у заклинания фракции — знак фракции и прицел`);
     {
       const s0 = await page.evaluate(() => App.view.me.board.map((m) => m.atk + '/' + m.hp));
       const fb = await page.evaluate(() => { const a = document.querySelector('#zHand .card.spell').getBoundingClientRect(), b = document.querySelectorAll('#zBoard .card')[2].getBoundingClientRect(); return [a.x + a.width / 2, a.y + a.height / 2, b.x + b.width / 2, b.y + b.height / 2]; });
@@ -625,13 +625,13 @@ async function spellsHand() {
       await sleep(2200);
     }
     {
-      const su2 = await page.evaluate(() => App.view.me.shop.find((x) => x.id === 'sp_venom').u);
+      const su2 = await page.evaluate(() => App.view.me.shop.find((x) => x.id === 'sp_stonerune').u);
       await page.evaluate((u) => cardTap('shop', u), su2);
       await page.click('#aBuyCast');
       ok(await until(page, () => document.querySelectorAll('#sheet .sp-pick .card').length === 3, null, 2000), `${nm}: «Купить и применить» — окно выбора существа`);
       await shot(page, `${nm}-spell-pick`);
       await page.evaluate(() => document.querySelectorAll('#sheet .sp-pick .card')[1].click());
-      ok(await until(page, () => App.view.me.board[1].kw.poison && !App.view.me.board[0].kw.poison, null, 2000), `${nm}: заклинание — свойство выбранному существу`);
+      ok(await until(page, () => App.view.me.board[1].kw.stone && !App.view.me.board[0].kw.stone, null, 2000), `${nm}: заклинание — свойство выбранному существу`);
       await sleep(1200);
     }
     // лимит покупок: кончились — витрина тусклая, кнопки покупки неактивны
