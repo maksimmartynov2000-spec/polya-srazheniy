@@ -1,6 +1,6 @@
 // Лист рисунков: существа, заклинания и герои на сценах своих фракций и арены боя — одной картинкой.
-// node tools/sheet.js gr sl             — существа этих фракций → .work/sheet-gr-sl.png
-// node tools/sheet.js el_oak sp_coin    — отдельные карты
+// node tools/sheet.js no jp             — существа этих фракций → .work/sheet-no-jp.png
+// node tools/sheet.js jp_boneking sp_coin    — отдельные карты
 // node tools/sheet.js heroes | spells | guests | signs | arenas | all
 // --w=86 — ширина рисунка; --out=путь.png — куда сохранить
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -20,8 +20,9 @@ const cards = Object.values(X.CARD), want = args.length ? args : ['all'], all = 
 
 const tile = (art, scene, name, note) => `<div class="t" style='background-image:url("${uri(X.cscSVG(X.CSC_SKY[scene] ? scene : 'ne'))}")'>`
   + `${art ? `<img src="${uri(art)}">` : '<i>нет рисунка</i>'}<b>${name}</b><small>${note}</small></div>`;
-const cardTile = (c) => tile(X.FIGS[c.id] && X.figSVG(c.id, 264), c.item ? 'it' : c.spell ? 'sp' : c.tribe, X.SHORT_NAME[c.id] || c.name,
-  `${c.id} · ${c.tier}${c.token ? ' жетон' : ''}${c.grown ? ' из Всхода' : ''}`);
+const cardTile = (c) => face(c, c.id) + (X.FIGS[c.id + '_b'] ? face(c, c.id + '_b') : '');
+const face = (c, k) => tile(X.FIGS[k] && X.figSVG(k, 264), c.item ? 'it' : c.spell ? 'sp' : c.tribe, X.SHORT_NAME[c.id] || c.name,
+  `${k} · ${c.tier}${c.token ? ' жетон' : ''}`);
 let body = '';
 const row = (title, html) => { body += `<h2>${title}</h2><div class="row">${html}</div>`; };
 for (const g of all ? X.TRIBE_IDS.concat('ne') : want.filter((a) => X.TRIBES[a])) {

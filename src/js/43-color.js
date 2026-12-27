@@ -13,6 +13,9 @@ function artURL(id) {
 function cardArt(id) { const u = artURL(id); return u ? `<img class="ci" src="${u}" alt="" draggable="false" decoding="async">` : ''; }
 function heroArt(id) { const u = artURL('h:' + id); return u ? `<img class="hart" src="${u}" alt="" draggable="false" decoding="async">` : glyph('i_hero'); }
 
+// чей это рисунок: сама карта или её звериный облик («iw_pup_b»)
+const artCard = (id) => CARD[id] || CARD[id.replace(/_b$/, '')];
+
 // Заранее: рисунки и сцены фракций растрировать в готовые картинки, понемногу, пока идёт заставка или меню.
 // Возвращает обещание «готово нужное для начала» (его ждёт заставка, 95-boot). Не вышло растрировать — остаётся SVG, вид тот же.
 const ART_WARM = [];
@@ -28,14 +31,14 @@ function preloadArt() {
   })).catch(() => {});
   // Сначала — то, без чего не начать: сцены и карты 1-го уровня (их ждёт заставка). Остальные — потом, в паузах (bakeRest):
   // пока картинка не растрирована, показывается её SVG.
-  const cards = Object.keys(CARD).filter((id) => FIGS[id]);
+  const cards = Object.keys(FIGS).filter(artCard);
   const pic = (id) => () => bake(artSrc(id), ART_PX, ART_PX, 'image/png', (u) => { ART_URL.set(id, u); return warm(u); });
   const first = Object.keys(CSC).map((t) => () => bake(cscURL(t), 300, 252, 'image/jpeg', (u) => { CSC_URL[t] = u; }))
     .concat([() => cscStyles()]);
-  const tier1 = cards.filter((id) => CARD[id].tier <= 1);
+  const tier1 = cards.filter((id) => artCard(id).tier <= 1);
   // целиком (60–80 мс за рисунок на слабом устройстве) — только под заставкой; открылось меню — остаток спокойно, полосами
   const under = () => !!(window.__SPLASH && window.__SPLASH.on);
-  const rest = HERO_LIST.map((h) => 'h:' + h.id).concat(cards.filter((id) => !(CARD[id].tier <= 1)).sort((a, b) => (CARD[a].tier || 9) - (CARD[b].tier || 9)));
+  const rest = HERO_LIST.map((h) => 'h:' + h.id).concat(cards.filter((id) => !(artCard(id).tier <= 1)).sort((a, b) => (artCard(a).tier || 9) - (artCard(b).tier || 9)));
   const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
   // очередь берёт следующую работу и между работами отдаёт кадр анимациям
   const queue = (jobs, n, ms, go) => {
@@ -65,7 +68,7 @@ function bakeNeed(id) {
   const v = App.ctrl && App.view;
   if (!v || !v.me || !v.tribes) return 3;
   if (id.startsWith('h:')) { const h = id.slice(2); return (v.me.heroOpts || []).includes(h) || v.players.some((p) => p.hero === h) ? 0 : 3; }
-  const c = CARD[id];
+  const c = artCard(id);
   if (!(c.spell ? !c.tr || v.tribes.includes(c.tr) : cardIs(c, 'ne') || v.tribes.some((t) => cardIs(c, t)))) return 3;
   return (c.tier || 9) <= (v.me.tier || 1) + 1 ? 1 : 2;
 }
