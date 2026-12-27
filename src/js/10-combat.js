@@ -642,7 +642,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     }
     m.sc = undefined;
   }
-  // дыхание: сытый дракон обжигает трёх случайных врагов
+  // дыхание: сытый дракон обжигает двух случайных врагов
   for (const s of [turn, 1 - turn]) for (const m of B[s].slice()) {
     if (!m.fed || !isTribe(m, 'pe')) continue;
     for (let j = 0, k = 1 + (flag(m, 'breath2') ? (m.g ? 2 : 1) : 0); j < k; j++) {

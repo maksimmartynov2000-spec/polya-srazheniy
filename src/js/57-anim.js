@@ -120,45 +120,17 @@ function fxKind(x) {
     case 'merge': return { c: '#4FCB6E', icon: 'k_merge' };
     case 'spell': return { c: '#E07CC4', icon: 't_sp' };
     case 'relic': return { c: '#F2B92E', icon: 'i_relic' };
-    case 'tide': return { c: '#3FB0E0', icon: 'i_tide' };
-    case 'equip': return { c: '#D9934A', icon: 'i_item' };
-    case 'grow': case 'sprout': return { c: '#6FD36A', icon: 'k_grow' };
-    case 'prey': return { c: '#E0603A', icon: 'k_hunt' };
+    case 'pot': case 'brew': case 'drink': return { c: '#A46BE0', icon: 'i_pot' };
+    case 'scroll': return { c: '#6FA8FF', icon: 'i_scroll' };
+    case 'bury': return { c: '#A9B4C9', icon: 'i_grave' };
+    case 'moon': return { c: '#DCE6FF', icon: 'i_moon' };
+    case 'equip': case 'fine': case 'set': return { c: '#D9934A', icon: 'i_item' };
     case 'bleed': return { c: '#D23A4C', icon: 'i_heart' };
     case 'hheal': return { c: '#6FE08A', icon: 'i_heart' };
-    case 'floor': return { c: '#E8B27A', icon: 'k_build' };
-    case 'mount': return { c: '#3FC4DC', icon: 'k_ride' };
-    case 'volt': return { c: '#A9B6FF', icon: 'k_bolt' };
     case 'egg': return { c: '#FF9A5A', icon: 't_pe' };
     case 'turn': case 'mirror': return { c: '#C8A2FF', icon: 'k_fx' };
     default: return { c: '#FFD24A', icon: 'k_fx' };
   }
-}
-// кубик Гоблинов: подлетает, кувыркается, меняя грани, и замирает; 5 и 6 — удача. Возвращает обещание конца
-const DICE_PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
-const diceSVG = (n) => `<svg viewBox="-22 -22 44 44"><rect x="-19" y="-19" width="38" height="38" rx="9" fill="#FFFDF4" stroke="#2A1B10" stroke-width="2.600"/>${DICE_PIPS[n].map(([x, y]) => `<circle cx="${x * 9.5}" cy="${y * 9.5}" r="${n === 1 ? 5.500 : 4}" fill="${n >= DICE_LUCK ? '#D2342A' : '#2A1B10'}"/>`).join('')}</svg>`;
-async function fxDice(x, y, n, ms) {
-  const d = fxEl('fxdice', x, y, diceSVG(1 + Math.floor(Math.random() * 6)));
-  const rm = RM(), roll = rm ? 0 : ms * 0.55;
-  if (!rm) {
-    const t = setInterval(() => { d.innerHTML = diceSVG(1 + Math.floor(Math.random() * 6)); }, Math.max(40, roll / 7));
-    await d.animate([
-      { transform: 'translate(-50%, -50%) translate(-46px, 26px) rotate(-260deg) scale(.4)', opacity: 0 },
-      { transform: 'translate(-50%, -50%) translate(-14px, -46px) rotate(-90deg) scale(1.15)', opacity: 1, offset: 0.5 },
-      { transform: 'translate(-50%, -50%) rotate(0deg) scale(1)', opacity: 1 },
-    ], { duration: roll, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'forwards' }).finished.catch(() => {});
-    clearInterval(t);
-  }
-  d.innerHTML = diceSVG(n);
-  const luck = n >= DICE_LUCK;
-  fxRing(x, y, luck ? 92 : 62, luck ? 'rgba(255,214,102,.95)' : 'rgba(230,220,200,.8)', ms * 0.8, luck ? 5 : 3);
-  if (luck) { fxBurst(x, y, '#FFD66B', 16, 60, ms); fxFloat(x, y - 34, 'Удача!', 'gold', ms * 1.6); sfx('coin'); }
-  await fxRun(d, [
-    { transform: 'translate(-50%, -50%) scale(1.35)', opacity: 1 },
-    { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.3 },
-    { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.8 },
-    { transform: 'translate(-50%, -50%) scale(.8)', opacity: 0 },
-  ], { duration: ms * 1.2, easing: 'ease-out' }).finished.catch(() => {});
 }
 // значок поверх существа (щит Провокации и т. п.)
 function fxBadge(x, y, key, color, ms) {
@@ -410,73 +382,56 @@ function dealIn(el, i, rm) {
 // ---------- лучи и эффекты героев ----------
 // у каждого героя свой цвет, снаряд и звук силы
 const HERO_FX = {
-  hercules: { c: '#FF9F43', beam: 'orb', snd: 'power' },
-  athena: { c: '#8FB8FF', beam: 'orb', snd: 'kw' },
+  // Северяне
   odin: { c: '#B9A7FF', beam: 'raven', snd: 'raven' },
   thor: { c: '#9FE0FF', beam: 'lightning', snd: 'thunder' },
   hel: { c: '#B07CFF', beam: 'dark', snd: 'dark' },
-  ra: { c: '#FFD24A', beam: 'ray', snd: 'sun' },
-  anubis: { c: '#F2C14E', beam: 'orb', snd: 'coin' },
-  isis: { c: '#FFE9A8', beam: 'orb', snd: 'reborn' },
-  babayaga: { c: '#7FD07F', beam: 'orb', snd: 'power' },
-  veles: { c: '#8FD86B', beam: 'leaf', snd: 'buff' },
-  amaterasu: { c: '#FFB347', beam: 'ray', snd: 'sun' },
-  susanoo: { c: '#7FC8FF', beam: 'lightning', snd: 'thunder' },
-  izanami: { c: '#C08BFF', beam: 'dark', snd: 'dark' },
-  tonatiuh: { c: '#FF8A3D', beam: 'ray', snd: 'drum' },
+  freya: { c: '#FFC94A', beam: 'orb', snd: 'bank' },
+  // Нежить
+  amaterasu: { c: '#8FE0B0', beam: 'dark', snd: 'dirge1' },
+  susanoo: { c: '#C08BFF', beam: 'dark', snd: 'dark' },
+  izanami: { c: '#9FD8C0', beam: 'dark', snd: 'dirge1' },
+  gretta: { c: '#A8E89A', beam: 'dark', snd: 'dark' },
+  // Ковен
+  tonatiuh: { c: '#C77BFF', beam: 'dark', snd: 'brew' },
   tlaloc: { c: '#6FD3FF', beam: 'orb', snd: 'rain' },
   xochiquetzal: { c: '#FF8FC8', beam: 'leaf', snd: 'flower' },
-  hermes: { c: '#FFD86B', beam: 'orb', snd: 'coin' },
-  freya: { c: '#FFC94A', beam: 'orb', snd: 'bank' },
-  thoth: { c: '#9FE6D0', beam: 'orb', snd: 'discover' },
-  sadko: { c: '#6FB7E0', beam: 'orb', snd: 'pluck' },
-  // Гномы, Гильдия, Оборотни
-  hilda: { c: '#A9C4DA', beam: 'orb', snd: 'kw' },
-  grimbold: { c: '#C9D2DA', beam: 'orb', snd: 'buff' },
-  ranulf: { c: '#E05A47', beam: 'dark', snd: 'power' },
-  rowena: { c: '#8FD86B', beam: 'leaf', snd: 'power' },
-  konrad: { c: '#FFB347', beam: 'orb', snd: 'forge' },
-  matias: { c: '#F2C14E', beam: 'orb', snd: 'forge' },
-  // Маги, Драконы, Пираты
+  jadwiga: { c: '#B08CFF', beam: 'dark', snd: 'venom' },
+  // Маги
   morrigan: { c: '#8FB8FF', beam: 'raven', snd: 'raven' },
   dagda: { c: '#FFD86B', beam: 'orb', snd: 'spell' },
-  rostam: { c: '#FF7A4A', beam: 'orb', snd: 'fire' },
-  scheherazade: { c: '#FF9FB4', beam: 'orb', snd: 'spell' },
-  maui: { c: '#FF8A5A', beam: 'orb', snd: 'rain' },
-  pele: { c: '#FF7A2E', beam: 'orb', snd: 'fire' },
-  // герои версии 13
-  osvald: { c: '#A9C4DA', beam: 'orb', snd: 'kw' },
-  ivain: { c: '#8FE07A', beam: 'leaf', snd: 'buff' },
-  gretta: { c: '#A8E89A', beam: 'dark', snd: 'dark' },
-  jadwiga: { c: '#B08CFF', beam: 'dark', snd: 'venom' },
   selina: { c: '#BFE6FF', beam: 'ray', snd: 'discover' },
-  darina: { c: '#FF9A6A', beam: 'orb', snd: 'fire' },
-  lukan: { c: '#FFE58A', beam: 'ray', snd: 'arrow' },
-  frederika: { c: '#FF8FC8', beam: 'orb', snd: 'forge' },
+  thoth: { c: '#9FE6D0', beam: 'orb', snd: 'discover' },
+  // Гномы
+  hilda: { c: '#A9C4DA', beam: 'orb', snd: 'kw' },
+  grimbold: { c: '#C9D2DA', beam: 'rock', snd: 'rock' },
   torvald: { c: '#FFC94A', beam: 'orb', snd: 'forge' },
-  kornelia: { c: '#F2C14E', beam: 'orb', snd: 'coin' },
-  shmyg: { c: '#E8D23A', beam: 'orb', snd: 'dice' },
-  grymza: { c: '#B6E04A', beam: 'leaf', snd: 'venom' },
-  // Разбойники, Великаны, Вампиры
+  brigitta: { c: '#D9C2A0', beam: 'rock', snd: 'build' },
+  // Гильдия
+  konrad: { c: '#FFB347', beam: 'orb', snd: 'forge' },
+  matias: { c: '#F2C14E', beam: 'orb', snd: 'forge' },
+  frederika: { c: '#FF8FC8', beam: 'orb', snd: 'forge' },
+  hermes: { c: '#FFD86B', beam: 'orb', snd: 'coin' },
+  // Драконы
+  rostam: { c: '#FF7A4A', beam: 'fire', snd: 'fire' },
+  scheherazade: { c: '#FF9FB4', beam: 'orb', snd: 'spell' },
+  darina: { c: '#FF9A6A', beam: 'fire', snd: 'fire' },
+  athena: { c: '#8FB8FF', beam: 'orb', snd: 'kw' },
+  // Оборотни
+  ranulf: { c: '#E05A47', beam: 'dark', snd: 'howl' },
+  rowena: { c: '#8FD86B', beam: 'leaf', snd: 'power' },
+  lukan: { c: '#DCE6FF', beam: 'ray', snd: 'howl' },
+  veles: { c: '#8FD86B', beam: 'leaf', snd: 'buff' },
+  // Разбойники
   reynar: { c: '#A5D06A', beam: 'leaf', snd: 'arrow' },
   marika: { c: '#F2C14E', beam: 'orb', snd: 'coin' },
-  ursula: { c: '#E8BE8A', beam: 'orb', snd: 'drum' },
-  torbrand: { c: '#D9C2A0', beam: 'orb', snd: 'rock' },
+  zhil: { c: '#A5D06A', beam: 'arrow', snd: 'arrow' },
+  maui: { c: '#FF8A5A', beam: 'orb', snd: 'steal' },
+  // Вампиры
   kazimir: { c: '#F0607A', beam: 'dark', snd: 'dark' },
   lucrezia: { c: '#E8508A', beam: 'dark', snd: 'venom' },
-  // Зодчие, Наездники, Повелители бури, Огнепоклонники и другие герои версии 15
-  gijom: { c: '#E8B27A', beam: 'orb', snd: 'build' },
-  brigitta: { c: '#D9C2A0', beam: 'rock', snd: 'build' },
-  rogneda: { c: '#3FC4DC', beam: 'orb', snd: 'hoof' },
-  eldar: { c: '#7FE0D0', beam: 'orb', snd: 'hoof' },
-  velimira: { c: '#A9C2FF', beam: 'lightning', snd: 'thunder' },
-  osvin: { c: '#C3CCFF', beam: 'orb', snd: 'bellt' },
-  ksantia: { c: '#FFB04A', beam: 'fire', snd: 'fire' },
-  baltazar: { c: '#FF8A3D', beam: 'fire', snd: 'fire' },
-  fitil: { c: '#F2C14E', beam: 'orb', snd: 'dice' },
-  zhil: { c: '#A5D06A', beam: 'arrow', snd: 'arrow' },
-  bruna: { c: '#FFD27A', beam: 'orb', snd: 'drum' },
-  severin: { c: '#E8A0B4', beam: 'dark', snd: 'venom' },
+  severin: { c: '#E8A0B4', beam: 'dark', snd: 'leech' },
+  hercules: { c: '#FF9F43', beam: 'orb', snd: 'power' },
 };
 const hfx = (h) => HERO_FX[h] || { c: '#FFE07A', beam: 'orb', snd: 'power' };
 
@@ -517,7 +472,7 @@ function fxBeam(a, b, o) {
     if (style === 'icon') fxRing(b.x, b.y, 64, col, 420, 4);
   });
 }
-// молния зигзагом (Тор)
+// молния зигзагом
 function fxLightning(a, b, col, ms) {
   const W = window.innerWidth, H = window.innerHeight;
   const n = 9, pts = [];
@@ -534,7 +489,7 @@ function fxLightning(a, b, col, ms) {
   }
   return sleep(ms * 0.35).then(() => { fxBurst(b.x, b.y, col, 14, 46, 420); fxRing(b.x, b.y, 90, col, 400, 5); });
 }
-// луч света (Ра): прямая полоса вырастает от героя к цели
+// луч света: прямая полоса вырастает от героя к цели
 function fxRay(a, b, col, ms) {
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
   const d = fxEl('ray', a.x, a.y);
@@ -559,7 +514,7 @@ function fxSun(x, y, size, col, ms) {
     { transform: 'translate(-50%, -50%) scale(1.4) rotate(60deg)', opacity: 0 },
   ], { duration: ms || 700, easing: 'ease-out' });
 }
-// ворон (Один) летит дугой, взмахивая крыльями
+// ворон летит дугой, взмахивая крыльями
 const RAVEN_SVG = '<svg viewBox="0 0 64 40"><path d="M2 14c10-2 18 2 24 9 2-6 6-9 12-9l6-6 2 5 8 1-8 4c-1 7-6 12-14 14l6 8-10-6c-8 1-14-2-18-7-2-6 0-9-8-13z"/></svg>';
 function fxRaven(a, b, ms) {
   const d = fxEl('raven', a.x, a.y, RAVEN_SVG);
@@ -574,7 +529,18 @@ function fxRaven(a, b, ms) {
   if (!RM()) svg.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.35)' }, { transform: 'scaleY(1)' }], { duration: 220, iterations: Math.ceil((ms * 1.3) / 220) });
   return sleep(ms * 1.1).then(() => fxBurst(b.x, b.y, '#B9A7FF', 10, 34, 420));
 }
-// крылья (Исида)
+// полная луна: диск с ореолом всплывает и гаснет
+function fxMoon(x, y, size, ms) {
+  const d = fxEl('moonfx', x, y);
+  d.style.width = d.style.height = size + 'px';
+  return fxRun(d, [
+    { transform: 'translate(-50%, -30%) scale(.5)', opacity: 0 },
+    { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.35 },
+    { transform: 'translate(-50%, -52%) scale(1.03)', opacity: 1, offset: 0.7 },
+    { transform: 'translate(-50%, -60%) scale(1.1)', opacity: 0 },
+  ], { duration: ms || 1100, easing: 'ease-out' });
+}
+// крылья (Возрождение, Спасение)
 function fxWings(x, y, size, col, ms) {
   const wing = (s) => `<svg viewBox="0 0 60 50" style="transform:scaleX(${s})"><path d="M58 44C40 40 18 30 4 6c10 4 18 6 24 6-4 2-6 4-6 6 8 0 14 2 18 6-4 1-6 3-6 5 8 1 16 6 24 15z"/></svg>`;
   const d = fxEl('wings', x, y, wing(1) + wing(-1));
@@ -593,12 +559,9 @@ function heroFx(hero, el, label) {
   fxGlow(el, h.c, 800);
   fxRing(c.x, c.y, w * 2.2, h.c, 700, 4);
   fxBurst(c.x, c.y, h.c, 12, w * 1.2, 700);
-  if (hero === 'ra' || hero === 'amaterasu' || hero === 'tonatiuh') fxSun(c.x, c.y, w * 2.2, h.c, 900);
+  if (hero === 'lukan') fxMoon(c.x, c.y, w * 2.2, 1100);
   if (hero === 'xochiquetzal') fxBurst(c.x, c.y, '#FFC4E1', 16, w * 1.7, 1000);
-  if (hero === 'izanami') fxBurst(c.x, c.y, 'rgba(70,30,100,.85)', 14, w * 1.6, 1100);
-  if (hero === 'susanoo' && !RM()) for (let i = 0; i < 2; i++) setTimeout(() => fxLightning({ x: c.x + (i ? 1 : -1) * w, y: c.y - w * 1.2 }, { x: c.x, y: c.y }, h.c, 200), i * 140);
-  if (hero === 'isis') fxWings(c.x, c.y, w * 2.4, h.c, 1000);
-  if (hero === 'hel') fxBurst(c.x, c.y, 'rgba(60,30,90,.85)', 14, w * 1.6, 1100);
+  if (['izanami', 'hel', 'amaterasu', 'susanoo'].includes(hero)) fxBurst(c.x, c.y, 'rgba(60,30,90,.85)', 14, w * 1.6, 1100);
   if (hero === 'thor' && !RM()) for (let i = 0; i < 3; i++) setTimeout(() => fxLightning({ x: c.x + (Math.random() * 2 - 1) * w, y: c.y - w * 1.3 }, { x: c.x, y: c.y }, h.c, 220), i * 120);
   if (label) {
     // надпись — рядом с портретом, но не у самого края экрана (там её обрезает)
@@ -609,7 +572,6 @@ function heroFx(hero, el, label) {
 }
 
 // ---------- журнал «кто кого усилил» в таверне ----------
-const KW_NAME = { last: 'Последний удар', taunt: 'Провокация', shield: 'Щит', poison: 'Яд', reborn: 'Возрождение', wind: 'Ярость', thorns: 'Шипы', split: 'Расщепление', stealth: 'Скрытность', regen: 'Регенерация', hunt: 'Охота', build: 'Постройка', ride: 'Верхом', fire: 'Поджог', stone: 'Каменная кожа', amb: 'Засада', big: 'Громадина', thirst: 'Жажда' };
 function tavCard(u) { return u == null ? null : $(`#game .zone .card[data-u="${u}"]`); }
 function fxlSource(me, s, prev) {
   if (s === 'hero') { const b = $('#bPow'); return b ? ctr(b) : null; }
@@ -636,7 +598,7 @@ function fxlHit(x, el, opt) {
     const col = x.k === 'dr' ? '#B07CFF' : (KW_FX[x.kw] || [0, '#FFD66B'])[1];
     fxBadge(c.x, c.y, key, col, 800);
     fxRing(c.x, c.y, c.r.width * 1.3, col, 600, 4);
-    fxFloat(c.x, c.y - c.r.height * 0.2, x.k === 'dr' ? 'Посмертие' : KW_NAME[x.kw] || '', 'buf', 1200);
+    fxFloat(c.x, c.y - c.r.height * 0.2, x.k === 'dr' ? 'Посмертие' : KW[x.kw] ? KW[x.kw].name : '', 'buf', 1200);
     if (x.kw === 'reborn') fxWings(c.x, c.y, c.r.width * 1.6, col, 900);
     sfx('kw');
   } else if (x.k === 'gold' || x.k === 'free' || x.k === 'roll' || x.k === 'disc') {
@@ -673,12 +635,6 @@ function fxlHit(x, el, opt) {
     fxGlow(el, 'rgba(120,230,150,.95)', 800);
     fxFloat(c.x, c.y - c.r.height * 0.35, 'Слияние', 'hero', 1200);
     sfx('merge');
-  } else if (x.k === 'tide' && c) {
-    // Прилив: поднялся или Отлив
-    fxRing(c.x, c.y, 60, 'rgba(63,176,224,.95)', 650, 4);
-    fxBurst(c.x, c.y, '#BFE8FA', 10, 44, 650);
-    fxFloat(c.x, c.y + 16, x.n > 0 ? `Прилив +${x.n}` : `Отлив −${-x.n}`, 'buf', 1300);
-    sfx('kw');
   } else if (x.k === 'bank' && c) {
     fxBurst(c.x, c.y, '#F2C14E', 10, 40, 600);
     fxFloat(c.x, c.y + 14, `+${x.n} в след. ход`, 'coin', 1300);
@@ -700,49 +656,59 @@ function fxlHit(x, el, opt) {
     fxGlow(el, 'rgba(255,190,110,.95)', 800);
     fxFloat(c.x, c.y - c.r.height * 0.3, ITEM[x.id] ? ITEM[x.id].name : 'Вещь', 'hero', 1300);
     sfx('forge');
-  } else if (x.k === 'grow' && c) {
-    // Всход вырос
-    fxBadge(c.x, c.y, 'k_grow', '#6FD36A', 900);
-    fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(111,211,106,.95)', 750, 6);
-    fxBurst(c.x, c.y, '#BFF5A8', 18, c.r.width * 1.1, 800);
-    fxGlow(el, 'rgba(111,211,106,.95)', 900);
-    fxFloat(c.x, c.y - c.r.height * 0.35, 'Вырос: ' + (SHORT_NAME[x.id] || (CARD[x.id] ? CARD[x.id].name : '')), 'hero', 1500);
-    sfx('summon');
-  } else if (x.k === 'sprout' && c) {
-    fxFloat(c.x, c.y - c.r.height * 0.2, `ещё ${x.n} ${plural(x.n, 'ход', 'хода', 'ходов')}`, 'buf', 1100);
-    fxBurst(c.x, c.y, 'rgba(170,240,150,.95)', 6, c.r.width * 0.6, 600);
-    sfx('buff');
+  } else if (x.k === 'fine' && c) {
+    // вторая такая же вещь — отличная
+    fxBadge(c.x, c.y, 'i_star', '#FFD24A', 900);
+    fxRing(c.x, c.y, c.r.width * 1.6, 'rgba(255,210,74,.95)', 700, 6);
+    fxBurst(c.x, c.y, '#FFE9A0', 16, c.r.width, 750);
+    fxGlow(el, 'rgba(255,214,102,.95)', 850);
+    fxFloat(c.x, c.y - c.r.height * 0.3, `${ITEM[x.id] ? SHORT_NAME[x.id] || ITEM[x.id].name : 'Вещь'} — отличная`, 'hero', 1500);
+    sfx('golden');
+  } else if (x.k === 'set' && c) {
+    // собран комплект вещей
+    fxRing(c.x, c.y, c.r.width * 1.8, 'rgba(255,190,110,.95)', 800, 6);
+    fxGlow(el, 'rgba(255,214,102,.95)', 950);
+    fxFloat(c.x, c.y - c.r.height * 0.12, 'Комплект: ' + SETS[x.id].name, 'hero', 1800);
+    sfx('up');
+  } else if (x.k === 'scroll' && c) {
+    fxBadge(c.x, c.y, 'i_scroll', '#6FA8FF', 900);
+    fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(111,168,255,.95)', 700, 5);
+    fxGlow(el, 'rgba(150,190,255,.95)', 850);
+    fxFloat(c.x, c.y - c.r.height * 0.3, SCROLL[x.id] ? SCROLL[x.id].name : 'Свиток', 'hero', 1500);
+    sfx('spell');
+  } else if (x.k === 'drink' && c) {
+    fxBadge(c.x, c.y, 'i_pot', '#A46BE0', 900);
+    fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(164,107,224,.95)', 700, 5);
+    fxBurst(c.x, c.y, '#D9B8FF', 14, c.r.width * 0.9, 750);
+    fxGlow(el, 'rgba(190,140,255,.95)', 850);
+    sfx('brew');
+  } else if (x.k === 'brew' && c) {
+    // Котёл закипел: зелье в руке
+    fxRing(c.x, c.y, c.r.width * 1.9, 'rgba(164,107,224,.95)', 850, 6);
+    fxBurst(c.x, c.y, '#D9B8FF', 20, c.r.width * 1.3, 900);
+    fxFloat(c.x, c.y - c.r.height * 0.3, 'Зелье готово!', 'hero', 1700);
+    sfx('brew');
+  } else if (x.k === 'pot' && c) {
+    fxRing(c.x, c.y, 60, 'rgba(164,107,224,.95)', 650, 4);
+    fxBurst(c.x, c.y, '#D9B8FF', 8, 36, 600);
+    fxFloat(c.x, c.y + 16, `В Котле ${x.n} из ${x.need}`, 'buf', 1300);
+    sfx('kw');
+  } else if (x.k === 'bury' && c) {
+    fxRing(c.x, c.y, 60, 'rgba(169,180,201,.95)', 650, 4);
+    fxFloat(c.x, c.y + 16, 'На Кладбище: ' + (CARD[x.id] ? SHORT_NAME[x.id] || CARD[x.id].name : x.n), 'buf', 1500);
+    sfx('dark');
+  } else if (x.k === 'moon' && c) {
+    fxMoon(c.x, c.y + 26, 96, 1300);
+    fxFloat(c.x, c.y + 20, 'Полнолуние', 'hero', 1600);
+    sfx('howl');
   } else if (x.k === 'turn' && c) {
     fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(200,162,255,.95)', 750, 6);
     fxBurst(c.x, c.y, '#D9C2FF', 16, c.r.width, 750);
     fxFloat(c.x, c.y - c.r.height * 0.35, 'Превращение: ' + (SHORT_NAME[x.id] || (CARD[x.id] ? CARD[x.id].name : '')), 'hero', 1500);
     sfx('summon');
-  } else if (x.k === 'floor' && c) {
-    // Постройка выросла на этаж: пыль снизу, столбик этажей подпрыгивает
-    fxBadge(c.x, c.y, 'k_build', '#C9785A', 900);
-    fxRing(c.x, c.y + c.r.height * 0.3, c.r.width * 1.5, 'rgba(232,178,122,.95)', 700, 5);
-    fxBurst(c.x, c.y + c.r.height * 0.4, '#D8C4A0', 14, c.r.width * 0.9, 700);
-    fxFloat(c.x, c.y - c.r.height * 0.3, `${x.n}-й этаж · +${x.h}`, 'hero', 1500);
-    { const p = $('.flr', el); if (p) p.animate([{ transform: 'none' }, { transform: 'translateY(-7px) scale(1.35)', offset: 0.35 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' }); }
-    sfx('build');
-  } else if (x.k === 'mount' && c) {
-    // всадник сел: стук копыт и бонус скакуна
-    const m = App.view && App.view.me && App.view.me.board.find((y) => y.u === x.t);
-    fxBadge(c.x, c.y, 'k_ride', '#1FA3B8', 900);
-    fxRing(c.x, c.y, c.r.width * 1.6, 'rgba(63,196,220,.95)', 700, 5);
-    fxGlow(el, 'rgba(63,196,220,.95)', 850);
-    fxFloat(c.x, c.y - c.r.height * 0.32, m && m.rd ? 'Верхом · ' + bonShort(m, m.rd.id) : 'Верхом', 'hero', 1600);
-    sfx('hoof');
-  } else if (x.k === 'volt' && c) {
-    fxRing(c.x, c.y, 64, 'rgba(169,182,255,.95)', 650, 4);
-    fxFloat(c.x, c.y + 16, `Молния +${x.n}`, 'coin', 1300);
-    sfx('zap');
   } else if (x.k === 'egg' && c) {
     fxFloat(c.x, c.y + 16, 'Яйцо съело: ' + (CARD[x.id] ? CARD[x.id].name : ''), 'hero', 1700);
     sfx('merge');
-  } else if (x.k === 'sleep' && c) {
-    fxFloat(c.x, c.y - 10, 'Уснуло: ' + (CARD[x.id] ? CARD[x.id].name : ''), 'sleep', 1700);
-    sfx('sleep');
   } else if (x.k === 'deal' && c) {
     fxRing(c.x, c.y, Math.min(260, c.r.width * 0.5), 'rgba(224,64,90,.9)', 700, 5);
     fxFloat(c.x, c.y, 'Существа — за здоровье', 'hero', 1600);
@@ -771,10 +737,6 @@ function fxlHit(x, el, opt) {
     fxRing(c.x, c.y, c.r.width * 2, 'rgba(255,224,122,.95)', 800, 5);
     fxBurst(c.x, c.y, '#FFE07A', 18, c.r.width * 1.3, 900);
     sfx('golden');
-  } else if (x.k === 'prey' && c) {
-    fxRing(c.x, c.y, 64, 'rgba(224,96,58,.95)', 650, 4);
-    fxFloat(c.x, c.y + 16, `Добыча +${x.n}`, 'coin', 1300);
-    sfx('kw');
   } else if (x.k === 'find' && c) {
     fxRing(c.x, c.y, Math.min(240, c.r.width * 0.4), 'rgba(255,214,102,.9)', 600, 4);
     sfx('discover');
@@ -841,9 +803,8 @@ function fxlGone(x, prev) {
 }
 // куда летит луч
 function fxlTarget(x) {
-  if (x.k === 'egg' || x.k === 'sleep') return $('#bPow');
+  if (x.k === 'egg') return $('#bPow');
   if (x.t != null) return tavCard(x.t);
-  if (x.k === 'volt') return $('#zShop .lbx.vt') || $('#zShop .lbl');
   if (x.k === 'deal') return $('#zShop');
   if (x.k === 'gold') return $('#game .goldb');
   if (x.k === 'free' || x.k === 'roll') return $('#bRoll');
@@ -851,8 +812,9 @@ function fxlTarget(x) {
   if (x.k === 'bank') return $('#game .goldb');
   if (x.k === 'cheap') return $('#zShop');
   if (x.k === 'find' || x.k === 'lost') return $('#zHand');
-  if (x.k === 'tide') return $('#zShop .lbx.td');
-  if (x.k === 'prey') return $('#zShop .lbx.pr') || $('#zShop .lbl');
+  if (x.k === 'pot') return $('#zShop .lbx.pt') || $('#zShop .lbl');
+  if (x.k === 'bury') return $('#zShop .lbx.gr') || $('#zShop .lbl');
+  if (x.k === 'moon') return $('#zShop .lbx.mn') || $('#zShop .lbl');
   if (x.k === 'bleed' || x.k === 'hheal') return $('#game .hpb');
   if (x.k === 'grow2') return $('#bPow');
   if (x.k === 'perk' || x.k === 'quest') return $('#bMods') || $('#bPow');
@@ -899,12 +861,6 @@ function playFxl(me, prev, delay, onEnd) {
         if (!live()) return;
         if (x.k === 'spell') { await Promise.all(hits.splice(0)); if (!live()) return; await fxlGone(x, prev); continue; }
         if (x.k === 'sac') { fxlGone(x, prev); continue; }
-        if (x.k === 'dice') { // бросок кубика — отдельно: сначала видно число, потом что оно дало
-          await Promise.all(hits.splice(0)); if (!live()) return;
-          const de = x.t != null ? tavCard(x.t) : null, dp = de ? ctr(de) : src;
-          if (dp) { sfx('dice'); await fxDice(dp.x, dp.y, x.n, rm ? 500 : 760); }
-          continue;
-        }
         if (x.k === 'sum' && !prev) {
           const sel = tavCard(x.t), m = sel && me.board.find((y) => y.u === x.t);
           if (sel && m) { await Promise.all(hits.splice(0)); if (!live()) return; await fxSummon(m, src || ctr(sel), sel, rm ? 700 : 1000); continue; }
@@ -1014,8 +970,7 @@ function showEot(v) {
           const m = board.find((y) => y.u === x.t);
           if (!m) { const hEl = tavCard(x.t); if (hEl && !fast) fxlHit(x, hEl); } // существо в руке
           if (m) {
-            if (x.k === 'grow' && CARD[x.id] && CARD[x.from]) { const k = m.g ? 2 : 1; m.atk += (CARD[x.id].atk - CARD[x.from].atk) * k; m.hp += (CARD[x.id].hp - CARD[x.from].hp) * k; m.id = x.id; delete m.gr; for (const q of CARD[x.id].kw) m.kw[q] = 1; } else if (x.k === 'sprout') m.gr = x.n;
-            else if (x.k === 'floor') { m.fl = x.n; m.hp += x.h; } else if (x.k === 'buff' || x.k === 'eat') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
+            if (x.k === 'buff' || x.k === 'eat') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
             const el = tavCard(x.t);
             if (el) { const n = htmlEl(cardHTML(m)); el.className = n.className; el.innerHTML = n.innerHTML; if (!fast) fxlHit(x, el); }
           }
@@ -1028,7 +983,6 @@ function showEot(v) {
       for (const x of g.list) {
         // призыв — по одному: крупно, потом на место
         if (x.k === 'sum') { await Promise.all(hits.splice(0)); await eotSummon(v, x, board, src, fast, Math.max(1000, per * 1.7)); continue; }
-        if (x.k === 'dice') { await Promise.all(hits.splice(0)); const de = x.t != null ? tavCard(x.t) : null, dp = de ? ctr(de) : src; if (dp && !fast) { sfx('dice'); await fxDice(dp.x, dp.y, x.n, Math.max(420, per * 0.9)); } continue; }
         if ((x.k === 'spell' && CARD[x.id]) || (x.k === 'eat' && x.eid && CARD[x.eid])) await reveal(x);
         hits.push(eotHit(x));
         if (x.k !== 'spell') await wait(Math.min(170, per * 0.22)); // снаряды — друг за другом, а не пачкой

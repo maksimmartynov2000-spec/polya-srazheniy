@@ -106,17 +106,12 @@ function cardHTML(m, opts) {
   if (FX_ON.has(c.id)) icons.push('k_fx');
   const beast = m.beast && FIGS[c.id + '_b'], sets = m.eq && m.eq.length > 1 ? setsOf(m) : [], fine = m.eq && m.eq.some((x) => x.lv);
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
-  const cls = ['card', 'tr-' + c.tribe, c.tribe2 ? 'duo d-' + c.tribe2 : '', m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', kw.stealth ? 'sth' : '', kw.thorns ? 'thn' : '', kw.stone ? 'stn' : '', m.beast ? 'beast' : '', m.und ? 'und' : '', m.stun ? 'stund' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
+  const cls = ['card', 'tr-' + c.tribe, c.tribe2 ? 'duo d-' + c.tribe2 : '', m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', kw.stealth ? 'sth' : '', kw.thorns ? 'thn' : '', kw.stone ? 'stn' : '', m.beast ? 'beast' : '', m.und ? 'und' : '', m.stu ? 'stund' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
     + `<div class="art"><i class="scn"></i>${cardArt(beast ? c.id + '_b' : c.id)}</div>`
     + (c.token ? '' : tierFlag(c.tier))
     + (icons.length ? `<div class="kws">${icons.slice(0, 3).map(kwBadge).join('')}</div>` : '')
-    + (m.rel && m.rel.length ? `<div class="rlc" title="Реликвии: ${esc(m.rel.map((x) => RELIC[x.id] ? RELIC[x.id].name : '').join(', '))}">${glyph('i_relic')}${m.rel.length > 1 ? `<b>${m.rel.length}</b>` : ''}</div>` : '')
-    // вещи: отличные — золотые, собран комплект — со звездой
-    + (m.eq && m.eq.length ? `<div class="eqb${fine ? ' fine' : ''}${sets.length ? ' set' : ''}" title="Вещи: ${esc(m.eq.map((x) => ((ITEM[x.id] || {}).name || '') + (x.lv ? ' (отличная)' : '')).join(', ') + (sets.length ? '. ' + sets.map((x) => x.name).join(', ') : ''))}">${glyph('i_item')}${m.eq.length > 1 ? `<b>${m.eq.length}</b>` : ''}</div>` : '')
-    // боевые свитки, которые существо прочтёт в начале боя; сытый дракон дохнёт пламенем
-    + (m.sc && m.sc.length ? `<div class="scb" title="Прочтёт в начале боя: ${esc(m.sc.map((x) => (SCROLL[x] || {}).name || '').join(', '))}">${glyph('i_scroll')}${m.sc.length > 1 ? `<b>${m.sc.length}</b>` : ''}</div>` : '')
-    + (m.fed ? `<div class="fdb" title="Сыт: в начале боя дохнёт пламенем">${glyph('i_flame')}</div>` : '')
+    + leftBadges(m, fine, sets)
     // накопленная Отдача — видна в бою
     + (m.rec ? `<div class="rcb" title="Отдача: +${m.rec} к следующему удару">+${m.rec}</div>` : '')
     + `<div class="trb" title="${esc(tribeTitle(c))}">${glyph('t_' + c.tribe)}</div>`
@@ -128,6 +123,19 @@ function cardHTML(m, opts) {
     // цена: скидка (золотом) или Кровь (здоровьем героя)
     + (opts.blood ? `<div class="scost cheap blood" title="Цена: ${opts.blood} здоровья героя">${opts.blood}${glyph('i_heart')}</div>` : opts.cost != null ? `<div class="scost cheap">${opts.cost}</div>` : '')
     + '</div>';
+}
+
+// левый край карточки: реликвии, вещи (отличные — золотые, комплект — в золотом кольце), боевые свитки, сытость дракона
+function leftBadges(m, fine, sets) {
+  const l = [
+    (m.rel && m.rel.length ? `<div class="rlc" title="Реликвии: ${esc(m.rel.map((x) => RELIC[x.id] ? RELIC[x.id].name : '').join(', '))}">${glyph('i_relic')}${m.rel.length > 1 ? `<b>${m.rel.length}</b>` : ''}</div>` : ''),
+    // вещи: отличные — золотые, собран комплект — со звездой
+    (m.eq && m.eq.length ? `<div class="eqb${fine ? ' fine' : ''}${sets.length ? ' set' : ''}" title="Вещи: ${esc(m.eq.map((x) => ((ITEM[x.id] || {}).name || '') + (x.lv ? ' (отличная)' : '')).join(', ') + (sets.length ? '. ' + sets.map((x) => x.name).join(', ') : ''))}">${glyph('i_item')}${m.eq.length > 1 ? `<b>${m.eq.length}</b>` : ''}</div>` : ''),
+    // боевые свитки, которые существо прочтёт в начале боя; сытый дракон дохнёт пламенем
+    (m.sc && m.sc.length ? `<div class="scb" title="Прочтёт в начале боя: ${esc(m.sc.map((x) => (SCROLL[x] || {}).name || '').join(', '))}">${glyph('i_scroll')}${m.sc.length > 1 ? `<b>${m.sc.length}</b>` : ''}</div>` : ''),
+    (m.fed ? `<div class="fdb" title="Сыт: в начале боя дохнёт пламенем">${glyph('i_flame')}</div>` : ''),
+  ].filter(Boolean);
+  return l.length ? `<div class="lfs${l.length > 3 ? ' n4' : ''}">${l.join('')}</div>` : '';
 }
 
 function heroPortrait(id, cls) {
@@ -148,7 +156,7 @@ function cardFullText(m) {
   if (m.eq && m.eq.length) t += (t ? ' ' : '') + `<b>Вещи:</b> ${m.eq.map((x) => { const X = ITEM[x.id] || {}; return esc(X.name || '') + ` (${x.lv ? 'отличная, ' : ''}+${x.a}/+${x.h}${X.kw && KW[X.kw] ? ', ' + KW[X.kw].name : ''})`; }).join(', ')}.`;
   for (const x of m.eq && m.eq.length > 1 ? setsOf(m) : []) t += ` <b>${esc(x.name)}:</b> ${esc(x.text)}.`;
   if (m.sc && m.sc.length) t += (t ? ' ' : '') + `<b>Боевые свитки:</b> ${m.sc.map((x) => { const X = SCROLL[x] || {}; return esc((X.name || '').replace(/^Свиток/, 'свиток')) + ` (${esc(X.text || '')})`; }).join('; ')}.`;
-  if (m.fed) t += (t ? ' ' : '') + '<b>Сыт:</b> в начале боя дохнёт пламенем на трёх случайных врагов.';
+  if (m.fed) t += (t ? ' ' : '') + '<b>Сыт:</b> в начале боя дохнёт пламенем на двух случайных врагов.';
   if (m.und) t += (t ? ' ' : '') + '<b>Поднято с Кладбища.</b>';
   if (m.rec) t += (t ? ' ' : '') + `<b>Отдача:</b> +${m.rec} к следующему удару.`;
   if (m.mg && m.mg.length) t += (t ? ' ' : '') + `<span class="muted">Слиты: ${m.mg.map((x) => esc(CARD[x.id].name) + (x.g ? ' (золотое)' : '')).join(', ')}.</span>`;

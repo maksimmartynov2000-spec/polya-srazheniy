@@ -151,7 +151,7 @@ function brewAll(G, P, now) {
       for (const f of tribesOf(c)) if (!br.includes(f)) br.push(f);
       if (c.potKw && !kx.includes(c.potKw)) kx.push(c.potKw);
     }
-    const z = { a: Math.ceil(sum(l, (x) => x.a) / 2), h: Math.ceil(sum(l, (x) => x.h) / 2) };
+    const z = { a: Math.ceil(sum(l, (x) => x.a) / POT_PART), h: Math.ceil(sum(l, (x) => x.h) / POT_PART) };
     for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'brew', z);
     const x2 = 1 + perkN(P, 'f_az2');
     for (let j = 1 + moreFrom(G, P.board, 'az_mictlan'); j > 0 && P.hand.length < RULES.maxHand; j--) {
@@ -1432,7 +1432,7 @@ function viewFor(G, pid) {
   const me = P ? {
     pid: P.pid, name: P.name, hero: P.hero, pw: P.pw || 0, heroOpts: P.heroOpts, hp: P.hp, armor: P.armor || 0, tier: P.tier, gold: P.gold, maxGold: P.maxGold,
     upCost: upCost(P, G), upMax: maxTier(G, P), upLock: upLock(G, P), rollCost: rollCost(P), shop: P.shop, board: P.board, hand: P.hand, frozen: P.frozen, ready: P.ready,
-    alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
+    alive: P.alive, place: P.place, disc: P.disc, discT: P.discT || null, potAll: P.potAll || 0, flash: P.flash, fxl: P.fxl || [], eot: P.eot || null, power: ps, bot: P.bot,
     buyCost: buyCost(P), casts: P.casts || 0, bank: P.bank || 0, cheap: P.cheap || 0, freeRef: P.freeRef || 0, bought: P.bought || 0,
     buys: P.buys || 0, buyMax: buyMax(G), sold: P.sold || 0,
     spCost: Object.fromEntries(P.shop.filter((m) => m.sp).map((m) => [m.u, buyCost(P, m, G)])),

@@ -17,3 +17,18 @@ FIG_KIND.scr = (P, o) => { const c = figC(o.c && o.c[0], 'red'); P.glow(50, 50, 
 FIG_ITEM.snow = (P) => { P.glow(0, 0, 34, '#BFEAFF', 0.9); for (const [w, c] of [[9.5, FIG_INK], [5, '#5FB4E0']]) for (let i = 0; i < 6; i++) P.at(0, 0, i * 60, 1, 1, () => P.L('M0 0V-24M-7-20L0-13 7-20', c, w * 0.75)); P.ball(0, 0, 4.5, '#EAF8FF', { w: 1.8 }); };
 FIG_ITEM.voidk = (P) => { P.glow(0, 0, 32, '#7B4BB8', 0.9); P.ball(0, 0, 22, '#3A2560', { w: 2.6, hi: 'M-15-6Q-12-16-2-18' }); P.L('M12-2Q8-14-3-12-13-8-11 3-6 13 4 9 9 4 4 0 0-2-2 2', '#C9B6E6', 3.4); };
 FIG_ITEM.flip = (P) => { for (const s of [1, -1]) P.at(0, 0, s === 1 ? 0 : 180, 1, 1, () => { P.L('M-20 4Q-20-18 2-18H8', FIG_INK, 11); P.S('M6-31L23-18 6-5z', s === 1 ? '#EDB233' : '#C8382E', { w: 2.2 }); P.L('M-20 4Q-20-18 2-18H9', s === 1 ? '#EDB233' : '#C8382E', 6.4); }); };
+// фон рисунка: луна, лучи, звёзды
+FIG_KIND.moonr = (P) => FIG_BACK.moon(P, '#D8402E');
+FIG_KIND.rays = (P, o) => FIG_BACK.rays(P, figC(o.c && o.c[0], 'yel'));
+FIG_KIND.stars = (P, o) => FIG_BACK.stars(P, figC(o.c && o.c[0], 'yel'));
+FIG_KIND.moonb = (P) => FIG_BACK.moon(P, '#FFF0C4');
+// летучая мышь, гроб, глаза в кустах
+FIG_KIND.batb = (P, o) => { const c = figC(o.c && o.c[0], 'blk'), i = figC(o.c && o.c[1], 'crm');
+  for (const k of [1, -1]) P.at(50, 52, 0, k, 1, () => P.S('M8-6Q22-34 48-38 42-22 49-4 38-6 36 8 26 2 20 16 12 8 6 14z', c, { in: `<path d="M10 0L46-34M12 2L36 4M12 0L46-6" stroke="${i}" stroke-width="2"/>` }));
+  P.S('M36 34L34 12 46 24H54L66 12 64 34Q70 60 50 74 30 60 36 34z', c, { hi: 'M40 34Q40 28 45 27' }); P.F('M39 26L38 18 43 24zM61 26L62 18 57 24z', i);
+  for (const x of [43, 57]) { P.glow(x, 38, 8, figC(o.eye && o.eye[0], 'red'), 0.9); P.C(x, 38, 3.4, '#FFE9A8', 1.4); P.C(x, 38.6, 1.6, FIG_INK, 0); }
+  P.S('M47 44H53L50 48z', i, { w: 1.4 }); P.F('M44 51l2 6 2-5zM52 52l2 5 2-6z', '#fff'); P.L('M42 51Q50 55 58 51', FIG_INK, 1.8); };
+FIG_KIND.coffin = (P) => { P.glow(50, 50, 48, '#D8402E', 0.55); P.S('M34 2H66L82 30 70 98H30L18 30z', '#4E2F1C', { hi: 'M27 30L38 9' }); P.S('M38 9H62L74 31 64 91H36L26 31z', '#8E1F35', { in: '<path d="M30 26L70 40M28 40L70 54M31 56L68 68M33 70L66 80" stroke="#C8384E" stroke-width="2.4" opacity=".6"/>', w: 2 });
+  for (const x of [42, 58]) { P.glow(x, 36, 8, '#FF5A4A', 1); P.C(x, 36, 3, '#FFD9A8', 1.3); } P.S('M41 46Q50 50 59 46 58 53 50 54 42 53 41 46z', '#3A0A12', { w: 1.6 }); P.F('M43 47l2 6 2-5zM53 48l2 5 2-6z', '#fff');
+  P.S('M20 58Q30 54 34 60L32 66Q24 66 18 64z', '#DCE3EA', { w: 1.8 }); P.L('M22 60v5M26 60v5M30 61v4', FIG_INK, 1.4); };
+FIG_KIND.eyesb = (P, o) => { for (const x of [40, 60]) { P.C(x, 50, 8, FIG_INK, 0); P.C(x, 50, 6, figC(o.c && o.c[0], 'yel'), 0); P.C(x + 1, 50, 2.4, FIG_INK, 0); } };

@@ -1,6 +1,6 @@
 // ===================== ЗАСТАВКА ПРИ ЗАПУСКЕ =====================
 // Одна цельная сцена во весь экран — тронный зал (решение владельца от 22.12.2026; прежние шесть сцен убраны):
-// вспыхивают чаши с огнём, в круглом окне один за другим загораются двадцать витражей — цвета и знаки фракций,
+// вспыхивают чаши с огнём, в круглом окне один за другим загораются десять витражей — цвета и знаки фракций,
 // свет падает на престол, сверху летит корона, ударяется о сиденье, подпрыгивает — и по буквам появляется название.
 //
 // Как устроено:
@@ -28,7 +28,7 @@ const A = (() => {
   const ctx = vm.createContext({ console, crypto: require('crypto').webcrypto });
   return vm.runInContext(code + '\n;({ GLYPH, TRIBE_IDS })', ctx);
 })();
-const COL = { gr: '#3E9BF0', no: '#2CC3D8', eg: '#FFBF3C', sl: '#35CB70', jp: '#B06BF2', az: '#A2D834', ce: '#17BF9F', cn: '#FF9A3A', me: '#F04E8A', pe: '#F5524A', in: '#C08A52', po: '#5479FA', gb: '#E8D23A', rb: '#7FA83C', gi: '#D9B083', va: '#D42A5C', zo: '#E08A64', na: '#25BFD6', bu: '#7486F2', og: '#FF7A32' };
+const COL = { no: '#2CC3D8', jp: '#B06BF2', az: '#A2D834', ce: '#3E8FF5', cn: '#FF9A3A', me: '#F04E8A', pe: '#F5524A', in: '#C08A52', rb: '#35C76C', va: '#C4245A' };
 const NP = A.TRIBE_IDS.length, PA = 360 / NP; // сколько витражей и угол между ними
 
 // время событий, с
@@ -39,7 +39,7 @@ const mirror = (s) => `<g>${s}</g><g transform="scale(-1 1)">${s}</g>`;
 
 // ---------- задняя стена и круглое окно (незажжённое) ----------
 const RX = 0, RY = 205; // середина окна
-const petal = 'M-8 -52C-16 -66-23 -92-21 -112A21 21 0 0 1 21 -112C23 -92 16 -66 8 -52Q0 -47-8 -52Z';
+const petal = 'M-13 -51C-24 -63-32 -84-31 -103A31 31 0 0 1 31 -103C32 -84 24 -63 13 -51Q0 -45-13 -51Z'; // десять лепестков, между соседними — просвет
 const bricks = () => {
   let s = '';
   for (let y = -200, k = 0; y < 660; y += 34, k++) {
@@ -139,9 +139,9 @@ const bowl = `<svg viewBox="-40 -20 80 130"><defs><linearGradient id="zp" x1="0"
 const tongue = (id, a, b, c) => `<svg viewBox="-40 -104 80 132"><defs><radialGradient id="${id}" cx=".5" cy=".82" r=".8"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}" stop-opacity=".25"/></radialGradient></defs><path d="M2 -100C12 -68 38 -48 36 -10C34 16 16 26 0 26C-16 26 -35 16 -36 -8C-37 -30 -20 -40 -16 -58C-8 -50 -6 -44 -5 -36C2 -52 6 -76 2 -100Z" fill="url(#${id})"/></svg>`;
 const fire = (k) => `<div class="z-fire" style="--x:${k ? 146 : -146};--d:${T.fire[k]}s"><i class="z-halo"></i><div class="z-bowl">${bowl}</div><div class="z-fl"><b class="a">${tongue('zq' + k, '#FFB13A', '#F0561C', '#B0200E')}</b><b class="b">${tongue('zr' + k, '#FFE27A', '#FF9A2A', '#F0561C')}</b><b class="c">${tongue('zs' + k, '#FFFFF0', '#FFE88A', '#FFB13A')}</b></div>${Array.from({ length: 7 }, (_, i) => `<i class="z-sp" style="--sx:${[-16, 12, -4, 20, -24, 6, -10][i]};--sd:${(T.fire[k] + 0.5 + i * 0.53).toFixed(2)}s;--sm:${[2.3, 2.9, 2.6, 3.3, 2.5, 3.1, 2.8][i]}s"></i>`).join('')}</div>`;
 
-// ---------- витражи: 12 лепестков, свет, лучи ----------
-const petals = A.TRIBE_IDS.map((t, i) => `<svg class="z-pt" viewBox="-160 -160 320 320" style="--d:${(T.pet + i * T.step).toFixed(2)}s;color:${COL[t]}"><g transform="rotate(${r1(i * PA)})"><path d="${petal}" fill="currentColor"/><path d="${petal}" fill="url(#zt)"/><g transform="translate(0 -101) rotate(${r1(-i * PA)}) scale(.72) translate(-24 -24)" class="z-gl">${A.GLYPH['t_' + t]}</g></g></svg>`).join('');
-const beams = `<svg class="L" viewBox="-1100 -200 2200 1400"><defs><linearGradient id="zu" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="0" y2="860"><stop offset=".1" stop-color="#FFF3CF" stop-opacity="0"/><stop offset=".34" stop-color="#FFF3CF" stop-opacity=".5"/><stop offset=".62" stop-color="#FFE2A0" stop-opacity=".24"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></linearGradient><clipPath id="zw"><path d="M-1100 330H1100V1200H-1100z"/></clipPath></defs>${[[-120, -330, -210, COL.no], [-70, -190, -90, COL.jp], [-30, -84, 84, '#FFF3CF'], [28, 90, 190, COL.eg], [80, 210, 330, COL.pe]].map(([x, a, b, c], i) => `<path d="M${x} ${RY}L${x + 46} ${RY}L${b} 860H${a}z" fill="url(#zu)" opacity="${i === 2 ? 0.95 : 0.6}"/><path d="M${x} ${RY}L${x + 46} ${RY}L${b} 860H${a}z" fill="${c}" opacity=".07" clip-path="url(#zw)"/>`).join('')}</svg>`;
+// ---------- витражи: лепестки, свет, лучи ----------
+const petals = A.TRIBE_IDS.map((t, i) => `<svg class="z-pt" viewBox="-160 -160 320 320" style="--d:${(T.pet + i * T.step).toFixed(2)}s;color:${COL[t]}"><g transform="rotate(${r1(i * PA)})"><path d="${petal}" fill="currentColor"/><path d="${petal}" fill="url(#zt)"/><g transform="translate(0 -100) rotate(${r1(-i * PA)}) scale(1.02) translate(-24 -24)" class="z-gl">${A.GLYPH['t_' + t]}</g></g></svg>`).join('');
+const beams = `<svg class="L" viewBox="-1100 -200 2200 1400"><defs><linearGradient id="zu" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="0" y2="860"><stop offset=".1" stop-color="#FFF3CF" stop-opacity="0"/><stop offset=".34" stop-color="#FFF3CF" stop-opacity=".5"/><stop offset=".62" stop-color="#FFE2A0" stop-opacity=".24"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></linearGradient><clipPath id="zw"><path d="M-1100 330H1100V1200H-1100z"/></clipPath></defs>${[[-120, -330, -210, COL.no], [-70, -190, -90, COL.jp], [-30, -84, 84, '#FFF3CF'], [28, 90, 190, '#FFBF3C'], [80, 210, 330, COL.pe]].map(([x, a, b, c], i) => `<path d="M${x} ${RY}L${x + 46} ${RY}L${b} 860H${a}z" fill="url(#zu)" opacity="${i === 2 ? 0.95 : 0.6}"/><path d="M${x} ${RY}L${x + 46} ${RY}L${b} 860H${a}z" fill="${c}" opacity=".07" clip-path="url(#zw)"/>`).join('')}</svg>`;
 
 // ---------- корона ----------
 const crown = `<svg viewBox="-50 -52 100 80"><defs><linearGradient id="zv" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#FFF6C4"/><stop offset=".35" stop-color="#F6C74E"/><stop offset=".7" stop-color="#C98A24"/><stop offset="1" stop-color="#FFE08A"/></linearGradient></defs>

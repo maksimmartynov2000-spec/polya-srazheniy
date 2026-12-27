@@ -63,7 +63,7 @@ function sacPayoff(P, skip) {
   for (const x of P.board) {
     if (x === skip || !fxOf(x).sacr) continue;
     const n = x.g ? 2 : 1;
-    v += n * (x.id === 'az_highpriest' ? 2 * Math.max(0, az - 1) : x.id === 'az_xipe' ? 4 : x.id === 'dd_bloodwitch' ? 0.8 : 2);
+    v += n * (x.id === 'az_highpriest' ? Math.max(0, az - 1) : x.id === 'az_xipe' ? 3 : x.id === 'dd_bloodwitch' ? 0.8 : 2);
   }
   return v;
 }
@@ -115,7 +115,7 @@ const BV = {
   jp_kirin: (x) => 1.1 * x.k * Math.min(4, summons(x)) * (1 + x.mates.length) * 0.6,
   jp_cryptlord: (x) => 2 * Math.min(4, summons(x)),
   // Ковен
-  az_eagle: (x) => 0.7 * x.k * last7(x), az_highpriest: (x) => 0.45 * x.k * last7(x) * Math.min(4, x.tr('az')), az_xipe: (x) => 1.2 * x.k * last7(x),
+  az_eagle: (x) => 0.7 * x.k * last7(x), az_highpriest: (x) => 0.25 * x.k * last7(x) * Math.min(4, x.tr('az')), az_xipe: (x) => 0.9 * x.k * last7(x),
   dd_wolfwitch: (x) => 0.7 * x.k * last7(x) * (x.tr('az') ? 1 : 0.4), dd_bloodwitch: (x) => (x.miss > 2 ? 0.4 * last7(x) : 0.5),
   az_novice: SHOP((x) => 1 + 0.4 * sacPayoff(x.P)), az_priest: SHOP((x) => 2 + 0.4 * sacPayoff(x.P)), dd_hex: SHOP((x) => 4 + castPay(x.P) + 0.4 * sacPayoff(x.P)),
   az_jaguar: (x) => x.tr('az') * 0.8, az_ocelot: () => 2, dd_minewitch: (x) => 0.8 * Math.min(2, noKw(x, 'stone')),
