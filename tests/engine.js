@@ -1066,7 +1066,7 @@ console.log('Аудит карт (22.12.2026):');
   { const sp = P.shop.find((x) => x.sp); eq(E.viewFor(G, 0).me.spCost[sp.u], E.buyCost(P, sp, G), 'Цена заклинания в витрине — со скидкой'); }
   // золото, полученное в «В конце хода», не пропадает; одно и то же золото не переносится дважды
   {
-    const { G: H, P: Q } = soloT(12710, 'sadko');
+    const { G: H, P: Q } = soloT(12710, 'odin');
     Q.board = []; Q.hand = []; Q.pw = 0; put(H, Q, 'mg_treasurer', 0); Q.gold = 1;
     for (const p of H.players) p.ready = true;
     resolveRound(H);

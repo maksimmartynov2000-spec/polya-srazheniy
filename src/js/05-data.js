@@ -106,8 +106,7 @@ const TERMS = [
   ['Кровь', 'Такое существо покупают за здоровье героя, а не за золото. Броня не тратится. Если после покупки останется меньше 1 здоровья, купить нельзя.', 'кровь:|кровью'],
 ];
 
-// ---------- места, условия, помощники ----------
-const slotsOf = (list) => list.length;
+// ---------- условия, помощники ----------
 const hasRoom = (list) => list.length < RULES.maxBoard;
 const sacLeft = (R, m) => { const t = R.left(m); return t && R.sacrifice(t) ? t : null; };
 const needBoard = (P) => (P.board.length ? '' : 'Нужно существо на столе');

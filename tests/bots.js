@@ -17,7 +17,7 @@ const eight = (f) => Array.from({ length: 8 }, (_, i) => Object.assign({ name: '
 // что должно быть верно после каждого хода
 function look(G, err) {
   for (const p of G.players) {
-    if (p.gold < 0 || E.slotsOf(p.board) > RULES.maxBoard || p.hand.length > RULES.maxHand) err(`золото/места/рука: ${p.gold} ${E.slotsOf(p.board)} ${p.hand.length}`);
+    if (p.gold < 0 || p.board.length > RULES.maxBoard || p.hand.length > RULES.maxHand) err(`золото/места/рука: ${p.gold} ${E.slotsOf(p.board)} ${p.hand.length}`);
     if (p.hp > RULES.hp || (p.alive && p.hp < 1)) err('здоровье ' + p.hp);
     if (p.alive && p.board.some((x) => x.hp <= 0)) err('на столе мёртвые: ' + p.board.filter((x) => x.hp <= 0).map((x) => x.id));
     const max = RULES.shopSize[p.tier] + (E.pwN(p, 'hermes') ? 1 : 0) + (E.omenOn(G, 'o_wide') ? 1 : 0);
