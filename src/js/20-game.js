@@ -1353,7 +1353,7 @@ function resolveRound(G) {
         X.streak = X.won ? (X.streak || 0) + 1 : 0;
         questEv(G, X, 'streak', X.streak);
         if (res.w === 1 - s) questEv(G, X, 'lose');
-        if (X.won && fs.die[s] <= 1) questEv(G, X, 'flaw');
+        if (X.won && fs.die[s] <= 2) questEv(G, X, 'flaw');
         questEv(G, X, 'raise', fs.raise[s]);
         questEv(G, X, 'turn', fs.turn[s]);
         questEv(G, X, 'leech', fs.leech[s]);

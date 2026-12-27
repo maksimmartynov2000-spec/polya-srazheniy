@@ -360,7 +360,7 @@ function questEase(G, P, q) {
     case 'q_power': return 0.4;
     case 'q_amb': return P.hand.concat(P.board).some(isAmb) ? 0.7 : 0.3;
   }
-  if (q.tr) return botFocus(P) === q.tr ? 0.7 : 0.4;
+  if (q.tr) return botFocus(P) === q.tr ? 0.8 : 0.55;
   return 0.5;
 }
 // реликвии: сколько даёт реликвия x этому существу m

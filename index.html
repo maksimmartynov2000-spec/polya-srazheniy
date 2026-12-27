@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-27·a8fedbab">
+<meta name="app-build" content="2026-12-27·a1ca92ce">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -2552,12 +2552,12 @@ const QUEST_LIST = [
   // средние
   { id: 'q_win', d: 2, name: 'Победитель', text: 'Выиграйте {n} боя.', n: 4, ev: 'win' },
   { id: 'q_gold', d: 2, name: 'Златокузнец', text: 'Соберите золотое существо.', n: 1, ev: 'triple' },
-  { id: 'q_tribe', d: 2, name: 'Единство', text: 'Закончите ход с {n} существами одной фракции на столе (Наёмники не в счёт).', n: 5, ev: 'tribe' },
+  { id: 'q_tribe', d: 2, name: 'Единство', text: 'Закончите ход с {n} существами одной фракции на столе (Наёмники не в счёт).', n: 4, ev: 'tribe' },
   { id: 'q_lose', d: 2, name: 'Несгибаемый', text: 'Переживите {n} поражения.', n: 4, ev: 'lose' },
   { id: 'q_kill', d: 2, name: 'Истребитель', text: 'Уничтожьте в боях {n} существ противника.', n: 25, ev: 'kill' },
   { id: 'q_t5', d: 2, name: 'Зодчий', text: 'Улучшите таверну до {n}-го уровня.', n: 5, ev: 'tier' },
   { id: 'q_big', d: 2, name: 'Исполин', text: 'Закончите ход с существом, у которого атака и здоровье не меньше {n}.', n: 14, ev: 'big' },
-  { id: 'q_flaw', d: 2, name: 'Малой кровью', text: 'Выиграйте бой, потеряв в нём не больше одного существа.', n: 1, ev: 'flaw' },
+  { id: 'q_flaw', d: 2, name: 'Малой кровью', text: 'Выиграйте бой, потеряв в нём не больше двух существ.', n: 1, ev: 'flaw' },
   // средние — фракций
   { id: 'q_last', d: 2, tr: 'no', name: 'Сага о мести', text: 'Пусть ваши существа нанесут {n} Последних ударов.', n: 10, ev: 'last' },
   { id: 'q_sum', d: 2, tr: 'jp', name: 'Повелитель костей', text: 'Поднимите с Кладбища {n} существ (Скелеты тоже считаются).', n: 8, ev: 'raise' },
@@ -2572,7 +2572,7 @@ const QUEST_LIST = [
   // трудные
   { id: 'q_gold3', d: 3, name: 'Золотая казна', text: 'Соберите {n} золотых существа.', n: 2, ev: 'triple' },
   { id: 'q_streak', d: 3, name: 'Непобедимый', text: 'Выиграйте {n} боя подряд.', n: 3, ev: 'streak' },
-  { id: 'q_tribe7', d: 3, name: 'Великий род', text: 'Закончите ход с {n} существами одной фракции на столе (Наёмники не в счёт).', n: 6, ev: 'tribe' },
+  { id: 'q_tribe7', d: 3, name: 'Великий род', text: 'Закончите ход с {n} существами одной фракции на столе (Наёмники не в счёт).', n: 5, ev: 'tribe' },
   { id: 'q_t6', d: 3, name: 'Лучшая таверна', text: 'Улучшите таверну до {n}-го уровня.', n: 6, ev: 'tier' },
   { id: 'q_power', d: 3, name: 'Несметное войско', text: 'Закончите ход, когда у ваших существ вместе не меньше {n} атаки.', n: 70, ev: 'power' },
 ];
@@ -4752,7 +4752,7 @@ function resolveRound(G) {
         X.streak = X.won ? (X.streak || 0) + 1 : 0;
         questEv(G, X, 'streak', X.streak);
         if (res.w === 1 - s) questEv(G, X, 'lose');
-        if (X.won && fs.die[s] <= 1) questEv(G, X, 'flaw');
+        if (X.won && fs.die[s] <= 2) questEv(G, X, 'flaw');
         questEv(G, X, 'raise', fs.raise[s]);
         questEv(G, X, 'turn', fs.turn[s]);
         questEv(G, X, 'leech', fs.leech[s]);
@@ -5227,7 +5227,7 @@ function questEase(G, P, q) {
     case 'q_power': return 0.4;
     case 'q_amb': return P.hand.concat(P.board).some(isAmb) ? 0.7 : 0.3;
   }
-  if (q.tr) return botFocus(P) === q.tr ? 0.7 : 0.4;
+  if (q.tr) return botFocus(P) === q.tr ? 0.8 : 0.55;
   return 0.5;
 }
 // реликвии: сколько даёт реликвия x этому существу m
