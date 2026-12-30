@@ -160,8 +160,9 @@ function layoutGame() {
   const hk = short ? 0.62 : 0.72;
   // высота ряда: карточка + свисающие кружки атаки и здоровья (0,1 ширины) + отступы
   const byH = (rowsH - 18) / ((cr + 0.1) * (2 + hk));
-  const byW = (W - 26) / (7.2 + 6 * 0.1); // между карточками — не меньше 0,1 ширины, чтобы кружки соседей не слипались
-  const cw = Math.max(54, Math.min(168, byH, byW, (W - 26 - 6 * g0) / 7));
+  const seats = Math.max(7, (App.view && App.view.me && App.view.me.max) || 7); // с Даром «Длинный стол» — 8
+  const byW = (W - 26) / (seats + 0.2 + (seats - 1) * 0.1); // между карточками — не меньше 0,1 ширины, чтобы кружки соседей не слипались
+  const cw = Math.max(54, Math.min(168, byH, byW, (W - 26 - (seats - 1) * g0) / seats));
   const gap = Math.max(g0, Math.round(cw * 0.1));
   let hw = cw * hk;
   if (hand > 7) hw = Math.min(hw, (W - 26 - (hand - 1) * gap) / (hand + 0.1));
@@ -430,7 +431,7 @@ function cardTap(from, u) {
   const blood = from === 'shop' ? bloodOf(m, me) : 0; // Кровь: цена — здоровьем героя
   const poor = blood ? me.hp <= blood : me.gold < cost;
   const price = blood ? `${blood}${glyph('i_heart')}` : `${cost}${glyph('i_gold')}`;
-  const room = m.sp || hasRoom(me.board);
+  const room = m.sp || hasRoom(me.board, me.max);
   const noRoom = !room && (from === 'shop' || from === 'hand') ? '<p class="hint">На столе нет места.</p>' : '';
   const canMerge = card.merge && me.board.length > 0 && !busy;
   const outB = from === 'shop' && me.buyMax && (me.buys || 0) >= me.buyMax; // покупки на этот ход кончились

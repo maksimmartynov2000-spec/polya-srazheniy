@@ -88,7 +88,8 @@ function layoutFight() {
   const W = el.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight) - 2 * px(cs.columnGap) - Math.max(76, wide('.fh')) - wide('.fctl') - 8;
   const H = el.clientHeight - 30;
   const gap = H < 430 ? 6 : 10;
-  const byW = (W - 6 * gap) / 7.2; // кружки атаки и здоровья чуть выступают за край карточки
+  const seats = Math.max(7, ...FX.rows.map((l) => l.length)); // с Даром «Длинный стол» бывает 8
+  const byW = (W - (seats - 1) * gap) / (seats + 0.2); // кружки атаки и здоровья чуть выступают за край карточки
   const byH = (H / 2 - 30) / 1.28;
   const cw = Math.max(48, Math.min(168, byW, byH));
   el.style.setProperty('--cw', cw.toFixed(1) + 'px');
@@ -745,7 +746,7 @@ async function heroStrike(F) {
   const port = $(loserMe ? '#fhMe .hp-port' : '#fhOpp .hp-port');
   const hpEl = $(loserMe ? '#hpMe' : '#hpOpp');
   if (!port) return;
-  const shooters = $$('.card', rowEl(f.w)).slice(0, 7);
+  const shooters = $$('.card', rowEl(f.w)).slice(0, 8);
   if (!shooters.length) return;
   await W8(160);
   sfx('whoosh');

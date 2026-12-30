@@ -107,7 +107,9 @@ const TERMS = [
 ];
 
 // ---------- условия, помощники ----------
-const hasRoom = (list) => list.length < RULES.maxBoard;
+const hasRoom = (list, max) => list.length < (max || RULES.maxBoard);
+// мест на столе игрока: семь, с Даром «Длинный стол» (и знамением «Большой пир») — восемь
+const boardMax = (P) => RULES.maxBoard + (P && (P.perks || []).includes('g_board') ? 1 : 0);
 const sacLeft = (R, m) => { const t = R.left(m); return t && R.sacrifice(t) ? t : null; };
 const needBoard = (P) => (P.board.length ? '' : 'Нужно существо на столе');
 const spShop = (P) => (P.shop.some((x) => !x.sp) ? '' : 'В витрине нет существ');

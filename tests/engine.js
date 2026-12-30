@@ -536,7 +536,7 @@ console.log('Двойные и Наёмники:');
 }
 // каждое существо: выставить, продать, сыграть бой — без ошибок, пул сходится
 {
-  let bad = 0; const ALLC = E.CARD_LIST.filter((c) => !c.token && !c.id.startsWith('t_')); ok(ALLC.length === 225, `Существ в игре: ${ALLC.length}`);
+  let bad = 0; const ALLC = E.CARD_LIST.filter((c) => !c.token && !c.id.startsWith('t_')); ok(ALLC.length === 228, `Существ в игре: ${ALLC.length}`);
   for (const [i, c] of ALLC.entries()) for (const g of [0, 1]) {
     try {
       const { G, P } = soloT(500 + i * 2 + g); P.board = []; P.hand = []; P.tier = 4; P.grave = ['nv_giant'];
@@ -1094,6 +1094,168 @@ console.log('Аудит карт (22.12.2026):');
     E.poolReturn && Q.disc.forEach((x) => E.poolReturn(H, x)); H.pool.dw_miner = 3; Q.disc = null; E.discover(H, Q, { tribe: 'cn' });
     ok(/ или другое$/.test(Q.discT), `Раскопки: осталось одно — «${Q.discT}»`);
   }
+}
+
+console.log('Версия 44: Дары, Подвиги, реликвии, знамения, «В начале боя» ещё раз, память о бое:');
+{
+  const clean = (P) => { P.board = []; P.hand = []; P.perks = []; P.quest = null; P.choice = null; P.choiceQ = []; P.disc = null; P.discQ = []; P.relq = []; P.bank = 0; P.owe = null; P.won = 0; P.streak = 0; };
+  const sd = (board, o) => Object.assign({ board, tier: 1, hero: null }, o || {});
+  const next = (G) => { for (const p of G.players) p.ready = true; resolveRound(G); };
+  // пустых наград не бывает: все пары «задача + награда», много партий и ходов
+  {
+    let bad = [], own = 0, none = 0, n = 0; const rs = new Set(), qs = new Set();
+    for (let s = 0; s < 400; s++) {
+      const { G, P } = soloT(20000 + s, 'odin'); clean(P);
+      const id = POOL_IDS.find((x) => CARD[x].tribe === G.tribes[s % 5] && !CARD[x].tribe2 && !x.startsWith('t_'));
+      if (s % 4) put(G, P, id, 0); else put(G, P, 'ne_kraken', 0);
+      E.offerQuests(G, P);
+      const o = P.choice.opts, tr = o.filter((x) => E.PERK[x.r].tr);
+      for (const x of o) { n++; rs.add(x.r); qs.add(x.id); if (E.QUEST[x.id].ev === 'tier' && ['g_tier', 'p_up'].includes(x.r)) bad.push(x.id + '+' + x.r); if (E.PERK[x.r].lv !== (x.d === 1 ? 1 : 2)) bad.push('ступень ' + x.r); }
+      if (new Set(o.map((x) => x.r)).size !== 3) bad.push('повтор награды');
+      if (s % 4) { if (tr.length === 1 && E.PERK[tr[0].r].tr === G.tribes[s % 5]) own++; } else if (!tr.length) none++;
+    }
+    eq(bad, [], 'Подвиги: награда не бесполезна при своей задаче, без повторов');
+    ok(own === 300 && none === 100, `Подвиги: ровно одна из трёх наград — своей фракции (${own} из 300), без фракции — все общие (${none} из 100)`);
+    ok(E.QUEST_LIST.filter((q) => !q.tr).every((q) => qs.has(q.id)) && E.PERK_LIST.filter((p) => !p.tr).every((p) => rs.has(p.id)), `Подвиги: выпадают все общие задачи и награды (${qs.size}, ${rs.size})`);
+  }
+  // Дары: бесполезное сейчас не предлагается
+  {
+    const bad = []; const seen = new Set();
+    for (let s = 0; s < 300; s++) {
+      const { G, P } = soloT(21000 + s, 'odin'); clean(P);
+      P.tier = s % 2 ? 6 : 4; P.perks = ['g_board', 'g_two', 'p_first', 'p_save'];
+      P.quest = { id: 'q_win', n: 0, need: 4, r: 'g_door', done: 0 };
+      if (s % 3) put(G, P, 't_guard', 0);
+      E.offerBoons(G, P, 1 + (s % 2 ? 1 : 0));
+      for (const o of P.choice.opts) {
+        seen.add(o.id);
+        if (['g_board', 'g_two', 'p_first', 'p_save', 'g_door', 'g_soc', 'g_dr'].includes(o.id) || (P.tier === 6 && ['g_tier', 'p_up'].includes(o.id)) || (!P.board.length && ['p_twin', 'g_copy', 'g_touch'].includes(o.id))) bad.push(o.id);
+      }
+      if (!P.choice.opts.some((o) => o.cost <= 1) || new Set(P.choice.opts.map((o) => o.id)).size !== 4) bad.push('цена или повтор');
+    }
+    eq([...new Set(bad)], [], 'Дары: ни повторов, ни бесполезных, один — за 0–1');
+  }
+  // Дары по одному
+  const T = (seed, perks, f) => { const { G, P } = soloT(seed, 'odin'); clean(P); P.pw = 0; P.perks = perks; f(G, P); };
+  T(22001, ['g_tier'], (G, P) => { P.perks = []; P.tier = 6; const g = P.gold; E.grantPerk(G, P, 'g_tier'); ok(P.tier === 6 && P.gold === g + 8, 'Лестница в небо на высшем уровне: 8 золотых'); });
+  T(22002, ['g_board'], (G, P) => {
+    for (let i = 0; i < 7; i++) put(G, P, 't_guard', 1);
+    const x = put(G, P, 'ne_kraken', 0, P.hand), r = act(G, 0, { t: 'play', u: x.u }), y = put(G, P, 'ne_briar', 0, P.hand);
+    ok(r.ok && P.board.length === 8 && !act(G, 0, { t: 'play', u: y.u }).ok && viewFor(G, 0).me.max === 8 && E.fightSide(G, P).max === 8, 'Длинный стол: восьмое существо встаёт, девятое — нет');
+    const b = (max) => ev(runCombat(sd([dummy(0, 1, { dr: ['skel'], kw: { taunt: 1 } })].concat(Array.from({ length: 7 }, () => dummy(1, 90))), { max }), sd([dummy(5, 99)]), 3), 'sum').length;
+    ok(b(8) >= 1, 'Длинный стол в бою: на место погибшего призыв встаёт');
+  });
+  T(22003, ['g_two'], (G, P) => {
+    const p0 = poolTotal(G);
+    put(G, P, 'ne_kraken', 0, P.hand); put(G, P, 'ne_kraken', 0, P.hand); E.checkTriple(G, P);
+    ok(P.hand.length === 1 && P.hand[0].g && poolTotal(G) === p0, 'Кузница близнецов: золотое из двух, пул сходится');
+    P.hand = []; put(G, P, 'tk_hito', 0); put(G, P, 'tk_hito', 0); E.checkTriple(G, P);
+    ok(P.board.length === 2, 'Кузница близнецов: призванные — по-прежнему из трёх');
+  });
+  T(22004, [], (G, P) => {
+    const a = put(G, P, 't_guard', 0), b = put(G, P, 'ne_kraken', 0); b.atk = 40; b.hp = 41; b.kw.wind = 1; const p0 = poolTotal(G);
+    E.grantPerk(G, P, 'g_copy');
+    const c = P.hand[0];
+    ok(c && c.id === 'ne_kraken' && c.atk === 40 && c.hp === 41 && c.kw.wind && c.u !== b.u && poolTotal(G) === p0, 'Зеркало короля: точная копия лучшего, пул сходится');
+    c.kw.poison = 1; ok(!b.kw.poison, 'Зеркало короля: копия — отдельное существо');
+    P.hand = Array.from({ length: 10 }, () => E.mkMinion(G, 'ne_briar', 1)); E.grantPerk(G, P, 'g_copy');
+    ok(P.hand.length === 10 && P.owe.length === 1, 'Зеркало короля: рука полна — копия ждёт'); P.hand.pop(); E.payCards(G, P);
+    ok(P.hand.length === 10 && P.hand[9].id === 'ne_kraken' && !P.owe.length, 'Зеркало короля: место появилось — копия в руке');
+    void a;
+  });
+  T(22005, [], (G, P) => { const a = put(G, P, 'ne_kraken', 0); a.atk += 3; E.grantPerk(G, P, 'g_touch'); ok(a.g === 1 && a.atk === 2 * CARD.ne_kraken.atk + 3 && a.hp === 2 * CARD.ne_kraken.hp, 'Золотое касание: карта вдвое, усиления остались'); });
+  T(22006, [], (G, P) => { const a = put(G, P, 'ne_kraken', 0); E.grantPerk(G, P, 'p_twin'); ok(P.hand.length === 1 && P.hand[0].id === 'ne_kraken' && !P.hand[0].g, 'Брат-близнец: обычная копия крайнего левого'); void a; });
+  T(22007, [], (G, P) => { put(G, P, 't_guard', 0); E.grantPerk(G, P, 'g_relic'); ok(P.choice && P.choice.k === 'relic' && P.choice.lv === 3 && P.choice.opts.length === 3 && act(G, 0, { t: 'choose', i: 0 }).ok && P.relq.length === 1 && act(G, 0, { t: 'relic', u: P.board[0].u }).ok && P.board[0].rel[0].lv === 3, 'Сокровище предков: выбрали и надели великую реликвию'); });
+  T(22008, ['p_spfree'], (G, P) => { P.spFree = 1; P.gold = 0; const u = G.uid++; P.shop.push({ u, id: 'sp_coin' in E.SPELL ? 'sp_coin' : E.SPELL_LIST.find((x) => x.cost > 0 && !x.item && !x.hid).id, sp: 1 }); const v = viewFor(G, 0).me.spCost[u]; ok(v === 0 && act(G, 0, { t: 'buy', u }).ok && P.gold === 0 && !P.spFree, 'Ученик чародея: первое заклинание бесплатно, дальше — за деньги'); });
+  T(22009, ['p_save'], (G, P) => { put(G, P, 't_guard', 0); P.gold = 5; P.board[0].hp = 500; next(G); eq(P.gold - P.maxGold, 3, 'Глиняная копилка: 3 золотых перешли'); });
+  T(22010, ['g_door'], (G, P) => { let k = 0; P.tier = 3; for (let i = 0; i < 20; i++) { E.rollShop(G, P, true); if (P.shop.some((x) => !x.sp && CARD[x.id].tier === 4)) k++; } eq(k, 20, 'Задняя дверь: в каждой витрине существо уровнем выше'); });
+  T(22011, ['g_will'], (G, P) => { const a = put(G, P, 't_guard', 0), b = put(G, P, 'ne_kraken', 0); b.atk += 7; b.hp += 5; const a0 = a.atk, h0 = a.hp; act(G, 0, { t: 'sell', u: b.u }); eq([a.atk - a0, a.hp - h0], [7, 5], 'Наследство: усиления проданного — крайнему левому'); });
+  T(22012, ['g_trip'], (G, P) => { const a = put(G, P, 't_guard', 0), a0 = a.atk; for (let i = 0; i < 3; i++) put(G, P, 'ne_kraken', 0, P.hand); E.checkTriple(G, P); eq(a.atk - a0, 4, 'Праздник мастеров: собрали золотое — всем +4/+4'); });
+  T(22013, ['p_bless', 'g_war'], (G, P) => {
+    const a = put(G, P, 't_guard', 0), b = put(G, P, 't_guard', 0); a.hp = b.hp = 900; a.atk = b.atk = 900; P.tier = 4; P.hp = 30;
+    next(G); // победа: молитва +4/+4 крайнему левому, Знамя войны +1/+1 всем
+    const w = P.won, x = P.board.map((m) => m.atk - 900);
+    if (w) eq(x, [5, 1], 'Утренняя молитва (+уровень) и Знамя войны (+1 за победу)');
+    next(G); next(G); if (P.won && P.streak === 3) eq(P.board[1].atk - 900, 1 + 2 + 3, 'Знамя войны: за серию — +1, +2, +3');
+  });
+  T(22014, ['p_mix'], (G, P) => { P.board = []; const a = put(G, P, 'nv_giant', 0), b = put(G, P, 'dw_wall', 0), c = put(G, P, 'ne_kraken', 0), s0 = [a.atk, b.atk, c.atk]; E.perkFx(G, P, 'sot'); eq([a.atk - s0[0], b.atk - s0[1], c.atk - s0[2]], [2, 2, 0], 'Круглый стол: по одному существу каждой фракции'); });
+  T(22015, ['p_wall'], (G, P) => {
+    P.armor = 0; P.hp = 30; P.board = []; const id = E.nextOpp(G, 0), o = G.players.find((p) => p.pid === id); o.board = [E.mkMinion(G, 'ne_kraken', 0)]; o.board[0].hp = 99; o.tier = 4; o.bot = 0; next(G);
+    const f = G.fights.find((x) => x.a === 0 || x.b === 0); ok(!f || f.dmg < 1 || 30 - P.hp === Math.max(1, f.dmg - 3), `Подъёмный мост: урон на 3 меньше (${f && f.dmg} → ${30 - P.hp})`);
+  });
+  // бой
+  {
+    const cry = dummy(0, 90), big = () => m('ne_kraken', { atk: 1, hp: 500 }), zaps = (r) => ev(r, 'zap').filter((e) => e.s === 0 && e.f).length;
+    const foe = () => [dummy(0, 9999)];
+    const n = (b, perk) => zaps(runCombat(sd(b, perk ? { perk } : {}), sd(foe()), 4));
+    eq(n([big()]), 2, 'Кракен: два удара в начале боя');
+    eq(n([big(), m('ne_trumpet', { atk: 0 })]), 4, 'Полковой трубач: «В начале боя» ещё раз');
+    eq(n([big(), m('ne_trumpet', { atk: 0, g: 1 })]), 6, 'Золотой трубач: ещё 2 раза');
+    eq(n([big(), m('ne_trumpet', { atk: 0 }), m('ne_trumpet', { atk: 0 })], { soc: 1 }), 8, 'Два трубача и «Королевские трубы»: 1 + 2 + 1');
+    eq(n([m('ne_kraken', { atk: 1, hp: 500, g: 1 }), m('ne_trumpet', { atk: 0 })]), 6, 'Золотой Кракен и трубач: 1 + 1 + 1');
+    const dbl = runCombat(sd([m('ne_double'), m('ne_trumpet', { atk: 0 })]), sd([m('ne_kraken', { atk: 50, hp: 50 })]), 4); eq(ev(dbl, 'xf').length, 1, 'Двойник и трубач: превращается один раз'); void cry;
+    // свитки и дыхание трубач не повторяет
+    const scr = runCombat(sd([dummy(1, 500, { sc: ['sc_fire'] }), m('ne_trumpet', { atk: 0 })]), sd(foe()), 4); eq(ev(scr, 'read').length, 1, 'Свитки трубач не повторяет');
+  }
+  {
+    // усиления, полученные в бою
+    const v = m('ne_veteran', { hp: 500 }), r = runCombat(sd([v]), sd([dummy(1, 60)]), 2), p = r.perm[0][v.u];
+    eq(p, { a: 5, h: 5 }, 'Закалённый ветеран: сохраняет не больше +5/+5');
+    const vg = m('ne_veteran', { hp: 500, g: 1 }), rg = runCombat(sd([vg]), sd([dummy(1, 160)]), 2); eq(rg.perm[0][vg.u], { a: 10, h: 10 }, 'Золотой ветеран: до +10/+10');
+    const x = dummy(1, 99), c = m('ne_chron', { atk: 0 }), ar = m('ne_veteran', { hp: 300 }), r2 = runCombat(sd([ar, c, x]), sd([dummy(0, 900)]), 2);
+    eq(r2.perm[0][ar.u], { a: 8, h: 8 }, 'Ветеран и Летописец: пределы складываются'); ok(!r2.perm[0][x.u], 'Летописец: кто не усилился — без прибавки');
+    const y = dummy(5, 99), r3 = runCombat(sd([y], { perk: { mem: 4, slay: 1 } }), sd([dummy(0, 1), dummy(0, 1), dummy(0, 1)]), 2);
+    eq(r3.perm[0][y.u], { a: 3, h: 3 }, 'Боевой клич: +1/+1 навсегда за убийство, с «Памятью клинка» дважды не считается');
+    const z = m('ne_veteran', { atk: 1, hp: 1 }), r4 = runCombat(sd([z]), sd([dummy(9, 90)]), 1); ok(!r4.perm[0][z.u] || r4.perm[0][z.u].a <= 5, 'Ветеран погиб — без ошибок');
+  }
+  {
+    const first = (pa, pb, s) => runCombat(sd([dummy(3, 9)], { perk: pa }), sd([dummy(3, 9), dummy(3, 9)], { perk: pb }), s);
+    const r = first({ first: 1 }, null, 1), a1 = ev(r, 'att')[0], me = r.log[0].b[0][0].u, i = r.log.indexOf(a1), hits = r.log.slice(i, r.log.indexOf(ev(r, 'att')[1])).filter((e) => e.e === 'hit');
+    ok(a1.u === me && hits.length === 1 && hits[0].u !== me, 'Право первого удара: ходит первым и без ответного урона');
+    ok(ev(first({ first: 1 }, { first: 1 }, 1), 'att')[0].u !== me, 'Право первого удара у обоих: первым — у кого больше существ');
+    const R = m('ne_briar', { atk: 7, hp: 70 }), q = runCombat(sd([dummy(0, 1)], { perk: { res: 1 }, res: R }), sd([dummy(9, 30)]), 1), k = ev(q, 'sum');
+    ok(k.length === 1 && k[0].m.u === R.u && ev(q, 'att').some((e) => e.u === R.u) && q.w === 0, 'Последний резерв: вышел из руки и сразу атаковал'); eq(E.fightStats(q.log).amb, [0, 0], 'Последний резерв — не Засада');
+  }
+  {
+    // реликвии
+    const w = (id, lv) => ({ rel: [{ id, lv }] });
+    const b = dummy(9, 99, w('r_banner', 2)), n = dummy(0, 99), r = runCombat(sd([b, n]), sd([dummy(0, 1)]), 1); eq([r.perm[0][b.u], r.perm[0][n.u]], [{ a: 2, h: 2 }, { a: 2, h: 2 }], 'Боевое знамя: за убийство ему и соседу навсегда');
+    const t = dummy(1, 99, w('r_thief', 1)), r1 = runCombat(sd([t]), sd([dummy(3, 9), dummy(30, 9)]), 1); eq(ev(r1, 'buf')[0].atk, 20, 'Перчатка вора: половина наибольшей атаки, не больше 10');
+    const s = dummy(1, 99, w('r_skull', 1)), r2 = runCombat(sd([dummy(0, 1), dummy(0, 1), dummy(0, 1), dummy(0, 1), s]), sd([dummy(9, 200)]), 1); eq((r2.perm[0][s.u] || {}).a, 3, 'Череп предка: навсегда, три раза за бой');
+    const c = dummy(1, 9, w('r_crownw', 2)), r3 = runCombat(sd([c, dummy(0, 5), dummy(0, 5)]), sd([dummy(0, 5)]), 1); eq(ev(r3, 'buf')[0].atk, 5, 'Корона полководца: +2/+2 за каждое другое');
+    const o = dummy(1, 9, w('r_boots', 1)), r4 = runCombat(sd([dummy(1, 9), o]), sd([dummy(1, 9), dummy(1, 9), dummy(1, 9)]), 1); eq(ev(r4, 'att')[0].u, o.u, 'Сапоги гонца: атакует раньше всех');
+    const h = dummy(1, 9, Object.assign(w('r_chain', 1), { kw: { shield: 1, wind: 1 } })), g = dummy(1, 9), r5 = runCombat(sd([h, g]), sd([dummy(1, 9)]), 1); ok(['shield', 'wind'].every((k) => ev(r5, 'kw').some((e) => e.u === g.u && e.k === k && e.v)), 'Цепь побратимов: соседу — те же свойства');
+    const bk = m('ne_veteran', Object.assign({ hp: 500 }, w('r_book', 2))), r6 = runCombat(sd([bk]), sd([dummy(1, 900)]), 2); eq(r6.perm[0][bk.u], { a: 13, h: 13 }, 'Летопись битв: предел +8/+8 складывается с Ветераном');
+  }
+  T(22020, [], (G, P) => {
+    const a = put(G, P, 't_guard', 0), b = put(G, P, 't_guard', 0); a.rel = [{ id: 'r_totem', lv: 2 }, { id: 'r_quill', lv: 1 }]; b.rel = [{ id: 'r_loot', lv: 1 }];
+    const x = put(G, P, 't_cry', 0, P.hand), a0 = a.atk, b0 = b.atk; act(G, 0, { t: 'play', u: x.u }); ok(a.atk + b.atk - a0 - b0 === 3 && x.atk === CARD.t_cry.atk + 2, 'Тотем рода: носителю и выставленному +2/+2');
+    x.kw.poison = 1; act(G, 0, { t: 'sell', u: x.u }); ok(b.kw.poison === 1, 'Кошель мародёра: свойства проданного');
+    const a1 = a.atk; E.castSpell(G, P, E.SPELL_LIST.find((s) => !s.tg && !s.can && !s.item && !s.hid).id, null); ok(a.atk > a1, 'Перо чародея: после заклинания');
+    a.rel = [{ id: 'r_shoe', lv: 2 }]; b.rel = []; a.hp = 900; a.atk = 900; P.bank = 0; next(G); if (P.won) eq(P.gold - P.maxGold, 2, 'Счастливая подкова: 2 золотых');
+  });
+  // задачи Подвигов
+  const Q = (seed, id, f) => T(seed, [], (G, P) => { const q = E.QUEST[id]; P.quest = { id, n: 0, need: q.n, r: 'p_armor', done: 0 }; put(G, P, 't_guard', 0); f(G, P); ok(P.quest.done, `Подвиг «${q.name}» выполняется (${P.quest.n} из ${P.quest.need})`); ok(perkN(P, 'p_armor') === 1, `Подвиг «${q.name}»: награда`); });
+  Q(23001, 'q_zero', (G, P) => { for (let i = 0; i < 4; i++) { P.gold = 0; P.hp = 30; next(G); } });
+  Q(23002, 'q_sell4', (G, P) => { for (let i = 0; i < 3; i++) act(G, 0, { t: 'sell', u: put(G, P, 'ne_kraken', 0).u }); });
+  Q(23003, 'q_mix', (G, P) => { for (const id of ['nv_giant', 'dw_wall', 'va_bat', 'rb_robber']) put(G, P, id, 0); next(G); });
+  Q(23004, 'q_hold', (G, P) => { for (const id of ['nv_giant', 'dw_wall', 'va_bat', 'rb_robber']) put(G, P, id, 0, P.hand); next(G); });
+  Q(23005, 'q_cryT', (G, P) => { for (let i = 0; i < 3; i++) act(G, 0, { t: 'play', u: put(G, P, 't_cry', 0, P.hand).u }); });
+  Q(23006, 'q_kws', (G, P) => { P.board[0].kw = { taunt: 1, shield: 1, wind: 1, poison: 1, thorns: 1, regen: 1 }; next(G); });
+  Q(23007, 'q_titan', (G, P) => { P.board[0].atk = 25; next(G); });
+  const wins = (G, P, k) => { for (let i = 0; i < k && !P.quest.done && G.phase === 'recruit'; i++) { for (const p of G.players) if (p.pid && p.alive) { p.hp = 30; p.armor = 0; } P.hp = 10; P.tier = 6; P.board.forEach((m) => { m.atk = 900; m.hp = 900; }); next(G); } };
+  Q(23008, 'q_dmg', (G, P) => wins(G, P, 12)); Q(23009, 'q_proud', (G, P) => wins(G, P, 6)); Q(23010, 'q_foes', (G, P) => wins(G, P, 14));
+  // знамения
+  const om = (id) => { const G = newGame({ seed: 705, players: NAMES8(), tribes: E.TRIBE_IDS.slice(), mods: { o: 1 }, omen: id }); act(G, 0, { t: 'hero', id: G.players[0].heroOpts[0] }); return G; };
+  for (const [id, pk] of [['o_feast', 'g_board'], ['o_twins', 'g_two'], ['o_trumpet', 'g_soc'], ['o_scars', 'g_mem']]) ok(om(id).players.every((p) => perkN(p, pk) === 1), `${E.OMEN[id].name}: у всех «${E.PERK[pk].name}»`);
+  { const G = om('o_auction'), P = G.players[0]; G.round = 4; P.hp = 30; next(G); ok(P.shop.filter((x) => x.g).length === 1, 'Королевский аукцион: одно золотое в витрине'); }
+  { const G = om('o_mirror'), P = G.players[0]; G.round = 5; P.hp = 30; P.board = []; P.hand = []; put(G, P, 'ne_kraken', 0); next(G); ok(P.hand.some((x) => x.id === 'ne_kraken'), 'Зеркальный бал: копия лучшего в руке'); }
+  // гости: каждое предложение выполняется
+  for (const id of ['puppeteer', 'gilder', 'antiquary']) for (const i of [0, 1]) T(24000, [], (G, P) => {
+    G.guest = id; P.gold = 10; put(G, P, 'ne_kraken', 0); const p0 = poolTotal(G); E.offerGuest(G, P);
+    const r = act(G, 0, { t: 'choose', i }), d = E.GUEST[id].deals[i];
+    ok(r.ok && P.gold === 10 - d.cost, `Гость: «${d.name}» — ${r.err || 'выполнено'}`); if (!P.disc) eq(poolTotal(G), p0, `Гость: «${d.name}» — пул сходится`);
+  });
 }
 
 unfix();

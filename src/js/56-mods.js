@@ -14,13 +14,16 @@ const PERK_GLYPH = {
   p_gold: 'i_gold', g_gold: 'i_gold', p_sell: 'i_gold', p_roll: 'i_roll', g_roll: 'i_roll', p_shield: 'k_shield', g_shield: 'k_shield',
   p_bless: 'i_heart', g_eot: 'i_heart', p_up: 'i_up', g_tier: 'i_up', p_armor: 'i_armor', g_armor: 'i_armor',
   p_find: 'i_boon', p_tribe: 'i_boon', g_golden: 'i_boon', p_war: 'k_wind', g_war: 'k_wind', g_cry: 'k_fx', g_dr: 'k_dr',
+  p_twin: 'rl_mirror', p_spfree: 'rl_mark', p_first: 'rl_sword', p_res: 'rl_wings', p_wall: 'rl_tower', p_save: 'rl_loot', p_mix: 'rl_shield',
+  g_board: 'i_up', g_two: 'rl_anvil', g_copy: 'rl_mirror', g_touch: 'rl_ring', g_relic: 'i_relic', g_disc: 'i_boon', g_door: 'rl_lantern', g_will: 'rl_crownw', g_trip: 'rl_crown', g_soc: 'rl_horn', g_mem: 'rl_book',
 };
 // Дар фракции — знак фракции
 const perkGlyph = (id) => glyph(PERK[id] && PERK[id].tr ? 't_' + PERK[id].tr : PERK_GLYPH[id] || 'i_boon');
 // сложность Подвига
 const QUEST_D = { 1: 'Лёгкая', 2: 'Средняя', 3: 'Трудная' };
 const questD = (d) => (d ? `<i class="qd qd${d}">${QUEST_D[d]}</i>` : '');
-const questGold = (g) => (g ? ` и <b>+${g}</b>${glyph('i_gold')}` : '');
+// награда текстом: «Название — что даёт»; золото за трудную задачу — перед точкой, а не после неё
+const rewardText = (id, g) => `<b>${esc(PERK[id].name)}</b>${g ? ` и <b>${g}</b>${glyph('i_gold')}` : ''} — ${esc(PERK[id].text)}`;
 // знамения партии (первое и, с 8-го хода, второе) и Дары, которые они дали всем — не личные
 const omensOf = (v) => [v.omen, v.omen2].filter(Boolean);
 function ownPerks(v, perks) {
@@ -72,6 +75,10 @@ function modsSheet(v) {
     const next = v.round < 6 ? 'Малые Дары — в начале 6-го хода, великие — 9-го.' : v.round < 9 ? 'Великие Дары — в начале 9-го хода.' : '';
     if (next) h += `<p class="muted">${next}</p>`;
   }
+  if (v.mods && !v.mods.r) { // реликвии бывают и без своего переключателя: награда за Подвиг, Антиквар
+    for (const x of me.relq || []) h += `<div class="modrow due">${relicGlyph(x.id)}<div><b>«${esc(RELIC[x.id].name)}» ждёт</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`;
+    for (const m of relicHolders(me)) for (const x of m.rel) h += `<div class="modrow">${relicGlyph(x.id)}<div><b>«${esc(RELIC[x.id].name)}» — ${esc(CARD[m.id].name)}</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`;
+  }
   if (v.mods && v.mods.r) {
     const next = RELIC_ROUNDS.find((x) => x > v.round || (x === v.round && me.choice && me.choice.k === 'relic'));
     h += `<div class="modrow">${glyph('i_relic')}<div><b>Реликвии</b><span>На ${RELIC_ROUNDS.join(', ')}-м ходу — одна из трёх, бесплатно. Надевается на существо и остаётся с ним до конца партии, в том числе в золотом.${next ? ` Следующая — на ${next}-м ходу.` : ''}</span></div></div>`;
@@ -107,10 +114,10 @@ function omenRows(v) {
 }
 // строка Подвига: задача, прогресс, награда
 function questRow(q) {
-  const Q = QUEST[q.id], R = PERK[q.r];
+  const Q = QUEST[q.id];
   return `<div class="modrow${q.done ? ' done' : ''}">${glyph('i_quest')}<div><b>Подвиг «${esc(Q.name)}»${q.done ? ' — выполнен' : ''}${questD(q.d)}</b><span>${esc(questText(Q, q.need))}</span>`
     + `<div class="qbar"><i style="width:${Math.round(100 * q.n / q.need)}%"></i><em>${q.n} из ${q.need}</em></div>${Q.ev === 'streak' && !q.done ? '<span class="muted">Победы подряд — считается нынешняя серия.</span>' : ''}`
-    + `<span class="rw">Награда: <b>${esc(R.name)}</b> — ${esc(R.text)}${questGold(q.g)}</span></div></div>`;
+    + `<span class="rw">Награда: ${rewardText(q.r, q.g)}</span></div></div>`;
 }
 // модуль у соперника (окно игрока): Подвиг, Дары, реликвии на его столе в последнем бою
 function oppModsHTML(v, p, b) {
@@ -147,8 +154,8 @@ function showChoice(v) {
     }
     if (relic) return `<button type="button" class="chopt" data-i="${i}">${relicGlyph(o)}<div><b>${esc(RELIC[o].name)}</b><span>${esc(relicText(o, c.lv))}</span></div></button>`;
     if (quest) {
-      const Q = QUEST[o.id], R = PERK[o.r];
-      return `<button type="button" class="chopt" data-i="${i}">${glyph('i_quest')}<div><b>${esc(Q.name)}${questD(o.d)}</b><span>${esc(questText(Q, o.n))}</span><span class="rw">${perkGlyph(o.r)}<b>${esc(R.name)}</b> — ${esc(R.text)}${questGold(o.g)}</span></div></button>`;
+      const Q = QUEST[o.id];
+      return `<button type="button" class="chopt" data-i="${i}">${glyph('i_quest')}<div><b>${esc(Q.name)}${questD(o.d)}</b><span>${esc(questText(Q, o.n))}</span><span class="rw">${perkGlyph(o.r)}${rewardText(o.r, o.g)}</span></div></button>`;
     }
     const P0 = PERK[o.id];
     return `<button type="button" class="chopt${P0.tr ? ' tribe' : ''}" data-i="${i}"${o.cost > me.gold ? ' data-poor="1"' : ''}>${perkGlyph(o.id)}<div><b>${esc(P0.name)}${P0.tr ? `<i class="qd tr">${esc(TRIBES[P0.tr].name)}</i>` : ''}</b><span>${esc(P0.text)}</span></div><span class="ccost">${goldCost(o.cost)}</span></button>`;

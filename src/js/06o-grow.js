@@ -56,8 +56,21 @@ const GUEST_LIST = [
     { name: 'Эликсир силы', cost: 3, text: 'Атака вашего крайнего правого существа удваивается, но прибавка — не больше 12.', why: needOnBoard, run(R, P) { const m = P.board[P.board.length - 1]; R.buff(m, Math.min(12, m.atk), 0); }, bot: (G, P) => (P.board.length ? Math.min(12, P.board[P.board.length - 1].atk) * 0.35 : 0) },
   ] },
   { id: 'mentor', name: 'Старый наставник', text: 'Молча оглядел ваше войско и вздохнул.', deals: [
-    { name: 'Урок для слабых', cost: 0, text: 'Ваше существо с самым низким уровнем получает +3/+3.', why: needOnBoard, run(R, P) { R.buff(P.board.reduce((b, m) => (b && CARD[b.id].tier <= CARD[m.id].tier ? b : m), null), 3, 3); }, bot: () => 1.6 },
-    { name: 'Урок для всех', cost: 4, text: 'Все ваши существа получают +2/+2.', why: needOnBoard, run(R, P) { for (const m of P.board) R.buff(m, 2, 2); }, bot: (G, P) => 0.8 * P.board.length },
+    { name: 'Урок для слабых', cost: 0, text: 'Ваше существо с самым низким уровнем получает +N/+N, где N — номер хода.', why: needOnBoard, run(R, P) { R.buff(P.board.reduce((b, m) => (b && CARD[b.id].tier <= CARD[m.id].tier ? b : m), null), R.G.round, R.G.round); }, bot: (G) => 0.8 + 0.18 * G.round },
+    { name: 'Урок для всех', cost: 4, text: 'Все ваши существа получают прибавку к атаке и здоровью — половину уровня вашей таверны (с округлением вверх).', why: needOnBoard, run(R, P) { const n = Math.ceil(P.tier / 2); for (const m of P.board) R.buff(m, n, n); }, bot: (G, P) => 0.4 * Math.ceil(P.tier / 2) * P.board.length },
+  ] },
+  { id: 'puppeteer', name: 'Кукольник', text: 'Одна из кукол подозрительно похожа на вас.', deals: [
+    { name: 'Кукла-двойник', cost: 6, text: 'В вашу руку попадает точная копия вашего самого сильного существа — со всеми усилениями.', why: (G, P) => needOnBoard(G, P) || needInHand(G, P), run(R, P, G) { oweCard(G, P, snap(strongest(P.board)), 1); }, bot: (G, P) => 2 + 0.16 * sum([strongest(P.board)].filter(Boolean), (m) => m.atk + m.hp) },
+    { name: 'Подмена', cost: 1, text: 'Каждое существо в вашей витрине меняется на другое — уровнем выше вашей таверны (на высшем — того же).', why: (G, P) => (P.shop.some((m) => !m.sp) ? '' : 'Витрина пуста'),
+      run(R, P, G) { const nt = nextTier(G, P); for (const m of P.shop.filter((x) => !x.sp)) { const id = poolPick(G, (c) => c.tier === nt); if (id) shopSwap(G, P, m, id); } }, bot: (G, P) => (P.gold > 3 ? 2.6 : 0) },
+  ] },
+  { id: 'gilder', name: 'Позолотчик', text: 'Блестит весь — от бровей до сапог.', deals: [
+    { name: 'Сусальное золото', cost: 7, text: 'Ваше крайнее левое обычное существо становится золотым.', why: (G, P) => (P.board.some((m) => !m.g && inPool(m.id)) ? '' : 'Нет обычного существа'), run(R, P, G) { gild(G, P, P.board.find((m) => !m.g && inPool(m.id))); }, bot: (G, P) => 2.5 + 0.9 * sum(P.board.filter((m) => !m.g && inPool(m.id)).slice(0, 1), (m) => CARD[m.id].tier) },
+    { name: 'Золотая пыль', cost: 1, text: 'Случайное существо в вашей витрине становится золотым. Купить его можно за обычную цену.', why: (G, P) => (P.shop.some((m) => !m.sp && !m.g) ? '' : 'В витрине нет обычных существ'), run(R, P, G) { gild(G, P, R.rand(P.shop.filter((m) => !m.sp && !m.g))); }, bot: (G, P) => (P.gold > 3 ? 4 : 0) },
+  ] },
+  { id: 'antiquary', name: 'Антиквар', text: 'Сдувает пыль и клянётся, что вещь подлинная.', deals: [
+    { name: 'Реликвия без ярлыка', cost: 4, text: 'Выберите одну из трёх реликвий и наденьте её на своё существо.', run(R, P, G) { offerRelics(G, P, G.round >= 11 ? 2 : 1); }, bot: () => 4.2 },
+    { name: 'Дар не глядя', cost: 3, text: 'Вы получаете случайный малый Дар навсегда.', run(R, P, G) { grantPerk(G, P, R.rand(perkPool(G, P, 1)).id, 'guest'); }, bot: (G) => (G.round < 9 ? 4 : 2.6) },
   ] },
   // гости фракций (tr): заходят, только если хотя бы одна из двух есть в партии; их дела полезны любому столу
   { id: 'carver', tr: ['cn', 'no'], name: 'Сказитель рун', text: 'Чертит углём на столешнице и бормочет старые клятвы.', deals: [
