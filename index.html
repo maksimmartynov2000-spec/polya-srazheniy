@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-30·3a8e4a76">
+<meta name="app-build" content="2026-12-30·67a30aec">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -1914,7 +1914,7 @@ CARD_LIST.push(
     fx: { play(R, m, n) { const t = R.rand(R.P.hand.filter((x) => !x.sp && !isAmb(x))); if (t) { R.give(t, 'amb'); R.buff(t, 4 * n, 4 * n); } } } },
   { id: 'rb_avenger', name: 'Лесной мститель', tribe: 'rb', tier: 3, atk: 6, hp: 7, kw: ['amb'], text: 'Выходя из Засады, прибавляет себе атаку погибшего, на место которого вышел.', gtext: 'Выходя из Засады, прибавляет себе атаку и здоровье погибшего, на место которого вышел.',
     fx: { amb(C, s, m, n, d) { if (d && !m.cnt) { m.cnt = 1; C.buff(m, d.atk, m.g ? Math.max(0, d.mhp || 0) : 0); } } } },
-  { id: 'rb_poison', name: 'Отравитель', tribe: 'rb', tier: 4, atk: 4, hp: 4, kw: ['amb', 'poison'], gkw: ['wind'], text: '' },
+  { id: 'rb_poison', name: 'Отравитель', tribe: 'rb', tier: 4, atk: 5, hp: 5, kw: ['amb', 'poison'], gkw: ['wind'], text: '' },
   { id: 'rb_chiefess', name: 'Атаманша', tribe: 'rb', tier: 4, atk: 8, hp: 9, text: '<b>В начале хода:</b> кладёт в вашу руку Головореза {3}/{2} с Засадой.',
     fx: { sot(R) { R.toHand('tk_thug'); } } },
   { id: 'rb_fence', name: 'Скупщик краденого', tribe: 'rb', tier: 4, atk: 6, hp: 7, text: 'Когда ваше существо что-то крадёт, оба навсегда получают +{2}/+{2}.', gtext: 'Когда ваше существо что-то крадёт, оба навсегда получают +4/+4.',
