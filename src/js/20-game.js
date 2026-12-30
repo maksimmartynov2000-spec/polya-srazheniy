@@ -255,7 +255,9 @@ function recruitCtx(G, P, src) {
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
     buff(t, a, h) {
-      if (!t || !(a || h)) return;
+      if (!t) return;
+      a = Math.min(a, STAT_MAX - t.atk); h = Math.min(h, STAT_MAX - t.hp);
+      if (!(a || h)) return;
       t.atk += a; t.hp += h;
       if (!P.flash.includes(t.u)) P.flash.push(t.u);
       L({ t: t.u, k: 'buff', a, h });
@@ -1434,7 +1436,7 @@ function resolveRound(G) {
     // что бой изменил навсегда, Кладбище, Дракон-скопидом; свитки прочитаны, драконы снова голодны
     [[A, 0], [B, 1]].forEach(([X, s]) => {
       if (!X || !res.perm) return;
-      for (const u of Object.keys(res.perm[s])) { const m = X.board.concat(X.hand).find((x) => x.u === +u), d = res.perm[s][u]; if (m) { m.atk += d.a; m.hp += d.h; } }
+      for (const u of Object.keys(res.perm[s])) { const m = X.board.concat(X.hand).find((x) => x.u === +u), d = res.perm[s][u]; if (m) { m.atk = Math.min(STAT_MAX, m.atk + d.a); m.hp = Math.min(STAT_MAX, m.hp + d.h); } }
       X.grave = res.grave[s];
       { const keep = X.board.some((m) => CARD[m.id].keepScroll); for (const m of X.board) { delete m.fed; if (!keep) delete m.sc; } }
       if (X.won) { const hd = moreFrom(G, X.board, 'pe_hoarder'); if (hd) X.bank = (X.bank || 0) + 3 * hd; }

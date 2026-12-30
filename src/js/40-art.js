@@ -12,6 +12,11 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 // здоровье на экране не бывает меньше нуля (в партии минус остаётся: по нему считаются места)
 const hpShow = (n) => Math.max(0, n);
+// атака и здоровье на карточке: роста без потолка хватает и на тысячи — с пяти знаков пишем «12к». Настоящее число — в data-v (stOf)
+const stShow = (n) => (n > 9999 ? Math.floor(Math.min(n, STAT_MAX) / 1000) + 'к' : String(hpShow(n)));
+const stCls = (n) => (n > 999 ? ' n4' : n > 99 ? ' n3' : '');
+const stOf = (el, w) => { const a = el && el.querySelector('.st.' + w); return a ? +a.dataset.v : NaN; };
+const setSt = (el, w, n) => { const a = el && el.querySelector('.st.' + w); if (!a) return; a.dataset.v = n; a.textContent = stShow(n); a.classList.toggle('n3', n > 99 && n <= 999); a.classList.toggle('n4', n > 999); };
 
 // вымпел с уровнем таверны
 const tierFlag = (t) => `<div class="tier${t >= 7 ? ' t7' : ''}" title="Уровень таверны: ${t}"><b>${t}</b></div>`;
@@ -121,8 +126,8 @@ function cardHTML(m, opts) {
     // двойное существо — второй знак рядом и рамка двух цветов
     + (c.tribe2 ? `<div class="trb t2 tr-${c.tribe2}">${glyph('t_' + c.tribe2)}</div>` : '')
     + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
-    + `<div class="st atk${m.atk > 99 ? ' n3' : ''}${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${m.atk}</div>`
-    + `<div class="st hp${m.hp > 99 ? ' n3' : ''}${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${hpShow(m.hp)}</div>`
+    + `<div data-v="${m.atk}" class="st atk${stCls(m.atk)}${m.atk > base.atk ? ' up' : m.atk < base.atk ? ' down' : ''}">${stShow(m.atk)}</div>`
+    + `<div data-v="${m.hp}" class="st hp${stCls(m.hp)}${m.hp > base.hp ? ' up' : m.hp < base.hp ? ' down' : ''}">${stShow(m.hp)}</div>`
     // цена: скидка (золотом) или Кровь (здоровьем героя)
     + (opts.blood ? `<div class="scost cheap blood" title="Цена: ${opts.blood} здоровья героя">${opts.blood}${glyph('i_heart')}</div>` : opts.cost != null ? `<div class="scost cheap">${opts.cost}</div>` : '')
     + '</div>';
