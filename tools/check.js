@@ -1538,6 +1538,46 @@ async function counters() {
 }
 
 // свой выбор фракций: окно «Новая партия», рейтинговая партия, комната
+// «Версия 44»: восемь мест на столе (таверна и бой), тексты наград, окно на iPhone с экрана «Домой», новые знаки
+async function bonus() {
+  console.log('Новые Дары и Подвиги на экране:');
+  const SIZES = [[852, 393], [667, 375], [393, 852], [375, 667], [1194, 834], [834, 1194], [1440, 900]];
+  const one = async ([w, h]) => {
+    const { ctx, page, errs } = await open(w, h), nm = `${w}×${h}`;
+    await page.evaluate(() => { startSolo(); const G = App.ctrl.G; G.mods = { q: 1, b: 1, o: 1, r: 1, h: 1, g: 1 }; App.ctrl.act({ t: 'hero', id: G.players[0].heroOpts[0], pw: 0 }); closeSheet();
+      const P = G.players[0]; G.omen = null; P.choice = null; P.disc = null; P.perks = ['g_board', 'g_soc']; P.tier = 6; P.hp = 30; G.round = 9;
+      const ids = ['ne_veteran', 'ne_trumpet', 'ne_chron', 'ne_kraken', 'ne_briar', 'nv_giant', 'dw_wall', 'va_bat'];
+      P.board = ids.map((id) => { const m = mkMinion(G, id, 0); m.atk = 24; m.hp = 38; return m; }); P.hand = ids.slice(0, 5).map((id) => mkMinion(G, id, 0));
+      const o = G.players[nextOpp(G, 0)] || G.players[1]; o.perks = ['g_board']; o.board = ids.map((id) => { const m = mkMinion(G, id, 0); m.atk = 20; m.hp = 45; return m; });
+      closeSheet(); App.update(); });
+    await sleep(1500); await page.evaluate(() => { closeSheet(); }); await sleep(400);
+    const inRow = (sel) => page.evaluate((sel) => {
+      const c = [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect()), out = [];
+      c.forEach((a, i) => { if (a.left < -1 || a.right > innerWidth + 1 || a.top < -1 || a.bottom > innerHeight + 1) out.push('за краем ' + i); c.forEach((b, j) => { if (j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) out.push(`${i} и ${j} друг на друге`); }); });
+      return [c.length, out.slice(0, 4), Math.round(Math.min(...c.map((x) => x.width)))];
+    }, sel);
+    const t = await inRow('#zBoard .card'); ok(t[0] === 8 && !t[1].length, `${nm}: восемь существ на столе помещаются (${t[2]} px) ${t[1].join('; ')}`); await shot(page, `bn-tav-${w}x${h}`);
+    // окно Подвига: награды с золотом, без «. и +4»
+    await page.evaluate(() => { const P = App.ctrl.G.players[0]; P.choice = { k: 'quest', opts: [{ id: 'q_zero', n: 4, r: 'p_res', d: 1 }, { id: 'q_kws', n: 6, r: 'g_two', d: 2 }, { id: 'q_t6', n: 6, r: 'g_war', d: 3, g: 4 }] }; App.choiceMin = null; App.update(); });
+    await until(page, () => document.querySelectorAll('#sheet .chopt').length === 3, null, 3000); await sleep(700);
+    const tx = await page.evaluate(() => document.querySelector('#sheet').textContent);
+    ok(!/[.)]\s*и\s*\+?\d/.test(tx) && /Знамя войны и 4/.test(tx), `${nm}: золото за трудный Подвиг — рядом с названием награды`); await layout(page, `${nm}: окно Подвига`); await shot(page, `bn-quest-${w}x${h}`);
+    if (w === 393) { // iPhone с экрана «Домой»: страница короче экрана, окно лежит отдельным листом
+      const g = await page.evaluate(() => { document.documentElement.classList.add('sgap'); const s = document.querySelector('#sheet'), b = s.getBoundingClientRect(), c = getComputedStyle(s); const r = [innerHeight - b.bottom, b.left, innerWidth - b.right, parseFloat(c.borderBottomLeftRadius)]; return r; });
+      ok(g[0] >= 4 && g[1] >= 4 && g[2] >= 4 && g[3] > 10, `${nm}: окно на iPhone с экрана «Домой» не обрезается о нижнюю полоску (${g.map(Math.round)})`); await shot(page, 'bn-sgap'); await page.evaluate(() => document.documentElement.classList.remove('sgap'));
+    }
+    await page.evaluate(() => { const P = App.ctrl.G.players[0]; P.choice = null; P.relq = []; closeSheet(); App.update(); App.ctrl.act({ t: 'ready' }); });
+    const f = await until(page, () => App.screen === 'fight' && document.querySelectorAll('#fMine .card').length >= 8, null, 20000); await page.evaluate(() => document.getAnimations().forEach((x) => { try { x.finish(); } catch (e) { /* бесконечные */ } })); await sleep(60);
+    const a = await inRow('#fMine .card, #fOpp .card'); ok(f && a[0] >= 15 && !a[1].length, `${nm}: в бою ряды по восемь помещаются (${a[0]}, ${a[2]} px) ${a[1].join('; ')}`); await shot(page, `bn-fight-${w}x${h}`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  for (let i = 0; i < SIZES.length; i += 3) await Promise.all(SIZES.slice(i, i + 3).map(one));
+  // у каждого Дара, реликвии и Подвига есть знак и текст; справочник их показывает
+  const { ctx, page, errs } = await open(1194, 834);
+  const no = await page.evaluate(() => PERK_LIST.filter((p) => !p.tr && !PERK_GLYPH[p.id]).map((p) => p.id).concat(Object.values(PERK_GLYPH).filter((g) => !GLYPH[g]), RELIC_LIST.filter((x) => !GLYPH['rl_' + x.id.slice(2)]).map((x) => x.id)));
+  ok(!no.length, `у каждого Дара и реликвии свой знак ${no.join(', ')}`); ok(!errs.length, `без ошибок JS ${errs.join('; ')}`); await ctx.close();
+}
+
 async function pick() {
   console.log('Свой выбор фракций:');
   const one = async (w, h, scheme) => {
@@ -1764,7 +1804,7 @@ async function look() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, daily };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, daily };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();

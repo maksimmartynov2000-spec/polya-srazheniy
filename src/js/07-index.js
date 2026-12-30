@@ -22,13 +22,15 @@ const POOL_IDS = CARD_LIST.filter((c) => !c.token).map((c) => c.id);
 function hasDr(m) { return !!(CARD[m.id].fx.dr || (m.dr && m.dr.length)); }
 
 // Золотое существо: его срабатывающие эффекты срабатывают ещё раз с теми же числами; остальные числа {k} — вдвое
+// свойства карты; у золотой — ещё и её золотые (gkw)
+const cardKw = (id, g) => { const c = CARD[id]; return g && c.gkw ? c.kw.concat(c.gkw) : c.kw; };
 const fxCard = (c) => Object.keys(c.fx).length > 0;
 
 // текст карты с учётом золота
 function cardText(id, golden) {
   const c = CARD[id];
   if (golden && c.gtext) return c.gtext;
-  if (golden && c.flat) return c.text; // повтор ничего не добавляет: золотое — только вдвое крепче
+  if (golden && c.gkw) return (c.text || '') + `<i>Золотое: ещё и ${c.gkw.map((k) => KW[k].name).join(', ')}.</i>`;
   if (golden && fxCard(c)) return (c.text || '').replace(/\{(\d+)\}/g, (_, k) => k) + ' <i>Золотое: срабатывает ещё раз.</i>';
   return (c.text || '').replace(/\{(\d+)\}/g, (_, k) => String(golden ? 2 * k : +k));
 }

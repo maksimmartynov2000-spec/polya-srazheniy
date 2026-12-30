@@ -42,7 +42,7 @@ const SHORT_NAME = {
   rb_avenger: 'Мститель', rb_poison: 'Отрава', rb_fence: 'Скупщик', rb_king: 'Вор-король', rb_keeper: 'Казна', rb_storm: 'Гроза',
   va_fledgling: 'Новичок', va_bat: 'Мышь', va_servant: 'Слуга', va_hound: 'Чёрный пёс', va_countess: 'Графиня', va_singer: 'Певица', va_nurse: 'Сиделка', va_lady: 'Леди', va_fencer: 'Фехтун',
   va_coffin: 'Гроб', va_knight: 'Кровавый', va_count: 'Граф', va_baron: 'Барон', va_queen: 'Ночь', va_ancient: 'Древний', va_first: 'Прародич', va_ball: 'Бал', tk_vamp: 'Вампир',
-  rp_builder: 'Строитель', ne_seeker: 'Искатель', ne_bog: 'Слизень', ne_dawn: 'Звонарь', ne_dusk: 'Фонарщик', rp_arena: 'Арена', no_norns: 'Пряхи', ne_briar: 'Исполин', rp_mimic: 'Мимик',
+  rp_builder: 'Строитель', ne_seeker: 'Искатель', ne_bog: 'Слизень', ne_dawn: 'Звонарь', ne_dusk: 'Фонарщик', ne_veteran: 'Ветеран', ne_trumpet: 'Трубач', ne_chron: 'Летописец', rp_arena: 'Арена', no_norns: 'Пряхи', ne_briar: 'Исполин', rp_mimic: 'Мимик',
   ne_jack: 'Умелец',
   dd_ulf: 'Шкура', dd_icegolem: 'Льдина', dd_raider: 'Береговик', dd_bonewyrm: 'Костезмей', dd_wraith: 'Мертвец', dd_graverob: 'Гробокоп', dd_hex: 'Метла', dd_bloodwitch: 'Алхимичка',
   dd_minewitch: 'Рудничная', dd_wolfwitch: 'Оборотница', dd_spelldrake: 'Дракомаг', dd_scarlet: 'Алый маг', dd_dwarfsmith: 'Латник', dd_stonedrake: 'Каменный', dd_silver: 'Ювелир',

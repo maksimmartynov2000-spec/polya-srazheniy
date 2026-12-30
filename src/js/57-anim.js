@@ -1001,7 +1001,7 @@ function eotSummon(v, x, board, src, fast, ms) {
   const zb = $('#zBoard');
   if (!fin || !zb || board.some((y) => y.u === x.t)) return Promise.resolve();
   const c = CARD[fin.id], k = fin.g ? 2 : 1;
-  const m = Object.assign(clone(fin), { atk: c.atk * k, hp: c.hp * k, kw: Object.fromEntries(c.kw.map((q) => [q, 1])), dr: [], rel: [], eq: [] });
+  const m = Object.assign(clone(fin), { atk: c.atk * k, hp: c.hp * k, kw: Object.fromEntries(cardKw(fin.id, fin.g).map((q) => [q, 1])), dr: [], rel: [], eq: [] });
   // место — как на столе после хода: перед первым из тех, кто там стоит правее
   const order = v.me.board.map((y) => y.u), pos = order.indexOf(x.t);
   const nextU = board.map((y) => y.u).find((u) => order.indexOf(u) > pos);

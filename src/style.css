@@ -499,6 +499,8 @@ input { -webkit-user-select: text; user-select: text; }
 :root { --tend: #1B1008; --sab: env(safe-area-inset-bottom); }
 /* телефон с экрана «Домой»: страница короче экрана на высоту строки состояния — нижний отступ уже есть (45-ui, screenGap) */
 :root.sgap { --sab: 0px; }
+/* там же окно снизу не достаёт до края экрана — пусть лежит на столе целым листом, а не обрезается о полоску */
+@media (max-width: 699px) and (orientation: portrait) { :root.sgap .sheet { bottom: 6px; width: calc(100% - 12px); border-radius: 22px; } }
 html { background: var(--tend); }
 body { background: none; }
 body.ingame { overflow: hidden; position: fixed; inset: 0; }

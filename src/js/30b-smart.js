@@ -102,7 +102,7 @@ function smartTurn(G, P) {
       const host = best(P.board, (x) => x.atk + x.hp + (x.kw.wind ? x.atk : 0)).m;
       if (go({ t: 'play', u: m.u, onto: host.u })) return true;
     }
-    if (!hasRoom(P.board)) return false;
+    if (!hasRoom(P.board, boardMax(P))) return false;
     return go({ t: 'play', u: m.u, at: playSpot(G, P, m) });
   };
 
@@ -123,13 +123,13 @@ function smartTurn(G, P) {
     if (inHand.length) {
       const h = best(inHand, (m) => val(m) + (m.g ? 100 : 0));
       if (playMinion(h.m)) continue;
-      const w = hasRoom(P.board) ? null : outFor();
+      const w = hasRoom(P.board, boardMax(P)) ? null : outFor();
       if (w && !CARD[h.m.id].merge && val(h.m) > w.v + 1) { weak = null; if (go({ t: 'sell', u: w.m.u })) continue; }
     }
     // что купить: выигрыш существа — против пустого места или против самых слабых на столе
     const canBuy = buysLeft(G, P) > 0;
     const cost = buyCost(P);
-    const taken = P.board.length + inHand.length, room = taken < RULES.maxBoard;
+    const taken = P.board.length + inHand.length, room = taken < boardMax(P);
     const need = sw(P, 'need') + sw(P, 'needL') * phase;
     let pick = null, gain = -1, pc = cost; // pick: кого берём (m) и кого ради него продаём (out)
     if (canBuy && P.hand.length < RULES.maxHand) for (const m of mins()) {
@@ -177,7 +177,7 @@ function smartTurn(G, P) {
   function freezeGain() {
     const b = best(mins(), (m) => val(m, true));
     if (!b) return -1;
-    const full = P.board.length + P.hand.filter((m) => !m.sp && !isAmb(m)).length >= RULES.maxBoard, w = P.board.length ? worst().v : 0;
+    const full = P.board.length + P.hand.filter((m) => !m.sp && !isAmb(m)).length >= boardMax(P), w = P.board.length ? worst().v : 0;
     return full ? b.v - w - sw(P, 'need') - sw(P, 'needL') * phase - sw(P, 'freeze') : b.v - w - sw(P, 'freezeR');
   }
   if (!P.frozen && freezeGain() > 0) go({ t: 'freeze' });
