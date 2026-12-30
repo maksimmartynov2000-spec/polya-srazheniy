@@ -1732,7 +1732,7 @@ CARD_LIST.push(
     fx: { soc(C, s, m, n) { const l = C.alive(s).filter((x) => eqN(x)); if (!l.length) return; C.trig(m); for (const t of l) C.buff(t, eqN(t) * n, eqN(t) * n); } } },
   { id: 'mg_dealer', name: 'Продавец доспехов', tribe: 'me', tier: 4, atk: 5, hp: 7, text: 'Когда вы надеваете вещь, вы получаете 1 золотой (не больше 2 за ход).',
     gtext: 'Когда вы надеваете вещь, вы получаете 1 золотой. <i>Золотое: срабатывает ещё раз — до 4 золотых за ход.</i>',
-    fx: { equip(R, m) { const r0 = R.G.round; if (m.egr !== r0) { m.egr = r0; m.egn = 0; } if (m.egn < (m.g ? 4 : 2)) { m.egn++; R.gold(1); } } } },
+    fx: { equip(R, m) { const r0 = R.G.round; if (m.egr !== r0) { m.egr = r0; m.egn = 0; } if (m.egn < (m.g ? 4 : 2)) { m.egn++; R.gold(1); } else R.capped(m); } } },
   { id: 'rp_copyist', name: 'Мастер-подражатель', tribe: 'me', tier: 4, atk: 3, hp: 4, text: '<b>Клич:</b> надевает на себя копии вещей (не больше трёх) другого вашего существа, у которого их больше всего.',
     fx: { play(R, m) { const t = R.others(m).reduce((b, x) => (eqN(x) > (b ? eqN(b) : 0) ? x : b), null); if (t) for (const q of (t.eq || []).slice(0, 3)) R.equip(m, q.id); } } },
   { id: 'mg_elder', name: 'Старшина гильдии', tribe: 'me', tier: 5, atk: 5, hp: 6, text: '<b>Клич:</b> на каждом вашем существе одна обычная вещь становится отличной (ещё +3/+3).', gtext: '<b>Клич:</b> все обычные вещи на ваших существах становятся отличными (каждая — ещё +3/+3).',
@@ -1787,7 +1787,7 @@ CARD_LIST.push(
   { id: 'pe_manydiv', name: 'Двуглавый дракон', tribe: 'pe', tier: 4, atk: 5, hp: 6, breath2: 1, text: '<b>Клич:</b> поглощает случайное существо из витрины. Дышит дважды.', gtext: '<b>Клич:</b> поглощает два случайных существа из витрины. Дышит трижды.',
     fx: { play(R, m) { R.consume(m); } }, bv: (x) => 1.5 + (x.shop ? 3 : 0) },
   { id: 'rp_hoard', name: 'Хранитель клада', tribe: 'pe', tier: 4, atk: 6, hp: 8, kw: ['taunt'], text: 'После того как ваше существо что-то поглотило, вы получаете {1} золотой (не больше {2} за ход).', gtext: 'После того как ваше существо что-то поглотило, вы получаете 2 золотых (не больше 4 за ход).',
-    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 4 : 2)) { m.hn++; R.gold(1); } } } },
+    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 4 : 2)) { m.hn++; R.gold(1); } else R.capped(m); } } },
   { id: 'pe_whitediv', name: 'Белый дракон', tribe: 'pe', tier: 5, atk: 6, hp: 8, text: 'Ваши существа, поглощая, получают и свойства поглощённого (Провокацию, Щит, Яд…).', gtext: 'Ваши существа, поглощая, получают и свойства поглощённого (Провокацию, Щит, Яд…), а числа — целиком, а не половину.' },
   { id: 'pe_knight', name: 'Красный дракон', tribe: 'pe', tier: 5, atk: 7, hp: 8, text: '<b>Клич:</b> поглощает самое сильное существо витрины.',
     fx: { play(R, m) { R.consume(m, 'best'); } } },
@@ -2036,7 +2036,7 @@ CARD_LIST.push(
   { id: 'dd_hex', name: 'Колдунья на метле', tribe: 'az', tribe2: 'ce', tier: 4, atk: 3, hp: 3, text: '<b>Клич:</b> приносит в жертву ваше существо слева от себя — применяет два случайных заклинания.',
     fx: { play(R, m) { const t = R.left(m); if (t && R.sacrifice(t)) { R.castRandom(); R.castRandom(); } } } },
   { id: 'dd_bloodwitch', name: 'Кровавая ведьма', tribe: 'va', tribe2: 'az', tier: 3, atk: 3, hp: 5, text: 'После вашей жертвы ваш герой восстанавливает {1} здоровье (не больше {2} за ход).', gtext: 'После вашей жертвы ваш герой восстанавливает 2 здоровья (не больше 4 за ход).',
-    fx: { sacr(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 4 : 2) && R.heal(1)) m.hn++; } } },
+    fx: { sacr(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn >= (m.g ? 4 : 2)) R.capped(m); else if (R.heal(1)) m.hn++; } } },
   { id: 'dd_minewitch', name: 'Рудничная ведьма', tribe: 'cn', tribe2: 'az', tier: 3, atk: 3, hp: 5, kw: ['stone'], text: '<b>Жертва:</b> два случайных ваших существа без Каменной кожи получают её.',
     fx: { gone(R, m) { for (const t of someOf(R, R.others(m, noStone), 2)) R.give(t, 'stone'); } } },
   { id: 'dd_wolfwitch', name: 'Ведьма-волчица', tribe: 'in', tribe2: 'az', tier: 3, atk: 3, hp: 4, kw: ['were'], text: 'После вашей жертвы получает +{1}/+{1}.',
@@ -2057,7 +2057,7 @@ CARD_LIST.push(
   { id: 'dd_silver', name: 'Кровавый ювелир', tribe: 'me', tribe2: 'va', tier: 5, atk: 6, hp: 7, text: '<b>В начале боя:</b> ваши существа с вещами получают Вампиризм.', gtext: '<b>В начале боя:</b> ваши существа с вещами получают Вампиризм и Щит.',
     fx: { soc(C, s, m) { const l = C.alive(s).filter((x) => eqN(x) && (noLeech(x) || (m.g && !x.kw.shield))); if (!l.length) return; C.trig(m); for (const t of l) { if (noLeech(t)) C.give(t, 'leech'); if (m.g && !t.kw.shield) C.give(t, 'shield'); } } }, bv: (x) => 5 * x.mates.filter((y) => eqN(y) && noLeech(y)).length },
   { id: 'dd_forgedrake', name: 'Дракон-кузнец', tribe: 'me', tribe2: 'pe', tier: 4, atk: 5, hp: 6, text: 'Первый раз за ход, когда ваше существо что-то поглотило, куёт случайную вещь.', gtext: 'Первые два раза за ход, когда ваше существо что-то поглотило, куёт случайную вещь.',
-    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 2 : 1)) { m.hn++; R.forgeRand(); } } }, bv: (x) => Math.min(6, x.left) * (x.tr('pe') ? 1 : 0.2) },
+    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 2 : 1)) { m.hn++; R.forgeRand(); } else R.capped(m); } }, bv: (x) => Math.min(6, x.left) * (x.tr('pe') ? 1 : 0.2) },
   { id: 'dd_fence', name: 'Беглый подмастерье', tribe: 'me', tribe2: 'rb', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> куёт Плащ (Скрытность и +1/+1).',
     fx: { play(R) { R.forge('it_cloak'); } } },
   // Оборотни, Разбойники, Вампиры
@@ -3650,8 +3650,9 @@ function moonSet(G, P) { P.moon = isMoon(G, P) ? 1 : 0; }
 // жертва m идёт в Котёл (Чёрный кот — за двоих)
 function potAdd(G, P, m) {
   P.pot = P.pot || [];
-  for (let k = potSlots(m); k > 0; k--) P.pot.push({ id: m.id, a: m.atk, h: m.hp, ...(m.g ? { g: 1 } : {}) });
-  fxLog(P, { s: m.u, k: 'pot', n: P.pot.length, need: potNeed(P) });
+  const d = potSlots(m);
+  for (let k = d; k > 0; k--) P.pot.push({ id: m.id, a: m.atk, h: m.hp, ...(m.g ? { g: 1 } : {}) });
+  fxLog(P, { s: m.u, k: 'pot', n: P.pot.length, need: potNeed(P), d });
 }
 // в Котле хватает жертв и в руке есть место — зелье готово: половина суммы чисел жертв, их свойства и фракции
 // now — сварить из того, что есть
@@ -3753,7 +3754,10 @@ function discover(G, P, spec) {
 }
 
 // ---------- контекст эффектов во время найма ----------
-// src — кто действует (номер существа или 'hero'): для показа лучей «кто кого усилил» (P.fxl)
+// src — кто действует (номер существа или 'hero'): для показа лучей «кто кого усилил» (P.fxl).
+// В журнал пишется только то, что действительно случилось: экран по нему же и меняет числа (fxHold в 57-anim),
+// поэтому у записи должна быть вся прибавка (a, h, n), а записей «ничего не изменилось» быть не должно.
+// Почему не сработало — отдельными записями: full (здоровье героя полное), cap (предел за ход), lost (рука полна)
 function fxLog(P, o) { (P.fxl = P.fxl || []).push(o); }
 function recruitCtx(G, P, src) {
   const r = gameRng(G);
@@ -3764,12 +3768,12 @@ function recruitCtx(G, P, src) {
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
     buff(t, a, h) {
-      if (!t) return;
+      if (!t || !(a || h)) return;
       t.atk += a; t.hp += h;
       if (!P.flash.includes(t.u)) P.flash.push(t.u);
       L({ t: t.u, k: 'buff', a, h });
     },
-    give(t, k) { if (!t) return; t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
+    give(t, k) { if (!t || t.kw[k]) return; t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
     addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'dr' }); },
     // в конце хода золото уже не потратить — оно переходит на следующий ход
     gold(n) { if (P.late) { R.bank(n); return; } P.gold += n; L({ k: 'gold', n }); },
@@ -3777,7 +3781,7 @@ function recruitCtx(G, P, src) {
     // полнолуние для этого игрока — сегодня
     moon() { P.moonR = G.round; moonSet(G, P); L({ k: 'moon' }); },
     // Кладбище: положить карту (не призванную; такая уже есть — ничего) / забрать самую сильную
-    bury(id) { if (CARD[id].token) return; P.grave = P.grave || []; if (!P.grave.includes(id)) buryIn(P.grave, id); L({ k: 'bury', id, n: P.grave.length }); },
+    bury(id) { if (CARD[id].token) return; const g = P.grave = P.grave || [], n = g.length; if (g.includes(id)) return; buryIn(g, id); if (g.includes(id)) L({ k: 'bury', id, n: g.length, d: g.length - n }); },
     unbury() { return (P.grave || []).shift() || null; },
     // в Котёл, но со стола не уходит (Ритуальный нож)
     pot(t) { if (t) potAdd(G, P, t); },
@@ -3814,9 +3818,9 @@ function recruitCtx(G, P, src) {
     become(m, id, g) {
       poolReturn(G, { id: m.id, g: m.g });
       if (inPool(id)) G.pool[id] = (G.pool[id] || 0) - (g ? 3 : 1);
-      const n = mkMinion(G, id, g);
+      const n = mkMinion(G, id, g), a = n.atk - m.atk, h = n.hp - m.hp;
       m.id = id; m.atk = n.atk; m.hp = n.hp; m.g = n.g; m.kw = n.kw;
-      L({ t: m.u, k: 'turn', id });
+      L({ t: m.u, k: 'turn', id, a, h });
     },
     // здоровье героя: заплатить n (останется хотя бы 1 — иначе ничего) / восстановить (не выше полного); возвращают, сколько вышло
     bleed(n) {
@@ -3830,10 +3834,12 @@ function recruitCtx(G, P, src) {
     },
     heal(n) {
       const k = Math.min(n, RULES.hp - P.hp);
-      if (!(k > 0)) return 0;
+      if (!(k > 0)) { if (!(P.fxl || []).some((x) => x.k === 'full')) L({ k: 'full' }); return 0; }
       P.hp += k; L({ k: 'hheal', n: k });
       return k;
     },
+    // предел на этот ход исчерпан — экран скажет, почему карта не сработала
+    capped(m) { if (!(P.fxl || []).some((x) => x.k === 'cap' && x.t === m.u)) L({ t: m.u, k: 'cap' }); },
     // рука полна, карта пропала — экран скажет об этом
     noRoom() { L({ k: 'lost' }); return null; },
     // карта id (жетон) или случайное существо уровня tier — в руку; рука полна — ничего
@@ -3864,10 +3870,11 @@ function recruitCtx(G, P, src) {
       const own = (x) => (m.eq || []).some((e) => ITEM[e.id].kw === x) || (m.rel || []).some((e) => RELIC[e.id].kw === x);
       for (const x of cardKw(m.id, m.g)) if (!own(x)) delete m.kw[x];
       for (const x of cardKw(id, m.g)) m.kw[x] = 1;
+      const a0 = m.atk, h0 = m.hp;
       m.atk = Math.max(0, m.atk + (c.atk - old.atk) * k); m.hp = Math.max(1, m.hp + (c.hp - old.hp) * k);
       m.id = id;
       if (!P.flash.includes(m.u)) P.flash.push(m.u);
-      L({ t: m.u, k: 'turn', id });
+      L({ t: m.u, k: 'turn', id, a: m.atk - a0, h: m.hp - h0 });
     },
     // копии существ ids — в витрину (Лукан, Гретта): n случайных или по порядку
     offer(ids, n) {
@@ -4483,7 +4490,8 @@ function startRound(G) {
     P.maxGold = RULES.goldAt(G.round) + perkN(P, 'p_gold') + 2 * perkN(P, 'g_gold');
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc += omenOn(G, 'o_builders') ? 2 : 1;
-    P.used = false; P.usedN = 0; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
+    P.used = false; P.usedN = 0; P.sold = 0; P.ready = false; P.flash = [];
+    P.fxl = (P.fxl || []).filter((x) => x.k === 'quest' || x.k === 'perk'); // Подвиг, выполненный в бою: покажем в начале хода
     P.cheap = omenOn(G, 'o_fair') ? 1 : 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2;
     P.lastCry = null; P.late = false; P.cries = 0;
     P.spFree = perkN(P, 'p_spfree') ? 1 : 0;
@@ -7996,7 +8004,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 44;
+const APP_VER = 45;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -8257,6 +8265,9 @@ const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h
 
 // кнопка улучшения: «★2→3», цена — отдельно за чертой, чтобы уровень и цена не читались одним числом
 const tierLabel = (t, top) => `<span class="tnum"><i>★</i>${t}${t < top ? `<em>→${t + 1}</em>` : ''}</span>`;
+// здоровье с бронёй и золото с запасом — отдельно: показ эффектов меняет их по мере прилёта (drawPlayer в 57-anim)
+const hpbHTML = (me) => `${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}`;
+const goldHTML = (me) => `${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}`;
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
 // цена существа из витрины — от движка (скидка бывает не на всех)
@@ -8308,8 +8319,8 @@ function showGame(v) {
         <span class="sp"></span>
         ${modsBtnHTML(v)}
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(pow ? pow.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : (me.pwc ? `<small class="cnt">${me.pwc}</small>` : '<small>сила</small>')}</button>
-        <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
-        <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
+        <span class="tb hpb" title="Здоровье и броня">${hpbHTML(me)}</span>
+        <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${goldHTML(me)}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
@@ -8341,14 +8352,16 @@ function showGame(v) {
   $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
   if ($('#bState')) $('#bState').onclick = () => stateSheet(v);
   bindCards();
+  $('#tav').addEventListener('click', (e) => { if (App.sotWait && !drag && !e.target.closest('button, .card, [role="button"]')) { App.sotWait = 0; gameSheets(App.view); } });
   if ($('#bMods')) $('#bMods').onclick = () => modsSheet(v);
   gameSheets(v);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
 
 // окна поверх таверны: Раскопки, выбор Подвига, Дара или Реликвии, надеть реликвию, знамение.
-// В начале хода ждут, пока пройдут «Ход N» и показ «В начале хода» (App.sotWait, ставит animateTable):
-// иначе эффекты шли под окном и их не было видно (решение от 19.12.2026)
+// Ждут, пока закончится показ: в начале хода — «Ход N» и эффекты, после действия — его анимация (App.sotWait, ставит
+// animateTable): иначе эффекты шли под окном и их не было видно (решения от 19.12.2026 и 30.12.2026).
+// Ждать не хочется — коснуться пустого места стола
 function gameSheets(v) {
   if (App.sotWait || App.screen !== 'game' || !v || !v.me) return;
   const c = App.ctrl, me = v.me;
@@ -9262,7 +9275,7 @@ function fxKind(x) {
     case 'dr': return { c: '#B07CFF', icon: 'k_dr' };
     case 'gold': case 'free': case 'roll': case 'disc': return { c: '#F2B92E', icon: 'i_gold' };
     case 'bank': return { c: '#F2B92E', icon: 'i_bank' };
-    case 'lost': return { c: '#E0603A', icon: 'k_fx' };
+    case 'lost': case 'full': case 'cap': return { c: '#E0603A', icon: 'k_fx' };
     case 'cheap': return { c: '#5FD3A0', icon: 'i_cheap' };
     case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
     case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
@@ -9276,6 +9289,7 @@ function fxKind(x) {
     case 'equip': case 'fine': case 'set': return { c: '#D9934A', icon: 'i_item' };
     case 'bleed': return { c: '#D23A4C', icon: 'i_heart' };
     case 'hheal': return { c: '#6FE08A', icon: 'i_heart' };
+    case 'card': return { c: '#7FD07F', icon: 'i_up' };
     case 'egg': return { c: '#FF9A5A', icon: 't_pe' };
     case 'turn': case 'mirror': return { c: '#C8A2FF', icon: 'k_fx' };
     default: return { c: '#FFD24A', icon: 'k_fx' };
@@ -9380,24 +9394,16 @@ function animateTable(prev, v) {
     const turn = !!(prev && prev.round !== v.round);
     if (turn) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm); }
     // окна выбора ждут конца показа (gameSheets): сначала «Ход N» и эффекты начала хода, потом окно
-    const k = ++SOT_N, t0 = performance.now(), r0 = FXL_RUN;
-    App.sotWait = k;
-    const open = () => {
-      if (App.sotWait !== k) return;
-      if (App.screen !== 'game') { App.sotWait = 0; return; }
-      if (sheetOpen() || drag) { setTimeout(open, 400); return; } // человек сам открыл окно или тащит карточку — подождём
-      App.sotWait = 0;
-      gameSheets(App.view);
-    };
-    const end = () => setTimeout(open, Math.max(rm ? 150 : 250, (turn ? (rm ? 700 : 1250) : 0) - (performance.now() - t0)));
+    const r0 = FXL_RUN, end = sheetsWait(turn ? (rm ? 700 : 1250) : 0, rm ? 5000 : 9000);
     playFxl(me, null, rm ? 300 : 950, end); // «В начале хода» и сила героя — после того, как выложится витрина
     if (FXL_RUN === r0) end(); // показывать нечего
-    setTimeout(open, rm ? 5000 : 9000); // запасной путь: окно не ждёт дольше, даже если показ затянулся
     return;
   }
   const r1 = FXL_RUN;
-  const tgt = playFxl(me, prev, rm ? 150 : 320); // лучи: кто кого усилил
-  if (FXL_RUN !== r1) App.sotWait = 0; // новое действие оборвало показ начала хода — окно можно сразу
+  // окно выбора (Раскопки, Подвиг, Дар…) откроется, когда закончится показ этого действия; снова нарисовали тот же вид — ждём прежнего показа
+  let end = null;
+  const tgt = playFxl(me, prev, rm ? 150 : 320, () => end && end()); // лучи: кто кого усилил
+  const same = FXL_RUN === r1 && HOLD;
   const snd = {};
   const seen = new Set();
   const born = [];
@@ -9420,7 +9426,7 @@ function animateTable(prev, v) {
         if (p.zone === 'shop' && z === 'board' && !rm) setTimeout(() => { const c = ctr(el); fxRing(c.x, c.y + c.r.height * 0.3, c.r.width * 1.1, 'rgba(255,215,120,.85)', 520); }, 380);
       }
       const atk = +($('.st.atk', el) || {}).textContent, hp = +($('.st.hp', el) || {}).textContent;
-      if (p.id === el.dataset.id && (atk > p.atk || hp > p.hp) && !tgt.has(u)) {
+      if (p.id === el.dataset.id && (atk > p.atk || hp > p.hp) && !tgt.has(u) && !same) {
         const c = ctr(el);
         setTimeout(() => {
           fxFloat(c.x, c.y, `+${atk - p.atk}/+${hp - p.hp}`, 'buf', 1100);
@@ -9451,7 +9457,7 @@ function animateTable(prev, v) {
   // остальные новые: витрина — выкладывается, в руке — появляется со вспышкой
   let k = 0;
   for (const el of born) {
-    if (el.dataset.done) continue;
+    if (el.dataset.done || el.style.visibility === 'hidden') continue; // ещё летит — появится, когда долетит (fxHold)
     if (zoneOf(el) === 'shop') { dealIn(el, k++, rm); snd.deal = (snd.deal || 0) + 1; }
     else {
       if (zoneOf(el) === 'board') snd.play = 1; else snd.hand = 1;
@@ -9462,13 +9468,14 @@ function animateTable(prev, v) {
     }
   }
   // проданные улетают в таверну, старая витрина уходит вниз
+  const fresh = FXL_RUN !== r1;
   const sacd = new Set((me.fxl || []).filter((x) => x.k === 'sac').map((x) => String(x.t)));
   const spells = new Set((me.fxl || []).filter((x) => x.k === 'spell').map((x) => String(x.s)));
   const merged = new Map((me.fxl || []).filter((x) => x.k === 'merge').map((x) => [String(x.s), x.t]));
-  for (const x of me.fxl || []) if (x.k === 'eat') merged.set(String(x.e), x.t); // поглощённое влетает в того, кто поглотил
+  for (const x of me.fxl || []) if (x.k === 'eat') sacd.add(String(x.e)); // поглощённое ждёт на своём месте, пока до него дойдёт показ
   for (const [u, p] of prev.cards) {
     if (seen.has(u)) continue;
-    if (sacd.has(u) || spells.has(u)) p.used = true; // их показывает журнал эффектов
+    if (sacd.has(u) || spells.has(u)) { p.used = true; if (fresh && sacd.has(u) && HOLD) HOLD.ghost.set(u, cardClone(p.el, p.r)); } // их показывает журнал эффектов
     else if (merged.has(u)) { const t = tavCard(merged.get(u)); if (t) { p.used = true; fxFly(p.el, p.r, ctr(t), rm ? 220 : 520, 0.5); } }
   }
   for (const p of gone) {
@@ -9483,7 +9490,7 @@ function animateTable(prev, v) {
     }
   }
   // золото
-  const dg = me.gold - prev.gold, gb = $('#game .goldb');
+  const dg = me.gold - (HOLD ? holdSum(HOLD, 'gold') : 0) - prev.gold, gb = $('#game .goldb');
   if (dg && gb) {
     const c = ctr(gb);
     fxFloat(c.x, c.y + 6, (dg > 0 ? '+' : '−') + Math.abs(dg), dg > 0 ? 'coin' : 'spend', 1000);
@@ -9512,6 +9519,11 @@ function animateTable(prev, v) {
   }
   // сила героя (если её действие не попало в журнал — просто вспышка у портрета)
   if (prev.pcan && me.power && me.power.active && !me.power.can && !(me.fxl || []).some((x) => x.s === 'hero')) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'));
+  // окна ждут: сколько длится само действие (переезд карточки, золотая тройка, улучшение таверны) и показ эффектов
+  if (!same) {
+    const busy = rm ? (born.length || gone.length ? 250 : 0) : snd.golden ? 1500 : me.tier > prev.tier ? 1100 : snd.deal > 1 ? 750 : born.length || gone.length || nMove ? 520 : 0;
+    if (busy || fresh) { end = sheetsWait(busy, rm ? 3500 : 7000); if (!fresh) end(); }
+  }
   // звук: самое заметное из случившегося
   if (snd.golden) sfx('golden');
   else if (me.tier > prev.tier) sfx('up');
@@ -9521,6 +9533,21 @@ function animateTable(prev, v) {
   else if (snd.deal > 1) sfx('roll');
   else if (snd.deal) sfx('deal');
   if (me.frozen && !prev.frozen) sfx('freeze');
+}
+// окна выбора ждут, пока закончится показ: least — самое меньшее, most — дольше не ждём, даже если показ затянулся.
+// Возвращает «показ закончился». Новое действие ставит своё ожидание вместо прежнего
+function sheetsWait(least, most) {
+  const k = ++SOT_N, t0 = performance.now();
+  App.sotWait = k;
+  const open = () => {
+    if (App.sotWait !== k) return;
+    if (App.screen !== 'game') { App.sotWait = 0; return; }
+    if (sheetOpen() || drag) { setTimeout(open, 400); return; } // человек сам открыл окно или тащит карточку — подождём
+    App.sotWait = 0;
+    gameSheets(App.view);
+  };
+  setTimeout(open, most);
+  return () => setTimeout(open, Math.max(RM() ? 150 : 250, least - (performance.now() - t0)));
 }
 function dealIn(el, i, rm) {
   const delay = (rm ? 30 : 75) * i;
@@ -9752,6 +9779,7 @@ function fxlHit(x, el, opt) {
     sfx('kw');
   } else if (x.k === 'gold' || x.k === 'free' || x.k === 'roll' || x.k === 'disc') {
     if (c) fxBurst(c.x, c.y, '#F2C14E', 10, 40, 600);
+    if (x.k === 'gold' && c) fxFloat(c.x, c.y + 14, '+' + x.n, 'coin', 1100);
     if (x.k === 'free' && c) fxFloat(c.x, c.y + 14, 'Бесплатно', 'coin', 1100);
     if (x.k === 'disc' && c) fxFloat(c.x, c.y + 14, '−1', 'coin', 1100);
     sfx(x.k === 'roll' ? 'roll' : 'coin');
@@ -9877,6 +9905,11 @@ function fxlHit(x, el, opt) {
     fxFloat(c.x, c.y + 14, `${good ? '+' : '−'}${x.n} здоровья`, good ? 'buf' : '', 1300);
     if (!good) fxShake(el, 5, 260);
     sfx(good ? 'buff' : 'sac');
+  } else if (x.k === 'full' && c) {
+    // лечить нечего — так и скажем, а не молчим
+    fxFloat(c.x, c.y + 14, 'Здоровье полное', '', 1400);
+  } else if (x.k === 'cap' && c) {
+    fxFloat(c.x, c.y, 'Предел за ход', '', 1300);
   } else if (x.k === 'lost' && c) {
     // карта не поместилась в руку
     fxFloat(c.x, c.y, 'Рука полна', '', 1600);
@@ -9926,7 +9959,7 @@ function fxShowCard(m, x, y, label, ms, to) {
 }
 // эффект в месте, где карточки уже нет (жертва, сыгранное заклинание): берём её прежнее место.
 // Заклинание показывается крупно; повтор (Верховный друид) — «ещё раз». Возвращает обещание конца показа.
-function fxlGone(x, prev) {
+function fxlGone(x, prev, sp) {
   const u = x.k === 'sac' ? x.t : x.s;
   const p = prev && prev.cards && prev.cards.get(String(u));
   const cur = !p && tavCard(u); // заклинание из «В начале хода»: источник — существо, оно на месте
@@ -9934,7 +9967,9 @@ function fxlGone(x, prev) {
   if (!r) return Promise.resolve();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   if (x.k === 'sac') {
-    if (p && !RM()) { const c0 = cardClone(p.el, p.r); fxShatter(c0, 650); c0.remove(); }
+    const g = HOLD && HOLD.ghost.get(String(u));
+    if (p && !RM()) { const c0 = g || cardClone(p.el, p.r); fxShatter(c0, 650); c0.remove(); } else if (g) g.remove();
+    if (g) HOLD.ghost.delete(String(u));
     fxBurst(cx, cy, 'rgba(200,40,40,.9)', 14, r.width, 700);
     fxFloat(cx, cy - r.height * 0.2, 'Жертва', 'spend', 1100);
     sfx('sac');
@@ -9946,7 +9981,7 @@ function fxlGone(x, prev) {
   sfx('spell');
   // заклинание на существо: после показа — кольцо на выбранном существе
   const ring = () => { const t = x.t != null && tavCard(x.t); if (t) { const c = ctr(t); fxRing(c.x, c.y, c.r.width * 1.5, col, 650, 4); } };
-  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, RM() ? 900 : 1500).then(ring);
+  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, (RM() ? 900 : 1500) * Math.max(0.6, sp || 1)).then(ring);
   fxFloat(cx, cy - r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
   return sleep(600);
 }
@@ -9964,31 +9999,130 @@ function fxlTarget(x) {
   if (x.k === 'pot') return $('#zShop .lbx.pt') || $('#zShop .lbl');
   if (x.k === 'bury') return $('#zShop .lbx.gr') || $('#zShop .lbl');
   if (x.k === 'moon') return $('#zShop .lbx.mn') || $('#zShop .lbl');
-  if (x.k === 'bleed' || x.k === 'hheal') return $('#game .hpb');
+  if (x.k === 'bleed' || x.k === 'hheal' || x.k === 'full') return $('#game .hpb');
   if (x.k === 'grow2') return $('#bPow');
   if (x.k === 'perk' || x.k === 'quest') return $('#bMods') || $('#bPow');
   return null;
 }
+// ---------- экран ждёт показа ----------
+// Движок отвечает сразу всем итогом, а показ идёт по очереди. Поэтому на экране — итог минус то, что ещё не показано:
+// число меняется в тот миг, когда долетел эффект (решение владельца от 30.12.2026: «анимация прошла, а здоровье не увеличилось»).
+// HOLD: pend — ещё не показанные записи журнала, prev — снимок стола до действия, ghost — жертвы, которые ждут на своих местах
+let HOLD = null;
+const holdSum = (h, k) => sum(h.pend.filter((x) => x.k === k), (x) => x.n || 0);
+// существо m без того, что ему ещё не показали
+function holdCard(h, m) {
+  const l = h.pend.filter((x) => x.t === m.u);
+  if (!l.length || m.sp) return m;
+  const o = clone(m), cut = (f, n) => { if (n && o[f]) o[f] = o[f].slice(0, Math.max(0, o[f].length - n)); };
+  const n = { equip: 0, scroll: 0, dr: 0, relic: 0 };
+  for (const x of l) {
+    if (x.k === 'buff' || x.k === 'eat' || x.k === 'merge' || x.k === 'turn') { o.atk -= x.a || 0; o.hp -= x.h || 0; }
+    if (x.k === 'give') delete o.kw[x.kw];
+    if (x.k === 'fine' && o.eq) { const e = o.eq.find((y) => y.id === x.id && y.lv); if (e) e.lv = 0; }
+    if (n[x.k] != null) n[x.k]++;
+  }
+  cut('eq', n.equip); cut('sc', n.scroll); cut('dr', n.dr); cut('rel', n.relic);
+  return o;
+}
+// карточка на экране — по нынешнему m (подсветки и отметки перетаскивания остаются)
+const KEEP_CLS = ['flash', 'drag-src', 'merge-tgt', 'sp-ok', 'sp-no', 'sp-tgt'];
+function drawCard(el, m, old) {
+  const n = old || htmlEl(cardHTML(m)), keep = KEEP_CLS.filter((k) => el.classList.contains(k));
+  if (zoneOf(el) === 'shop') { for (const w of ['atk', 'hp']) { const a = $('.st.' + w, el); if (a) a.textContent = m[w]; } return; } // в витрине на карточке ещё и цена
+  el.className = [n.className].concat(keep.filter((k) => !n.classList.contains(k))).join(' ');
+  // рисунок тот же — оставляем прежнюю картинку: новая на миг мигнула бы пустой
+  const art = !old && !el.oldArt && $('.art', el), n2 = art && $('.art', n);
+  if (art && n2) { n2.replaceWith(art); el.replaceChildren(...n.childNodes); } else el.innerHTML = n.innerHTML;
+  el.oldArt = !!old;
+  if (old) for (const w of ['atk', 'hp']) { const a = $('.st.' + w, el); if (a) a.textContent = m[w]; }
+}
+// здоровье, броня, золото, Луна, Котёл и Кладбище в шапке — по виду игрока me
+function drawPlayer(v, me) {
+  const h = $('#game .hpb'), g = $('#game .gtop'), l = $('#game #lb .lbi.me .lbh'), z = $('#zShop > .lbl');
+  if (h) h.innerHTML = hpbHTML(me);
+  if (g) g.innerHTML = goldHTML(me);
+  if (l && me.alive !== false) l.textContent = me.hp;
+  const chips = stateChips(Object.assign({}, v, { me }));
+  if (z && chips.length === $$('.lbx', z).length) z.innerHTML = '<span class="lbw">Таверна</span>' + chips.map((x) => ' ' + x).join('');
+}
+const PERK_ARMOR = { p_armor: 5, g_armor: 8 };
+function holdDraw(h, u) {
+  const v = App.view, me = v && v.me;
+  if (!me || App.screen !== 'game') return;
+  const old = new Map(h.pend.filter((x) => x.k === 'turn').map((x) => [x.t, 1])), fly = new Set(h.pend.filter((x) => FLY[x.k]).map((x) => x.t));
+  for (const m of me.board.concat(me.hand, me.shop)) {
+    if (!h.us.has(m.u) || (u != null && m.u !== u)) continue;
+    const el = tavCard(m.u);
+    if (!el) continue;
+    const was = old.get(m.u) && h.prev && h.prev.cards && h.prev.cards.get(String(m.u));
+    if (!m.sp) drawCard(el, holdCard(h, m), was ? was.el : null);
+    el.style.visibility = fly.has(m.u) && h.born.has(m.u) ? 'hidden' : '';
+  }
+  if (u != null) return;
+  const p = h.pend, pots = p.filter((x) => x.k === 'pot'), brew = p.some((x) => x.k === 'brew'), nPot = pots.length ? pots[0].n - (pots[0].d || 1) : brew ? me.potNeed || POT_NEED : -1;
+  const nGr = sum(p.filter((x) => x.k === 'bury'), (x) => x.d || 0);
+  drawPlayer(v, Object.assign({}, me, {
+    hp: me.hp - holdSum(h, 'hheal') + holdSum(h, 'bleed'), gold: me.gold - holdSum(h, 'gold'), bank: Math.max(0, (me.bank || 0) - holdSum(h, 'bank')),
+    armor: Math.max(0, (me.armor || 0) - sum(p, (x) => (x.k === 'perk' && PERK_ARMOR[x.id]) || 0)),
+    pot: nPot >= 0 ? Array(nPot).fill(0) : me.pot, grave: nGr ? (me.grave || []).slice(nGr) : me.grave, moon: p.some((x) => x.k === 'moon') ? 0 : me.moon,
+  }));
+}
+// карты, которые прилетают: в руку, в витрину, на стол
+const FLY = { card: 1, brew: 1, sum: 1 };
+function holdStart(me, prev, list) {
+  if (HOLD) for (const g of HOLD.ghost.values()) g.remove();
+  const h = { pend: list.slice(), prev, ghost: new Map(), us: new Set(list.filter((x) => x.t != null).map((x) => x.t)), born: new Set() };
+  for (const x of list) if (FLY[x.k] && x.t != null && !(prev && prev.cards && prev.cards.has(String(x.t)))) h.born.add(x.t);
+  HOLD = h;
+  holdDraw(h);
+  return h;
+}
+// запись показана: число на экране меняется сейчас
+function holdHit(h, x) {
+  const i = h.pend.indexOf(x);
+  if (i < 0 || HOLD !== h) return;
+  h.pend.splice(i, 1);
+  holdDraw(h, x.t);
+  if (x.t == null || x.k === 'brew') holdDraw(h);
+  const el = FLY[x.k] && h.born.has(x.t) && tavCard(x.t);
+  if (el && !RM()) el.animate([{ transform: 'scale(.4)', opacity: 0.2 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'ease-out' });
+}
+function holdEnd(h) {
+  for (const g of h.ghost.values()) g.remove();
+  if (HOLD !== h) return;
+  h.pend = [];
+  holdDraw(h);
+  HOLD = null;
+}
+// карточка за краем ленты руки (телефон стоя) — подвинуть ленту, чтобы эффект был виден
+function intoView(el) {
+  const z = el && el.closest('.zone.hand');
+  if (!z || z.scrollWidth <= z.clientWidth + 2) return;
+  const a = el.getBoundingClientRect(), b = z.getBoundingClientRect();
+  if (a.right > b.right) z.scrollLeft += a.right - b.right + 12; else if (a.left < b.left) z.scrollLeft -= b.left - a.left + 12;
+}
+
 // проиграть журнал: по источникам, по очереди. Источник вспыхивает, к каждой цели летит снаряд своего вида
-// (значок и цвет — fxKind), заклинание показывается крупно и только потом действует.
-// Новое действие обрывает прежний показ (FXL_RUN): стол на экране уже верный, эффекты — только подсказка.
+// (значок и цвет — fxKind), заклинание показывается крупно и только потом действует; число меняется, когда снаряд долетел (holdHit).
+// Новое действие обрывает прежний показ (FXL_RUN): итог сразу весь на экране. Длинный журнал идёт быстрее (sp).
 let FXL_RUN = 0, SOT_N = 0;
 function playFxl(me, prev, delay, onEnd) {
   const list = me.fxl || [];
   const sig = list.length ? JSON.stringify([App.ctrl && App.ctrl.gid, App.view && App.view.round, me.gold, me.hand.length, me.board.length, me.shop.length, list]) : '';
-  if (!list.length || sig === App.fxlSig) return new Set();
+  if (!list.length || sig === App.fxlSig) { if (HOLD) holdDraw(HOLD); return new Set(); }
   App.fxlSig = sig;
   const tgt = new Set(list.filter((x) => x.k === 'buff').map((x) => String(x.t)));
   const groups = [];
   for (const x of list) { const g = groups[groups.length - 1]; if (g && g.s === x.s) g.list.push(x); else groups.push({ s: x.s, list: [x] }); }
   const rm = RM(), run = ++FXL_RUN;
   const live = () => run === FXL_RUN && App.screen === 'game';
-  const per = Math.max(rm ? 200 : 420, Math.min(rm ? 360 : 700, 2800 / groups.length));
-  const bms = rm ? 240 : 560;
+  const sp = Math.max(0.35, Math.min(1, 4200 / (groups.length * 900 + list.length * 130)));
+  const per = Math.max(rm ? 200 : 420, Math.min(rm ? 360 : 700, 2800 / groups.length)) * sp;
+  const bms = (rm ? 240 : 560) * Math.max(0.6, sp);
   const h = hfx(me.hero);
-  // в начале хода призванные уже стоят на столе — прячем их до показа, иначе мелькнут дважды
-  const hid = prev ? [] : list.filter((x) => x.k === 'sum').map((x) => tavCard(x.t)).filter(Boolean);
-  for (const el of hid) el.style.opacity = '0';
+  const hold = holdStart(me, prev, list);
+  const hit = (x, el, opt) => { holdHit(hold, x); const e = el && el.isConnected ? el : fxlTarget(x); if (e) fxlHit(x, e, opt); };
   (async () => { try {
     await sleep(delay);
     for (const g of groups) {
@@ -9998,34 +10132,46 @@ function playFxl(me, prev, delay, onEnd) {
       const src = relicG ? ($('#bMods') ? ctr($('#bMods')) : null) : fxlSource(me, g.s, prev);
       const hero = g.s === 'hero' && !relicG;
       const grew = hero && g.list.find((x) => x.k === 'grow2');
-      if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), grew ? GROW_LIST[grew.id].name : me.grow === 'sec' ? HERO[me.hero].name : (powerOf(me.hero, me.pw) || {}).name || '');
+      // Дар, Подвиг и прочее «от героя», что не его сила, — без её названия
+      const power = hero && !g.list.every((x) => x.k === 'quest' || x.k === 'perk' || x.k === 'gold');
+      if (hero && (grew || power)) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), grew ? GROW_LIST[grew.id].name : me.grow === 'sec' ? HERO[me.hero].name : (powerOf(me.hero, me.pw) || {}).name || '');
       else if (src && src.el) {
         fxGlow(src.el, 'rgba(255,214,102,.95)', 700);
         fxRing(src.x, src.y, src.r.width * 1.25, 'rgba(255,214,102,.85)', 600, 3);
         if (!rm) src.el.animate([{ transform: 'none' }, { transform: 'translateY(-6px) scale(1.06)', offset: 0.4 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
       }
-      await sleep(hero ? 260 : 160);
+      await sleep((hero ? 260 : 160) * sp);
       const hits = [];
       for (const x of g.list) {
         if (!live()) return;
-        if (x.k === 'spell') { await Promise.all(hits.splice(0)); if (!live()) return; await fxlGone(x, prev); continue; }
-        if (x.k === 'sac') { fxlGone(x, prev); continue; }
+        if (x.k === 'spell') { await Promise.all(hits.splice(0)); if (!live()) return; await fxlGone(x, prev, sp); holdHit(hold, x); continue; }
+        if (x.k === 'sac') { await Promise.all(hits.splice(0)); if (!live()) return; fxlGone(x, prev); holdHit(hold, x); await sleep(220 * sp); continue; }
         if (x.k === 'sum' && !prev) {
           const sel = tavCard(x.t), m = sel && me.board.find((y) => y.u === x.t);
-          if (sel && m) { await Promise.all(hits.splice(0)); if (!live()) return; await fxSummon(m, src || ctr(sel), sel, rm ? 700 : 1000); continue; }
+          if (sel && m) { await Promise.all(hits.splice(0)); if (!live()) return; await fxSummon(m, src || ctr(sel), sel, rm ? 700 : 1000 * Math.max(0.6, sp)); holdHit(hold, x); continue; }
         }
         const el = fxlTarget(x);
-        if (!el) continue;
-        if (!src || (src.el && src.el === el)) { fxlHit(x, el); await sleep(120); continue; }
+        if (!el) { holdHit(hold, x); continue; }
+        intoView(el);
+        if (x.k === 'eat') {
+          // поглощённое влетает в того, кто поглотил, — и только тогда растут числа
+          await Promise.all(hits.splice(0));
+          if (!live()) return;
+          const gh = hold.ghost.get(String(x.e)), p = prev && prev.cards && prev.cards.get(String(x.e));
+          if (gh) { gh.remove(); hold.ghost.delete(String(x.e)); }
+          if (p) { fxFly(p.el, p.r, ctr(el), rm ? 220 : 520, 0.5); await sleep(rm ? 180 : 430); if (!live()) return; }
+          hit(x, el); await sleep(140 * sp); continue;
+        }
+        if (!src || (src.el && src.el === el)) { hit(x, el); await sleep(120 * sp); continue; }
         const k = fxKind(x);
-        const o = hero ? { style: h.beam, color: h.c, ms: bms } : { style: 'icon', icon: k.icon, color: k.c, ms: bms };
-        hits.push(fxBeam(src, ctr(el), o).then(() => { if (live()) fxlHit(x, el.isConnected ? el : fxlTarget(x), { color: o.color }); }));
-        await sleep(hero ? 120 : 150);
+        const o = hero && power ? { style: h.beam, color: h.c, ms: bms } : { style: 'icon', icon: k.icon, color: k.c, ms: bms };
+        hits.push(fxBeam(src, ctr(el), o).then(() => { if (live()) hit(x, el, { color: o.color }); }));
+        await sleep((hero ? 120 : 150) * sp);
       }
       await Promise.all(hits);
       await sleep(per * 0.35);
     }
-  } finally { for (const el of hid) el.style.opacity = ''; if (onEnd) onEnd(); } })().catch((e) => console.error(e));
+  } finally { if (run === FXL_RUN) holdEnd(hold); if (onEnd) onEnd(); } })().catch((e) => console.error(e));
   return tgt;
 }
 
@@ -10046,6 +10192,7 @@ function showEot(v) {
   if (wn) wn.hidden = true;
   closeSheet();
   const board = clone(e.board);
+  const E = Object.assign({}, pv.me, { pot: (pv.me.pot || []).slice(), grave: (pv.me.grave || []).slice() }); // шапка: меняется вместе с показом
   const groups = [];
   for (const x of e.log) { const g = groups[groups.length - 1]; if (g && g.s === x.s) g.list.push(x); else groups.push({ s: x.s, list: [x] }); }
   let fast = false;
@@ -10109,17 +10256,38 @@ function showEot(v) {
       const eotHit = (x) => {
         if (x.k === 'spell') return Promise.resolve();
         if (x.t == null) {
-          // золото, запас, скидка — луч к кнопке или полю
-          const el = fxlTarget(x);
-          if (!el || fast) return Promise.resolve();
-          if (!src) { fxlHit(x, el); return Promise.resolve(); }
-          { const k = fxKind(x); return fxBeam(src, ctr(el), { style: 'icon', icon: k.icon, color: k.c, ms: per * 0.6 }).then(() => fxlHit(x, el)); }
+          // золото, запас, здоровье, Котёл, скидка — луч к кнопке или полю; число в шапке меняется, когда луч долетел
+          const el = fxlTarget(x), land = () => { eotPlayer(E, x); drawPlayer(pv, E); if (!fast && el) fxlHit(x, el.isConnected ? el : fxlTarget(x)); };
+          if (!el || fast || !src) { land(); return Promise.resolve(); }
+          { const k = fxKind(x); return fxBeam(src, ctr(el), { style: 'icon', icon: k.icon, color: k.c, ms: per * 0.6 }).then(land); }
+        }
+        // новая карта (вещь, свиток, зелье): показываем крупно, и она улетает в руку
+        if ((x.k === 'card' || x.k === 'brew') && !tavCard(x.t)) {
+          if (x.k === 'brew') { E.pot = []; drawPlayer(pv, E); }
+          const m = (v.me.hand || []).find((y) => y.u === x.t), zh = $('#zHand');
+          if (!m || !zh || fast) return Promise.resolve();
+          const at = src || ctr(zh);
+          sfx(x.k === 'brew' ? 'brew' : CARD[m.id].item ? 'forge' : 'pick');
+          return fxShowCard(m, at.x, at.y - (at.r.height || 0) * 0.9, (x.k === 'brew' ? 'Зелье готово' : CARD[m.id].item ? 'Куёт: ' + CARD[m.id].name : 'В руку: ' + CARD[m.id].name), Math.max(900, per * 1.7), ctr(zh));
+        }
+        if (x.k === 'sac') {
+          const i = board.findIndex((y) => y.u === x.t), el = tavCard(x.t);
+          if (i >= 0) board.splice(i, 1);
+          if (el) {
+            if (!fast) { const c0 = ctr(el); fxShatter(el, 650); fxBurst(c0.x, c0.y, 'rgba(200,40,40,.9)', 14, c0.r.width, 700); fxFloat(c0.x, c0.y - c0.r.height * 0.2, 'Жертва', 'spend', 1100); sfx('sac'); }
+            el.remove();
+          }
+          return Promise.resolve();
         }
         const apply = () => {
           const m = board.find((y) => y.u === x.t);
           if (!m) { const hEl = tavCard(x.t); if (hEl && !fast) fxlHit(x, hEl); } // существо в руке
           if (m) {
             if (x.k === 'buff' || x.k === 'eat') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
+            else if (x.k === 'equip') (m.eq = m.eq || []).push({ id: x.id }); else if (x.k === 'scroll') (m.sc = m.sc || []).push(x.id);
+            else if (x.k === 'fine') { const e1 = (m.eq || []).find((y) => y.id === x.id && !y.lv); if (e1) e1.lv = 1; }
+            else if (x.k === 'turn') { m.id = x.id; m.atk += x.a || 0; m.hp += x.h || 0; const fin = (v.me.board || []).find((y) => y.u === x.t); if (fin && fin.id === x.id) { m.kw = clone(fin.kw); m.g = fin.g; } }
+            if (x.k === 'eat' && isTribe(m, 'pe')) m.fed = 1;
             const el = tavCard(x.t);
             if (el) { const n = htmlEl(cardHTML(m)); el.className = n.className; el.innerHTML = n.innerHTML; if (!fast) fxlHit(x, el); }
           }
@@ -10142,6 +10310,13 @@ function showEot(v) {
     await wait(520 / spd);
     if (App.ctrl === c) done(); else App.eotBusy = false;
   })().catch((err) => { console.error(err); App.eotBusy = false; App.eotDone = key; App.update(); });
+}
+// что запись журнала меняет в шапке (показ «В конце хода»)
+function eotPlayer(E, x) {
+  if (x.k === 'hheal') E.hp += x.n; else if (x.k === 'bleed') E.hp -= x.n;
+  else if (x.k === 'gold') E.gold += x.n; else if (x.k === 'bank') E.bank = (E.bank || 0) + x.n;
+  else if (x.k === 'pot') E.pot = Array(x.n).fill(0); else if (x.k === 'bury') E.grave = E.grave.concat(Array(x.d || 0).fill(0));
+  else if (x.k === 'moon') E.moon = 1; else if (x.k === 'perk') E.armor = (E.armor || 0) + (PERK_ARMOR[x.id] || 0);
 }
 // призыв в конце хода: на «прежнем» столе призванного ещё нет — ставим его туда, где он будет стоять после хода,
 // и показываем крупно над тем, кто призвал (решение от 19.12.2026: «кто призван — не видно»)

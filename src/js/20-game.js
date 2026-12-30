@@ -137,8 +137,9 @@ function moonSet(G, P) { P.moon = isMoon(G, P) ? 1 : 0; }
 // жертва m идёт в Котёл (Чёрный кот — за двоих)
 function potAdd(G, P, m) {
   P.pot = P.pot || [];
-  for (let k = potSlots(m); k > 0; k--) P.pot.push({ id: m.id, a: m.atk, h: m.hp, ...(m.g ? { g: 1 } : {}) });
-  fxLog(P, { s: m.u, k: 'pot', n: P.pot.length, need: potNeed(P) });
+  const d = potSlots(m);
+  for (let k = d; k > 0; k--) P.pot.push({ id: m.id, a: m.atk, h: m.hp, ...(m.g ? { g: 1 } : {}) });
+  fxLog(P, { s: m.u, k: 'pot', n: P.pot.length, need: potNeed(P), d });
 }
 // в Котле хватает жертв и в руке есть место — зелье готово: половина суммы чисел жертв, их свойства и фракции
 // now — сварить из того, что есть
@@ -240,7 +241,10 @@ function discover(G, P, spec) {
 }
 
 // ---------- контекст эффектов во время найма ----------
-// src — кто действует (номер существа или 'hero'): для показа лучей «кто кого усилил» (P.fxl)
+// src — кто действует (номер существа или 'hero'): для показа лучей «кто кого усилил» (P.fxl).
+// В журнал пишется только то, что действительно случилось: экран по нему же и меняет числа (fxHold в 57-anim),
+// поэтому у записи должна быть вся прибавка (a, h, n), а записей «ничего не изменилось» быть не должно.
+// Почему не сработало — отдельными записями: full (здоровье героя полное), cap (предел за ход), lost (рука полна)
 function fxLog(P, o) { (P.fxl = P.fxl || []).push(o); }
 function recruitCtx(G, P, src) {
   const r = gameRng(G);
@@ -251,12 +255,12 @@ function recruitCtx(G, P, src) {
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
     buff(t, a, h) {
-      if (!t) return;
+      if (!t || !(a || h)) return;
       t.atk += a; t.hp += h;
       if (!P.flash.includes(t.u)) P.flash.push(t.u);
       L({ t: t.u, k: 'buff', a, h });
     },
-    give(t, k) { if (!t) return; t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
+    give(t, k) { if (!t || t.kw[k]) return; t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
     addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'dr' }); },
     // в конце хода золото уже не потратить — оно переходит на следующий ход
     gold(n) { if (P.late) { R.bank(n); return; } P.gold += n; L({ k: 'gold', n }); },
@@ -264,7 +268,7 @@ function recruitCtx(G, P, src) {
     // полнолуние для этого игрока — сегодня
     moon() { P.moonR = G.round; moonSet(G, P); L({ k: 'moon' }); },
     // Кладбище: положить карту (не призванную; такая уже есть — ничего) / забрать самую сильную
-    bury(id) { if (CARD[id].token) return; P.grave = P.grave || []; if (!P.grave.includes(id)) buryIn(P.grave, id); L({ k: 'bury', id, n: P.grave.length }); },
+    bury(id) { if (CARD[id].token) return; const g = P.grave = P.grave || [], n = g.length; if (g.includes(id)) return; buryIn(g, id); if (g.includes(id)) L({ k: 'bury', id, n: g.length, d: g.length - n }); },
     unbury() { return (P.grave || []).shift() || null; },
     // в Котёл, но со стола не уходит (Ритуальный нож)
     pot(t) { if (t) potAdd(G, P, t); },
@@ -301,9 +305,9 @@ function recruitCtx(G, P, src) {
     become(m, id, g) {
       poolReturn(G, { id: m.id, g: m.g });
       if (inPool(id)) G.pool[id] = (G.pool[id] || 0) - (g ? 3 : 1);
-      const n = mkMinion(G, id, g);
+      const n = mkMinion(G, id, g), a = n.atk - m.atk, h = n.hp - m.hp;
       m.id = id; m.atk = n.atk; m.hp = n.hp; m.g = n.g; m.kw = n.kw;
-      L({ t: m.u, k: 'turn', id });
+      L({ t: m.u, k: 'turn', id, a, h });
     },
     // здоровье героя: заплатить n (останется хотя бы 1 — иначе ничего) / восстановить (не выше полного); возвращают, сколько вышло
     bleed(n) {
@@ -317,10 +321,12 @@ function recruitCtx(G, P, src) {
     },
     heal(n) {
       const k = Math.min(n, RULES.hp - P.hp);
-      if (!(k > 0)) return 0;
+      if (!(k > 0)) { if (!(P.fxl || []).some((x) => x.k === 'full')) L({ k: 'full' }); return 0; }
       P.hp += k; L({ k: 'hheal', n: k });
       return k;
     },
+    // предел на этот ход исчерпан — экран скажет, почему карта не сработала
+    capped(m) { if (!(P.fxl || []).some((x) => x.k === 'cap' && x.t === m.u)) L({ t: m.u, k: 'cap' }); },
     // рука полна, карта пропала — экран скажет об этом
     noRoom() { L({ k: 'lost' }); return null; },
     // карта id (жетон) или случайное существо уровня tier — в руку; рука полна — ничего
@@ -351,10 +357,11 @@ function recruitCtx(G, P, src) {
       const own = (x) => (m.eq || []).some((e) => ITEM[e.id].kw === x) || (m.rel || []).some((e) => RELIC[e.id].kw === x);
       for (const x of cardKw(m.id, m.g)) if (!own(x)) delete m.kw[x];
       for (const x of cardKw(id, m.g)) m.kw[x] = 1;
+      const a0 = m.atk, h0 = m.hp;
       m.atk = Math.max(0, m.atk + (c.atk - old.atk) * k); m.hp = Math.max(1, m.hp + (c.hp - old.hp) * k);
       m.id = id;
       if (!P.flash.includes(m.u)) P.flash.push(m.u);
-      L({ t: m.u, k: 'turn', id });
+      L({ t: m.u, k: 'turn', id, a: m.atk - a0, h: m.hp - h0 });
     },
     // копии существ ids — в витрину (Лукан, Гретта): n случайных или по порядку
     offer(ids, n) {
@@ -970,7 +977,8 @@ function startRound(G) {
     P.maxGold = RULES.goldAt(G.round) + perkN(P, 'p_gold') + 2 * perkN(P, 'g_gold');
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc += omenOn(G, 'o_builders') ? 2 : 1;
-    P.used = false; P.usedN = 0; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
+    P.used = false; P.usedN = 0; P.sold = 0; P.ready = false; P.flash = [];
+    P.fxl = (P.fxl || []).filter((x) => x.k === 'quest' || x.k === 'perk'); // Подвиг, выполненный в бою: покажем в начале хода
     P.cheap = omenOn(G, 'o_fair') ? 1 : 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2;
     P.lastCry = null; P.late = false; P.cries = 0;
     P.spFree = perkN(P, 'p_spfree') ? 1 : 0;

@@ -17,7 +17,7 @@ CARD_LIST.push(
   { id: 'dd_hex', name: 'Колдунья на метле', tribe: 'az', tribe2: 'ce', tier: 4, atk: 3, hp: 3, text: '<b>Клич:</b> приносит в жертву ваше существо слева от себя — применяет два случайных заклинания.',
     fx: { play(R, m) { const t = R.left(m); if (t && R.sacrifice(t)) { R.castRandom(); R.castRandom(); } } } },
   { id: 'dd_bloodwitch', name: 'Кровавая ведьма', tribe: 'va', tribe2: 'az', tier: 3, atk: 3, hp: 5, text: 'После вашей жертвы ваш герой восстанавливает {1} здоровье (не больше {2} за ход).', gtext: 'После вашей жертвы ваш герой восстанавливает 2 здоровья (не больше 4 за ход).',
-    fx: { sacr(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 4 : 2) && R.heal(1)) m.hn++; } } },
+    fx: { sacr(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn >= (m.g ? 4 : 2)) R.capped(m); else if (R.heal(1)) m.hn++; } } },
   { id: 'dd_minewitch', name: 'Рудничная ведьма', tribe: 'cn', tribe2: 'az', tier: 3, atk: 3, hp: 5, kw: ['stone'], text: '<b>Жертва:</b> два случайных ваших существа без Каменной кожи получают её.',
     fx: { gone(R, m) { for (const t of someOf(R, R.others(m, noStone), 2)) R.give(t, 'stone'); } } },
   { id: 'dd_wolfwitch', name: 'Ведьма-волчица', tribe: 'in', tribe2: 'az', tier: 3, atk: 3, hp: 4, kw: ['were'], text: 'После вашей жертвы получает +{1}/+{1}.',
@@ -38,7 +38,7 @@ CARD_LIST.push(
   { id: 'dd_silver', name: 'Кровавый ювелир', tribe: 'me', tribe2: 'va', tier: 5, atk: 6, hp: 7, text: '<b>В начале боя:</b> ваши существа с вещами получают Вампиризм.', gtext: '<b>В начале боя:</b> ваши существа с вещами получают Вампиризм и Щит.',
     fx: { soc(C, s, m) { const l = C.alive(s).filter((x) => eqN(x) && (noLeech(x) || (m.g && !x.kw.shield))); if (!l.length) return; C.trig(m); for (const t of l) { if (noLeech(t)) C.give(t, 'leech'); if (m.g && !t.kw.shield) C.give(t, 'shield'); } } }, bv: (x) => 5 * x.mates.filter((y) => eqN(y) && noLeech(y)).length },
   { id: 'dd_forgedrake', name: 'Дракон-кузнец', tribe: 'me', tribe2: 'pe', tier: 4, atk: 5, hp: 6, text: 'Первый раз за ход, когда ваше существо что-то поглотило, куёт случайную вещь.', gtext: 'Первые два раза за ход, когда ваше существо что-то поглотило, куёт случайную вещь.',
-    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 2 : 1)) { m.hn++; R.forgeRand(); } } }, bv: (x) => Math.min(6, x.left) * (x.tr('pe') ? 1 : 0.2) },
+    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 2 : 1)) { m.hn++; R.forgeRand(); } else R.capped(m); } }, bv: (x) => Math.min(6, x.left) * (x.tr('pe') ? 1 : 0.2) },
   { id: 'dd_fence', name: 'Беглый подмастерье', tribe: 'me', tribe2: 'rb', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> куёт Плащ (Скрытность и +1/+1).',
     fx: { play(R) { R.forge('it_cloak'); } } },
   // Оборотни, Разбойники, Вампиры

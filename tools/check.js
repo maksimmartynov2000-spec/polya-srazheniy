@@ -484,7 +484,7 @@ async function modules() {
     await shot(page, `${nm}-mods-omen`);
     await page.evaluate(() => closeSheet());
     // к 3-му ходу
-    await page.evaluate(() => { const G = App.ctrl.G; while (G.round < 3) { G.players[0].hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); } store.set('seen', { [App.ctrl.gid]: 99 }); App.update(); });
+    await page.evaluate(() => { const G = App.ctrl.G; G.omen = 'o_feast'; while (G.round < 3) { G.players[0].hp = 99; act(G, 0, { t: 'ready' }); resolveRound(G); } store.set('seen', { [App.ctrl.gid]: 99 }); App.update(); });
     ok(await until(page, () => document.querySelectorAll('#sheet .chopt').length === 3, null, 4000), `${nm}: 3-й ход — окно с тремя Подвигами`);
     await sleep(700); await shot(page, `${nm}-mods-quest`);
     await layout(page, `${nm}: окно Подвигов`);
@@ -1422,9 +1422,10 @@ async function mech() {
     for (const id of ['dw_miner', 'nv_viking', 'va_bat']) { await page.evaluate((x) => App.ctrl.act({ t: 'sell', u: App.ctrl.G.players[0].board.find((m) => m.id === x).u }), id); await sleep(250); }
     const pt = await page.evaluate(() => { const P = App.ctrl.G.players[0], z = P.hand.find((x) => x.id === 'sp_potion'); return z ? { a: z.a, h: z.h, br: z.br, pot: P.pot.length } : null; });
     ok(pt && pt.br.length === 3 && pt.pot === 0 && await until(page, () => !!document.querySelector('#zHand .card[data-id="sp_potion"]'), null, 4000), `${L}: три жертвы — зелье в руке ${JSON.stringify(pt)}`);
-    await sleep(900); await shot(page, name + '-potion');
+    await until(page, () => !HOLD, null, 9000); await sleep(300); await shot(page, name + '-potion');
     const at = (z, id) => page.evaluate(([zz, i]) => { const c = document.querySelector(`#${zz} .card[data-id="${i}"]`); c.scrollIntoView({ inline: 'center', block: 'nearest' }); const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, [z, id]);
     const give = async (from, to, pic) => {
+      await until(page, () => !HOLD, null, 9000); // карта ещё летит в руку — взять её рано
       const [x0, y0] = await at('zHand', from), [x1, y1] = await at('zBoard', to);
       await page.mouse.move(x0, y0); await page.mouse.down();
       await page.mouse.move(x0 + 5, y0 - 12, { steps: 3 }); await page.mouse.move(x1, y1, { steps: 10 });
@@ -1439,7 +1440,7 @@ async function mech() {
     await give('sc_fire', 'iw_dire'); await sleep(700);
     ok((await st()).sc === 1 && await page.evaluate(() => !!document.querySelector('#zBoard .card[data-id="iw_dire"] .scb')), `${L}: свиток у существа, значок на карточке`);
     for (const x of ['it_sword', 'it_sword', 'it_mail', 'it_banner']) { await give(x, 'iw_dire'); await sleep(500); }
-    const s2 = await st();
+    await until(page, () => !HOLD, null, 9000); const s2 = await st();
     ok(s2.eq.includes('it_sword+') && s2.eq.length === 3 && await page.evaluate(() => { const e = document.querySelector('#zBoard .card[data-id="iw_dire"] .eqb'); return !!e && e.classList.contains('fine') && e.classList.contains('set'); }), `${L}: два меча — отличный, комплект собран (${s2.eq.join()})`);
     await tableFits(page, `${L}: значки на карточках`);
     await page.evaluate(() => cardTap('board', App.ctrl.G.players[0].board.find((m) => m.id === 'iw_dire').u));
@@ -1576,6 +1577,75 @@ async function bonus() {
   const { ctx, page, errs } = await open(1194, 834);
   const no = await page.evaluate(() => PERK_LIST.filter((p) => !p.tr && !PERK_GLYPH[p.id]).map((p) => p.id).concat(Object.values(PERK_GLYPH).filter((g) => !GLYPH[g]), RELIC_LIST.filter((x) => !GLYPH['rl_' + x.id.slice(2)]).map((x) => x.id)));
   ok(!no.length, `у каждого Дара и реликвии свой знак ${no.join(', ')}`); ok(!errs.length, `без ошибок JS ${errs.join('; ')}`); await ctx.close();
+}
+
+// «Версия 45»: число на экране меняется, когда долетел эффект; окна выбора ждут, пока закончится показ
+async function sync() {
+  console.log('Показ и итог вместе:');
+  const start = (page) => page.evaluate(() => {
+    startSolo(); const G = App.ctrl.G; App.ctrl.act({ t: 'hero', id: G.players[0].heroOpts[0], pw: 0 }); closeSheet();
+    G.omen = null; G.mods = {}; G.tribes = ['va', 'az', 'ce', 'me', 'pe'];
+    // записывать каждые 16 мс: здоровье и золото в шапке, атаку карточек, надписи эффектов, окно
+    window.rec = () => { const l = [], t0 = performance.now(); const f = () => { const q = (s) => (document.querySelector(s) || {}).textContent; l.push({ t: Math.round(performance.now() - t0), hp: parseInt(q('#game .hpb'), 10), gold: parseInt(q('#game .gtop'), 10), pot: document.querySelectorAll('.tdp.pt i.on').length, hand: [...document.querySelectorAll('#zHand .card')].filter((e) => e.style.visibility !== 'hidden').length, atk: [...document.querySelectorAll('#zBoard .card')].map((e) => +e.querySelector('.st.atk').textContent), fx: [...document.querySelectorAll('#fxl > .dmg')].map((e) => e.textContent).join('|'), fly: document.querySelectorAll('#fxl > .beam, #fxl > .fxshow').length, sheet: sheetOpen(), hold: !!HOLD }); if (window.recOn) requestAnimationFrame(f); }; window.recOn = true; f(); return l; };
+    window.set = (o) => { const P = App.ctrl.G.players[0]; P.hero = 'kazimir'; P.pw = 1; P.choice = null; P.disc = null; P.discQ = []; P.fxl = []; P.pot = []; P.gold = 10; P.tier = 4; P.hand = []; P.shop = []; Object.assign(P, o); P.board = (o.board || []).map((id) => (typeof id === 'string' ? mkMinion(App.ctrl.G, id, 0) : id)); P.hand = (o.hand || []).map((id) => (CARD[id].tier && !SPELL[id] ? mkMinion(App.ctrl.G, id, 0) : { u: App.ctrl.G.uid++, id, sp: 1 })); App.sotWait = 0; App.fxlSig = ''; App.update(); return P; };
+  });
+  const run = async (page, o, act, ms) => { await page.evaluate((o) => { set(o); }, o); await sleep(900); await page.evaluate((a) => { window.L = rec(); const P = App.ctrl.G.players[0]; App.ctrl.act(typeof a === 'string' ? Function('P', 'return ' + a)(P) : a); }, act); await until(page, () => !HOLD && !App.sotWait, null, 12000); await sleep(ms || 250); return page.evaluate(() => { window.recOn = false; return L; }); };
+  const one = async ([w, h]) => {
+    const { ctx, page, errs } = await open(w, h), nm = `${w}×${h}`; await start(page);
+    // Кровавая ведьма: продали Ковена — жертва, +1 здоровье
+    let l = await run(page, { hp: 20, armor: 0, board: ['dd_bloodwitch', 'az_highpriest'] }, '({ t: "sell", u: P.board[1].u })');
+    let i = l.findIndex((x) => x.hp === 21), j = l.findIndex((x) => /\+1 здоров/.test(x.fx));
+    ok(l[0].hp === 20 && i > 0 && j > 0 && Math.abs(l[i].t - l[j].t) <= 60, `${nm}: здоровье растёт вместе с «+1 здоровья» (${i > 0 && l[i].t} и ${j > 0 && l[j].t} мс)`);
+    i = l.findIndex((x) => x.pot > 0); j = l.findIndex((x) => /В Котле/.test(x.fx)); ok(i > 0 && j > 0 && Math.abs(l[i].t - l[j].t) <= 60, `${nm}: Котёл наполняется, когда жертва в него попала`);
+    l = await run(page, { hp: 30, armor: 0, board: ['dd_bloodwitch', 'az_highpriest'] }, '({ t: "sell", u: P.board[1].u })'); ok(l.some((x) => /Здоровье полное/.test(x.fx)) && l.every((x) => x.hp === 30), `${nm}: лечить нечего — так и сказано`);
+    await page.evaluate(() => { set({ hp: 10, armor: 0, board: ['dd_bloodwitch', 'az_highpriest', 'az_highpriest', 'az_highpriest'] }); for (let k = 0; k < 2; k++) App.ctrl.act({ t: 'sell', u: App.ctrl.G.players[0].board[1].u }); }); await until(page, () => !HOLD, null, 9000); await sleep(200);
+    await page.evaluate(() => { window.L = rec(); App.ctrl.act({ t: 'sell', u: App.ctrl.G.players[0].board[1].u }); }); await until(page, () => !HOLD, null, 9000); await sleep(200);
+    l = await page.evaluate(() => { window.recOn = false; return L; }); ok(l.some((x) => /Предел за ход/.test(x.fx)) && l.every((x) => x.hp === 12), `${nm}: третий раз за ход — «Предел за ход», здоровье 12`);
+    // вещь: атака растёт, когда надели; Раскопки открываются после показа
+    l = await run(page, { board: ['mg_tailor', 'mg_fighter'], hand: ['it_sword'] }, '({ t: "play", u: P.hand[0].u, tg: P.board[1].u })'); const a0 = l[0].atk[1], a1 = l[l.length - 1].atk[1]; i = l.findIndex((x) => x.atk[1] > a0); j = l.findIndex((x) => /\+3\/\+0/.test(x.fx));
+    ok(a1 >= a0 + 8 && j > 0 && Math.abs(l[i].t - l[j].t) <= 60 && new Set(l.map((x) => x.atk[1])).size >= 3, `${nm}: атака растёт по шагам — вещь, мастера (${[...new Set(l.map((x) => x.atk[1]))]})`);
+    l = await run(page, { board: ['ce_sprite'], hand: ['mg_bladesmith'] }, '({ t: "play", u: P.hand[0].u, at: 1 })', 500); i = l.findIndex((x) => x.sheet); ok(i > 0 && !l[i].hold && !l[i].fly && l.some((x) => x.fly), `${nm}: Раскопки — после показа Клича (${i > 0 && l[i].t} мс)`);
+    await page.evaluate(() => { closeSheet(); });
+    // новая карта появляется в руке, когда долетела
+    l = await run(page, { board: [], hand: ['mg_helper'] }, '({ t: "play", u: P.hand[0].u, at: 0 })'); i = l.findIndex((x) => x.hand === 1 && x.t > 60); j = l.findIndex((x) => x.fly); ok(j > 0 && i > j && l[l.length - 1].hand === 1, `${nm}: выкованный Меч появляется, когда долетел`);
+    // пустое место стола — окно сразу
+    await page.evaluate(() => { set({ board: ['ce_sprite'], hand: ['mg_bladesmith'] }); const P = App.ctrl.G.players[0]; App.ctrl.act({ t: 'play', u: P.hand[0].u, at: 1 }); const z = document.querySelector('#zBoard'); z.click(); });
+    ok(await page.evaluate(() => sheetOpen()), `${nm}: касание пустого места — окно сразу`); await page.evaluate(() => { App.ctrl.G.players[0].disc = null; App.ctrl.G.players[0].discQ = []; closeSheet(); });
+    // «В конце хода»: вещь показана крупно, запас растёт в шапке
+    await page.evaluate(() => { set({ board: ['mg_smith', 'mg_treasurer'], gold: 3 }); window.S = []; window.recOn = true; const f = () => { const e = document.querySelector('#fxl .fxshow'), g = document.querySelector('#game .bank'); if (e) S.push('card:' + e.dataset.id); if (g && App.eotBusy) S.push('bank' + g.textContent); if (App.screen === 'game') requestAnimationFrame(f); }; f(); App.ctrl.act({ t: 'ready' }); });
+    await until(page, () => App.screen === 'fight', null, 15000); const S = await page.evaluate(() => [...new Set(window.S)]); ok(S.some((x) => /^card:it_/.test(x)) && S.includes('bank+3'), `${nm}: «В конце хода» видно выкованную вещь и запас золота (${S})`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  // случайная игра: после каждого действия, когда показ закончился, экран совпадает с партией; окна не открываются посреди показа
+  const fuzz = async ([w, h], seed) => {
+    const { ctx, page, errs } = await open(w, h), nm = `${w}×${h}`; await start(page);
+    const r = await page.evaluate(async (seed) => {
+      const rnd = rngFrom({ s: seed }, 's'), wait = (ms) => new Promise((f) => setTimeout(f, ms)), bad = [], G = App.ctrl.G, P = G.players[0]; let n = 0, early = 0, sheets = 0; P.armor = 0; App.update();
+      const os = openSheet; openSheet = function (...a) { if (HOLD && !/id="aSell|id="aPlay/.test(a[0])) early++; sheets++; return os.apply(this, a); };
+      const bare = (e) => e.innerHTML.replace(/src="[^"]*"/g, ''); const cmp = (what) => { const me = viewFor(G, 0).me, q = (s) => parseInt((document.querySelector(s) || {}).textContent, 10); if (q('#game .hpb') !== me.hp || q('#game .gtop') !== me.gold) bad.push(what + ': шапка');
+        for (const m of me.board.concat(me.hand, me.shop)) { const e = tavCard(m.u); if (!e || e.style.visibility === 'hidden') { bad.push(`${what}: нет карточки ${m.id}`); continue; } if (m.sp) continue; if (+e.querySelector('.st.atk').textContent !== m.atk || +e.querySelector('.st.hp').textContent !== m.hp) bad.push(`${what}: ${m.id} ${m.atk}/${m.hp}`); if (zoneOf(e) !== 'shop' && bare(e) !== bare(htmlEl(cardHTML(m)))) bad.push(`${what}: вид ${m.id}`); }
+        if (document.querySelectorAll('#fxl > .fxcard').length) bad.push(what + ': осталась карточка в слое эффектов'); };
+      const t0 = performance.now();
+      while (performance.now() - t0 < 38000 && bad.length < 4) {
+        P.gold = 10; P.armor = 0; P.hp = Math.max(P.hp, 12); P.tier = Math.max(P.tier, 5); P.buys = 0;
+        let a = null; const x = rnd.int(10);
+        if (rnd.int(3) === 0 && P.hand.length < 7) P.hand.push(mkMinion(G, rnd.int(3) ? rnd.pick(POOL_IDS) : rnd.pick(['mg_bladesmith', 'ce_hound', 'rp_book']), rnd.int(6) ? 0 : 1)); // любые карты всех фракций
+        if (P.disc) a = { t: 'pick', u: rnd.pick(P.disc).u }; else if (P.choice) a = { t: 'choose', i: 0 };
+        else if (P.hand.length && x < 6) { const m = rnd.pick(P.hand); a = { t: 'play', u: m.u, at: rnd.int(P.board.length + 1), ...(m.sp && P.board.length ? { tg: rnd.pick(P.board).u } : {}) }; if (!m.sp && P.board.length >= 7) a = { t: 'sell', u: rnd.pick(P.board).u }; }
+        else if (x < 9 && P.shop.length && P.hand.length < 9) a = { t: 'buy', u: rnd.pick(P.shop).u };
+        else if (P.board.length && x === 9 && rnd.int(2)) a = { t: 'sell', u: rnd.pick(P.board).u }; else a = { t: 'roll' };
+        closeSheet(); const res = App.ctrl.act(a); n++;
+        if (rnd.int(4) === 0) { await wait(rnd.int(500)); continue; } // следующий ход прямо посреди показа
+        for (let i = 0; i < 90 && (HOLD || App.sotWait); i++) await wait(80);
+        if (HOLD) bad.push(a.t + ': показ не закончился'); await wait(700);
+        if (P.disc && !sheetOpen() && !App.discMin) bad.push(a.t + ': Раскопки не открылись'); cmp(a.t + (res.ok ? '' : ' (нет)'));
+      }
+      return { n, bad, early, sheets };
+    }, seed);
+    ok(!r.bad.length && r.n > 15 && r.sheets > 0, `${nm}: ${r.n} случайных действий — экран совпадает с партией ${r.bad.join('; ')}`); ok(!r.early, `${nm}: ни одно окно не открылось посреди показа (${r.sheets})`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  await Promise.all([one([852, 393]), one([393, 852]), fuzz([1194, 834], 7), fuzz([393, 852], 21)]);
 }
 
 async function pick() {
@@ -1804,7 +1874,7 @@ async function look() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, daily };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, sync, daily };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();
