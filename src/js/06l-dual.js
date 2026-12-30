@@ -39,7 +39,7 @@ CARD_LIST.push(
     fx: { soc(C, s, m) { const l = C.alive(s).filter((x) => eqN(x) && (noLeech(x) || (m.g && !x.kw.shield))); if (!l.length) return; C.trig(m); for (const t of l) { if (noLeech(t)) C.give(t, 'leech'); if (m.g && !t.kw.shield) C.give(t, 'shield'); } } }, bv: (x) => 5 * x.mates.filter((y) => eqN(y) && noLeech(y)).length },
   { id: 'dd_forgedrake', name: 'Дракон-кузнец', tribe: 'me', tribe2: 'pe', tier: 4, atk: 5, hp: 6, text: 'Первый раз за ход, когда ваше существо что-то поглотило, куёт случайную вещь.', gtext: 'Первые два раза за ход, когда ваше существо что-то поглотило, куёт случайную вещь.',
     fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 2 : 1)) { m.hn++; R.forgeRand(); } else R.capped(m); } }, bv: (x) => Math.min(6, x.left) * (x.tr('pe') ? 1 : 0.2) },
-  { id: 'dd_fence', name: 'Беглый подмастерье', tribe: 'me', tribe2: 'rb', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> куёт Плащ (Скрытность и +1/+1).',
+  { id: 'dd_fence', name: 'Беглый подмастерье', tribe: 'me', tribe2: 'rb', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> куёт Плащ (Скрытность, +1/+1, удар из Скрытности — вдвое сильнее).',
     fx: { play(R) { R.forge('it_cloak'); } } },
   // Оборотни, Разбойники, Вампиры
   { id: 'dd_bloodwolf', name: 'Кровавый волк', tribe: 'va', tribe2: 'in', tier: 4, atk: 4, hp: 6, kw: ['were', 'leech'], gkw: ['wind'], text: '' },

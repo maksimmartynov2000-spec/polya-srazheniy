@@ -1501,6 +1501,50 @@ async function mech() {
 }
 
 
+// Свитки и вещи «Версии 45»: в бою каждый приём показан, числа карточек на экране — как в движке после каждого шага; окно вещи
+async function gear() {
+  console.log('Свитки и вещи:');
+  const one = async (w, h, scheme) => {
+    const L = `${w}×${h}`, { ctx, page, errs } = await open(w, h, scheme);
+    await page.evaluate(() => { startSolo(); const G = App.ctrl.G; App.ctrl.act({ t: 'hero', id: G.players[0].heroOpts[0], pw: 0 }); closeSheet();
+      const P = G.players[0]; P.tier = 5; P.board = [mkMinion(G, 'mg_fighter', 0)]; P.hand = ['it_sword', 'it_purse', 'it_ring', 'it_hammer', 'sc_star', 'sc_dash'].map((id) => ({ u: G.uid++, id, sp: 1 })); App.update(); });
+    await sleep(900);
+    ok(await page.evaluate(() => document.querySelector('#zHand .card[data-id="it_sword"] .ibon').textContent) === '+7/+0', `${L}: Меч на 5-й таверне — «+7/+0» на карточке`);
+    await shot(page, `gear-${L}-hand`);
+    await page.evaluate(() => { const m = App.ctrl.G.players[0].hand[0]; cardTap('hand', m.u); }); await sleep(350);
+    const tx = await page.evaluate(() => document.querySelector('#sheet').textContent); ok(/Сейчас: \+7\/\+0/.test(tx) && /Рыцарский комплект/.test(tx), `${L}: в окне Меча — сколько он даст сейчас`);
+    await layout(page, `${L}: окно вещи`); await shot(page, `gear-${L}-item`);
+    await page.evaluate(() => {
+      closeSheet(); const G = App.ctrl.G; G.round = 9;
+      for (const q of G.players) {
+        q.choice = null; q.disc = null; q.discQ = []; q.tier = 3; q.hand = []; q.grave = [];
+        q.board = ['ne_kraken', 'mg_fighter', 'dw_wall', 'va_fencer', 'ce_kelpie', 'iw_dire'].map((id) => mkMinion(G, id, 0));
+        const [a, b, c, d, e, f] = q.board; const it = (m, ...l) => { m.eq = l.map((id) => ({ id, a: 2, h: 2 })); for (const id of l) if (ITEM[id].kw) m.kw[ITEM[id].kw] = 1; };
+        it(a, 'it_ring', 'it_sword', 'it_amulet'); a.kw.taunt = 1; a.kw.shield = 0; a.atk = 9; a.hp = 1; it(b, 'it_cloak'); b.hp = 40; it(c, 'it_hammer', 'it_purse'); c.hp = 30; c.atk = 9;
+        a.sc = ['sc_void']; b.sc = ['sc_rage', 'sc_dash']; c.sc = ['sc_flip', 'sc_dash']; d.sc = ['sc_star']; d.hp = 25; e.sc = ['sc_storm', 'sc_ice']; e.hp = 25; f.sc = ['sc_life', 'sc_ward']; f.hp = 22;
+        if (q !== G.players[0]) { q.bot = 0; q.ready = true; for (const m of q.board) m.kw.shield = 1; } else { e.sc = ['sc_ice']; a.sc = null; } // у врага Щиты — Молоту есть что пробить
+      }
+      SET.speed = 3; App.update(); App.ctrl.act({ t: 'ready' });
+    });
+    ok(await until(page, () => App.screen === 'fight', null, 14000), `${L}: бой начался`);
+    const log = await page.evaluate(() => { const l = App.view.fight.log, rd = {}; for (const e of l) if (e.e === 'read') rd[e.id] = 1; return { read: Object.keys(rd).length, dark: l.some((e) => e.t === 'Удар из тени ×2'), ham: l.some((e) => e.t === 'Пробивает Щит'), heir: l.some((e) => e.e === 'heir') }; });
+    ok(log.read === 9 && log.dark && log.ham && log.heir, `${L}: в бою прочитано девять разных свитков, сработали Плащ, Молот и Перстень ${JSON.stringify(log)}`);
+    for (let i = 0; i < 4; i++) { await sleep(900); await shot(page, `gear-${L}-f${i}`); }
+    ok(await until(page, () => !!document.querySelector('#fNext'), null, 45000), `${L}: бой доигран`);
+    // итог на экране — по журналу боя: последнее, что он сказал о каждом выжившем
+    const bad = await page.evaluate(() => {
+      const f = App.view.fight, out = [], st = {}, dead = {}; let n = 0;
+      for (const l of f.log[0].b) for (const m of l) st[m.u] = { atk: m.atk, hp: m.hp };
+      for (const e of f.log) { if (e.m && e.m.atk != null) st[e.m.u] = { atk: e.m.atk, hp: e.m.hp }; const o = st[e.u]; if (o && e.hp != null) o.hp = e.hp; if (o && e.atk != null) o.atk = e.atk; if (e.e === 'die') dead[e.u] = 1; }
+      for (const c of document.querySelectorAll('#fight .card[data-u]')) { const o = st[c.dataset.u], a = c.querySelector('.atk'), h = c.querySelector('.hp'); if (!o || !a) continue; n++; if (dead[c.dataset.u] || +a.textContent !== o.atk || +h.textContent !== o.hp) out.push([c.dataset.id, a.textContent, h.textContent, o.atk, o.hp]); }
+      return { out, n, live: Object.keys(st).filter((u) => !dead[u]).length };
+    });
+    ok(!bad.out.length && bad.n === bad.live, `${L}: числа выживших на экране — как в журнале боя ${JSON.stringify(bad)}`);
+    await shot(page, `gear-${L}-end`); ok(!errs.length, `${L}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  await Promise.all([one(393, 852, 'light'), one(852, 393, 'dark'), one(834, 1194, 'dark')]);
+}
+
 // Луна, Котёл и Кладбище сразу (Оборотни, Ковен и Нежить в одной партии): подписи не выходят за таверну и не ложатся на карточки
 async function counters() {
   console.log('Подписи таверны и вкладки справочника:');
@@ -1874,7 +1918,7 @@ async function look() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, sync, daily };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, sync, gear, daily };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();
