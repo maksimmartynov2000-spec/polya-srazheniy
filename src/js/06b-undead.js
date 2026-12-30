@@ -9,8 +9,8 @@ const cardPow = (id) => CARD[id].atk + CARD[id].hp;
 const buryIn = (l, id) => { let i = 0; while (i < l.length && cardPow(l[i]) >= cardPow(id)) i++; l.splice(i, 0, id); if (l.length > GRAVE_MAX) l.length = GRAVE_MAX; return l; };
 
 CARD_LIST.push(
-  { id: 'jp_kodama', name: 'Могильщик', tribe: 'jp', tier: 1, atk: 2, hp: 3, flat: true, text: '<b>Клич:</b> кладёт на ваше Кладбище копию самого сильного существа витрины.',
-    fx: { play(R) { const t = pickMax(R.P.shop.filter((x) => !x.sp), (x) => cardPow(x.id)); if (t) R.bury(t.id); } }, bv: (x) => (x.shop ? 1.2 * Math.min(3, RAISER(x)) : 0) },
+  { id: 'jp_kodama', name: 'Могильщик', tribe: 'jp', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> кладёт на ваше Кладбище копию самого сильного существа витрины.', gtext: '<b>Клич:</b> кладёт на ваше Кладбище копии двух самых сильных существ витрины.',
+    fx: { play(R, m) { const l = R.P.shop.filter((x) => !x.sp); for (let j = m.g ? 2 : 1; j > 0; j--) { const t = pickMax(l, (x) => cardPow(x.id)); if (!t) break; R.bury(t.id); for (let i = l.length - 1; i >= 0; i--) if (l[i].id === t.id) l.splice(i, 1); } } }, bv: (x) => (x.shop ? 1.2 * Math.min(3, RAISER(x)) : 0) },
   { id: 'jp_tanuki', name: 'Голодный упырь', tribe: 'jp', tier: 1, atk: 2, hp: 3, text: 'Когда вы призываете другое существо, получает +{1}/+{1}.',
     fx: { sumR(R, m, n) { R.buff(m, n, n); }, sum(C, s, m, n) { C.buff(m, n, n); } } },
   { id: 'jp_kappa', name: 'Костяной барабанщик', tribe: 'jp', tier: 1, atk: 2, hp: 2, text: '<b>Посмертие:</b> призывает двух Скелетов {1}/{1}.',
@@ -33,7 +33,7 @@ CARD_LIST.push(
     fx: { sum(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 4 * n); } } },
   { id: 'jp_nue', name: 'Костяной колосс', tribe: 'jp', tier: 4, atk: 4, hp: 6, text: '<b>В начале боя:</b> получает +{1}/+{1} за каждое существо на вашем Кладбище.',
     fx: { soc(C, s, m, n) { const k = C.grave(s).length; if (k) C.buff(m, k * n, k * n); } }, bv: (x) => 1.7 * x.k * Math.min(GRAVE_MAX, (x.P.grave || []).length) },
-  { id: 'jp_tsuchigumo', name: 'Могильный паук', tribe: 'jp', tier: 4, atk: 6, hp: 8, kw: ['split'], text: '' },
+  { id: 'jp_tsuchigumo', name: 'Могильный паук', tribe: 'jp', tier: 4, atk: 6, hp: 8, kw: ['split'], gkw: ['poison'], text: '' },
   { id: 'jp_ryujin', name: 'Лич', tribe: 'jp', tier: 5, atk: 5, hp: 8, text: 'Существа, которых вы поднимаете с Кладбища, получают +{5}/+{5}.',
     fx: { raised(C, s, m, n, t) { if (live(t)) C.buff(t, 5 * n, 5 * n); } }, bv: (x) => 5 * x.k * Math.min(4, RAISER(x)) },
   { id: 'jp_umibozu', name: 'Повелитель нежити', tribe: 'jp', tier: 5, atk: 7, hp: 7, text: '<b>Посмертие:</b> поднимает двух существ с Кладбища.',
@@ -44,7 +44,7 @@ CARD_LIST.push(
     fx: { sumR(R, m, n) { for (const x of R.P.board) R.buff(x, n, n); }, sum(C, s, m, n) { for (const x of C.alive(s)) C.buff(x, n, n); } } },
   { id: 'jp_boneking', name: 'Костяной царь', tribe: 'jp', tier: 7, atk: 8, hp: 10, text: 'Когда погибает существо противника, поднимает его на вашей стороне (не больше {2} раз за бой).',
     fx: { foeDie(C, s, m, n, d) { if (m.cnt < 2 * (m.g ? 2 : 1) && C.raise(s, m, 1, null, d.id).length) m.cnt++; } }, bv: () => 14 },
-  { id: 'jp_cryptlord', name: 'Хозяин склепа', tribe: 'jp', tier: 7, atk: 8, hp: 9, rush: 1, text: 'Ваши существа, призванные в бою, сразу атакуют.' },
+  { id: 'jp_cryptlord', name: 'Хозяин склепа', tribe: 'jp', tier: 7, atk: 8, hp: 9, rush: 1, text: 'Ваши существа, призванные в бою, сразу атакуют.', gtext: 'Ваши существа, призванные в бою, получают Щит и сразу атакуют.' },
   { id: 'tk_hito', name: 'Скелет', tribe: 'jp', tier: 1, atk: 1, hp: 1, token: true, text: '' },
   { id: 'tk_skel', name: 'Призрачный воин', tribe: 'jp', tier: 1, atk: 2, hp: 2, token: true, text: '' },
 );

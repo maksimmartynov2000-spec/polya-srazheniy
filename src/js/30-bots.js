@@ -51,10 +51,10 @@ function botFocus(P) {
 // что идёт в Котёл с этим существом: столько стоит его место в зелье (половина чисел и свойства — тому, кто выпьет)
 function potWorth(P, m) {
   if (!potOn(P) && !isTribe(m, 'az')) return 0;
-  const c = CARD[m.id], need = potNeed(P), last = (P.pot || []).length + (c.potX || 1) >= need;
-  const gifts = tribesOf(c).filter((f) => BREW[f]).length * 1.6 + (c.potKw ? 5 : 0);
-  return ((m.atk + m.hp) * 0.45 + gifts) * (c.potX || 1) * (1 + 0.7 * moreFrom(null, P.board, 'az_mictlan') + 0.8 * perkN(P, 'f_az2')) * (last ? 1 : 0.75)
-    + 2 * (c.potX || 1) / need * P.board.reduce((a, x) => a + (fxOf(x).brew || fxOf(x).drink ? 2.5 : 0), 0);
+  const c = CARD[m.id], need = potNeed(P), last = (P.pot || []).length + potSlots(m) >= need;
+  const gifts = tribesOf(c).filter((f) => BREW[f]).length * 1.6 + 5 * potKws(m).length;
+  return ((m.atk + m.hp) * 0.45 + gifts) * potSlots(m) * (1 + 0.7 * moreFrom(null, P.board, 'az_mictlan') + 0.8 * perkN(P, 'f_az2')) * (last ? 1 : 0.75)
+    + 2 * potSlots(m) / need * P.board.reduce((a, x) => a + (fxOf(x).brew || fxOf(x).drink ? 2.5 : 0), 0);
 }
 // сколько дают жертвы: «После вашей жертвы» на столе и Тлалок
 function sacPayoff(P, skip) {

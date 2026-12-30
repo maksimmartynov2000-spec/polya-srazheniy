@@ -24,7 +24,7 @@ function stateSheet(v) {
   if (t.includes('in') || me.moon || me.board.some((m) => m.kw.were)) h += `<h3>${glyph('i_moon')} ${moonText(v)}</h3><p class="muted">Полнолуние — каждый ${MOON_EVERY}-й ход. В такой ход ваши существа с Обращением начинают бой зверями.</p>`;
   if (t.includes('az') || me.potNeed) {
     const need = me.potNeed || POT_NEED, a = Math.ceil(sum(pot, (x) => x.a) / POT_PART), hp = Math.ceil(sum(pot, (x) => x.h) / POT_PART);
-    const br = [...new Set([].concat(...pot.map((x) => tribesOf(CARD[x.id]))))].map((f) => BREW[f].s), kx = [...new Set(pot.map((x) => CARD[x.id].potKw).filter(Boolean))].map((k) => KW[k].name);
+    const br = [...new Set([].concat(...pot.map((x) => tribesOf(CARD[x.id]))))].map((f) => BREW[f].s), kx = [...new Set([].concat(...pot.map(potKws)))].map((k) => KW[k].name);
     h += `<h3>${glyph('i_pot')} Котёл: ${pot.length} из ${need}</h3><p class="muted">${potOn(me) ? 'Продавайте существ или приносите их в жертву — они идут в Котёл.' : 'Котёл закипит, когда на вашем столе появится существо Ковена.'}`
       + `${pot.length ? ` Сейчас в зелье: +${a}/+${hp}${br.length || kx.length ? ', ' + esc(kx.concat(br).join(', ')) : ''}.` : ''}</p>`
       + (pot.length ? `<div class="mini">${pot.map((x) => cardHTML({ u: 0, id: x.id, atk: x.a, hp: x.h, kw: {} })).join('')}</div>` : '');

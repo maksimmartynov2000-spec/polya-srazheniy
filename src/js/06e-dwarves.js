@@ -8,7 +8,7 @@ const noStone = (x) => !x.kw.stone;
 CARD_LIST.push(
   { id: 'dw_carver', name: 'Рунный резчик', tribe: 'cn', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> высекает руну — другое случайное ваше существо без Каменной кожи получает её.',
     fx: { play(R, m) { R.give(R.rand(R.others(m, noStone)), 'stone'); } } },
-  { id: 'dw_miner', name: 'Гном-забойщик', tribe: 'cn', tier: 1, atk: 2, hp: 4, kw: ['stone'], text: '' },
+  { id: 'dw_miner', name: 'Гном-забойщик', tribe: 'cn', tier: 1, atk: 2, hp: 4, kw: ['stone'], gkw: ['regen'], text: '' },
   { id: 'rp_mason', name: 'Гном-каменотёс', tribe: 'cn', tier: 1, atk: 1, hp: 4, kw: ['stone'], text: 'Когда вы продаёте это существо, случайное ваше существо без Каменной кожи получает её.',
     fx: { sell(R) { R.give(R.rand(R.P.board.filter(noStone)), 'stone'); } } },
   { id: 'dw_brewer', name: 'Гном-пивовар', tribe: 'cn', tier: 2, atk: 3, hp: 4, text: '<b>В конце хода:</b> другое случайное ваше существо с Каменной кожей получает +{1}/+{1}.',
@@ -18,12 +18,12 @@ CARD_LIST.push(
     fx: { soc(C, s, m, n) { const k = C.alive(s).filter((x) => x !== m && x.kw.stone).length; if (k) C.buff(m, k * n, k * n); } }, bv: (x) => 1.5 * x.kw('stone') },
   { id: 'dw_runemaster', name: 'Мастер рун', tribe: 'cn', tier: 3, atk: 4, hp: 6, text: '<b>Клич:</b> два других случайных ваших существа без Каменной кожи получают её.',
     fx: { play(R, m) { for (const t of someOf(R, R.others(m, noStone), 2)) R.give(t, 'stone'); } } },
-  { id: 'dw_wall', name: 'Живая стена', tribe: 'cn', tier: 3, atk: 2, hp: 8, kw: ['stone', 'taunt'], recShare: 1, flat: true, text: 'Сколько Отдачи копит, столько же копят и соседние существа.', bv: (x) => 1.2 * Math.min(2, x.mates.length) + 0.4 * x.P.tier },
+  { id: 'dw_wall', name: 'Живая стена', tribe: 'cn', tier: 3, atk: 2, hp: 8, kw: ['stone', 'taunt'], recShare: 1, text: 'Сколько Отдачи копит, столько же копят и соседние существа.', gtext: 'Сколько Отдачи копит, столько же копят и все ваши существа.', bv: (x) => 1.2 * Math.min(2, x.mates.length) + 0.4 * x.P.tier },
   { id: 'dw_hardened', name: 'Бывалый гном', tribe: 'cn', tier: 3, atk: 4, hp: 5, kw: ['stone'], text: 'Получив урон и выжив, навсегда получает +{1}/+{1} (до 2 раз за бой).',
     fx: { hurt(C, s, m, n) { if (m.cnt < (m.g ? 4 : 2)) { m.cnt++; C.perm(m, n, n); } } } },
   { id: 'dw_forge', name: 'Хранитель горна', tribe: 'cn', tier: 4, atk: 5, hp: 8, text: '<b>В конце хода:</b> два случайных ваших существа с Каменной кожей получают +{2}/+{2}.',
     fx: { eot(R, m, n) { for (const t of someOf(R, R.P.board.filter((x) => x.kw.stone), 2)) R.buff(t, 2 * n, 2 * n); } } },
-  { id: 'dw_brawler', name: 'Гном-рубака', tribe: 'cn', tier: 4, atk: 5, hp: 8, kw: ['stone'], recCleave: 1, flat: true, text: 'Атака с накопленной Отдачей достаётся и обоим соседям цели.', bv: (x) => 0.6 * x.m.atk },
+  { id: 'dw_brawler', name: 'Гном-рубака', tribe: 'cn', tier: 4, atk: 5, hp: 8, kw: ['stone'], recCleave: 1, text: 'Атака с накопленной Отдачей достаётся и обоим соседям цели.', gtext: 'Атака с накопленной Отдачей достаётся всем врагам.', bv: (x) => 0.6 * x.m.atk },
   { id: 'dw_engraver', name: 'Гном-гравёр', tribe: 'cn', tier: 4, atk: 5, hp: 7, text: '<b>Клич:</b> другое случайное ваше существо получает Каменную кожу и +{3}/+{3}.',
     fx: { play(R, m, n) { const l = R.others(m); const t = R.rand(l.filter(noStone)) || R.rand(l); if (!t) return; R.give(t, 'stone'); R.buff(t, 3 * n, 3 * n); } } },
   { id: 'dw_mountain', name: 'Король под горой', tribe: 'cn', tier: 5, atk: 6, hp: 8, kw: ['stone'], text: '<b>В начале боя:</b> у ваших существ с Каменной кожей уже накоплено по {6} Отдачи.',
@@ -34,8 +34,8 @@ CARD_LIST.push(
     fx: { hurt(C, s, m, n) { if (m.cnt < (m.g ? 4 : 2)) { m.cnt++; C.perm(m, 2 * n, 2 * n); } } } },
   { id: 'dw_ancestor', name: 'Каменный пращур', tribe: 'cn', tier: 6, atk: 5, hp: 9, kw: ['stone', 'taunt'], text: '<b>Посмертие:</b> ваши существа с Каменной кожей получают +{2}/+{2}, а остальные — Каменную кожу.',
     fx: { dr(C, s, m, n) { for (const t of C.alive(s)) { if (t.kw.stone) C.buff(t, 2 * n, 2 * n); else C.give(t, 'stone'); } } } },
-  { id: 'dw_lord', name: 'Хозяин горы', tribe: 'cn', tier: 7, atk: 8, hp: 12, kw: ['stone'], recKeep: 1, text: 'Отдача ваших существ не тратится: накопленное остаётся до конца боя.', bv: (x) => 5 * (1 + x.kw('stone')) },
-  { id: 'dw_warden', name: 'Страж Подгорья', tribe: 'cn', tier: 7, atk: 6, hp: 14, kw: ['taunt'], text: 'Пока он у вас на столе, ваш герой получает вдвое меньше урона после проигранного боя (с округлением вверх).', halfHero: 1 },
+  { id: 'dw_lord', name: 'Хозяин горы', tribe: 'cn', tier: 7, atk: 8, hp: 12, kw: ['stone'], recKeep: 1, text: 'Отдача ваших существ не тратится: накопленное остаётся до конца боя.', gtext: 'Отдача ваших существ не тратится: накопленное остаётся до конца боя — и копится вдвое быстрее.', bv: (x) => 5 * (1 + x.kw('stone')) },
+  { id: 'dw_warden', name: 'Страж Подгорья', tribe: 'cn', tier: 7, atk: 6, hp: 14, kw: ['taunt'], text: 'Пока он у вас на столе, ваш герой получает вдвое меньше урона после проигранного боя (с округлением вверх).', gtext: 'Пока он у вас на столе, ваш герой получает вчетверо меньше урона после проигранного боя (с округлением вверх).', halfHero: 1 },
 );
 
 SPELL_LIST.push(

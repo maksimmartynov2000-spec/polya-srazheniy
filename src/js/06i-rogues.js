@@ -8,7 +8,7 @@ const isAmb = (m) => !m.sp && !!(m.kw && m.kw.amb);
 const handAmb = (P) => P.hand.some((x) => !x.sp && !isAmb(x));
 
 CARD_LIST.push(
-  { id: 'rb_lookout', name: 'Лесной дозорный', tribe: 'rb', tier: 1, atk: 3, hp: 5, kw: ['amb'], text: '' },
+  { id: 'rb_lookout', name: 'Лесной дозорный', tribe: 'rb', tier: 1, atk: 3, hp: 5, kw: ['amb'], gkw: ['shield'], text: '' },
   { id: 'rb_purse', name: 'Срезатель кошельков', tribe: 'rb', tier: 1, atk: 3, hp: 2, text: '<b>Посмертие:</b> в следующем ходу вы получаете ещё {1} золотой.',
     fx: { dr(C, s, m, n) { C.loot(s, n, m); } } },
   { id: 'rb_dog', name: 'Пёс шайки', tribe: 'rb', tier: 1, atk: 3, hp: 3, text: 'Когда ваше существо выходит из Засады, получает +{2}/+{2} до конца боя.',
@@ -23,21 +23,21 @@ CARD_LIST.push(
     fx: { amb(C, s, m) { C.summonFor(s, m, 'tk_thug', 0); } } },
   { id: 'rb_trapper', name: 'Мастер ловушек', tribe: 'rb', tier: 3, atk: 5, hp: 6, text: '<b>Клич:</b> случайное существо в вашей руке без Засады получает её и +{4}/+{4}.',
     fx: { play(R, m, n) { const t = R.rand(R.P.hand.filter((x) => !x.sp && !isAmb(x))); if (t) { R.give(t, 'amb'); R.buff(t, 4 * n, 4 * n); } } } },
-  { id: 'rb_avenger', name: 'Лесной мститель', tribe: 'rb', tier: 3, atk: 5, hp: 6, kw: ['amb'], flat: true, text: 'Выходя из Засады, прибавляет себе атаку погибшего, на место которого вышел.',
-    fx: { amb(C, s, m, n, d) { if (d && d.atk > 0 && !m.cnt) { m.cnt = 1; C.buff(m, d.atk, 0); } } } },
-  { id: 'rb_poison', name: 'Отравитель', tribe: 'rb', tier: 4, atk: 4, hp: 4, kw: ['amb', 'poison'], text: '' },
+  { id: 'rb_avenger', name: 'Лесной мститель', tribe: 'rb', tier: 3, atk: 5, hp: 6, kw: ['amb'], text: 'Выходя из Засады, прибавляет себе атаку погибшего, на место которого вышел.', gtext: 'Выходя из Засады, прибавляет себе атаку и здоровье погибшего, на место которого вышел.',
+    fx: { amb(C, s, m, n, d) { if (d && !m.cnt) { m.cnt = 1; C.buff(m, d.atk, m.g ? Math.max(0, d.mhp || 0) : 0); } } } },
+  { id: 'rb_poison', name: 'Отравитель', tribe: 'rb', tier: 4, atk: 4, hp: 4, kw: ['amb', 'poison'], gkw: ['wind'], text: '' },
   { id: 'rb_chiefess', name: 'Атаманша', tribe: 'rb', tier: 4, atk: 7, hp: 8, text: '<b>В начале хода:</b> кладёт в вашу руку Головореза {3}/{2} с Засадой.',
     fx: { sot(R) { R.toHand('tk_thug'); } } },
   { id: 'rb_fence', name: 'Скупщик краденого', tribe: 'rb', tier: 4, atk: 6, hp: 7, text: 'Когда ваше существо что-то крадёт, оба навсегда получают +{2}/+{2} (до 3 раз за бой).', gtext: 'Когда ваше существо что-то крадёт, оба навсегда получают +4/+4 (до 3 раз за бой).',
     fx: { stole(C, s, m, n, t) { if (m.cnt < (m.g ? 6 : 3)) { m.cnt++; C.perm(m, 2 * n, 2 * n); if (t !== m) C.perm(t, 2 * n, 2 * n); } } }, bv: (x) => 0.8 * x.k * Math.min(5, x.left) * Math.min(2, x.P.hand.filter((y) => isAmb(y)).length) },
   { id: 'rb_ataman', name: 'Атаман', tribe: 'rb', tier: 5, atk: 8, hp: 10, ambX: 1, text: 'За бой из Засады выходит на одно ваше существо больше.', gtext: 'За бой из Засады выходит на два ваших существа больше.' },
-  { id: 'rb_cutthroat', name: 'Душегуб', tribe: 'rb', tier: 5, atk: 9, hp: 9, kw: ['amb'], ambRush: 1, text: 'Выйдя из Засады, сразу атакует.' },
+  { id: 'rb_cutthroat', name: 'Душегуб', tribe: 'rb', tier: 5, atk: 9, hp: 9, kw: ['amb'], ambRush: 1, text: 'Выйдя из Засады, сразу атакует.', gtext: 'Выйдя из Засады, сразу атакует дважды.' },
   { id: 'rb_king', name: 'Король разбойников', tribe: 'rb', tier: 6, atk: 7, hp: 9, text: 'Когда ваше существо выходит из Засады, оно навсегда получает +{3}/+{3}.',
     fx: { ambF(C, s, m, n, t) { C.perm(t, 3 * n, 3 * n); } } },
   { id: 'rb_keeper', name: 'Хранитель общака', tribe: 'rb', tier: 6, atk: 8, hp: 9, text: '<b>В конце хода:</b> существа с Засадой в вашей руке получают +{4}/+{4}.',
     fx: { eot(R, m, n) { for (const x of R.P.hand) if (isAmb(x)) R.buff(x, 4 * n, 4 * n); } } },
-  { id: 'rb_storm', name: 'Гроза дорог', tribe: 'rb', tier: 7, atk: 10, hp: 10, ambRushAll: 1, text: 'Ваши существа, выйдя из Засады, сразу атакуют.' },
-  { id: 'rb_shadow', name: 'Тень леса', tribe: 'rb', tier: 7, atk: 9, hp: 9, kw: ['stealth'], ambX: 9, text: 'За бой из Засады выходят все ваши существа с ней — лишь бы хватило мест.' },
+  { id: 'rb_storm', name: 'Гроза дорог', tribe: 'rb', tier: 7, atk: 10, hp: 10, ambRushAll: 1, text: 'Ваши существа, выйдя из Засады, сразу атакуют.', gtext: 'Ваши существа, выйдя из Засады, получают Щит и сразу атакуют.' },
+  { id: 'rb_shadow', name: 'Тень леса', tribe: 'rb', tier: 7, atk: 9, hp: 9, kw: ['stealth'], ambX: 9, text: 'За бой из Засады выходят все ваши существа с ней — лишь бы хватило мест.', gtext: 'За бой из Засады выходят все ваши существа с ней — лишь бы хватило мест — и получают +5/+5 до конца боя.' },
   { id: 'tk_thug', name: 'Головорез', tribe: 'rb', tier: 1, atk: 3, hp: 2, kw: ['amb'], token: true, text: '' },
 );
 

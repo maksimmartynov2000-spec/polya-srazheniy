@@ -133,6 +133,14 @@ function plural(n, one, few, many) {
 const KW_STEM = { taunt: /провокаци/, shield: /(^|[^а-яё])щит(а|у|ом|е|ы|ов)?([^а-яё]|$)/, poison: /(^|[^а-яё])яд(а|у|ом)?([^а-яё]|$)/, reborn: /возрождени/, wind: /ярост/, thorns: /(^|[^а-яё])шип(ы|ов|ами|ам)([^а-яё]|$)/,
   split: /расщеплени/, stealth: /скрытност/, regen: /регенераци/, hunt: /(^|[^а-яё])охот(а|у|ой|ы|е)([^а-яё]|$)/, stone: /каменн(ая|ую|ой) кож/ };
 const kwInText = (low) => KW_IDS.filter((k) => KW_STEM[k] && KW_STEM[k].test(low));
+// чем золотое отличается, кроме чисел (видно и до того, как собрали три)
+function goldNote(id) {
+  const c = CARD[id];
+  if (c.gkw) return `Ещё и ${c.gkw.map((k) => KW[k].name).join(', ')}.`;
+  if (!c.gtext && fxCard(c)) return 'Срабатывает ещё раз.';
+  const t = cardText(id, 1);
+  return t === cardText(id, 0) ? '' : t;
+}
 function infoHTML(m) {
   const c = CARD[m.id];
   const kws = KW_IDS.filter((k) => m.kw && m.kw[k]);
@@ -178,6 +186,7 @@ function infoHTML(m) {
     + (cardFullText(m) ? `<p class="txt">${cardFullText(m)}</p>` : '<p class="txt muted">Без особых свойств.</p>')
     + kws.concat(kwInText(low).filter((k) => !kws.includes(k))).map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('')
     + terms
+    + (m.g || c.token ? '' : `<p class="kwx"><b>Золотое</b> (из трёх одинаковых) — числа вдвое больше. ${goldNote(m.id)}</p>`)
     + (m.g ? '<p class="kwx"><b>Золотое</b> — вдвое сильнее; когда выставляете его на стол, выбираете существо уровнем выше.</p>' : '')
     + '</div></div>';
 }

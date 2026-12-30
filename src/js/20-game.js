@@ -97,7 +97,7 @@ const aliveP = (G) => G.players.filter((p) => p.alive);
 function mkMinion(G, id, g) {
   const c = CARD[id], k = g ? 2 : 1;
   const kw = {};
-  for (const x of c.kw) kw[x] = 1;
+  for (const x of cardKw(id, g)) kw[x] = 1;
   const m = { u: G.uid++, id, atk: c.atk * k, hp: c.hp * k, g: g ? 1 : 0, kw, dr: [] };
   return m;
 }
@@ -137,7 +137,7 @@ function moonSet(G, P) { P.moon = isMoon(G, P) ? 1 : 0; }
 // жертва m идёт в Котёл (Чёрный кот — за двоих)
 function potAdd(G, P, m) {
   P.pot = P.pot || [];
-  for (let k = CARD[m.id].potX || 1; k > 0; k--) P.pot.push({ id: m.id, a: m.atk, h: m.hp });
+  for (let k = potSlots(m); k > 0; k--) P.pot.push({ id: m.id, a: m.atk, h: m.hp, ...(m.g ? { g: 1 } : {}) });
   fxLog(P, { s: m.u, k: 'pot', n: P.pot.length, need: potNeed(P) });
 }
 // в Котле хватает жертв и в руке есть место — зелье готово: половина суммы чисел жертв, их свойства и фракции
@@ -150,7 +150,7 @@ function brewAll(G, P, now) {
     for (const x of l) {
       const c = CARD[x.id];
       for (const f of tribesOf(c)) if (!br.includes(f)) br.push(f);
-      if (c.potKw && !kx.includes(c.potKw)) kx.push(c.potKw);
+      for (const k of potKws(x)) if (!kx.includes(k)) kx.push(k);
     }
     const z = { a: Math.ceil(sum(l, (x) => x.a) / POT_PART), h: Math.ceil(sum(l, (x) => x.h) / POT_PART) };
     for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'brew', z);
@@ -165,7 +165,7 @@ function brewAll(G, P, now) {
 }
 // дать зелье z существу t: числа, свойства от самих карт и от фракций (BREW); у Праматери ведьм пьют и соседи
 function drinkPotion(G, P, z, t) {
-  const near = P.board.some((m) => CARD[m.id].potNear) ? recruitCtx(G, P).neighbors(t) : [];
+  const near = P.board.some((m) => m.g && CARD[m.id].potNear) ? P.board.filter((x) => x !== t) : P.board.some((m) => CARD[m.id].potNear) ? recruitCtx(G, P).neighbors(t) : [];
   for (const x of [t].concat(near)) {
     if (!P.board.includes(x)) continue;
     const R = recruitCtx(G, P, x === t ? z.u : t.u);
@@ -297,12 +297,12 @@ function recruitCtx(G, P, src) {
       const it = { u: G.uid++, id: sp.id, sp: 1 };
       P.hand.push(it); P.flash.push(it.u); L({ t: it.u, k: 'card' });
     },
-    // стать обычной копией карты id (Сундук-мимик): прежняя карта — в пул, новая — из пула
-    become(m, id) {
+    // стать копией карты id, обычной или золотой (Сундук-мимик): прежняя карта — в пул, новая — из пула
+    become(m, id, g) {
       poolReturn(G, { id: m.id, g: m.g });
-      if (inPool(id)) G.pool[id] = (G.pool[id] || 0) - 1;
-      const n = mkMinion(G, id, 0);
-      m.id = id; m.atk = n.atk; m.hp = n.hp; m.g = 0; m.kw = n.kw;
+      if (inPool(id)) G.pool[id] = (G.pool[id] || 0) - (g ? 3 : 1);
+      const n = mkMinion(G, id, g);
+      m.id = id; m.atk = n.atk; m.hp = n.hp; m.g = n.g; m.kw = n.kw;
       L({ t: m.u, k: 'turn', id });
     },
     // здоровье героя: заплатить n (останется хотя бы 1 — иначе ничего) / восстановить (не выше полного); возвращают, сколько вышло
@@ -349,8 +349,8 @@ function recruitCtx(G, P, src) {
       poolReturn(G, { id: m.id, g: m.g });
       if (m.g) G.pool[id] = Math.max(0, G.pool[id] - 2);
       const own = (x) => (m.eq || []).some((e) => ITEM[e.id].kw === x) || (m.rel || []).some((e) => RELIC[e.id].kw === x);
-      for (const x of old.kw) if (!own(x)) delete m.kw[x];
-      for (const x of c.kw) m.kw[x] = 1;
+      for (const x of cardKw(m.id, m.g)) if (!own(x)) delete m.kw[x];
+      for (const x of cardKw(id, m.g)) m.kw[x] = 1;
       m.atk = Math.max(0, m.atk + (c.atk - old.atk) * k); m.hp = Math.max(1, m.hp + (c.hp - old.hp) * k);
       m.id = id;
       if (!P.flash.includes(m.u)) P.flash.push(m.u);
@@ -403,7 +403,7 @@ function recruitCtx(G, P, src) {
       const t = mode === 'best' ? list.reduce((b, x) => (x.atk + x.hp > b.atk + b.hp ? x : b)) : r.pick(list);
       P.shop.splice(P.shop.indexOf(t), 1);
       // Дар «Драконья кровь»: целиком, а не половину
-      const full = perkN(P, 'f_pe2') > 0;
+      const full = perkN(P, 'f_pe2') > 0 || P.board.some((x) => x.g && x.id === 'pe_whitediv'); // и золотой Белый дракон
       const ea = full ? t.atk : Math.ceil(t.atk / 2), eh = full ? t.hp : Math.ceil(t.hp / 2);
       m.atk += ea; m.hp += eh;
       if (P.board.some((x) => x.id === 'pe_whitediv')) for (const k of Object.keys(t.kw)) if (!KW_BODY.includes(k)) m.kw[k] = 1;
@@ -487,7 +487,7 @@ function castSpell(G, P, id, src, tg) {
     if (j) fxLog(P, { s: src, k: 'spell', id, rep: j, ...(t ? { t: t.u } : {}) });
     sp.cast(recruitCtx(G, P, src), t);
     // Зеркальный маг: заклинание на другое своё существо действует и на него
-    if (t && !sp.noMirror) for (const x of P.board.filter((y) => y.id === 'rp_mirror' && y !== t)) if (P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: t.u, t: x.u, k: 'mirror', id }); sp.cast(recruitCtx(G, P, x.u), x); }
+    if (t && !sp.noMirror) for (const x of P.board.filter((y) => y.id === 'rp_mirror' && y !== t)) if (P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: t.u, t: x.u, k: 'mirror', id }); for (let i = x.g ? 2 : 1; i > 0 && P.board.includes(x) && sp.tg(P, x); i--) sp.cast(recruitCtx(G, P, x.u), x); }
     // Альдемар: и на соседа справа (усиленная сила — на обоих)
     const dg = pwN(P, 'dagda');
     if (t && dg && !sp.noMirror) { const i = P.board.indexOf(t); for (const x of i < 0 ? [] : [P.board[i + 1], dg > 1 ? P.board[i - 1] : null]) if (x && P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: 'hero', t: x.u, k: 'mirror', id }); sp.cast(recruitCtx(G, P, 'hero'), x); } }
@@ -687,7 +687,7 @@ function grantPerk(G, P, id, why) {
   else if (id === 'g_golden') discover(G, P, { tier: P.tier, gold: 1 });
   else if (id === 'g_tier') { if (P.tier < Math.min(6, maxTier(G, P))) { P.tier++; P.upDisc = 0; questEv(G, P, 'tier', P.tier); } else payGold(G, P, 8); }
   else if (id === 'p_twin') { const m = P.board[0] || P.hand.find((x) => !x.sp); if (m && inPool(m.id)) oweCard(G, P, { id: m.id }); else discover(G, P, { tier: P.tier }); }
-  else if (id === 'g_copy') { const m = strongest(P.board.concat(P.hand)); if (m) oweCard(G, P, snap(m), 1); else discover(G, P, { tier: P.tier }); }
+  else if (id === 'g_copy') { const m = strongest(P.board.concat(P.hand)); if (m) { const x = snap(m), c = CARD[m.id], k = m.g ? 2 : 1; x.atk = Math.max(0, c.atk * k + Math.floor((m.atk - c.atk * k) / 2)); x.hp = Math.max(1, c.hp * k + Math.floor((m.hp - c.hp * k) / 2)); oweCard(G, P, x, 1); } else discover(G, P, { tier: P.tier }); }
   else if (id === 'g_touch') {
     const m = strongest(P.board.filter((x) => !x.g && inPool(x.id))) || strongest(P.hand.filter((x) => !x.g && inPool(x.id)));
     if (m) gild(G, P, m); else discover(G, P, { tier: P.tier, gold: 1 });
@@ -714,7 +714,9 @@ function gild(G, P, m) {
   const c = CARD[m.id];
   m.g = 1;
   G.pool[m.id] = (G.pool[m.id] || 0) - 2;
-  recruitCtx(G, P, 'hero').buff(m, c.atk, c.hp);
+  const R = recruitCtx(G, P, 'hero');
+  R.buff(m, c.atk, c.hp);
+  for (const k of c.gkw || []) R.give(m, k);
 }
 // событие для Подвига: buy, sell, roll, play, win, cast, triple, up; tribe — состояние стола в конце хода
 // ещё full, big, power, stone, tier, streak (состояние) и raise, brew, turn, leech, eat, equip, last, amb, kill, lose, flaw
@@ -791,7 +793,8 @@ function offerQuests(G, P) {
 function offerBoons(G, P, lv) {
   const r = gameRng(G);
   const ids = r.shuffle(perkPool(G, P, lv).map((p) => p.id)).slice(0, 4);
-  if (!ids.some((id) => PERK[id].cost <= 1)) ids[3] = r.pick(perkPool(G, P, lv).filter((p) => p.cost <= 1)).id;
+  const low = perkPool(G, P, lv).filter((p) => p.cost <= 1);
+  if (low.length && !ids.some((id) => PERK[id].cost <= 1)) ids[3] = r.pick(low).id;
   // Дары фракций, которых на столе 3 существа и больше (не больше двух, сначала главная) — вместо самых дорогих вариантов,
   // но так, чтобы вариант за 0–1 остался
   const cnt = tribeCount(P);
@@ -801,7 +804,10 @@ function offerBoons(G, P, lv) {
     ids.forEach((id, j) => { if (j !== ch && !PERK[id].tr && (i < 0 || PERK[id].cost > PERK[ids[i]].cost)) i = j; });
     if (i >= 0) ids[i] = tribePerk(t, lv).id;
   }
-  addChoice(P, { k: 'boon', lv, opts: ids.map((id) => ({ id, cost: PERK[id].cost })) });
+  const opts = ids.map((id) => ({ id, cost: PERK[id].cost }));
+  // все дешёвые сейчас бесполезны — самый недорогой из четырёх отдают за 1
+  if (!opts.some((o) => o.cost <= 1)) opts.reduce((b, o) => (o.cost < b.cost ? o : b)).cost = 1;
+  addChoice(P, { k: 'boon', lv, opts });
 }
 // Реликвии: три на выбор, бесплатно; выбранная ждёт в P.relq, пока её не наденут на существо
 function offerRelics(G, P, lv) {
@@ -1376,7 +1382,7 @@ function resolveRound(G) {
   // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
   const cap = !omenOn(G, 'o_blood') && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
   const hurt = (P, d) => {
-    { const k = 3 * perkN(P, 'p_wall'); if (k && d > 0) d = Math.max(1, d - k); } // Дар «Подъёмный мост»
+    { const k = 2 * perkN(P, 'p_wall'); if (k && d > 0) d = Math.max(1, d - k); } // Дар «Подъёмный мост»
     const a = Math.min(P.armor || 0, d);
     P.armor = (P.armor || 0) - a; P.hp -= d - a;
     // Лукреция: погибающий герой остаётся с 5 здоровья
@@ -1396,7 +1402,7 @@ function resolveRound(G) {
     const dmg1 = Math.min(dmg0, cap);
     // Страж Подгорья (7-й уровень): проигравший с ним на столе получает вдвое меньше
     const LP = res.w === 0 ? B : res.w === 1 ? A : null;
-    const dmg = LP && LP.board.some((m) => m.id === 'dw_warden') ? Math.ceil(dmg1 / 2) : dmg1;
+    const ward = LP ? LP.board.filter((m) => m.id === 'dw_warden') : [], dmg = ward.length ? Math.ceil(dmg1 / (ward.some((m) => m.g) ? 4 : 2)) : dmg1;
     const pre = { [a]: [A.hp, A.armor || 0] };
     if (B) pre[b] = [B.hp, B.armor || 0];
     const f = { round: G.round, a, b, w: res.w, dmg, full: dmg0 > dmg1 ? dmg0 : 0, pre, log: res.log, ghost: b === -1 ? (G.ghost ? { name: G.ghost.name, hero: G.ghost.hero, pw: G.ghost.pw } : { name: 'Отражение', hero: null }) : null };
