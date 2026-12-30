@@ -290,6 +290,25 @@ const J = JSON.stringify;
       await close(a, b);
     }
   });
+  part('16. Поход', async () => {
+    const S = srv(), a = await dev(S), b = await dev(S); await login(a, A); await login(b, A);
+    const go = (p, n) => p.evaluate(([n, now]) => { // часы страниц переводит sync, поэтому время хода — настоящее
+      closeSheet(); if (!App.ctrl) startTrek('no', 1); const G = App.ctrl.G, r = rngFrom({ s: 5 }, 's').next; G.players[0].hp = 60; for (let i = 0; i < n && G.phase !== 'over'; i++) trekStep(G, r); G.mt = now; store.set('seen', { [App.ctrl.gid]: 999 }); App.ctrl.save(); App.update(); return G.seed; }, [n, Date.now()]);
+    const tk = async (p) => { const G = await get(p, 'trek'); return G && [G.seed, G.round, G.trek.st, G.trek.coins].join(); };
+    const sd = await go(a, 9), so = await a.evaluate(() => { App.ctrl.leave(); startSolo(); App.ctrl.act({ t: 'hero', id: App.ctrl.view().me.heroOpts[0], pw: 0 }); closeSheet(); return App.ctrl.G.seed; }); await menu(a); await push(a); await pull(b);
+    ok(await tk(b) && await tk(a) === await tk(b) && (await solo(b)).startsWith(so + ','), 'на другом устройстве и поход, и партия — не мешают друг другу');
+    ok(await b.evaluate((n) => { showMenu(); const t = document.querySelector('#mTrek').textContent; return /глава/.test(t) && resumeTrek() && App.ctrl.G.players[0].name === n; }, NAME), 'поход продолжается, имя — здешнее');
+    // на b ушли дальше, a об этом узнаёт; у a поход открыт — под руками не меняется
+    await go(b, 8); await menu(b); await push(b); await a.evaluate(() => resumeTrek()); const x = await tk(a); await pull(a); ok(await a.evaluate(() => [App.ctrl.G.seed, App.ctrl.G.round, App.ctrl.G.trek.st, App.ctrl.G.trek.coins].join()) === x, 'открытый поход облако не меняет');
+    await a.evaluate(() => { App.ctrl = null; showMenu(); }); await pull(a); ok(await tk(a) === await tk(b), 'вышли в меню — поход тот, в котором ходили последним');
+    // боссы и законченный поход
+    await b.evaluate(() => { resumeTrek(); const T = App.ctrl.G.trek; T.boss = ['b_hag', 'b_moon']; App.ctrl.save(); trekGiveUp(); }); await menu(b); await push(b); await pull(a);
+    ok(!await get(a, 'trek') && J(await get(a, 'trekp')) === J(await get(b, 'trekp')) && ['b_hag', 'b_moon'].every((x) => rec(S).p.boss.includes(x)), 'законченный поход не возвращается, побеждённые боссы — на обоих');
+    await push(a); await pull(b); ok(!await get(b, 'trek') && !rec(S).k && rec(S).p.hist.length === 1 && rec(S).p.hist[0].g === sd, 'и потом тоже'); ok(clean(S), 'имени игрока в облаке нет');
+    // по походу на двух устройствах без связи: остаётся последний, прогресс складывается
+    const s1 = await go(a, 5); await a.evaluate(() => { App.ctrl.G.trek.boss = ['b_king']; App.ctrl.save(); }); await menu(a); await nap(30); const s2 = await go(b, 7); await menu(b); await push(a); await push(b); await pull(a);
+    ok(s1 !== s2 && (await tk(a)).startsWith(s2 + ',') && await tk(a) === await tk(b) && await b.evaluate(() => ['b_hag', 'b_moon', 'b_king'].every((x) => trekProg().boss.includes(x))), 'два похода порознь: остаётся последний, боссы — все'); await close(a, b);
+  });
   part('15. Начатое испытание не сменить на такое же с начала', async () => {
     // на втором устройстве без связи открыли то же испытание, героя не выбрали: начатое важнее, хотя оно и раньше
     for (const open of [false, true]) {

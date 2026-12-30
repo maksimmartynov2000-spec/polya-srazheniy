@@ -69,13 +69,22 @@ function bakeNeed(id) {
   if (!v || !v.me || !v.tribes) return 3;
   if (id.startsWith('h:')) { const h = id.slice(2); return (v.me.heroOpts || []).includes(h) || v.players.some((p) => p.hero === h) ? 0 : 3; }
   const c = artCard(id);
+  if (id.endsWith('_b') && !FIGS[id]) return 0;
   if (!(c.spell ? !c.tr || v.tribes.includes(c.tr) : cardIs(c, 'ne') || v.tribes.some((t) => cardIs(c, t)))) return 3;
   return (c.tier || 9) <= (v.me.tier || 1) + 1 ? 1 : 2;
+}
+// рисунки, которых заранее не готовим, а сейчас понадобятся: звериный облик ваших существ и соперника с Обращением, боссы Похода
+const ART_MORE = new Set();
+function bakeBeasts(v) {
+  const l = v.me.board.concat(v.me.hand, ((v.boards || {})[v.opp] || {}).board || []);
+  for (const m of l) if (m.kw && m.kw.were && !CARD[m.id].spell) { const k = m.id + '_b'; if (!FIGS[k] && !/^blob:/.test(ART_URL.get(k) || '')) ART_MORE.add(k); }
 }
 async function bakeRest(todo, load, warm) {
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   let cost = 0;
-  while (todo.length) {
+  for (;;) {
+    if (ART_MORE.size) { todo.push(...ART_MORE); ART_MORE.clear(); }
+    if (!todo.length) { await wait(1500); continue; }
     while (!bakeCalm()) await wait(200);
     let at = 0, need = 9;
     for (let i = 0; i < todo.length && need; i++) { const n = bakeNeed(todo[i]); if (n < need) { need = n; at = i; } }

@@ -145,7 +145,7 @@ function figDraw(P, s) {
 }
 // hero — портрет героя (по пояс)
 function figSVG(id, px, hero) {
-  const s = hero ? HERO_FIG[id] : FIGS[id]; if (!s) return '';
+  const s = hero ? HERO_FIG[id] : figOf(id); if (!s) return '';
   const P = figPen(); figDraw(P, s);
   // светлая кайма и мягкая тень — вокруг всей фигуры сразу; область — ровно картинка и цвет без пересчёта: так вдвое быстрее
   const f = '<filter id="fo" filterUnits="userSpaceOnUse" x="-7" y="-9" width="114" height="114" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="1.7" result="a"/><feFlood flood-color="#FFFDF4"/><feComposite in2="a" operator="in" result="w"/><feDropShadow in="w" dx="0" dy="1.8" stdDeviation="1.6" flood-color="#000" flood-opacity=".5" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';

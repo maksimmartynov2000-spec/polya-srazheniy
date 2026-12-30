@@ -85,7 +85,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 46;
+const APP_VER = 47;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -182,7 +182,7 @@ function infoHTML(m) {
   }
   return `<div class="info">${cardHTML(m)}<div>`
     + `<h3>${esc(c.name)}${m.g ? ' · золотое' : ''}</h3>`
-    + `<div class="sub">${esc(tribeTitle(c))}${c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`
+    + `<div class="sub">${esc(tribeTitle(c))}${c.boss ? ' · босс Похода' : c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`
     + (cardFullText(m) ? `<p class="txt">${cardFullText(m)}</p>` : '<p class="txt muted">Без особых свойств.</p>')
     + kws.concat(kwInText(low).filter((k) => !kws.includes(k))).map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('')
     + terms

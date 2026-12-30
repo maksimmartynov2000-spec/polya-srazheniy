@@ -15,7 +15,7 @@
   let updNew = null, updReady = null, updAt = 0, updBusy = false, updGoing = false, updLoading = null, hiddenAt = 0;
 
   // «занят»: идёт партия или бой, открыто окно, курсор в поле ввода
-  window.appBusy = () => App.screen === 'game' || App.screen === 'fight' || App.screen === 'lobby' || sheetOpen() || !!App.ctrl && App.ctrl.kind !== 'solo';
+  window.appBusy = () => App.screen === 'game' || App.screen === 'fight' || App.screen === 'lobby' || App.screen === 'trekend' || sheetOpen() || !!App.ctrl && App.ctrl.kind !== 'solo';
   function isBusy() {
     const a = document.activeElement;
     if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
@@ -129,8 +129,9 @@
   const art = new Promise((ok) => setTimeout(() => { let p = null; try { p = preloadArt(); } catch (e) { /* не страшно */ } ok(p); }, 300)).then((p) => p);
   dropOldGames();
   // запоминаем, куда вернуться: незаконченная партия с ботами открывается сразу
-  const solo = store.get('solo', null);
-  if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
+  const solo = store.get('solo', null), trek = trekLive();
+  if (trek && store.get('autoResume', true) && !location.hash.includes('menu') && !(gameOk(solo) && solo.phase !== 'over' && (solo.mt || 0) > (trek.mt || 0))) { if (!resumeTrek()) showMenu(); }
+  else if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
   else showMenu();
   cloud.start(); // прогресс по личному коду (78-cloud-own); без кода в сеть не ходит
   // заставка (src/splash.js) ждёт, пока игра запустилась и всё подготовлено под ней: рисунки раскодированы, шрифты готовы;

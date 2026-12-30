@@ -23,7 +23,7 @@ function showMenu() {
       ${hasSolo ? `<button class="btn" id="mCont">Продолжить ${solo.daily ? 'испытание дня' : solo.rated ? 'рейтинговую партию' : 'партию'} · ход ${solo.round}</button>` : ''}
       ${net ? `<button class="btn" id="mNetCont">Вернуться в сетевую игру · ${esc(net.code || '')}</button>` : ''}
       <div class="row2"><button class="btn${hasSolo || net ? ' sec' : ''}" id="mRated">Рейтинговая партия</button><button class="btn sec" id="mNew">Партия с ботами</button></div>
-      ${dailyBtn()}
+      <div class="row2">${trekBtn()}${dailyBtn()}</div>
       <div class="row2"><button class="btn sec" id="mNet">Игра по сети</button><button class="btn sec" id="mWifi">По Wi‑Fi</button></div>
       <div class="row2"><button class="btn sec" id="mRules">Как играть</button><button class="btn sec" id="mCat">Существа</button></div>
       <div class="row2"><button class="btn ghost" id="mSet">Настройки</button>${cloudBtn()}</div>
@@ -35,6 +35,7 @@ function showMenu() {
   $('#mNew').onclick = newGameSheet;
   $('#mRated').onclick = ratedSheet;
   $('#mDay').onclick = dailySheet;
+  $('#mTrek').onclick = trekMenu;
   $('#mRate').onclick = () => showRating(showMenu);
   $('#mNet').onclick = () => netMenu('mqtt');
   $('#mWifi').onclick = () => netMenu('wifi');
@@ -188,7 +189,7 @@ function showHeroPick(v) {
       return `<div class="hcard two">${head}<div class="pws">${[h.power, h.power2].map((P0, i) =>
           `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b> <small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div>${t7Note(h)}</div>`;
     }).join('')}</div>
-    <p class="muted" style="margin-top:14px">Нажмите на силу, с которой хотите играть: у каждого героя их две. Двое из трёх — из фракций этой партии, третий — с силой, которая пригодится с любыми. Брать можно каких угодно существ.</p>
+    <p class="muted" style="margin-top:14px">Нажмите на силу, с которой хотите играть: у каждого героя их две. ${v.trek ? 'Все трое — из фракции вашего отряда.' : 'Двое из трёх — из фракций этой партии, третий — с силой, которая пригодится с любыми.'} Брать можно каких угодно существ.</p>
   </div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
   bindTribes(el);
@@ -285,6 +286,15 @@ function showRules(back) {
       <li>Заклинание со значком <b>прицела</b> действует на выбранное существо: перетащите его на это существо (подходящие светятся) или нажмите «Применить» и выберите. У каждой фракции есть два своих заклинания — они бывают в витрине, только если фракция есть в партии; знак фракции — в углу карточки.</li>
     </ul></div>
     <div class="panel"><h2>Фракции</h2><p class="muted">У каждой — свой приём. Существа одной фракции усиливают друг друга, но смешивать можно свободно.</p>${TRIBE_IDS.concat(['ne']).map((t) => `<div class="ptrow tr-${t}"><span class="pti">${glyph('t_' + t)}</span><div><b>${TRIBES[t].name}</b><span>${TRIBE_RULE[t]}</span></div></div>`).join('')}</div>
+    <div class="panel"><h2>Поход</h2><ul>
+      <li>Игра для одного: четыре главы, в каждой — карта с развилками и <b>босс</b> со своим правилом в конце. Поход можно прервать в любой момент.</li>
+      <li>Перед каждым боем — один ход таверны. Отряд, рука, Дары и здоровье переходят из боя в бой.</li>
+      <li>Победили — трофеи и награда на выбор. Проиграли — теряете здоровье и идёте дальше без награды; босс не пропустит, пока не победите. Здоровье кончилось — кончился и поход.</li>
+      <li><b>Капитан</b> — трудный бой: у отряда есть герой со своей силой, зато награда лучше. Кого встретите, видно заранее: нажмите на узел карты.</li>
+      <li>В каждой новой земле в таверну приходит её фракция, а босс оставляет <b>сокровище</b> до конца похода.</li>
+      <li>Яд, превращение и мгновенная гибель на босса не действуют: вместо этого он теряет четверть полного здоровья.</li>
+      <li>Враги понемногу подстраиваются под силу вашего стола. Победы над боссами открывают новые отряды, пройденный поход — следующую трудность.</li>
+    </ul></div>
     <div class="panel"><h2>Экономика и находки</h2><ul>
       <li><b>Раскопки</b> — выберите одно из трёх, оно попадёт в руку. Бывают по уровню, по фракции, золотые, а ещё Раскопки вещей, боевых свитков и заклинаний. Собираете фракцию — среди трёх будет и её существо (пока такие есть в таверне).</li>
       <li><b>Запас на следующий ход</b> — золото сверх обычного; оно видно рядом с вашим золотом (+2).</li>
@@ -356,7 +366,7 @@ const BREW_TEXT = { az: 'ваши существа Ковена получают
 
 function showCatalog(back, tab) {
   tab = tab || 'no';
-  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии'], ['guests', 'Гости таверны']]);
+  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['trek', 'Поход'], ['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии'], ['guests', 'Гости таверны']]);
   let body = '';
   if (tab === 'sp') {
     body = '<p class="muted">В витрине всегда есть одно заклинание, новое — каждый ход и при каждом обновлении. Купленное заклинание лежит в руке, пока вы его не примените. Значок прицела — заклинание на выбранное существо: перетащите его на существо. Нажмите, чтобы прочитать.</p>';
@@ -376,6 +386,8 @@ function showCatalog(back, tab) {
       + [h.power, h.power2].map((P0) => `<div class="pw"><b>${esc(P0.name)}</b> · ${powerCost(P0)}<br>${esc(P0.text)}</div>`).join('')
       + `<div class="pw gr"><i>Рост героя (${GROW_ROUND}-й ход, если включён)${[0, 1].map((i) => (POW_UP[h.id + (i ? '2' : '')] ? `<br><b>${esc(powerOf(h.id, i).name)}</b>: ${esc(POW_UP[h.id + (i ? '2' : '')])}` : '')).join('') || '. Сила дешевле, дважды за ход или с подарком случайному существу.'}</i></div>`
       + t7Note(h) + (h.needs ? `<div class="pw"><i>Выпадает, только когда в партии есть ${esc(TRIBES[h.needs].name)}.</i></div>` : '') + '</div>').join('')}</div>`;
+  } else if (tab === 'trek') {
+    body = trekCatHTML();
   } else if (tab === 'guests') {
     body = `<p class="muted">Включаются в «Новой партии». Приходят с ${GUEST_FROM}-го хода каждые ${GUEST_EVERY} хода.</p><div class="chlist">${GUEST_LIST.map((g) => `<div class="modrow gst">${cardArt('gs_' + g.id)}<div><b>${esc(g.name)}</b>${g.deals.map((d) => `<span><b>${esc(d.name)}</b> (${d.hp ? d.hp + ' здоровья' : d.cost ? d.cost + ' ' + plural(d.cost, 'золотой', 'золотых', 'золотых') : 'бесплатно'}). ${esc(d.text)}</span>`).join('')}</div></div>`).join('')}</div>`;
   } else if (tab === 'rel') {
@@ -409,7 +421,7 @@ function showCatalog(back, tab) {
     if (card.spell) { openSheet(infoHTML({ u: 0, id: card.id, sp: 1 }) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>'); return; }
     const m = { u: 0, id: card.id, atk: card.atk, hp: card.hp, g: 0, kw: Object.fromEntries(card.kw.map((k) => [k, 1])), dr: [] };
     const gm = { u: 0, id: card.id, atk: card.atk * 2, hp: card.hp * 2, g: 1, kw: m.kw, dr: [] };
-    const s = openSheet(infoHTML(m) + `<div class="acts"><button class="btn sec" id="cGold">Золотое</button>${FIGS[card.id + '_b'] ? '<button class="btn sec" id="cBeast">Зверь</button>' : ''}<button class="btn sec" data-close>Закрыть</button></div>`);
+    const s = openSheet(infoHTML(m) + `<div class="acts"><button class="btn sec" id="cGold">Золотое</button><button class="btn sec" id="cBeast">Зверь</button><button class="btn sec" data-close>Закрыть</button></div>`);
     if ($('#cBeast')) $('#cBeast').onclick = () => { s.close(); openSheet(infoHTML(Object.assign({}, m, { beast: 1, atk: card.atk * 2 })) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>'); };
     $('#cGold').onclick = () => { s.close(); openSheet(infoHTML(gm) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>'); };
   }));

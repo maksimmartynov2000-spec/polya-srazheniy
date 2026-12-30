@@ -8,6 +8,7 @@
 //   w: [показанный бой, знамение, второе знамение] — что из партии s уже показывали
 //   e: [[номер, время], …] партии, которые доиграли или бросили
 //   n: закрытые подсказки
+//   k: незаконченный Поход (как s, без имени), kw — какой бой в нём уже показан; p: прогресс Похода (pan:trekp) — версия 47
 //   y: итоги «Испытания дня» — дата, место, герой, ходы, место второго игрока (33-daily, версия 38)
 // Не отправляется никогда: имя игрока, сетевая партия, настройки, тема, звук, номер устройства из сетевой игры
 // (у облака свой случайный номер — pan:cldev). Незнакомые поля (из новой версии игры) остаются в записи как были.
@@ -33,6 +34,8 @@ function clParse(text) {
   d.e = (Array.isArray(d.e) ? d.e : []).filter((x) => Array.isArray(x) && num(x[0]) && num(x[1]));
   d.n = (Array.isArray(d.n) ? d.n : []).filter((x) => typeof x === 'string');
   d.y = (Array.isArray(d.y) ? d.y : []).filter(dailyOk);
+  if (!clObj(d.k) || !num(d.k.seed) || !num(d.k.round) || !clObj(d.k.trek) || !Array.isArray(d.k.players) || !d.k.players.some(isMe)) d.k = null;
+  if (!trekpOk(d.p)) d.p = null;
   return d;
 }
 
@@ -45,6 +48,7 @@ function clLocal() {
     solo: gameOk(G) && clLive(G) ? soloStrip(G) : null, done: store.get('done', []),
   };
 }
+const clTrek = () => { const G = trekLive(); return G ? soloStrip(G) : null; };
 const clShown = (G) => { const o = store.get('omenSeen', {}), id = clGid(G); return [seenFight(id), +!!o[id], +!!o[id + ':2']]; };
 
 // партия, про которую надо спросить: { k: 'ask', solo } — какую продолжить; { k: 'done', solo } — открытую уже закончили
@@ -52,7 +56,7 @@ const clShown = (G) => { const o = store.get('omenSeen', {}), id = clGid(G); ret
 let clPend = null, clQuiet = false, clTm = 0;
 const clSplash = () => !!(window.__SPLASH && window.__SPLASH.on);
 // партия «под руками»: открыта и заставка уже ушла
-const clOpen = () => !!App.ctrl && App.ctrl.kind === 'solo' && App.ctrl.G.phase !== 'over' && !clSplash();
+const clOpen = () => !!App.ctrl && App.ctrl.kind === 'solo' && !App.ctrl.trek && App.ctrl.G.phase !== 'over' && !clSplash();
 // какие партии записи уже знакомы этому устройству: видели или отправили сами
 const clKnow = (G) => { const l = store.get('clkeys', []), k = clKey(G); if (!l.includes(k)) store.set('clkeys', l.concat(k).slice(-12)); };
 
@@ -72,6 +76,11 @@ function clJoin(was) {
   }
   d.e = m.done;
   d.y = mergeDaily(was ? was.y : [], dailyList());
+  // Поход: последний, в котором ходили; у прогресса ничего не теряется
+  const tk = clTrek(), k = mergeTrek(was && was.k, tk, m.done), own = !!k && !!tk && k.seed === tk.seed;
+  d.kw = k ? Math.max(own ? seenFight('trek-' + k.seed) : 0, was && was.k && was.k.seed === k.seed ? +was.kw || 0 : 0) : 0;
+  d.k = k;
+  d.p = mergeTrekp(was && was.p, store.get('trekp', null));
   d.n = [...new Set((was ? was.n : []).concat(CL_HINTS.filter((k) => store.get(k, false))))].sort();
   return d;
 }
@@ -89,6 +98,13 @@ function clTake(d) {
   }
   if (JSON.stringify(l.done) !== JSON.stringify(m.done)) set.done = m.done;
   { const y = mergeDaily(d.y, dailyList()); if (JSON.stringify(y) !== JSON.stringify(dailyList())) set.daily = y; }
+  { const p = mergeTrekp(d.p, store.get('trekp', null)); if (p && JSON.stringify(p) !== JSON.stringify(store.get('trekp', null))) set.trekp = p; }
+  // Поход: открытый под руками не трогаем; иначе ставим тот, в котором ходили последним
+  let trekSwap = false;
+  if (!(App.ctrl && App.ctrl.trek && !clSplash())) {
+    const tk = clTrek(), rk = d.k && gameOk(d.k) ? d.k : null, k = mergeTrek(rk, tk, m.done);
+    if (k && (!tk || clKey(k) !== clKey(tk))) { set.trek = soloNamed(k, SET.name); trekSwap = true; if (+d.kw > seenFight('trek-' + k.seed)) markFight('trek-' + k.seed, +d.kw); } else if (!k && tk) { del.push('trek'); trekSwap = true; }
+  }
   for (const k of CL_HINTS) if (d.n.includes(k) && !store.get(k, false)) set[k] = true;
 
   // партия: другой версии правил — не берём, свою ею не затираем
@@ -113,7 +129,8 @@ function clTake(d) {
     for (const k of del) store.del(k);
   } finally { clQuiet = false; }
   // партия открылась сама под заставкой, игрок её ещё не видел — ставим свежую
-  if (swap && ok && App.ctrl && App.ctrl.kind === 'solo' && clSplash()) { App.ctrl = null; if (!resumeSolo()) showMenu(); }
+  if (swap && ok && App.ctrl && App.ctrl.kind === 'solo' && !App.ctrl.trek && clSplash()) { App.ctrl = null; if (!resumeSolo()) showMenu(); }
+  if (trekSwap && ok && App.ctrl && App.ctrl.trek) { App.ctrl = null; if (!resumeTrek()) showMenu(); }
   if (clPend) clAskSoon(300);
   return { any: ok && (Object.keys(set).length + del.length > 0), full: !ok };
 }
@@ -135,7 +152,7 @@ function clAsk() {
   if (!p) return;
   // окно кода уступает место вопросу, остальные окна, бой и заставка — нет
   if (clBusy() || clSplash() || document.hidden || (sheetOpen() && !$('#clBox'))) { clAskSoon(700); return; }
-  const mine = App.ctrl && App.ctrl.kind === 'solo' ? App.ctrl.G : store.get('solo', null), rec = p.solo;
+  const mine = App.ctrl && App.ctrl.kind === 'solo' && !App.ctrl.trek ? App.ctrl.G : store.get('solo', null), rec = p.solo;
   const line = (G) => { const me = G.players.find(isMe), h = me && HERO[me.hero]; return `ход ${G.round}${h ? ' · ' + esc(h.name) : ''}${G.rated ? ' · рейтинговая' : G.daily ? ' · испытание дня' : ''}`; };
   if (p.k === 'ask' && !clLive(mine)) { clPend = null; cloud.sync({ read: 1 }); return; }
   if (p.k === 'done') {
@@ -193,15 +210,15 @@ const cloud = cloudMake({
   parse: clParse, text: (d) => JSON.stringify(d), join: clJoin, take: clTake,
   count: () => 0, less: (d) => d, // жертвовать нечем: самая большая партия с полной историей занимает меньше половины места
   busy: clBusy, fresh: clFresh,
-  empty: () => { const l = clLocal(); return !l.solo && !(l.rating && l.rating.n) && !dailyList().length; },
+  empty: () => { const l = clLocal(); return !l.solo && !(l.rating && l.rating.n) && !dailyList().length && !trekLive() && !store.get('trekp', null); },
 });
-const CL_KEYS = /^(rating|rbots|solo|done|daily|hinted|hintMin)$/;
+const CL_KEYS = /^(rating|rbots|solo|done|daily|trek|trekp|hinted|hintMin)$/;
 storeWatch = (k) => { if (!clQuiet && CL_KEYS.test(k) && cloud.on()) { cloud.touch(); cloud.save(); } };
 
 // ---------- «Прогресс в облаке»: кнопка в меню и окно ----------
 const cloudBtn = () => `<button class="btn ghost" id="mCloud">Прогресс в облаке${cloud.on() && cloud.state[1] === 'bad' ? ' <i class="clbad">!</i>' : ''}</button>`;
 function cloudSheet() {
-  const s = openSheet('<h2>Прогресс в облаке</h2><div class="cl" id="clBox"></div><p class="muted">Сохраняются рейтинг, незаконченная партия с ботами и итоги «Испытания дня». Имя и настройки остаются на устройстве.</p><div class="acts"><button class="btn sec" data-close>Закрыть</button></div>', { onClose: () => { if (App.screen === 'menu') showMenu(); } });
+  const s = openSheet('<h2>Прогресс в облаке</h2><div class="cl" id="clBox"></div><p class="muted">Сохраняются рейтинг, незаконченные партия с ботами и Поход, открытые в нём отряды и итоги «Испытания дня». Имя и настройки остаются на устройстве.</p><div class="acts"><button class="btn sec" data-close>Закрыть</button></div>', { onClose: () => { if (App.screen === 'menu') showMenu(); } });
   cloudBox($('#clBox'), cloud, { ico: glyph('i_cloud'), done: () => { if ($('#clBox')) cloudSheet(); } });
   return s;
 }

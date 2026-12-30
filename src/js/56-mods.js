@@ -11,6 +11,8 @@ Object.assign(GLYPH, {
 });
 // значок Дара — из уже нарисованных
 const PERK_GLYPH = {
+  l_twin: 'rl_mirror', l_king: 'rl_sword', l_shield: 'k_shield', l_blood: 'k_leech', l_moon: 'i_moon', l_storm: 'k_fx', l_phoenix: 'i_flame', l_first: 'rl_cloak', l_echo: 'rl_bell', l_stone: 'i_star', l_cheap: 'i_cheap',
+  l_mint: 'i_gold', l_bell: 'rl_horn', l_vein: 'rl_crown', l_books: 'rl_book', l_fire: 'i_trest', l_life: 'rl_heart',
   p_gold: 'i_gold', g_gold: 'i_gold', p_sell: 'i_gold', p_roll: 'i_roll', g_roll: 'i_roll', p_shield: 'k_shield', g_shield: 'k_shield',
   p_bless: 'i_heart', g_eot: 'i_heart', p_up: 'i_up', g_tier: 'i_up', p_armor: 'i_armor', g_armor: 'i_armor',
   p_find: 'i_boon', p_tribe: 'i_boon', g_golden: 'i_boon', p_war: 'k_wind', g_war: 'k_wind', g_cry: 'k_fx', g_dr: 'k_dr',
@@ -39,6 +41,7 @@ const relicGlyph = (id) => glyph('rl_' + id.slice(2)) || glyph('i_relic');
 // название кнопки модуля — по включённым частям
 function modsTitle(v) {
   const m = v.mods || {}, a = [];
+  if (m.t) return 'Дары и сокровища'; // Поход
   if (m.q) a.push('Подвиг');
   if (m.b) a.push('Дары');
   if (m.r) a.push('Реликвии');
@@ -56,7 +59,7 @@ function modsBtnHTML(v) {
   if (!hasMods(v)) return ''; // обычная партия — кнопки нет
   const plain = !(v.mods.q || v.mods.b || v.mods.r) && !v.omen; // только рост героя или гость
   const txt = rq ? '!' : q ? (q.done ? '✓' : `${q.n}/${q.need}`) : (v.me.perks || []).length ? String(v.me.perks.length) : onlyRel && worn ? String(worn) : '';
-  const g = plain ? (v.mods.h ? 'i_boon' : 'i_guest') : rq || onlyRel ? 'i_relic' : q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon';
+  const g = v.mods.t ? (rq ? 'i_relic' : 'i_boon') : plain ? (v.mods.h ? 'i_boon' : 'i_guest') : rq || onlyRel ? 'i_relic' : q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon';
   const t = modsTitle(v);
   return `<button type="button" class="tb mods${v.me.choice || rq ? ' due' : ''}${q && q.done ? ' done' : ''}" id="bMods" title="${esc(t)}" aria-label="${esc(t)}">${glyph(g)}${txt ? `<small>${txt}</small>` : ''}</button>`;
 }

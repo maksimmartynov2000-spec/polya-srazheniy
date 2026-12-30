@@ -212,10 +212,11 @@ const OMEN2_NO = ['o_head', 'o_iron'];
 const omenOn = (G, id) => !!G && (G.omen === id || G.omen2 === id);
 const OMEN = Object.fromEntries(OMEN_LIST.map((o) => [o.id, o]));
 
-const perkN = (P, id) => { let k = 0; for (const x of P.perks || []) if (x === id) k++; return k; };
+// «Эхо веков» (сокровище Похода) — сразу «Лютня героев», «Нить судьбы» и «Королевские трубы»
+const perkN = (P, id) => { let k = 0; const e = id === 'g_cry' || id === 'g_dr' || id === 'g_soc'; for (const x of P.perks || []) if (x === id || (e && x === 'l_echo')) k++; return k; };
 // переключатели: q — Подвиги, b — Дары, o — Знамения, r — Реликвии, h — рост героя, g — гости таверны
 const MOD_KEYS = ['q', 'b', 'o', 'r', 'h', 'g'];
-const hasMods = (G) => !!(G && G.mods && MOD_KEYS.some((k) => G.mods[k]));
+const hasMods = (G) => !!(G && G.mods && (G.mods.t || MOD_KEYS.some((k) => G.mods[k])));
 
 // ---------- Реликвии (свой переключатель r в «Новой партии») ----------
 // В начале 4-го, 7-го и 10-го хода каждый выбирает одну из трёх реликвий (бесплатно) и надевает её на существо на столе.

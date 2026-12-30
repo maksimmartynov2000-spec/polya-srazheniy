@@ -20,8 +20,8 @@ const cards = Object.values(X.CARD), want = args.length ? args : ['all'], all = 
 
 const tile = (art, scene, name, note) => `<div class="t" style='background-image:url("${uri(X.cscSVG(X.CSC_SKY[scene] ? scene : 'ne'))}")'>`
   + `${art ? `<img src="${uri(art)}">` : '<i>нет рисунка</i>'}<b>${name}</b><small>${note}</small></div>`;
-const cardTile = (c) => face(c, c.id) + (X.FIGS[c.id + '_b'] ? face(c, c.id + '_b') : '');
-const face = (c, k) => tile(X.FIGS[k] && X.figSVG(k, 264), c.item ? 'it' : c.spell ? 'sp' : c.tribe, X.SHORT_NAME[c.id] || c.name,
+const cardTile = (c) => face(c, c.id) + (!c.spell && !c.boss && opt.beast !== '0' ? face(c, c.id + '_b') : '');
+const face = (c, k) => tile(X.figSVG(k, 264), c.item ? 'it' : c.spell ? 'sp' : c.tribe, X.SHORT_NAME[c.id] || c.name,
   `${k} · ${c.tier}${c.token ? ' жетон' : ''}`);
 let body = '';
 const row = (title, html) => { body += `<h2>${title}</h2><div class="row">${html}</div>`; };

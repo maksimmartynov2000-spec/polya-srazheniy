@@ -70,10 +70,10 @@ function showGame(v) {
   const lb = order.map((p) => {
     const off = c.offline && c.offline(p.pid);
     return `<button type="button" class="lbi${p.pid === me.pid ? ' me' : ''}${p.pid === v.opp ? ' opp' : ''}${p.alive ? '' : ' dead'}" data-pl="${p.pid}" aria-label="${esc(p.name)}${p.alive ? '' : ', выбыл, ' + p.place + '-е место'}">`
-      + heroPortrait(p.hero)
+      + (p.foe ? foePort(p) : heroPortrait(p.hero))
       + (p.alive && p.armor ? `<span class="lba" title="Броня">${p.armor}</span>` : '')
       + (c.kind !== 'solo' && !p.bot && p.alive ? `<i class="rdy${off ? ' off' : p.ready ? '' : ' wait'}"></i>` : '')
-      + `<span class="lbs"><span class="lbh">${p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
+      + `<span class="lbs"><span class="lbh">${p.foe ? 'враг' : p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
   }).join('');
 
   const chips = stateChips(v);
@@ -126,6 +126,7 @@ function showGame(v) {
   bindCards();
   $('#tav').addEventListener('click', (e) => { if (App.sotWait && !drag && !e.target.closest('button, .card, [role="button"]')) { App.sotWait = 0; gameSheets(App.view); } });
   if ($('#bMods')) $('#bMods').onclick = () => modsSheet(v);
+  bakeBeasts(v);
   gameSheets(v);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
@@ -631,6 +632,7 @@ function playerInfo(pid) {
   const v = App.view;
   const p = v.players.find((x) => x.pid === pid);
   if (!p) return;
+  if (p.foe) { trekFoeSheet(v); return; }
   const h = HERO[p.hero];
   const b = v.boards[pid];
   const isOpp = pid === v.opp;
@@ -649,13 +651,13 @@ function gameMenu() {
   const solo = c.kind === 'solo';
   const v0 = App.view, tr = (v0 && v0.tribes) || [];
   const om = App.view && App.view.omen ? OMEN[App.view.omen] : null;
-  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Фракции этой партии: ${tr.map(tribeName).join(', ')} и Наёмники.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(om.text)}</p>` : ''}${App.view && App.view.omen2 ? `<p class="muted">Второе знамение: <b>${esc(OMEN[App.view.omen2].name)}</b> — ${esc(OMEN[App.view.omen2].text)}</p>` : ''}<div class="mbtns">`
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">${c.trek ? 'Фракции в таверне' : 'Фракции этой партии'}: ${tr.map(tribeName).join(', ')} и Наёмники.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(om.text)}</p>` : ''}${App.view && App.view.omen2 ? `<p class="muted">Второе знамение: <b>${esc(OMEN[App.view.omen2].name)}</b> — ${esc(OMEN[App.view.omen2].text)}</p>` : ''}<div class="mbtns">`
     + (hasMods(v0) ? `<button class="btn sec" id="gmMods">${esc(modsTitle(v0))}</button>` : '')
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')
-    + `<button class="btn sec" id="gmExit">${solo ? 'Выйти в меню (партия сохранится)' : 'Выйти в меню'}</button>`
-    + (solo ? '<button class="btn danger" id="gmResign">Сдаться</button>' : '')
+    + `<button class="btn sec" id="gmExit">${c.trek ? 'Выйти в меню (поход сохранится)' : solo ? 'Выйти в меню (партия сохранится)' : 'Выйти в меню'}</button>`
+    + (solo ? `<button class="btn danger" id="gmResign">${c.trek ? 'Закончить поход' : 'Сдаться'}</button>` : '')
     + '<button class="btn" data-close>Продолжить</button></div>');
   if ($('#gmMods')) $('#gmMods').onclick = () => { s.close(); modsSheet(App.view); };
   $('#gmRules').onclick = () => { s.close(); showRules(() => App.update()); };
@@ -668,6 +670,7 @@ function gameMenu() {
   };
   if ($('#gmResign')) $('#gmResign').onclick = () => {
     s.close();
+    if (c.trek) { confirmSheet('Закончить поход?', 'Отряд повернёт домой, продолжить этот поход будет нельзя. Победы над боссами останутся.', 'Закончить', trekGiveUp, true); return; }
     confirmSheet('Сдаться?', 'Партия закончится, ваше место — по нынешнему положению.', 'Сдаться', () => {
       const G = c.G;
       const P = playerOf(G, 0);

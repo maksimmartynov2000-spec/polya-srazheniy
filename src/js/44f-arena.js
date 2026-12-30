@@ -12,7 +12,7 @@ const ARENAS = [
   { id: 'joust', name: 'Турнирное поле', sky: ['#CBA96A', '#8E6B38'] },
   { id: 'mine', name: 'Подземелье гномов', sky: ['#7A6A62', '#352A2C'] },
 ];
-const arenaOf = (v) => ARENAS[((v && v.ar) || 0) % ARENAS.length];
+const arenaOf = (v) => (v && v.trek && v.trek.t && ARENAS.find((a) => a.id === TREK_LANDS[v.trek.t].ar)) || ARENAS[((v && v.ar) || 0) % ARENAS.length];
 
 // ---------- предметы: основание в точке (0, 0), вверх — минус, рост около 60 ----------
 const ARD = {
