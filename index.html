@@ -1607,7 +1607,7 @@ CARD_LIST.push(
   { id: 'ce_crow', name: 'Боевой маг', tribe: 'ce', tier: 4, atk: 5, hp: 7, read2: 1, text: 'Каждый боевой свиток ваши существа читают ещё раз. <b>Клич:</b> кладёт в вашу руку случайный боевой свиток.', gtext: 'Каждый боевой свиток ваши существа читают ещё два раза. <b>Клич:</b> кладёт в вашу руку два случайных боевых свитка.',
     fx: { play(R) { R.giveScroll(); } }, bv: (x) => 2 + 2.2 * x.k * Math.min(2, SCROLLER(x)) },
   { id: 'ce_archdruid', name: 'Архимаг', tribe: 'ce', tier: 5, atk: 6, hp: 8, text: 'Ваши заклинания срабатывают ещё раз.', gtext: 'Ваши заклинания срабатывают ещё 2 раза.' },
-  { id: 'rp_mirror', name: 'Зеркальный маг', tribe: 'ce', tier: 5, atk: 6, hp: 7, text: 'Заклинание, которое вы применили на другое своё существо, действует и на него (кроме «Чёрного алтаря»).', gtext: 'Заклинание, которое вы применили на другое своё существо, действует и на него — дважды (кроме «Чёрного алтаря»).' },
+  { id: 'rp_mirror', name: 'Зеркальный маг', tribe: 'ce', tier: 5, atk: 6, hp: 7, text: 'Заклинание, которое вы применили на другое своё существо, действует и на него (кроме «Чёрного алтаря»).', gtext: 'Заклинание, которое вы применили на другое своё существо, действует и на него, и на его соседей (кроме «Чёрного алтаря»).' },
   { id: 'ce_cauldron', name: 'Гримуар', tribe: 'ce', tier: 6, atk: 5, hp: 9, text: '<b>В конце хода:</b> применяет случайное заклинание не выше уровня вашей таверны (бесплатно).',
     fx: { eot(R, m, n) { for (let j = 0; j < n; j++) R.castRandom(); } } },
   { id: 'ce_horned', name: 'Великий волшебник', tribe: 'ce', tier: 6, atk: 8, hp: 8, text: 'После того как вы применили заклинание, ваши существа получают +{1}/+{1}.',
@@ -4000,7 +4000,12 @@ function castSpell(G, P, id, src, tg) {
     if (j) fxLog(P, { s: src, k: 'spell', id, rep: j, ...(t ? { t: t.u } : {}) });
     sp.cast(recruitCtx(G, P, src), t);
     // Зеркальный маг: заклинание на другое своё существо действует и на него
-    if (t && !sp.noMirror) for (const x of P.board.filter((y) => y.id === 'rp_mirror' && y !== t)) if (P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: t.u, t: x.u, k: 'mirror', id }); for (let i = x.g ? 2 : 1; i > 0 && P.board.includes(x) && sp.tg(P, x); i--) sp.cast(recruitCtx(G, P, x.u), x); }
+    if (t && !sp.noMirror) {
+      const M = P.board.filter((y) => y.id === 'rp_mirror' && y !== t);
+      // золотой делится и со своими соседями
+      const to = [...new Set([].concat(...M.map((x) => [x].concat(x.g ? recruitCtx(G, P).neighbors(x) : []))))].filter((x) => x !== t);
+      for (const x of to) if (P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: t.u, t: x.u, k: 'mirror', id }); sp.cast(recruitCtx(G, P, x.u), x); }
+    }
     // Альдемар: и на соседа справа (усиленная сила — на обоих)
     const dg = pwN(P, 'dagda');
     if (t && dg && !sp.noMirror) { const i = P.board.indexOf(t); for (const x of i < 0 ? [] : [P.board[i + 1], dg > 1 ? P.board[i - 1] : null]) if (x && P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: 'hero', t: x.u, k: 'mirror', id }); sp.cast(recruitCtx(G, P, 'hero'), x); } }

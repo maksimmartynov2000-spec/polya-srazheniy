@@ -487,7 +487,12 @@ function castSpell(G, P, id, src, tg) {
     if (j) fxLog(P, { s: src, k: 'spell', id, rep: j, ...(t ? { t: t.u } : {}) });
     sp.cast(recruitCtx(G, P, src), t);
     // Зеркальный маг: заклинание на другое своё существо действует и на него
-    if (t && !sp.noMirror) for (const x of P.board.filter((y) => y.id === 'rp_mirror' && y !== t)) if (P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: t.u, t: x.u, k: 'mirror', id }); for (let i = x.g ? 2 : 1; i > 0 && P.board.includes(x) && sp.tg(P, x); i--) sp.cast(recruitCtx(G, P, x.u), x); }
+    if (t && !sp.noMirror) {
+      const M = P.board.filter((y) => y.id === 'rp_mirror' && y !== t);
+      // золотой делится и со своими соседями
+      const to = [...new Set([].concat(...M.map((x) => [x].concat(x.g ? recruitCtx(G, P).neighbors(x) : []))))].filter((x) => x !== t);
+      for (const x of to) if (P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: t.u, t: x.u, k: 'mirror', id }); sp.cast(recruitCtx(G, P, x.u), x); }
+    }
     // Альдемар: и на соседа справа (усиленная сила — на обоих)
     const dg = pwN(P, 'dagda');
     if (t && dg && !sp.noMirror) { const i = P.board.indexOf(t); for (const x of i < 0 ? [] : [P.board[i + 1], dg > 1 ? P.board[i - 1] : null]) if (x && P.board.includes(x) && sp.tg(P, x)) { fxLog(P, { s: 'hero', t: x.u, k: 'mirror', id }); sp.cast(recruitCtx(G, P, 'hero'), x); } }
