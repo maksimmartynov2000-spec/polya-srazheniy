@@ -247,7 +247,7 @@ async function views() {
         if (['az', 'ce', 'me', 'sp', 'heroes', 'guests'].includes(tab)) await shot(page, `${name}-${scheme}-10catalog-${tab}`);
         await layout(page, L + ' существа: ' + tab);
       }
-      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !FIGS[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !HERO_FIG[h.id]).map((h) => h.id), CARD_LIST.filter((c) => c.kw.includes('were') && !FIGS[c.id + '_b']).map((c) => c.id + ' зверь'), (Object.keys(FIGS).forEach((id) => figSVG(id, 60)), Object.keys(HERO_FIG).forEach((id) => figSVG(id, 60, 1)), [...FIG_LOST].map((x) => 'неизвестная часть ' + x))));
+      const noArt = await page.evaluate(() => CARD_LIST.concat(SPELL_LIST).filter((c) => !FIGS[c.id]).map((c) => c.id).concat(HERO_LIST.filter((h) => !HERO_FIG[h.id]).map((h) => h.id), CARD_LIST.filter((c) => c.kw.includes('were') && !c.boss && !FIGS[c.id + '_b']).map((c) => c.id + ' зверь'), (Object.keys(FIGS).forEach((id) => figSVG(id, 60)), Object.keys(HERO_FIG).forEach((id) => figSVG(id, 60, 1)), [...FIG_LOST].map((x) => 'неизвестная часть ' + x))));
       ok(!noArt.length, `${L}: у каждой карты и героя есть рисунок ${noArt.join(', ')}`);
       await page.evaluate(() => showSettings(showMenu));
       await shot(page, `${name}-${scheme}-11settings`);

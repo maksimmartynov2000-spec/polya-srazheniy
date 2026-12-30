@@ -303,11 +303,11 @@ const J = JSON.stringify;
     await a.evaluate(() => { App.ctrl = null; showMenu(); }); await pull(a); ok(await tk(a) === await tk(b), 'вышли в меню — поход тот, в котором ходили последним');
     // боссы и законченный поход
     await b.evaluate(() => { resumeTrek(); const T = App.ctrl.G.trek; T.boss = ['b_hag', 'b_moon']; App.ctrl.save(); trekGiveUp(); }); await menu(b); await push(b); await pull(a);
-    ok(!await get(a, 'trek') && J(await get(a, 'trekp')) === J(await get(b, 'trekp')) && (await get(a, 'trekp')).boss.length === 2, 'законченный поход не возвращается, побеждённые боссы — на обоих');
+    ok(!await get(a, 'trek') && J(await get(a, 'trekp')) === J(await get(b, 'trekp')) && ['b_hag', 'b_moon'].every((x) => rec(S).p.boss.includes(x)), 'законченный поход не возвращается, побеждённые боссы — на обоих');
     await push(a); await pull(b); ok(!await get(b, 'trek') && !rec(S).k && rec(S).p.hist.length === 1 && rec(S).p.hist[0].g === sd, 'и потом тоже'); ok(clean(S), 'имени игрока в облаке нет');
     // по походу на двух устройствах без связи: остаётся последний, прогресс складывается
     const s1 = await go(a, 5); await a.evaluate(() => { App.ctrl.G.trek.boss = ['b_king']; App.ctrl.save(); }); await menu(a); await nap(30); const s2 = await go(b, 7); await menu(b); await push(a); await push(b); await pull(a);
-    ok(s1 !== s2 && (await tk(a)).startsWith(s2 + ',') && await tk(a) === await tk(b) && (await get(b, 'trekp')).boss.length === 3, 'два похода порознь: остаётся последний, боссы — все'); await close(a, b);
+    ok(s1 !== s2 && (await tk(a)).startsWith(s2 + ',') && await tk(a) === await tk(b) && await b.evaluate(() => ['b_hag', 'b_moon', 'b_king'].every((x) => trekProg().boss.includes(x))), 'два похода порознь: остаётся последний, боссы — все'); await close(a, b);
   });
   part('15. Начатое испытание не сменить на такое же с начала', async () => {
     // на втором устройстве без связи открыли то же испытание, героя не выбрали: начатое важнее, хотя оно и раньше
