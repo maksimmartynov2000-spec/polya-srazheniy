@@ -88,7 +88,7 @@ function layoutFight() {
   const W = el.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight) - 2 * px(cs.columnGap) - Math.max(76, wide('.fh')) - wide('.fctl') - 8;
   const H = el.clientHeight - 30;
   const gap = H < 430 ? 6 : 10;
-  const seats = Math.max(7, ...FX.rows.map((l) => l.length)); // с Даром «Длинный стол» бывает 8
+  const init = App.view && App.view.fight && App.view.fight.log[0], seats = Math.max(7, ...((init && init.max) || [])); // с Даром «Длинный стол» — 8
   const byW = (W - (seats - 1) * gap) / (seats + 0.2); // кружки атаки и здоровья чуть выступают за край карточки
   const byH = (H / 2 - 30) / 1.28;
   const cw = Math.max(48, Math.min(168, byW, byH));

@@ -14,8 +14,8 @@ const PERK_GLYPH = {
   p_gold: 'i_gold', g_gold: 'i_gold', p_sell: 'i_gold', p_roll: 'i_roll', g_roll: 'i_roll', p_shield: 'k_shield', g_shield: 'k_shield',
   p_bless: 'i_heart', g_eot: 'i_heart', p_up: 'i_up', g_tier: 'i_up', p_armor: 'i_armor', g_armor: 'i_armor',
   p_find: 'i_boon', p_tribe: 'i_boon', g_golden: 'i_boon', p_war: 'k_wind', g_war: 'k_wind', g_cry: 'k_fx', g_dr: 'k_dr',
-  p_twin: 'rl_mirror', p_spfree: 'rl_mark', p_first: 'rl_sword', p_res: 'rl_wings', p_wall: 'rl_tower', p_save: 'rl_loot', p_mix: 'rl_shield',
-  g_board: 'i_up', g_two: 'rl_anvil', g_copy: 'rl_mirror', g_touch: 'rl_ring', g_relic: 'i_relic', g_disc: 'i_boon', g_door: 'rl_lantern', g_will: 'rl_crownw', g_trip: 'rl_crown', g_soc: 'rl_horn', g_mem: 'rl_book',
+  p_twin: 'rl_mirror', p_spfree: 'rl_mark', p_first: 'rl_sword', p_res: 'rl_wings', p_wall: 'rl_tower', p_save: 'rl_loot', p_mix: 'i_hero',
+  g_t7: 'rl_crownw', g_board: 'rl_shield', g_two: 'rl_anvil', g_copy: 'rl_mirror', g_touch: 'i_gold', g_relic: 'i_relic', g_disc: 'i_boon', g_door: 'rl_lantern', g_will: 'rl_ring', g_trip: 'rl_crown', g_soc: 'rl_horn', g_mem: 'rl_book',
 };
 // Дар фракции — знак фракции
 const perkGlyph = (id) => glyph(PERK[id] && PERK[id].tr ? 't_' + PERK[id].tr : PERK_GLYPH[id] || 'i_boon');

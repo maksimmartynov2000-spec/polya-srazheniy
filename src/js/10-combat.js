@@ -570,7 +570,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   // Дар «Право первого удара»: ходит первым; есть у обоих — как обычно
   const f0 = pk(0, 'first') > 0, f1 = pk(1, 'first') > 0, free1 = [f0, f1];
   let turn = f0 !== f1 ? (f0 ? 0 : 1) : n0 > n1 ? 0 : n1 > n0 ? 1 : r.int(2);
-  if (!quiet) log.push({ e: 'init', b: [B[0].map(snap), B[1].map(snap)], first: turn, moon: moon.map(Number) });
+  if (!quiet) log.push({ e: 'init', b: [B[0].map(snap), B[1].map(snap)], first: turn, moon: moon.map(Number), max: sides.map((S) => S.max || RULES.maxBoard) });
 
   // ---- начало боя: сначала герои, потом существа (сторона, что ходит первой, — раньше) ----
   for (const s of [turn, 1 - turn]) {
