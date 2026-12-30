@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-30·236faf23">
+<meta name="app-build" content="2026-12-30·44c35dcc">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -1350,7 +1350,7 @@ const TERMS = [
   ['Вальгалла', 'Сюда попадают ваши существа, которые убили врага Последним ударом. Когда ваш стол в бою опустеет, все они вернутся: атака прежняя, здоровье 1, без свойств и эффектов — и сразу атакуют. Раз за бой.', 'вальгалл'],
   ['Боевой свиток', 'Дайте его своему существу, как заклинание: в начале следующего боя оно прочтёт свиток, и тот сгорит. У одного существа — не больше двух свитков.', 'свиток|свитк'],
   ['Отличная вещь', 'Наденьте на существо вторую такую же вещь — и она сольётся с первой в отличную: ещё +3/+3 сверх обеих. Считается за две вещи.', 'отличн'],
-  ['Комплект', 'Соберите на одном существе весь набор вещей — и оно получит особый приём. Рыцарский: Меч, Кольчуга, Знамя — бьёт и обоих соседей цели. Тени: Отравленный кинжал, Плащ — убив, снова уходит в Скрытность. Стража: Талисман, Шипастые латы — раз за бой Щит возвращается.', 'комплект'],
+  ['Комплект', 'Соберите на одном существе весь набор вещей — и оно получит особый приём. Рыцарский: Меч, Кольчуга, Знамя — бьёт и обоих соседей цели. Тени: Отравленный кинжал, Плащ — убив, снова уходит в Скрытность. Стража: Талисман, Шипастые латы — раз за бой Щит возвращается. Сборщика: Осадный молот, Поясной кошель — за каждого убитого врага 1 золотой в следующем ходу (не больше 3 за бой).', 'комплект'],
   ['Дыхание', 'Дракон, который что-то поглотил, сыт: в начале следующего боя он дышит пламенем на двух случайных врагов — по 1 урону за каждый уровень вашей таверны каждому — и снова голоден.', 'дыхани|дышит|сытый|сытые|сыты |сыт.'],
   ['Кража', 'Так делают все, кто вышел из Засады: забирают у случайного врага вещь; нет вещей — случайное свойство; нет и свойств — по 1 атаке за каждый уровень вашей таверны.', 'крадёт|кража|кражу|крадут|украл'],
   ['Двойное существо', 'Относится сразу к двум фракциям: его усиливает всё, что действует на любую из них. Бывает в таверне, если в партии есть хотя бы одна из его фракций.', 'двойное|двойные|двойных'],
@@ -1565,13 +1565,21 @@ SPELL_LIST.push(
 // read(C, s, m, n, t) — ваше существо t прочло свиток; read2 — свитки читаются ещё раз.
 BREW.ce = { s: 'боевой свиток', run(R, t) { R.scroll(t); } };
 const SCROLL_MAX = 2;
+// Свиток читает тот, кому его дали, поэтому важно, кому дать: соседям, самому сильному, тому, кто ударит первым (решение от 30.12.2026)
 const SCROLL_LIST = [
-  { id: 'sc_fire', name: 'Свиток огня', tier: 1, text: 'наносит случайному врагу 3 урона за каждый уровень вашей таверны', read(C, s, m) { C.dmg(m, C.rand(C.alive(1 - s)), 3 * C.tier(s)); } },
-  { id: 'sc_ward', name: 'Свиток щита', tier: 1, text: 'получает Щит и +2/+2 до конца боя', read(C, s, m) { C.give(m, 'shield'); C.buff(m, 2, 2); } },
-  { id: 'sc_ice', name: 'Свиток стужи', tier: 2, text: 'замораживает врага с наибольшей атакой: тот пропускает свою первую атаку', read(C, s, m) { C.freeze(m, C.top(1 - s, (x) => (x.stun ? -1 : x.atk))); } },
-  { id: 'sc_void', name: 'Свиток забвения', tier: 3, text: 'снимает все свойства с врага, у которого их больше всего', read(C, s, m) { const t = C.top(1 - s, (x) => kwList(x).length); C.point(m, t); C.strip(t); } },
-  { id: 'sc_flip', name: 'Свиток перевёртыша', tier: 4, text: 'меняет местами атаку и здоровье врага, у которого здоровья больше всего', read(C, s, m) { const t = C.top(1 - s, (x) => x.hp), a = t.atk, h = t.hp; if (a < 1) return; C.point(m, t); t.mhp = a; t.hp = a; C.setAtk(t, h); } },
+  { id: 'sc_fire', name: 'Свиток огня', tier: 1, text: 'наносит случайному врагу 3 урона за каждый уровень вашей таверны; лишний урон достаётся следующему врагу',
+    read(C, s, m) { for (let n = 3 * C.tier(s), i = 0; n > 0 && i < 8; i++) { const t = C.rand(C.alive(1 - s)); if (!t) return; const was = t.hp, sh = t.kw.shield; C.dmg(m, t, n); if (sh || t.hp > 0) return; n -= was; } } },
+  { id: 'sc_ward', name: 'Свиток щита', tier: 1, text: 'даёт Щит себе и своему соседу справа', read(C, s, m) { const a = C.alive(s), t = a[a.indexOf(m) + 1]; C.give(m, 'shield'); if (t) { C.point(m, t); C.give(t, 'shield'); } } },
+  { id: 'sc_ice', name: 'Свиток стужи', tier: 2, text: 'замораживает двух врагов с наибольшей атакой: они пропускают свою первую атаку', read(C, s, m) { for (const t of C.alive(1 - s).filter((x) => !x.stun).sort((x, y) => y.atk - x.atk).slice(0, 2)) C.freeze(m, t); } },
+  { id: 'sc_storm', name: 'Свиток бури', tier: 2, text: 'наносит каждому врагу урон, равный уровню вашей таверны', read(C, s, m) { C.zapAll(m, 1 - s, C.tier(s)); } },
+  { id: 'sc_void', name: 'Свиток похищения', tier: 3, text: 'забирает себе все свойства врага, у которого их больше всего (свойств ни у кого нет — получает Щит)',
+    read(C, s, m) { const own = (x) => kwList(x).filter((k) => !KW_BODY.includes(k)), t = C.top(1 - s, (x) => own(x).length), l = own(t); if (!l.length) { C.give(m, 'shield'); return; } C.point(m, t); for (const k of l) { C.take(t, k); C.give(m, k); } } },
+  { id: 'sc_life', name: 'Свиток второй жизни', tier: 3, text: 'получает Возрождение, а если оно уже есть — Щит', read(C, s, m) { C.give(m, m.kw.reborn ? 'shield' : 'reborn'); } },
+  { id: 'sc_flip', name: 'Свиток иссушения', tier: 4, text: 'забирает себе половину здоровья врага, у которого его больше всего', read(C, s, m) { const t = C.top(1 - s, (x) => x.hp), n = Math.floor(t.hp / 2); if (!n) return; C.point(m, t); C.buff(t, 0, -n); t.mhp = Math.max(1, t.mhp - n); C.buff(m, 0, n); } },
+  { id: 'sc_dash', name: 'Свиток натиска', tier: 4, text: 'сразу атакует, не дожидаясь своей очереди, и в этой атаке не получает урона в ответ', read(C, s, m) { C.dash(m); } },
   { id: 'sc_frog', name: 'Свиток жабы', tier: 5, text: 'превращает самого сильного врага в Жабу 1/1 до конца боя', read(C, s, m) { C.turnInto(m, C.top(1 - s, (x) => x.atk + x.hp), 'tk_frog'); } },
+  { id: 'sc_rage', name: 'Свиток гнева', tier: 5, text: 'удваивает свою атаку до конца боя', read(C, s, m) { C.buff(m, m.atk, 0); } },
+  { id: 'sc_star', name: 'Свиток звёздных щитов', tier: 6, text: 'даёт Щит всем вашим существам', read(C, s, m) { for (const t of C.alive(s)) { if (t !== m && !t.kw.shield) C.point(m, t); C.give(t, 'shield'); } } },
 ];
 const SCROLL = {};
 for (const x of SCROLL_LIST) {
@@ -1681,17 +1689,23 @@ SPELL_LIST.push(
 // ===================== ГИЛЬДИЯ: вещи =====================
 // Мастера куют вещь в руку (R.forge), её надевают на любое своё существо (equipItem), она остаётся с ним: m.eq = [{ id, a, h, lv }].
 // Вторая такая же вещь на том же существе сливается с первой в отличную (lv: 1, ещё +FINE/+FINE). Весь набор SETS на одном существе —
-// комплект: m.set в бою — биты 1, 2, 4 (setsMask), приёмы — в attack, credit и hit (10-combat).
+// комплект: m.set в бою — биты 1, 2, 4, 8 (setsMask), приёмы — в attack, credit и hit (10-combat).
 BREW.me = { s: 'случайная вещь', run(R, t) { R.equip(t, R.rand(ITEM_RAND)); } };
+// ta, th — ещё столько атаки и здоровья за каждый уровень таверны, на котором вещь надели (itemAH): простые вещи не устаревают.
+// Свои приёмы у вещей: Плащ — удар из Скрытности вдвое сильнее, Молот — пробивает Щит, Перстень — наследство (itsMask, 10-combat),
+// Кошель — золото в начале хода (purseGold)
 const ITEM_LIST = [
-  { id: 'it_sword', name: 'Меч', a: 3, h: 0, text: '+3 к атаке.' },
-  { id: 'it_mail', name: 'Кольчуга', a: 0, h: 4, text: '+4 к здоровью.' },
-  { id: 'it_banner', name: 'Знамя', a: 1, h: 2, kw: 'taunt', text: 'Провокация и +1/+2.' },
+  { id: 'it_sword', name: 'Меч', a: 2, h: 0, ta: 1, text: '+2 к атаке и ещё +1 за каждый уровень вашей таверны.' },
+  { id: 'it_mail', name: 'Кольчуга', a: 0, h: 3, th: 1, text: '+3 к здоровью и ещё +1 за каждый уровень вашей таверны.' },
+  { id: 'it_banner', name: 'Знамя', a: 1, h: 1, th: 1, kw: 'taunt', text: 'Провокация, +1/+1 и ещё +1 к здоровью за каждый уровень вашей таверны.' },
   { id: 'it_amulet', name: 'Талисман', a: 0, h: 1, kw: 'shield', text: 'Щит и +0/+1.' },
   { id: 'it_dagger', name: 'Отравленный кинжал', a: 1, h: 0, kw: 'poison', text: 'Яд и +1/+0.' },
-  { id: 'it_cloak', name: 'Плащ', a: 1, h: 1, kw: 'stealth', text: 'Скрытность и +1/+1.' },
+  { id: 'it_cloak', name: 'Плащ', a: 1, h: 1, kw: 'stealth', text: 'Скрытность и +1/+1. Удар из Скрытности — вдвое сильнее.' },
   { id: 'it_spiked', name: 'Шипастые латы', a: 0, h: 2, kw: 'thorns', text: 'Шипы и +0/+2.' },
   { id: 'it_lance', name: 'Копьё', a: 1, h: 0, kw: 'wind', text: 'Ярость и +1/+0.' },
+  { id: 'it_hammer', name: 'Осадный молот', a: 2, h: 1, text: '+2/+1. Атакуя, пробивает Щит: снимает его и всё равно наносит урон.' },
+  { id: 'it_ring', name: 'Фамильный перстень', a: 1, h: 2, text: '+1/+2. Когда носитель погибает, остальные его вещи до конца боя достаются самому сильному вашему существу.' },
+  { id: 'it_purse', name: 'Поясной кошель', a: 1, h: 1, text: '+1/+1. В начале хода приносит 1 золотой (со всех ваших кошелей — не больше 2).' },
 ];
 const ITEM = {};
 for (const x of ITEM_LIST) ITEM[x.id] = x;
@@ -1699,20 +1713,29 @@ for (const x of ITEM_LIST) ITEM[x.id] = x;
 const ITEM_RAND = ITEM_LIST.filter((x) => x.id !== 'it_lance').map((x) => x.id);
 for (const x of ITEM_LIST) SPELL_LIST.push({ id: x.id, name: x.name, tier: 1, cost: 0, item: true, text: '<b>Вещь:</b> ' + x.text, tg: () => true, cast() {} });
 const FINE = 3;
+// сколько даёт вещь, надетая при таверне уровня tier
+const itemAH = (id, tier) => { const X = ITEM[id]; return [X.a + (X.ta || 0) * tier, X.h + (X.th || 0) * tier]; };
+// приёмы вещей на существе — биты: 1 — Плащ, 2 — Молот, 4 — Перстень
+const ITS = { it_cloak: 1, it_hammer: 2, it_ring: 4 };
+const itsMask = (m) => { let k = 0; if (m.eq) for (const e of m.eq) k |= ITS[e.id] || 0; return k; };
+// золото от кошелей в начале хода: отличный — за два, но не больше PURSE_MAX на игрока
+const PURSE_MAX = 2;
+function purseGold(G, P) { let left = PURSE_MAX; for (const m of P.board) { const n = Math.min(left, sum((m.eq || []).filter((e) => e.id === 'it_purse'), (e) => (e.lv ? 2 : 1))); if (n) { recruitCtx(G, P, m.u).gold(n); left -= n; } } }
 // сколько вещей на существе: отличная — за две
 const eqN = (m) => (m && m.eq ? sum(m.eq, (x) => (x.lv ? 2 : 1)) : 0);
 const SETS = [
   { id: 'knight', name: 'Рыцарский комплект', items: ['it_sword', 'it_mail', 'it_banner'], text: 'атакуя, бьёт и обоих соседей цели' },
   { id: 'shadow', name: 'Комплект тени', items: ['it_dagger', 'it_cloak'], text: 'убив врага, снова уходит в Скрытность' },
   { id: 'guard', name: 'Комплект стража', items: ['it_amulet', 'it_spiked'], text: 'потеряв Щит, раз за бой получает новый' },
+  { id: 'toll', name: 'Комплект сборщика', items: ['it_hammer', 'it_purse'], text: 'за каждого убитого врага — 1 золотой в следующем ходу (не больше 3 за бой)' },
 ];
 const setsMask = (m) => { if (!m.eq || m.eq.length < 2) return 0; let k = 0; SETS.forEach((x, i) => { if (x.items.every((id) => m.eq.some((e) => e.id === id))) k |= 1 << i; }); return k; };
 const setsOf = (m) => { const k = setsMask(m); return SETS.filter((x, i) => k & (1 << i)); };
 
 CARD_LIST.push(
-  { id: 'mg_helper', name: 'Подручный кузнеца', tribe: 'me', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> куёт Меч (+3 к атаке).',
+  { id: 'mg_helper', name: 'Подручный кузнеца', tribe: 'me', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> куёт Меч: +2 к атаке и ещё +1 за каждый уровень таверны.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.forge('it_sword'); } } },
-  { id: 'mg_armorer', name: 'Бронник', tribe: 'me', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> куёт Кольчугу (+4 к здоровью).',
+  { id: 'mg_armorer', name: 'Бронник', tribe: 'me', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> куёт Кольчугу: +3 к здоровью и ещё +1 за каждый уровень таверны.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.forge('it_mail'); } } },
   { id: 'rp_tinker', name: 'Уличный лудильщик', tribe: 'me', tier: 1, atk: 2, hp: 1, text: 'Когда вы продаёте это существо, оно куёт случайную вещь.',
     fx: { sell(R) { R.forgeRand(); } } },
@@ -1732,7 +1755,7 @@ CARD_LIST.push(
     fx: { soc(C, s, m, n) { const l = C.alive(s).filter((x) => eqN(x)); if (!l.length) return; C.trig(m); for (const t of l) C.buff(t, eqN(t) * n, eqN(t) * n); } } },
   { id: 'mg_dealer', name: 'Продавец доспехов', tribe: 'me', tier: 4, atk: 5, hp: 7, text: 'Когда вы надеваете вещь, вы получаете 1 золотой (не больше 2 за ход).',
     gtext: 'Когда вы надеваете вещь, вы получаете 1 золотой. <i>Золотое: срабатывает ещё раз — до 4 золотых за ход.</i>',
-    fx: { equip(R, m) { const r0 = R.G.round; if (m.egr !== r0) { m.egr = r0; m.egn = 0; } if (m.egn < (m.g ? 4 : 2)) { m.egn++; R.gold(1); } } } },
+    fx: { equip(R, m) { const r0 = R.G.round; if (m.egr !== r0) { m.egr = r0; m.egn = 0; } if (m.egn < (m.g ? 4 : 2)) { m.egn++; R.gold(1); } else R.capped(m); } } },
   { id: 'rp_copyist', name: 'Мастер-подражатель', tribe: 'me', tier: 4, atk: 3, hp: 4, text: '<b>Клич:</b> надевает на себя копии вещей (не больше трёх) другого вашего существа, у которого их больше всего.',
     fx: { play(R, m) { const t = R.others(m).reduce((b, x) => (eqN(x) > (b ? eqN(b) : 0) ? x : b), null); if (t) for (const q of (t.eq || []).slice(0, 3)) R.equip(m, q.id); } } },
   { id: 'mg_elder', name: 'Старшина гильдии', tribe: 'me', tier: 5, atk: 5, hp: 6, text: '<b>Клич:</b> на каждом вашем существе одна обычная вещь становится отличной (ещё +3/+3).', gtext: '<b>Клич:</b> все обычные вещи на ваших существах становятся отличными (каждая — ещё +3/+3).',
@@ -1787,7 +1810,7 @@ CARD_LIST.push(
   { id: 'pe_manydiv', name: 'Двуглавый дракон', tribe: 'pe', tier: 4, atk: 5, hp: 6, breath2: 1, text: '<b>Клич:</b> поглощает случайное существо из витрины. Дышит дважды.', gtext: '<b>Клич:</b> поглощает два случайных существа из витрины. Дышит трижды.',
     fx: { play(R, m) { R.consume(m); } }, bv: (x) => 1.5 + (x.shop ? 3 : 0) },
   { id: 'rp_hoard', name: 'Хранитель клада', tribe: 'pe', tier: 4, atk: 6, hp: 8, kw: ['taunt'], text: 'После того как ваше существо что-то поглотило, вы получаете {1} золотой (не больше {2} за ход).', gtext: 'После того как ваше существо что-то поглотило, вы получаете 2 золотых (не больше 4 за ход).',
-    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 4 : 2)) { m.hn++; R.gold(1); } } } },
+    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 4 : 2)) { m.hn++; R.gold(1); } else R.capped(m); } } },
   { id: 'pe_whitediv', name: 'Белый дракон', tribe: 'pe', tier: 5, atk: 6, hp: 8, text: 'Ваши существа, поглощая, получают и свойства поглощённого (Провокацию, Щит, Яд…).', gtext: 'Ваши существа, поглощая, получают и свойства поглощённого (Провокацию, Щит, Яд…), а числа — целиком, а не половину.' },
   { id: 'pe_knight', name: 'Красный дракон', tribe: 'pe', tier: 5, atk: 7, hp: 8, text: '<b>Клич:</b> поглощает самое сильное существо витрины.',
     fx: { play(R, m) { R.consume(m, 'best'); } } },
@@ -2036,7 +2059,7 @@ CARD_LIST.push(
   { id: 'dd_hex', name: 'Колдунья на метле', tribe: 'az', tribe2: 'ce', tier: 4, atk: 3, hp: 3, text: '<b>Клич:</b> приносит в жертву ваше существо слева от себя — применяет два случайных заклинания.',
     fx: { play(R, m) { const t = R.left(m); if (t && R.sacrifice(t)) { R.castRandom(); R.castRandom(); } } } },
   { id: 'dd_bloodwitch', name: 'Кровавая ведьма', tribe: 'va', tribe2: 'az', tier: 3, atk: 3, hp: 5, text: 'После вашей жертвы ваш герой восстанавливает {1} здоровье (не больше {2} за ход).', gtext: 'После вашей жертвы ваш герой восстанавливает 2 здоровья (не больше 4 за ход).',
-    fx: { sacr(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 4 : 2) && R.heal(1)) m.hn++; } } },
+    fx: { sacr(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn >= (m.g ? 4 : 2)) R.capped(m); else if (R.heal(1)) m.hn++; } } },
   { id: 'dd_minewitch', name: 'Рудничная ведьма', tribe: 'cn', tribe2: 'az', tier: 3, atk: 3, hp: 5, kw: ['stone'], text: '<b>Жертва:</b> два случайных ваших существа без Каменной кожи получают её.',
     fx: { gone(R, m) { for (const t of someOf(R, R.others(m, noStone), 2)) R.give(t, 'stone'); } } },
   { id: 'dd_wolfwitch', name: 'Ведьма-волчица', tribe: 'in', tribe2: 'az', tier: 3, atk: 3, hp: 4, kw: ['were'], text: 'После вашей жертвы получает +{1}/+{1}.',
@@ -2057,8 +2080,8 @@ CARD_LIST.push(
   { id: 'dd_silver', name: 'Кровавый ювелир', tribe: 'me', tribe2: 'va', tier: 5, atk: 6, hp: 7, text: '<b>В начале боя:</b> ваши существа с вещами получают Вампиризм.', gtext: '<b>В начале боя:</b> ваши существа с вещами получают Вампиризм и Щит.',
     fx: { soc(C, s, m) { const l = C.alive(s).filter((x) => eqN(x) && (noLeech(x) || (m.g && !x.kw.shield))); if (!l.length) return; C.trig(m); for (const t of l) { if (noLeech(t)) C.give(t, 'leech'); if (m.g && !t.kw.shield) C.give(t, 'shield'); } } }, bv: (x) => 5 * x.mates.filter((y) => eqN(y) && noLeech(y)).length },
   { id: 'dd_forgedrake', name: 'Дракон-кузнец', tribe: 'me', tribe2: 'pe', tier: 4, atk: 5, hp: 6, text: 'Первый раз за ход, когда ваше существо что-то поглотило, куёт случайную вещь.', gtext: 'Первые два раза за ход, когда ваше существо что-то поглотило, куёт случайную вещь.',
-    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 2 : 1)) { m.hn++; R.forgeRand(); } } }, bv: (x) => Math.min(6, x.left) * (x.tr('pe') ? 1 : 0.2) },
-  { id: 'dd_fence', name: 'Беглый подмастерье', tribe: 'me', tribe2: 'rb', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> куёт Плащ (Скрытность и +1/+1).',
+    fx: { ate(R, m) { if (m.ht !== R.G.round) { m.ht = R.G.round; m.hn = 0; } if (m.hn < (m.g ? 2 : 1)) { m.hn++; R.forgeRand(); } else R.capped(m); } }, bv: (x) => Math.min(6, x.left) * (x.tr('pe') ? 1 : 0.2) },
+  { id: 'dd_fence', name: 'Беглый подмастерье', tribe: 'me', tribe2: 'rb', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> куёт Плащ (Скрытность, +1/+1, удар из Скрытности — вдвое сильнее).',
     fx: { play(R) { R.forge('it_cloak'); } } },
   // Оборотни, Разбойники, Вампиры
   { id: 'dd_bloodwolf', name: 'Кровавый волк', tribe: 'va', tribe2: 'in', tier: 4, atk: 4, hp: 6, kw: ['were', 'leech'], gkw: ['wind'], text: '' },
@@ -2819,10 +2842,10 @@ const kwList = (m) => Object.keys(m.kw).filter((k) => m.kw[k]);
 // боец: у всех один и тот же набор полей — так бой идёт заметно быстрее (на телефоне боты ходят вдвое меньше времени)
 const fighter = (m, s, ou) => ({
   u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw: kwAll(m.kw), dr: m.dr ? m.dr.slice() : [],
-  rel: m.rel && m.rel.length ? m.rel.map((x) => ({ id: x.id, lv: x.lv })) : undefined, eq: m.eq && m.eq.length ? m.eq.map((x) => ({ id: x.id, lv: x.lv || 0 })) : undefined,
+  rel: m.rel && m.rel.length ? m.rel.map((x) => ({ id: x.id, lv: x.lv })) : undefined, eq: m.eq && m.eq.length ? m.eq.map((x) => ({ id: x.id, lv: x.lv || 0, a: x.a, h: x.h })) : undefined,
   sc: m.sc && m.sc.length ? m.sc.slice() : undefined, nofx: m.nofx ? 1 : 0, fed: m.fed ? 1 : 0,
   s, att: false, mhp: m.hp, ou, dead: false, left: 0, killer: null, stun: 0, rec: 0, beast: 0, und: 0,
-  cnt: 0, kc: 0, sk3: 0, mir: 0, vh: 0, over: 0, set: setsMask(m), sg: 0,
+  cnt: 0, kc: 0, sk3: 0, mir: 0, vh: 0, over: 0, set: setsMask(m), sg: 0, its: itsMask(m), free: 0,
 });
 
 // все ключи, о которых спрашивает бой: заранее в одном объекте — так быстрее
@@ -2942,14 +2965,14 @@ function runCombat(sideA, sideB, seed, quiet) {
     turnInto(m, t, id) {
       const c = CARD[id];
       C.point(m, t);
-      Object.assign(t, { id, g: 0, atk: c.atk, hp: c.hp, mhp: c.hp, kw: kwAll({}), dr: [], nofx: 1, rel: undefined, eq: undefined, sc: undefined, rec: 0, beast: 0, fed: 0, set: 0 });
+      Object.assign(t, { id, g: 0, atk: c.atk, hp: c.hp, mhp: c.hp, kw: kwAll({}), dr: [], nofx: 1, rel: undefined, eq: undefined, sc: undefined, rec: 0, beast: 0, fed: 0, set: 0, its: 0 });
       if (!quiet) log.push({ e: 'xf', u: t.u, m: snap(t) });
     },
     // Двойник: становится копией существа t (числа, свойства, эффекты)
     copyOf(m, t) {
       m.id = t.id; m.g = t.g; m.atk = t.atk; m.hp = t.hp; m.mhp = t.hp; m.kw = Object.assign({}, t.kw); m.dr = (t.dr || []).slice();
       if (t.nofx) m.nofx = 1;
-      m.beast = t.beast; m.set = t.set;
+      m.beast = t.beast; m.set = t.set; m.its = t.its;
       note(m);
       if (!quiet) log.push({ e: 'xf', u: m.u, m: snap(m) });
     },
@@ -2959,6 +2982,8 @@ function runCombat(sideA, sideB, seed, quiet) {
       log.push({ e: 'kw', u: m.u, k, v: 1 });
       if (k === 'were' && moon[m.s]) q.push(() => C.turn(m));
     },
+    // Свиток натиска: атаковать вне очереди и без ответа
+    dash(m) { m.free++; rush.push(m); },
     // смыть все свойства
     strip(m) { for (const k of kwList(m)) if (!KW_BODY.includes(k)) C.take(m, k); },
     take(m, k) { if (!m.kw[k]) return; m.kw[k] = 0; log.push({ e: 'kw', u: m.u, k, v: 0 }); },
@@ -3015,14 +3040,14 @@ function runCombat(sideA, sideB, seed, quiet) {
       const kws = kwList(t).filter((k) => !KW_BODY.includes(k) && !m.kw[k]);
       let what = 'atk';
       if (e) {
-        const it = ITEM[e.id], x = e.lv ? 3 : 0;
+        const it = ITEM[e.id], [ea, eh] = eqAH(e, t.s);
         what = e.id;
         (m.eq || (m.eq = [])).push(e);
-        const a = Math.min(it.a + x, t.atk), h = Math.min(it.h + x, t.hp - 1);
+        const a = Math.min(ea, t.atk), h = Math.min(eh, t.hp - 1);
         C.buff(t, -a, -h); t.mhp = Math.max(1, t.mhp - h);
-        C.buff(m, it.a + x, it.h + x);
+        C.buff(m, ea, eh);
         if (it.kw) { C.take(t, it.kw); C.give(m, it.kw); }
-        t.set = setsMask(t); m.set = setsMask(m);
+        remask(t); remask(m);
       } else if (kws.length) {
         what = r.pick(kws);
         C.take(t, what); C.give(m, what);
@@ -3062,6 +3087,19 @@ function runCombat(sideA, sideB, seed, quiet) {
       return out;
     },
   };
+
+  // сколько числами дала вещь e (в пробных боях чисел может не быть) и какие приёмы теперь у существа
+  const eqAH = (e, s) => { if (e.a != null) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
+  const remask = (m) => { m.set = setsMask(m); m.its = itsMask(m); };
+  // Фамильный перстень: вещи погибшего d (кроме самого перстня) — самому сильному из своих
+  function inherit(d) {
+    const l = (d.eq || []).filter((e) => e.id !== 'it_ring'), t = l.length ? C.top(d.s, (x) => x.atk + x.hp) : null;
+    if (!t) return;
+    d.eq = undefined;
+    log.push({ e: 'heir', u: d.u, t: t.u, l: l.map((e) => ({ id: e.id, lv: e.lv || 0 })) });
+    for (const e of l) { const [a, h] = eqAH(e, d.s); (t.eq || (t.eq = [])).push(e); C.buff(t, a, h); if (ITEM[e.id].kw) C.give(t, ITEM[e.id].kw); }
+    remask(t);
+  }
 
   function mk(id, g, s) {
     const c = CARD[id], k = g ? 2 : 1;
@@ -3128,9 +3166,10 @@ function runCombat(sideA, sideB, seed, quiet) {
   }
 
   // by — кому засчитать убийство (по умолчанию src)
-  function hit(t, amt, src, by) {
+  function hit(t, amt, src, by, pierce) {
     if (amt <= 0 || !live(t)) return;
     if (t.kw.shield) {
+      if (pierce) q.push(() => { if (live(t)) hit(t, amt, src, by); }); // Осадный молот: Щит снят, а удар всё равно прошёл
       t.kw.shield = 0;
       log.push({ e: 'kw', u: t.u, k: 'shield', v: 0 });
       // Комплект стража: один раз за бой Щит возвращается
@@ -3184,6 +3223,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     // Дар «Боевой клич» и реликвия «Боевое знамя»: рост навсегда за убийство
     if (live(k) && pk(ks, 'slay')) C.perm(k, pk(ks, 'slay'), pk(ks, 'slay'));
     if (on.rel && live(k)) { const n = relLv(k, 'r_banner'); if (n) { C.trig(k); for (const x of [k].concat(C.near(k))) C.perm(x, n, n); } }
+    // Комплект сборщика: золото за убитых
+    if (k.set & 8 && nth(ks, 'toll', 3)) C.loot(ks, 1, k);
     // Комплект тени: убив, снова в Скрытность
     if (k.set & 2 && live(k)) C.give(k, 'stealth');
     if (live(k) && has(k, 'kill')) { C.trig(k); fx(k, 'kill', d); }
@@ -3267,6 +3308,7 @@ function runCombat(sideA, sideB, seed, quiet) {
             tell(s, 'reborned', t);
           }
         }
+        if (d.its & 4) inherit(d);
         ambush(d);
         // на Кладбище — после всего: поднять самого себя Посмертием нельзя
         if (d.ou != null && !d.und && !d.nofx && !CARD[d.id].token && !grave[s].includes(d.id)) buryIn(grave[s], d.id);
@@ -3305,27 +3347,31 @@ function runCombat(sideA, sideB, seed, quiet) {
     const s = a.s;
     const en = C.alive(1 - s);
     if (!en.length || !live(a)) return;
-    if (a.stun) { a.stun = 0; log.push({ e: 'stun', u: a.u, v: 0 }); return; } // заморожен свитком: первая атака пропущена
+    if (a.stun) { a.stun = 0; if (a.free) a.free--; log.push({ e: 'stun', u: a.u, v: 0 }); return; } // заморожен свитком: первая атака пропущена
     // Скрытность: таких не атакуют (если других нет — можно)
     const seen = en.filter((x) => !x.kw.stealth), pool = seen.length ? seen : en;
     const taunts = pool.filter((x) => x.kw.taunt);
     const t = r.pick(taunts.length ? taunts : pool);
     log.push({ e: 'att', u: a.u, t: t.u });
+    const dark = a.kw.stealth && a.its & 1 ? 2 : 1; // Плащ: удар из Скрытности вдвое сильнее
     if (a.kw.stealth) C.take(a, 'stealth');
+    if (dark > 1) log.push({ e: 'note', u: a.u, t: 'Удар из тени ×2' });
     // Глубокий ров: первая атака противника — мимо
     if (nth(1 - s, 'moat', 2 * pw(1 - s, 'brigitta2'))) { log.push({ e: 'hero', s: 1 - s }); log.push({ e: 'miss', u: a.u, t: t.u }); settle(s); return; }
     if (has(a, 'att')) { C.trig(a); fx(a, 'att', t); }
     // Дар «Право первого удара»: первая атака — без ответа
-    const safe = free1[s];
-    free1[s] = false;
-    const rec = a.rec, da = blow(a), dt = safe ? 0 : blow(t);
+    const safe = a.free || free1[s];
+    if (a.free) a.free--; else free1[s] = false;
+    const rec = a.rec, da = blow(a) * dark, dt = safe ? 0 : blow(t);
     // бьёт и обоих соседей цели: рубака с Отдачей, Проклятый рыцарь зверем, Рыцарский комплект
     const wide = (rec && flag(a, 'recCleave')) || (a.beast && flag(a, 'beastCleave')) || a.set & 1;
     const nb = rec && a.g && flag(a, 'recCleave') ? C.alive(1 - s).filter((x) => x !== t) : wide ? C.near(t) : []; // золотой рубака с Отдачей — всех
     a.kc = 0;
-    hit(t, da, a);
+    const pr = a.its & 2;
+    if (pr && t.kw.shield) log.push({ e: 'note', u: a.u, t: 'Пробивает Щит' });
+    hit(t, da, a, null, pr);
     hit(a, dt, t);
-    for (const x of nb) { log.push({ e: 'zap', f: a.u, s, t: x.u }); hit(x, da, a); }
+    for (const x of nb) { log.push({ e: 'zap', f: a.u, s, t: x.u }); hit(x, da, a, null, pr); }
     // Шипы: атаковавший получает ещё 2 урона за уровень таверны хозяина шипов
     if (t.kw.thorns && live(a)) { log.push({ e: 'zap', f: t.u, s: t.s, t: a.u, k: 'thorns' }); hit(a, 2 * (sides[t.s].tier || 1), null, t); }
     if (live(a) && has(t, 'atd')) { C.trig(t); fx(t, 'atd', a); }
@@ -3650,8 +3696,9 @@ function moonSet(G, P) { P.moon = isMoon(G, P) ? 1 : 0; }
 // жертва m идёт в Котёл (Чёрный кот — за двоих)
 function potAdd(G, P, m) {
   P.pot = P.pot || [];
-  for (let k = potSlots(m); k > 0; k--) P.pot.push({ id: m.id, a: m.atk, h: m.hp, ...(m.g ? { g: 1 } : {}) });
-  fxLog(P, { s: m.u, k: 'pot', n: P.pot.length, need: potNeed(P) });
+  const d = potSlots(m);
+  for (let k = d; k > 0; k--) P.pot.push({ id: m.id, a: m.atk, h: m.hp, ...(m.g ? { g: 1 } : {}) });
+  fxLog(P, { s: m.u, k: 'pot', n: P.pot.length, need: potNeed(P), d });
 }
 // в Котле хватает жертв и в руке есть место — зелье готово: половина суммы чисел жертв, их свойства и фракции
 // now — сварить из того, что есть
@@ -3753,7 +3800,10 @@ function discover(G, P, spec) {
 }
 
 // ---------- контекст эффектов во время найма ----------
-// src — кто действует (номер существа или 'hero'): для показа лучей «кто кого усилил» (P.fxl)
+// src — кто действует (номер существа или 'hero'): для показа лучей «кто кого усилил» (P.fxl).
+// В журнал пишется только то, что действительно случилось: экран по нему же и меняет числа (fxHold в 57-anim),
+// поэтому у записи должна быть вся прибавка (a, h, n), а записей «ничего не изменилось» быть не должно.
+// Почему не сработало — отдельными записями: full (здоровье героя полное), cap (предел за ход), lost (рука полна)
 function fxLog(P, o) { (P.fxl = P.fxl || []).push(o); }
 function recruitCtx(G, P, src) {
   const r = gameRng(G);
@@ -3764,12 +3814,12 @@ function recruitCtx(G, P, src) {
     others: (m, f) => P.board.filter((x) => x !== m && (!f || f(x))),
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
     buff(t, a, h) {
-      if (!t) return;
+      if (!t || !(a || h)) return;
       t.atk += a; t.hp += h;
       if (!P.flash.includes(t.u)) P.flash.push(t.u);
       L({ t: t.u, k: 'buff', a, h });
     },
-    give(t, k) { if (!t) return; t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
+    give(t, k) { if (!t || t.kw[k]) return; t.kw[k] = 1; if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'give', kw: k }); },
     addDr(t, x) { (t.dr = t.dr || []).push(x); if (!P.flash.includes(t.u)) P.flash.push(t.u); L({ t: t.u, k: 'dr' }); },
     // в конце хода золото уже не потратить — оно переходит на следующий ход
     gold(n) { if (P.late) { R.bank(n); return; } P.gold += n; L({ k: 'gold', n }); },
@@ -3777,7 +3827,7 @@ function recruitCtx(G, P, src) {
     // полнолуние для этого игрока — сегодня
     moon() { P.moonR = G.round; moonSet(G, P); L({ k: 'moon' }); },
     // Кладбище: положить карту (не призванную; такая уже есть — ничего) / забрать самую сильную
-    bury(id) { if (CARD[id].token) return; P.grave = P.grave || []; if (!P.grave.includes(id)) buryIn(P.grave, id); L({ k: 'bury', id, n: P.grave.length }); },
+    bury(id) { if (CARD[id].token) return; const g = P.grave = P.grave || [], n = g.length; if (g.includes(id)) return; buryIn(g, id); if (g.includes(id)) L({ k: 'bury', id, n: g.length, d: g.length - n }); },
     unbury() { return (P.grave || []).shift() || null; },
     // в Котёл, но со стола не уходит (Ритуальный нож)
     pot(t) { if (t) potAdd(G, P, t); },
@@ -3814,9 +3864,9 @@ function recruitCtx(G, P, src) {
     become(m, id, g) {
       poolReturn(G, { id: m.id, g: m.g });
       if (inPool(id)) G.pool[id] = (G.pool[id] || 0) - (g ? 3 : 1);
-      const n = mkMinion(G, id, g);
+      const n = mkMinion(G, id, g), a = n.atk - m.atk, h = n.hp - m.hp;
       m.id = id; m.atk = n.atk; m.hp = n.hp; m.g = n.g; m.kw = n.kw;
-      L({ t: m.u, k: 'turn', id });
+      L({ t: m.u, k: 'turn', id, a, h });
     },
     // здоровье героя: заплатить n (останется хотя бы 1 — иначе ничего) / восстановить (не выше полного); возвращают, сколько вышло
     bleed(n) {
@@ -3830,10 +3880,12 @@ function recruitCtx(G, P, src) {
     },
     heal(n) {
       const k = Math.min(n, RULES.hp - P.hp);
-      if (!(k > 0)) return 0;
+      if (!(k > 0)) { if (!(P.fxl || []).some((x) => x.k === 'full')) L({ k: 'full' }); return 0; }
       P.hp += k; L({ k: 'hheal', n: k });
       return k;
     },
+    // предел на этот ход исчерпан — экран скажет, почему карта не сработала
+    capped(m) { if (!(P.fxl || []).some((x) => x.k === 'cap' && x.t === m.u)) L({ t: m.u, k: 'cap' }); },
     // рука полна, карта пропала — экран скажет об этом
     noRoom() { L({ k: 'lost' }); return null; },
     // карта id (жетон) или случайное существо уровня tier — в руку; рука полна — ничего
@@ -3864,10 +3916,11 @@ function recruitCtx(G, P, src) {
       const own = (x) => (m.eq || []).some((e) => ITEM[e.id].kw === x) || (m.rel || []).some((e) => RELIC[e.id].kw === x);
       for (const x of cardKw(m.id, m.g)) if (!own(x)) delete m.kw[x];
       for (const x of cardKw(id, m.g)) m.kw[x] = 1;
+      const a0 = m.atk, h0 = m.hp;
       m.atk = Math.max(0, m.atk + (c.atk - old.atk) * k); m.hp = Math.max(1, m.hp + (c.hp - old.hp) * k);
       m.id = id;
       if (!P.flash.includes(m.u)) P.flash.push(m.u);
-      L({ t: m.u, k: 'turn', id });
+      L({ t: m.u, k: 'turn', id, a: m.atk - a0, h: m.hp - h0 });
     },
     // копии существ ids — в витрину (Лукан, Гретта): n случайных или по порядку
     offer(ids, n) {
@@ -3959,14 +4012,14 @@ function recruitCtx(G, P, src) {
 // Дар «Клеймо гильдии», Подвиг; Великий мастер — ещё и соседям (копией; копии дальше не копируются)
 function equipItem(G, P, t, id, src, copy) {
   if (!t || !P.board.includes(t) || !ITEM[id]) return;
-  const X = ITEM[id], R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
+  const X = ITEM[id], [xa, xh] = itemAH(id, P.tier), R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
   // вторая такая же — сливается с первой в отличную; собрался комплект — экран скажет (k: 'set')
   const was = setsMask(t), twin = (t.eq = t.eq || []).find((x) => x.id === id && !x.lv), x3 = twin ? FINE : 0;
-  if (twin) { twin.lv = 1; twin.a += X.a + FINE; twin.h += X.h + FINE; } else t.eq.push(copy ? { id, a: X.a, h: X.h, c: 1 } : { id, a: X.a, h: X.h });
+  if (twin) { twin.lv = 1; twin.a += xa + FINE; twin.h += xh + FINE; } else t.eq.push(copy ? { id, a: xa, h: xh, c: 1 } : { id, a: xa, h: xh });
   if (!P.flash.includes(t.u)) P.flash.push(t.u);
   fxLog(P, { s: src == null ? null : src, t: t.u, k: twin ? 'fine' : 'equip', id });
   if (X.kw) R.give(t, X.kw);
-  if (X.a || X.h || x3) R.buff(t, X.a + x3, X.h + x3);
+  R.buff(t, xa + x3, xh + x3);
   if (setsMask(t) !== was) fxLog(P, { s: t.u, t: t.u, k: 'set', id: SETS.findIndex((x, i) => (setsMask(t) & ~was) & (1 << i)) });
   { const k = relLv(t, 'r_anvil'); if (k) R.buff(t, 2 * k, 2 * k); } // реликвия «Ремень оружейника»
   const pe = perkN(P, 'f2_me2');
@@ -4483,7 +4536,8 @@ function startRound(G) {
     P.maxGold = RULES.goldAt(G.round) + perkN(P, 'p_gold') + 2 * perkN(P, 'g_gold');
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc += omenOn(G, 'o_builders') ? 2 : 1;
-    P.used = false; P.usedN = 0; P.sold = 0; P.ready = false; P.flash = []; P.fxl = [];
+    P.used = false; P.usedN = 0; P.sold = 0; P.ready = false; P.flash = [];
+    P.fxl = (P.fxl || []).filter((x) => x.k === 'quest' || x.k === 'perk'); // Подвиг, выполненный в бою: покажем в начале хода
     P.cheap = omenOn(G, 'o_fair') ? 1 : 0; P.bought = 0; P.buys = 0; P.odd = G.round % 2;
     P.lastCry = null; P.late = false; P.cries = 0;
     P.spFree = perkN(P, 'p_spfree') ? 1 : 0;
@@ -4496,6 +4550,7 @@ function startRound(G) {
     if (P.frozen) { rollShop(G, P, false); heroHook(G, P, 'cold'); } else rollShop(G, P, true);
     const ms = moreFrom(G, P.board, 'ne_dawn') + (omenOn(G, 'o_bells') ? 1 : 0);
     for (const m of P.board.slice()) runFxN(G, P, m, 'sot', ms, undefined, () => P.board.includes(m));
+    purseGold(G, P); // вещь «Кошель»
     perkFx(G, P, 'sot');
     { const n = perkN(P, 'p_bless') * P.tier; if (n && P.board.length) recruitCtx(G, P, 'hero').buff(P.board[0], n, n); }
     // Дар «Знамя войны»: победили в прошлом бою — все растут, и тем больше, чем длиннее серия
@@ -5346,6 +5401,9 @@ function itemScore(P, id, x) {
   if ((x.eq || []).some((e) => e.id === id && !e.lv)) s += 14;
   else if (SETS.some((S) => S.items.includes(id) && !(x.eq || []).some((e) => e.id === id) && S.items.every((q) => q === id || (x.eq || []).some((e) => e.id === q)))) s += 16;
   if (x.id === 'mg_fighter') s += 8;
+  // Перстень — тому, на ком больше вещей и кто погибнет раньше; Молот — тому, кто сильнее бьёт; Кошель — тому, кого не продадут
+  if (id === 'it_ring') s = 8 * eqN(x) + (x.kw.taunt ? 6 : 0) + x.atk * 0.2 - ((x.eq || []).some((e) => e.id === id) ? 20 : 0);
+  if (id === 'it_hammer') s += x.atk * 0.8 + (x.kw.wind ? 4 : 0);
   if (CARD[x.id].token) s -= 4;
   if (great) { const i = P.board.indexOf(great), j = P.board.indexOf(x); if (Math.abs(i - j) === 1) s += 4; }
   if (it.kw === 'taunt' || id === 'it_mail' || it.kw === 'thorns') s += x.hp * 0.6 + (x.kw.taunt ? 3 : 0);
@@ -5584,7 +5642,7 @@ function spellValue0(G, P, sp) {
   const n = P.board.length, t = spellTarget(G, P, sp);
   const shopAvg = () => { const l = P.shop.filter((x) => !x.sp); return l.length ? sum(l, (x) => x.atk + x.hp) / l.length : 0; };
   const fans = (k) => sum(P.board, (x) => (fxOf(x)[k] ? (x.g ? 2 : 1) : 0));
-  if (sp.item) return n ? 2 + ITEM[sp.id].a + ITEM[sp.id].h * 0.6 + Math.max(...P.board.map((x) => itemScore(P, sp.id, x) - x.atk - x.hp)) * 0.6 : 3;
+  if (sp.item) return n ? 2 + (sp.id === 'it_purse' ? Math.min(10, 0.6 * Math.max(0, 14 - G.round)) : sp.id === 'it_ring' ? 3 : sp.id === 'it_hammer' ? 2 : 0) + itemAH(sp.id, P.tier)[0] + itemAH(sp.id, P.tier)[1] * 0.6 + Math.max(...P.board.map((x) => itemScore(P, sp.id, x) - x.atk - x.hp)) * 0.6 : 3;
   if (sp.scroll) return n ? 3 + P.tier * 0.5 + sp.tier * 0.8 + 1.5 * fans('read') : 0;
   switch (sp.id) {
     case 'sp_coin': return G.round <= 12 ? 5 : 2;
@@ -5629,7 +5687,11 @@ function spellTarget(G, P, sp) {
   if (!ok.length) return null;
   const big = (b) => b.atk + b.hp + (b.kw.wind ? b.atk : 0) + (b.kw.taunt ? 0 : 1);
   const top = (f) => ok.reduce((b, x) => (f(x) > f(b) ? x : b));
+  const right = (x) => P.board[P.board.indexOf(x) + 1];
   switch (sp.id) {
+    case 'sc_ward': return top((x) => (x.kw.shield ? 0 : big(x)) + (right(x) && !right(x).kw.shield ? big(right(x)) : 0));
+    case 'sc_dash': case 'sc_rage': return top((x) => x.atk + (x.kw.poison && sp.id === 'sc_dash' ? 30 : 0) + (x.kw.were ? x.atk : 0));
+    case 'sc_life': return top((x) => big(x) - (x.kw.reborn ? 20 : 0));
     case 'sp_rune': return top((x) => (x.kw.last ? -20 : 0) + x.atk + (x.kw.taunt ? 2 : 0));
     case 'sp_knife': return top((x) => potWorth(P, x));
     case 'sp_lamp': return top((x) => (isTribe(x, 'pe') && !x.fed ? 30 : 0) + big(x));
@@ -6407,9 +6469,10 @@ const SHORT_NAME = {
   dd_ulf: 'Шкура', dd_icegolem: 'Льдина', dd_raider: 'Береговик', dd_bonewyrm: 'Костезмей', dd_wraith: 'Мертвец', dd_graverob: 'Гробокоп', dd_hex: 'Метла', dd_bloodwitch: 'Алхимичка',
   dd_minewitch: 'Рудничная', dd_wolfwitch: 'Оборотница', dd_spelldrake: 'Дракомаг', dd_scarlet: 'Алый маг', dd_dwarfsmith: 'Латник', dd_stonedrake: 'Каменный', dd_silver: 'Ювелир',
   dd_forgedrake: 'Кузнец', dd_fence: 'Беглец', dd_bloodwolf: 'Кроволак', dd_ambwolf: 'Волк чащи',
-  sp_cranes: 'Подъём', sp_parade: 'Пляска', sp_knife: 'Нож', sp_altar: 'Алтарь', sc_fire: 'Пламя', sc_ward: 'Защита', sc_ice: 'Стужа', sc_void: 'Забвение', sc_flip: 'Перевёртыш', sc_frog: 'В жабу',
+  sp_cranes: 'Подъём', sp_parade: 'Пляска', sp_knife: 'Нож', sp_altar: 'Алтарь', sc_fire: 'Пламя', sc_ward: 'Защита', sc_ice: 'Стужа', sc_void: 'Похищение', sc_flip: 'Иссушение', sc_frog: 'В жабу',
+  sc_storm: 'Буря', sc_life: 'Жизнь', sc_dash: 'Натиск', sc_rage: 'Гнев', sc_star: 'Звёзды',
   sp_mistletoe: 'Связка', sp_stonerune: 'Руна', sp_rank: 'Строй',
-  it_dagger: 'Кинжал', it_spiked: 'Латы',
+  it_dagger: 'Кинжал', it_spiked: 'Латы', it_hammer: 'Молот', it_ring: 'Перстень', it_purse: 'Кошель',
   sp_order: 'Заказ', sp_temper: 'Закалка', sp_lamp: 'Голод', sp_jamshid: 'Пиршество', sp_bloodmoon: 'Луна', sp_battue: 'Укус', sp_hideout: 'Укрытие', sp_highway: 'Лиходеи', sp_cup: 'Кубок',
   sp_ball: 'Танцы', sp_wind: 'Ветер', sp_bless: 'Милость', sp_relic: 'Находка', sp_venom: 'Яд', sp_horn: 'Рог',
   tk_eggdrake: 'Вылупок', tk_wall: 'Крепость', tk_beast: 'Зверь',
@@ -6418,17 +6481,19 @@ const SHORT_NAME = {
 const FX_ON = new Set(CARD_LIST.filter((c) => { const h = Object.keys(c.fx); return h.length ? h.some((k) => k !== 'play' && k !== 'dr') : c.text && !(c.blood && !c.text.includes('. ')); }).map((c) => c.id));
 // фракции карты словами: «Северяне», «Северяне и Оборотни»
 const tribeTitle = (c) => tribesOf(c).map((t) => (TRIBES[t] || {}).name || '').join(' и ');
+// уровень таверны игрока на экране: от него зависит, сколько даст вещь (вне партии — 1)
+const tierNow = () => (typeof App !== 'undefined' && App.ctrl && App.view && App.view.me && App.view.me.tier) || 1;
 function cardHTML(m, opts) {
   opts = opts || {};
   const c = CARD[m.id];
   if (c.item) {
     // вещь Гильдии: лежит в руке, надевается на существо; вместо цены — что даёт
-    const X = ITEM[c.id];
+    const [xa, xh] = itemAH(c.id, tierNow());
     return `<div class="card spell item tr-me${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
       + `<div class="art"><i class="scn"></i>${cardArt(c.id)}</div>`
       + `<div class="trb tr-me" title="Вещь">${glyph('i_item')}</div>`
       + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
-      + `<div class="ibon">+${X.a}/+${X.h}</div></div>`;
+      + `<div class="ibon">+${xa}/+${xh}</div></div>`;
   }
   if (c.potion || c.scroll) {
     // зелье Котла (что в нём — у самой карты) и боевой свиток: лежат в руке, их дают существу
@@ -7323,6 +7388,8 @@ const FIG_KIND = {
   fstars(P) { for (const [x, y, k, a] of [[62, 60, 2.2, '#FFD85A'], [28, 38, 1.4, '#8FF0E0'], [82, 24, 1.2, '#FFB0D8']]) { P.F(`M${x - 4 * k} ${y - 6 * k}L${x - 26 * k} ${y - 34 * k} ${x + 5 * k} ${y - 5 * k}z`, a, 0.6); P.at(x, y, 12, k, k, () => P.S('M0-13L4-4 13-3 6 3 8 13 0 8-8 13-6 3-13-3-4-4z', a, { w: 1.7, hi: 'M-3-3L0-9' })); } },
   dhead(P, o) { const c = figC(o.c && o.c[0], 'red'); P.S('M8 96Q0 60 20 46L52 62 46 100z', c); P.at(38, 48, 0, 1.8, 1.8, () => FIG_BHEAD.liz(P, c, {})); P.at(84, 84, 0, 1.100, 1.100, () => FIG_ITEM.meat(P)); },
   whead(P, o) { figWolfHead(P, figC(o.c && o.c[0], 'gry'), o); },
+  storm(P) { P.S('M54 40L36 66H49L42 92 70 58H56L64 40z', '#FFD24A', { w: 2.6 }); P.S('M26 44Q16 42 18 32 22 22 33 25 38 10 53 13 66 14 69 26 82 25 83 36 83 45 73 45z', '#6F86B8', { hi: 'M30 31Q36 20 48 20' }); },
+  ringk(P) { P.S('M50 34A29 29 0 1 0 50.1 34zM50 45A18 18 0 1 1 49.9 45z', FIG_GOLD, { w: 2.8 }); P.at(50, 40, 0, 1.9, 1.9, () => FIG_ITEM.gem(P, 'red')); },
   mailk(P) { P.S('M30 14Q50 28 70 14L94 30 84 52 74 46V92Q50 100 26 92V46L16 52 6 30z', '#9AA6B2', { hi: 'M32 34V84', in: '<path d="M10 30H92M10 38H92M22 46H78M22 54H78M22 62H78M22 70H78M22 78H78M22 86H78" stroke="#5F6B78" stroke-width="2.400" stroke-dasharray="3 2.200"/>' }); P.S('M30 14Q50 28 70 14L64 10Q50 20 36 10z', FIG_GOLD, { w: 2 }); P.L('M26 91Q50 99 74 91', FIG_GOLD, 3.400); },
   amul(P) { P.L('M22 8Q24 46 50 52 76 46 78 8', FIG_INK, 7); P.L('M22 8Q24 46 50 52 76 46 78 8', FIG_GOLD, 3.4); P.ball(50, 68, 22, FIG_GOLD, { w: 2.800 }); P.at(50, 74, 0, 1.25, 1.25, () => FIG_ITEM.gem(P, 'tea')); },
   cloak(P, o) { const c = figC(o.c && o.c[0], 'vio'); P.S('M34 16Q50 6 66 16 88 50 94 92 74 100 50 90 26 100 6 92 12 50 34 16z', c, { in: `<path d="M50 24L38 96H62z" fill="${figC(o.c && o.c[1], 'lav')}"/><path d="M30 40L20 92M70 40L80 92" stroke="${figDk(c)}" stroke-width="2.400"/>` }); P.S('M32 20Q50 36 68 20L64 34Q50 44 36 34z', figLt(c, 0.25), { w: 2.2 }); P.ball(50, 32, 6, FIG_GOLD, { w: 2 }); },
@@ -7630,7 +7697,12 @@ const FIGS = {
   sc_fire: 'scr c=red | @50,66,1.35 fire',
   sc_ward: 'scr c=blu | @50,52,0.95 kitel c=blu:gld',
   sc_ice: 'scr c=ice | @50,54,1 snow',
+  sc_storm: 'scr c=nav | @50,54,1 storm',
   sc_void: 'scr c=vio | @50,54,1 voidk',
+  sc_life: 'scr c=yel | @50,56,1.500 chalice c=yel',
+  sc_dash: 'scr c=tan | @40,74,1.35,1,40 lance',
+  sc_rage: 'scr c=ros | @38,72,1.35,1,26 sword c=#FF7A4A | @62,72,1.35,1,-26 sword c=#FF7A4A',
+  sc_star: 'scr c=tea | @34,50,0.62 kitel c=yel:wht | @66,50,0.62 kitel c=yel:wht | @50,60,0.72 kitel c=gld:wht',
   sc_flip: 'scr c=orn | @50,54,1 flip',
   sc_frog: 'scr c=grn | @50,56,0.48 frog c=lim',
   sp_mistletoe: 'stars c=sky | @50,56,2.200 scroll c=tea',
@@ -7666,6 +7738,9 @@ const FIGS = {
   it_cloak: 'cloak c=vio:lav',
   it_spiked: '@50,50,1.65 spiked c=ros',
   it_lance: '@36,84,1.45,1,28 lance',
+  it_hammer: '@42,86,1.55,1,22 bigham',
+  it_ring: 'ringk',
+  it_purse: '@50,60,2.3 bag c=lea | @26,86,1.2 coins | @76,86,1.2 coins',
   // гости таверны (окно выбора)
   gs_smith: 'd s=o b=full:red h=ring:red c=apron:lea:brn r=hammer l=tongs m=hap',
   gs_seer: 'e s=p h=long:sil c=gown:vio:lav hat=veil:lav:wht l=orb:lav r=staff:pur eye=wht m=calm',
@@ -7996,7 +8071,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 44;
+const APP_VER = 45;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -8068,7 +8143,7 @@ function infoHTML(m) {
     const X = ITEM[c.id];
     return `<div class="info">${cardHTML(m)}<div>`
       + `<h3>${esc(c.name)}</h3><div class="sub">Вещь Гильдии · надевается на существо</div>`
-      + `<p class="txt">${esc(X.text)}</p>`
+      + `<p class="txt">${esc(X.text)}${X.ta || X.th ? ` Сейчас: <b>+${itemAH(c.id, tierNow()).join('/+')}</b>.` : ''}</p>`
       + (X.kw ? `<p class="kwx"><b>${KW[X.kw].name}</b> — ${KW[X.kw].text}</p>` : '')
       + SETS.filter((x) => x.items.includes(c.id)).map((x) => `<p class="kwx"><b>${esc(x.name)}</b> (${x.items.map((i) => esc(ITEM[i].name)).join(', ')}) — ${esc(x.text)}.</p>`).join('')
       + `<p class="kwx"><b>Отличная вещь</b> — наденьте вторую такую же на то же существо: ещё +${FINE}/+${FINE}.</p>`
@@ -8257,6 +8332,9 @@ const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h
 
 // кнопка улучшения: «★2→3», цена — отдельно за чертой, чтобы уровень и цена не читались одним числом
 const tierLabel = (t, top) => `<span class="tnum"><i>★</i>${t}${t < top ? `<em>→${t + 1}</em>` : ''}</span>`;
+// здоровье с бронёй и золото с запасом — отдельно: показ эффектов меняет их по мере прилёта (drawPlayer в 57-anim)
+const hpbHTML = (me) => `${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}`;
+const goldHTML = (me) => `${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}`;
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
 // цена существа из витрины — от движка (скидка бывает не на всех)
@@ -8308,8 +8386,8 @@ function showGame(v) {
         <span class="sp"></span>
         ${modsBtnHTML(v)}
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(pow ? pow.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : (me.pwc ? `<small class="cnt">${me.pwc}</small>` : '<small>сила</small>')}</button>
-        <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
-        <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
+        <span class="tb hpb" title="Здоровье и броня">${hpbHTML(me)}</span>
+        <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${goldHTML(me)}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
@@ -8341,14 +8419,16 @@ function showGame(v) {
   $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
   if ($('#bState')) $('#bState').onclick = () => stateSheet(v);
   bindCards();
+  $('#tav').addEventListener('click', (e) => { if (App.sotWait && !drag && !e.target.closest('button, .card, [role="button"]')) { App.sotWait = 0; gameSheets(App.view); } });
   if ($('#bMods')) $('#bMods').onclick = () => modsSheet(v);
   gameSheets(v);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
 
 // окна поверх таверны: Раскопки, выбор Подвига, Дара или Реликвии, надеть реликвию, знамение.
-// В начале хода ждут, пока пройдут «Ход N» и показ «В начале хода» (App.sotWait, ставит animateTable):
-// иначе эффекты шли под окном и их не было видно (решение от 19.12.2026)
+// Ждут, пока закончится показ: в начале хода — «Ход N» и эффекты, после действия — его анимация (App.sotWait, ставит
+// animateTable): иначе эффекты шли под окном и их не было видно (решения от 19.12.2026 и 30.12.2026).
+// Ждать не хочется — коснуться пустого места стола
 function gameSheets(v) {
   if (App.sotWait || App.screen !== 'game' || !v || !v.me) return;
   const c = App.ctrl, me = v.me;
@@ -8725,7 +8805,7 @@ function spellPick(u, from) {
   const sp = CARD[m.id];
   const ok = me.board.filter((x) => sp.tg(me, x));
   if (!ok.length) { toast(sp.tgWhy || 'Нет подходящего существа'); return; }
-  const s = openSheet(`<h2>${esc(sp.name)}: ${sp.item ? 'на кого надеть' : sp.scroll || sp.potion ? 'кому дать' : 'на кого'}?</h2><p class="muted">${sp.item ? esc(ITEM[sp.id].text) : cardFullText(m)}</p>`
+  const s = openSheet(`<h2>${esc(sp.name)}: ${sp.item ? 'на кого надеть' : sp.scroll || sp.potion ? 'кому дать' : 'на кого'}?</h2><p class="muted">${sp.item ? esc(ITEM[sp.id].text) + (ITEM[sp.id].ta || ITEM[sp.id].th ? ` Сейчас: +${itemAH(sp.id, me.tier).join('/+')}.` : '') : cardFullText(m)}</p>`
     + `<div class="mini merge-pick sp-pick" style="--cw:min(96px,22vw)">${ok.map((x) => cardHTML(x)).join('')}</div>`
     + '<div class="acts"><button class="btn sec" data-close>Отмена</button></div>');
   for (const el of $$('.sp-pick .card', s.el)) el.onclick = () => { s.close(); c.act(from === 'shop' ? { t: 'buy', u, cast: true, tg: +el.dataset.u } : { t: 'play', u, tg: +el.dataset.u }); };
@@ -9262,7 +9342,7 @@ function fxKind(x) {
     case 'dr': return { c: '#B07CFF', icon: 'k_dr' };
     case 'gold': case 'free': case 'roll': case 'disc': return { c: '#F2B92E', icon: 'i_gold' };
     case 'bank': return { c: '#F2B92E', icon: 'i_bank' };
-    case 'lost': return { c: '#E0603A', icon: 'k_fx' };
+    case 'lost': case 'full': case 'cap': return { c: '#E0603A', icon: 'k_fx' };
     case 'cheap': return { c: '#5FD3A0', icon: 'i_cheap' };
     case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
     case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
@@ -9276,6 +9356,7 @@ function fxKind(x) {
     case 'equip': case 'fine': case 'set': return { c: '#D9934A', icon: 'i_item' };
     case 'bleed': return { c: '#D23A4C', icon: 'i_heart' };
     case 'hheal': return { c: '#6FE08A', icon: 'i_heart' };
+    case 'card': return { c: '#7FD07F', icon: 'i_up' };
     case 'egg': return { c: '#FF9A5A', icon: 't_pe' };
     case 'turn': case 'mirror': return { c: '#C8A2FF', icon: 'k_fx' };
     default: return { c: '#FFD24A', icon: 'k_fx' };
@@ -9380,24 +9461,16 @@ function animateTable(prev, v) {
     const turn = !!(prev && prev.round !== v.round);
     if (turn) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm); }
     // окна выбора ждут конца показа (gameSheets): сначала «Ход N» и эффекты начала хода, потом окно
-    const k = ++SOT_N, t0 = performance.now(), r0 = FXL_RUN;
-    App.sotWait = k;
-    const open = () => {
-      if (App.sotWait !== k) return;
-      if (App.screen !== 'game') { App.sotWait = 0; return; }
-      if (sheetOpen() || drag) { setTimeout(open, 400); return; } // человек сам открыл окно или тащит карточку — подождём
-      App.sotWait = 0;
-      gameSheets(App.view);
-    };
-    const end = () => setTimeout(open, Math.max(rm ? 150 : 250, (turn ? (rm ? 700 : 1250) : 0) - (performance.now() - t0)));
+    const r0 = FXL_RUN, end = sheetsWait(turn ? (rm ? 700 : 1250) : 0, rm ? 5000 : 9000);
     playFxl(me, null, rm ? 300 : 950, end); // «В начале хода» и сила героя — после того, как выложится витрина
     if (FXL_RUN === r0) end(); // показывать нечего
-    setTimeout(open, rm ? 5000 : 9000); // запасной путь: окно не ждёт дольше, даже если показ затянулся
     return;
   }
   const r1 = FXL_RUN;
-  const tgt = playFxl(me, prev, rm ? 150 : 320); // лучи: кто кого усилил
-  if (FXL_RUN !== r1) App.sotWait = 0; // новое действие оборвало показ начала хода — окно можно сразу
+  // окно выбора (Раскопки, Подвиг, Дар…) откроется, когда закончится показ этого действия; снова нарисовали тот же вид — ждём прежнего показа
+  let end = null;
+  const tgt = playFxl(me, prev, rm ? 150 : 320, () => end && end()); // лучи: кто кого усилил
+  const same = FXL_RUN === r1 && HOLD;
   const snd = {};
   const seen = new Set();
   const born = [];
@@ -9420,7 +9493,7 @@ function animateTable(prev, v) {
         if (p.zone === 'shop' && z === 'board' && !rm) setTimeout(() => { const c = ctr(el); fxRing(c.x, c.y + c.r.height * 0.3, c.r.width * 1.1, 'rgba(255,215,120,.85)', 520); }, 380);
       }
       const atk = +($('.st.atk', el) || {}).textContent, hp = +($('.st.hp', el) || {}).textContent;
-      if (p.id === el.dataset.id && (atk > p.atk || hp > p.hp) && !tgt.has(u)) {
+      if (p.id === el.dataset.id && (atk > p.atk || hp > p.hp) && !tgt.has(u) && !same) {
         const c = ctr(el);
         setTimeout(() => {
           fxFloat(c.x, c.y, `+${atk - p.atk}/+${hp - p.hp}`, 'buf', 1100);
@@ -9451,7 +9524,7 @@ function animateTable(prev, v) {
   // остальные новые: витрина — выкладывается, в руке — появляется со вспышкой
   let k = 0;
   for (const el of born) {
-    if (el.dataset.done) continue;
+    if (el.dataset.done || el.style.visibility === 'hidden') continue; // ещё летит — появится, когда долетит (fxHold)
     if (zoneOf(el) === 'shop') { dealIn(el, k++, rm); snd.deal = (snd.deal || 0) + 1; }
     else {
       if (zoneOf(el) === 'board') snd.play = 1; else snd.hand = 1;
@@ -9462,13 +9535,14 @@ function animateTable(prev, v) {
     }
   }
   // проданные улетают в таверну, старая витрина уходит вниз
+  const fresh = FXL_RUN !== r1;
   const sacd = new Set((me.fxl || []).filter((x) => x.k === 'sac').map((x) => String(x.t)));
   const spells = new Set((me.fxl || []).filter((x) => x.k === 'spell').map((x) => String(x.s)));
   const merged = new Map((me.fxl || []).filter((x) => x.k === 'merge').map((x) => [String(x.s), x.t]));
-  for (const x of me.fxl || []) if (x.k === 'eat') merged.set(String(x.e), x.t); // поглощённое влетает в того, кто поглотил
+  for (const x of me.fxl || []) if (x.k === 'eat') sacd.add(String(x.e)); // поглощённое ждёт на своём месте, пока до него дойдёт показ
   for (const [u, p] of prev.cards) {
     if (seen.has(u)) continue;
-    if (sacd.has(u) || spells.has(u)) p.used = true; // их показывает журнал эффектов
+    if (sacd.has(u) || spells.has(u)) { p.used = true; if (fresh && sacd.has(u) && HOLD) HOLD.ghost.set(u, cardClone(p.el, p.r)); } // их показывает журнал эффектов
     else if (merged.has(u)) { const t = tavCard(merged.get(u)); if (t) { p.used = true; fxFly(p.el, p.r, ctr(t), rm ? 220 : 520, 0.5); } }
   }
   for (const p of gone) {
@@ -9483,7 +9557,7 @@ function animateTable(prev, v) {
     }
   }
   // золото
-  const dg = me.gold - prev.gold, gb = $('#game .goldb');
+  const dg = me.gold - (HOLD ? holdSum(HOLD, 'gold') : 0) - prev.gold, gb = $('#game .goldb');
   if (dg && gb) {
     const c = ctr(gb);
     fxFloat(c.x, c.y + 6, (dg > 0 ? '+' : '−') + Math.abs(dg), dg > 0 ? 'coin' : 'spend', 1000);
@@ -9512,6 +9586,11 @@ function animateTable(prev, v) {
   }
   // сила героя (если её действие не попало в журнал — просто вспышка у портрета)
   if (prev.pcan && me.power && me.power.active && !me.power.can && !(me.fxl || []).some((x) => x.s === 'hero')) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'));
+  // окна ждут: сколько длится само действие (переезд карточки, золотая тройка, улучшение таверны) и показ эффектов
+  if (!same) {
+    const busy = rm ? (born.length || gone.length ? 250 : 0) : snd.golden ? 1500 : me.tier > prev.tier ? 1100 : snd.deal > 1 ? 750 : born.length || gone.length || nMove ? 520 : 0;
+    if (busy || fresh) { end = sheetsWait(busy, rm ? 3500 : 7000); if (!fresh) end(); }
+  }
   // звук: самое заметное из случившегося
   if (snd.golden) sfx('golden');
   else if (me.tier > prev.tier) sfx('up');
@@ -9521,6 +9600,21 @@ function animateTable(prev, v) {
   else if (snd.deal > 1) sfx('roll');
   else if (snd.deal) sfx('deal');
   if (me.frozen && !prev.frozen) sfx('freeze');
+}
+// окна выбора ждут, пока закончится показ: least — самое меньшее, most — дольше не ждём, даже если показ затянулся.
+// Возвращает «показ закончился». Новое действие ставит своё ожидание вместо прежнего
+function sheetsWait(least, most) {
+  const k = ++SOT_N, t0 = performance.now();
+  App.sotWait = k;
+  const open = () => {
+    if (App.sotWait !== k) return;
+    if (App.screen !== 'game') { App.sotWait = 0; return; }
+    if (sheetOpen() || drag) { setTimeout(open, 400); return; } // человек сам открыл окно или тащит карточку — подождём
+    App.sotWait = 0;
+    gameSheets(App.view);
+  };
+  setTimeout(open, most);
+  return () => setTimeout(open, Math.max(RM() ? 150 : 250, least - (performance.now() - t0)));
 }
 function dealIn(el, i, rm) {
   const delay = (rm ? 30 : 75) * i;
@@ -9752,6 +9846,7 @@ function fxlHit(x, el, opt) {
     sfx('kw');
   } else if (x.k === 'gold' || x.k === 'free' || x.k === 'roll' || x.k === 'disc') {
     if (c) fxBurst(c.x, c.y, '#F2C14E', 10, 40, 600);
+    if (x.k === 'gold' && c) fxFloat(c.x, c.y + 14, '+' + x.n, 'coin', 1100);
     if (x.k === 'free' && c) fxFloat(c.x, c.y + 14, 'Бесплатно', 'coin', 1100);
     if (x.k === 'disc' && c) fxFloat(c.x, c.y + 14, '−1', 'coin', 1100);
     sfx(x.k === 'roll' ? 'roll' : 'coin');
@@ -9877,6 +9972,11 @@ function fxlHit(x, el, opt) {
     fxFloat(c.x, c.y + 14, `${good ? '+' : '−'}${x.n} здоровья`, good ? 'buf' : '', 1300);
     if (!good) fxShake(el, 5, 260);
     sfx(good ? 'buff' : 'sac');
+  } else if (x.k === 'full' && c) {
+    // лечить нечего — так и скажем, а не молчим
+    fxFloat(c.x, c.y + 14, 'Здоровье полное', '', 1400);
+  } else if (x.k === 'cap' && c) {
+    fxFloat(c.x, c.y, 'Предел за ход', '', 1300);
   } else if (x.k === 'lost' && c) {
     // карта не поместилась в руку
     fxFloat(c.x, c.y, 'Рука полна', '', 1600);
@@ -9926,7 +10026,7 @@ function fxShowCard(m, x, y, label, ms, to) {
 }
 // эффект в месте, где карточки уже нет (жертва, сыгранное заклинание): берём её прежнее место.
 // Заклинание показывается крупно; повтор (Верховный друид) — «ещё раз». Возвращает обещание конца показа.
-function fxlGone(x, prev) {
+function fxlGone(x, prev, sp) {
   const u = x.k === 'sac' ? x.t : x.s;
   const p = prev && prev.cards && prev.cards.get(String(u));
   const cur = !p && tavCard(u); // заклинание из «В начале хода»: источник — существо, оно на месте
@@ -9934,7 +10034,9 @@ function fxlGone(x, prev) {
   if (!r) return Promise.resolve();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   if (x.k === 'sac') {
-    if (p && !RM()) { const c0 = cardClone(p.el, p.r); fxShatter(c0, 650); c0.remove(); }
+    const g = HOLD && HOLD.ghost.get(String(u));
+    if (p && !RM()) { const c0 = g || cardClone(p.el, p.r); fxShatter(c0, 650); c0.remove(); } else if (g) g.remove();
+    if (g) HOLD.ghost.delete(String(u));
     fxBurst(cx, cy, 'rgba(200,40,40,.9)', 14, r.width, 700);
     fxFloat(cx, cy - r.height * 0.2, 'Жертва', 'spend', 1100);
     sfx('sac');
@@ -9946,7 +10048,7 @@ function fxlGone(x, prev) {
   sfx('spell');
   // заклинание на существо: после показа — кольцо на выбранном существе
   const ring = () => { const t = x.t != null && tavCard(x.t); if (t) { const c = ctr(t); fxRing(c.x, c.y, c.r.width * 1.5, col, 650, 4); } };
-  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, RM() ? 900 : 1500).then(ring);
+  if (CARD[x.id]) return fxShowCard({ u: -1, id: x.id, sp: 1 }, cx, cy - r.height * 0.6, (x.rep ? 'Ещё раз: ' : '') + CARD[x.id].name, (RM() ? 900 : 1500) * Math.max(0.6, sp || 1)).then(ring);
   fxFloat(cx, cy - r.height * 0.3, 'Заклинание', 'hero', 1300).effect.target.style.setProperty('--c', col);
   return sleep(600);
 }
@@ -9964,31 +10066,130 @@ function fxlTarget(x) {
   if (x.k === 'pot') return $('#zShop .lbx.pt') || $('#zShop .lbl');
   if (x.k === 'bury') return $('#zShop .lbx.gr') || $('#zShop .lbl');
   if (x.k === 'moon') return $('#zShop .lbx.mn') || $('#zShop .lbl');
-  if (x.k === 'bleed' || x.k === 'hheal') return $('#game .hpb');
+  if (x.k === 'bleed' || x.k === 'hheal' || x.k === 'full') return $('#game .hpb');
   if (x.k === 'grow2') return $('#bPow');
   if (x.k === 'perk' || x.k === 'quest') return $('#bMods') || $('#bPow');
   return null;
 }
+// ---------- экран ждёт показа ----------
+// Движок отвечает сразу всем итогом, а показ идёт по очереди. Поэтому на экране — итог минус то, что ещё не показано:
+// число меняется в тот миг, когда долетел эффект (решение владельца от 30.12.2026: «анимация прошла, а здоровье не увеличилось»).
+// HOLD: pend — ещё не показанные записи журнала, prev — снимок стола до действия, ghost — жертвы, которые ждут на своих местах
+let HOLD = null;
+const holdSum = (h, k) => sum(h.pend.filter((x) => x.k === k), (x) => x.n || 0);
+// существо m без того, что ему ещё не показали
+function holdCard(h, m) {
+  const l = h.pend.filter((x) => x.t === m.u);
+  if (!l.length || m.sp) return m;
+  const o = clone(m), cut = (f, n) => { if (n && o[f]) o[f] = o[f].slice(0, Math.max(0, o[f].length - n)); };
+  const n = { equip: 0, scroll: 0, dr: 0, relic: 0 };
+  for (const x of l) {
+    if (x.k === 'buff' || x.k === 'eat' || x.k === 'merge' || x.k === 'turn') { o.atk -= x.a || 0; o.hp -= x.h || 0; }
+    if (x.k === 'give') delete o.kw[x.kw];
+    if (x.k === 'fine' && o.eq) { const e = o.eq.find((y) => y.id === x.id && y.lv); if (e) e.lv = 0; }
+    if (n[x.k] != null) n[x.k]++;
+  }
+  cut('eq', n.equip); cut('sc', n.scroll); cut('dr', n.dr); cut('rel', n.relic);
+  return o;
+}
+// карточка на экране — по нынешнему m (подсветки и отметки перетаскивания остаются)
+const KEEP_CLS = ['flash', 'drag-src', 'merge-tgt', 'sp-ok', 'sp-no', 'sp-tgt'];
+function drawCard(el, m, old) {
+  const n = old || htmlEl(cardHTML(m)), keep = KEEP_CLS.filter((k) => el.classList.contains(k));
+  if (zoneOf(el) === 'shop') { for (const w of ['atk', 'hp']) { const a = $('.st.' + w, el); if (a) a.textContent = m[w]; } return; } // в витрине на карточке ещё и цена
+  el.className = [n.className].concat(keep.filter((k) => !n.classList.contains(k))).join(' ');
+  // рисунок тот же — оставляем прежнюю картинку: новая на миг мигнула бы пустой
+  const art = !old && !el.oldArt && $('.art', el), n2 = art && $('.art', n);
+  if (art && n2) { n2.replaceWith(art); el.replaceChildren(...n.childNodes); } else el.innerHTML = n.innerHTML;
+  el.oldArt = !!old;
+  if (old) for (const w of ['atk', 'hp']) { const a = $('.st.' + w, el); if (a) a.textContent = m[w]; }
+}
+// здоровье, броня, золото, Луна, Котёл и Кладбище в шапке — по виду игрока me
+function drawPlayer(v, me) {
+  const h = $('#game .hpb'), g = $('#game .gtop'), l = $('#game #lb .lbi.me .lbh'), z = $('#zShop > .lbl');
+  if (h) h.innerHTML = hpbHTML(me);
+  if (g) g.innerHTML = goldHTML(me);
+  if (l && me.alive !== false) l.textContent = me.hp;
+  const chips = stateChips(Object.assign({}, v, { me }));
+  if (z && chips.length === $$('.lbx', z).length) z.innerHTML = '<span class="lbw">Таверна</span>' + chips.map((x) => ' ' + x).join('');
+}
+const PERK_ARMOR = { p_armor: 5, g_armor: 8 };
+function holdDraw(h, u) {
+  const v = App.view, me = v && v.me;
+  if (!me || App.screen !== 'game') return;
+  const old = new Map(h.pend.filter((x) => x.k === 'turn').map((x) => [x.t, 1])), fly = new Set(h.pend.filter((x) => FLY[x.k]).map((x) => x.t));
+  for (const m of me.board.concat(me.hand, me.shop)) {
+    if (!h.us.has(m.u) || (u != null && m.u !== u)) continue;
+    const el = tavCard(m.u);
+    if (!el) continue;
+    const was = old.get(m.u) && h.prev && h.prev.cards && h.prev.cards.get(String(m.u));
+    if (!m.sp) drawCard(el, holdCard(h, m), was ? was.el : null);
+    el.style.visibility = fly.has(m.u) && h.born.has(m.u) ? 'hidden' : '';
+  }
+  if (u != null) return;
+  const p = h.pend, pots = p.filter((x) => x.k === 'pot'), brew = p.some((x) => x.k === 'brew'), nPot = pots.length ? pots[0].n - (pots[0].d || 1) : brew ? me.potNeed || POT_NEED : -1;
+  const nGr = sum(p.filter((x) => x.k === 'bury'), (x) => x.d || 0);
+  drawPlayer(v, Object.assign({}, me, {
+    hp: me.hp - holdSum(h, 'hheal') + holdSum(h, 'bleed'), gold: me.gold - holdSum(h, 'gold'), bank: Math.max(0, (me.bank || 0) - holdSum(h, 'bank')),
+    armor: Math.max(0, (me.armor || 0) - sum(p, (x) => (x.k === 'perk' && PERK_ARMOR[x.id]) || 0)),
+    pot: nPot >= 0 ? Array(nPot).fill(0) : me.pot, grave: nGr ? (me.grave || []).slice(nGr) : me.grave, moon: p.some((x) => x.k === 'moon') ? 0 : me.moon,
+  }));
+}
+// карты, которые прилетают: в руку, в витрину, на стол
+const FLY = { card: 1, brew: 1, sum: 1 };
+function holdStart(me, prev, list) {
+  if (HOLD) for (const g of HOLD.ghost.values()) g.remove();
+  const h = { pend: list.slice(), prev, ghost: new Map(), us: new Set(list.filter((x) => x.t != null).map((x) => x.t)), born: new Set() };
+  for (const x of list) if (FLY[x.k] && x.t != null && !(prev && prev.cards && prev.cards.has(String(x.t)))) h.born.add(x.t);
+  HOLD = h;
+  holdDraw(h);
+  return h;
+}
+// запись показана: число на экране меняется сейчас
+function holdHit(h, x) {
+  const i = h.pend.indexOf(x);
+  if (i < 0 || HOLD !== h) return;
+  h.pend.splice(i, 1);
+  holdDraw(h, x.t);
+  if (x.t == null || x.k === 'brew') holdDraw(h);
+  const el = FLY[x.k] && h.born.has(x.t) && tavCard(x.t);
+  if (el && !RM()) el.animate([{ transform: 'scale(.4)', opacity: 0.2 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'ease-out' });
+}
+function holdEnd(h) {
+  for (const g of h.ghost.values()) g.remove();
+  if (HOLD !== h) return;
+  h.pend = [];
+  holdDraw(h);
+  HOLD = null;
+}
+// карточка за краем ленты руки (телефон стоя) — подвинуть ленту, чтобы эффект был виден
+function intoView(el) {
+  const z = el && el.closest('.zone.hand');
+  if (!z || z.scrollWidth <= z.clientWidth + 2) return;
+  const a = el.getBoundingClientRect(), b = z.getBoundingClientRect();
+  if (a.right > b.right) z.scrollLeft += a.right - b.right + 12; else if (a.left < b.left) z.scrollLeft -= b.left - a.left + 12;
+}
+
 // проиграть журнал: по источникам, по очереди. Источник вспыхивает, к каждой цели летит снаряд своего вида
-// (значок и цвет — fxKind), заклинание показывается крупно и только потом действует.
-// Новое действие обрывает прежний показ (FXL_RUN): стол на экране уже верный, эффекты — только подсказка.
+// (значок и цвет — fxKind), заклинание показывается крупно и только потом действует; число меняется, когда снаряд долетел (holdHit).
+// Новое действие обрывает прежний показ (FXL_RUN): итог сразу весь на экране. Длинный журнал идёт быстрее (sp).
 let FXL_RUN = 0, SOT_N = 0;
 function playFxl(me, prev, delay, onEnd) {
   const list = me.fxl || [];
   const sig = list.length ? JSON.stringify([App.ctrl && App.ctrl.gid, App.view && App.view.round, me.gold, me.hand.length, me.board.length, me.shop.length, list]) : '';
-  if (!list.length || sig === App.fxlSig) return new Set();
+  if (!list.length || sig === App.fxlSig) { if (HOLD) holdDraw(HOLD); return new Set(); }
   App.fxlSig = sig;
   const tgt = new Set(list.filter((x) => x.k === 'buff').map((x) => String(x.t)));
   const groups = [];
   for (const x of list) { const g = groups[groups.length - 1]; if (g && g.s === x.s) g.list.push(x); else groups.push({ s: x.s, list: [x] }); }
   const rm = RM(), run = ++FXL_RUN;
   const live = () => run === FXL_RUN && App.screen === 'game';
-  const per = Math.max(rm ? 200 : 420, Math.min(rm ? 360 : 700, 2800 / groups.length));
-  const bms = rm ? 240 : 560;
+  const sp = Math.max(0.35, Math.min(1, 4200 / (groups.length * 900 + list.length * 130)));
+  const per = Math.max(rm ? 200 : 420, Math.min(rm ? 360 : 700, 2800 / groups.length)) * sp;
+  const bms = (rm ? 240 : 560) * Math.max(0.6, sp);
   const h = hfx(me.hero);
-  // в начале хода призванные уже стоят на столе — прячем их до показа, иначе мелькнут дважды
-  const hid = prev ? [] : list.filter((x) => x.k === 'sum').map((x) => tavCard(x.t)).filter(Boolean);
-  for (const el of hid) el.style.opacity = '0';
+  const hold = holdStart(me, prev, list);
+  const hit = (x, el, opt) => { holdHit(hold, x); const e = el && el.isConnected ? el : fxlTarget(x); if (e) fxlHit(x, e, opt); };
   (async () => { try {
     await sleep(delay);
     for (const g of groups) {
@@ -9998,34 +10199,46 @@ function playFxl(me, prev, delay, onEnd) {
       const src = relicG ? ($('#bMods') ? ctr($('#bMods')) : null) : fxlSource(me, g.s, prev);
       const hero = g.s === 'hero' && !relicG;
       const grew = hero && g.list.find((x) => x.k === 'grow2');
-      if (hero) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), grew ? GROW_LIST[grew.id].name : me.grow === 'sec' ? HERO[me.hero].name : (powerOf(me.hero, me.pw) || {}).name || '');
+      // Дар, Подвиг и прочее «от героя», что не его сила, — без её названия
+      const power = hero && !g.list.every((x) => x.k === 'quest' || x.k === 'perk' || x.k === 'gold');
+      if (hero && (grew || power)) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'), grew ? GROW_LIST[grew.id].name : me.grow === 'sec' ? HERO[me.hero].name : (powerOf(me.hero, me.pw) || {}).name || '');
       else if (src && src.el) {
         fxGlow(src.el, 'rgba(255,214,102,.95)', 700);
         fxRing(src.x, src.y, src.r.width * 1.25, 'rgba(255,214,102,.85)', 600, 3);
         if (!rm) src.el.animate([{ transform: 'none' }, { transform: 'translateY(-6px) scale(1.06)', offset: 0.4 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
       }
-      await sleep(hero ? 260 : 160);
+      await sleep((hero ? 260 : 160) * sp);
       const hits = [];
       for (const x of g.list) {
         if (!live()) return;
-        if (x.k === 'spell') { await Promise.all(hits.splice(0)); if (!live()) return; await fxlGone(x, prev); continue; }
-        if (x.k === 'sac') { fxlGone(x, prev); continue; }
+        if (x.k === 'spell') { await Promise.all(hits.splice(0)); if (!live()) return; await fxlGone(x, prev, sp); holdHit(hold, x); continue; }
+        if (x.k === 'sac') { await Promise.all(hits.splice(0)); if (!live()) return; fxlGone(x, prev); holdHit(hold, x); await sleep(220 * sp); continue; }
         if (x.k === 'sum' && !prev) {
           const sel = tavCard(x.t), m = sel && me.board.find((y) => y.u === x.t);
-          if (sel && m) { await Promise.all(hits.splice(0)); if (!live()) return; await fxSummon(m, src || ctr(sel), sel, rm ? 700 : 1000); continue; }
+          if (sel && m) { await Promise.all(hits.splice(0)); if (!live()) return; await fxSummon(m, src || ctr(sel), sel, rm ? 700 : 1000 * Math.max(0.6, sp)); holdHit(hold, x); continue; }
         }
         const el = fxlTarget(x);
-        if (!el) continue;
-        if (!src || (src.el && src.el === el)) { fxlHit(x, el); await sleep(120); continue; }
+        if (!el) { holdHit(hold, x); continue; }
+        intoView(el);
+        if (x.k === 'eat') {
+          // поглощённое влетает в того, кто поглотил, — и только тогда растут числа
+          await Promise.all(hits.splice(0));
+          if (!live()) return;
+          const gh = hold.ghost.get(String(x.e)), p = prev && prev.cards && prev.cards.get(String(x.e));
+          if (gh) { gh.remove(); hold.ghost.delete(String(x.e)); }
+          if (p) { fxFly(p.el, p.r, ctr(el), rm ? 220 : 520, 0.5); await sleep(rm ? 180 : 430); if (!live()) return; }
+          hit(x, el); await sleep(140 * sp); continue;
+        }
+        if (!src || (src.el && src.el === el)) { hit(x, el); await sleep(120 * sp); continue; }
         const k = fxKind(x);
-        const o = hero ? { style: h.beam, color: h.c, ms: bms } : { style: 'icon', icon: k.icon, color: k.c, ms: bms };
-        hits.push(fxBeam(src, ctr(el), o).then(() => { if (live()) fxlHit(x, el.isConnected ? el : fxlTarget(x), { color: o.color }); }));
-        await sleep(hero ? 120 : 150);
+        const o = hero && power ? { style: h.beam, color: h.c, ms: bms } : { style: 'icon', icon: k.icon, color: k.c, ms: bms };
+        hits.push(fxBeam(src, ctr(el), o).then(() => { if (live()) hit(x, el, { color: o.color }); }));
+        await sleep((hero ? 120 : 150) * sp);
       }
       await Promise.all(hits);
       await sleep(per * 0.35);
     }
-  } finally { for (const el of hid) el.style.opacity = ''; if (onEnd) onEnd(); } })().catch((e) => console.error(e));
+  } finally { if (run === FXL_RUN) holdEnd(hold); if (onEnd) onEnd(); } })().catch((e) => console.error(e));
   return tgt;
 }
 
@@ -10046,6 +10259,7 @@ function showEot(v) {
   if (wn) wn.hidden = true;
   closeSheet();
   const board = clone(e.board);
+  const E = Object.assign({}, pv.me, { pot: (pv.me.pot || []).slice(), grave: (pv.me.grave || []).slice() }); // шапка: меняется вместе с показом
   const groups = [];
   for (const x of e.log) { const g = groups[groups.length - 1]; if (g && g.s === x.s) g.list.push(x); else groups.push({ s: x.s, list: [x] }); }
   let fast = false;
@@ -10109,17 +10323,38 @@ function showEot(v) {
       const eotHit = (x) => {
         if (x.k === 'spell') return Promise.resolve();
         if (x.t == null) {
-          // золото, запас, скидка — луч к кнопке или полю
-          const el = fxlTarget(x);
-          if (!el || fast) return Promise.resolve();
-          if (!src) { fxlHit(x, el); return Promise.resolve(); }
-          { const k = fxKind(x); return fxBeam(src, ctr(el), { style: 'icon', icon: k.icon, color: k.c, ms: per * 0.6 }).then(() => fxlHit(x, el)); }
+          // золото, запас, здоровье, Котёл, скидка — луч к кнопке или полю; число в шапке меняется, когда луч долетел
+          const el = fxlTarget(x), land = () => { eotPlayer(E, x); drawPlayer(pv, E); if (!fast && el) fxlHit(x, el.isConnected ? el : fxlTarget(x)); };
+          if (!el || fast || !src) { land(); return Promise.resolve(); }
+          { const k = fxKind(x); return fxBeam(src, ctr(el), { style: 'icon', icon: k.icon, color: k.c, ms: per * 0.6 }).then(land); }
+        }
+        // новая карта (вещь, свиток, зелье): показываем крупно, и она улетает в руку
+        if ((x.k === 'card' || x.k === 'brew') && !tavCard(x.t)) {
+          if (x.k === 'brew') { E.pot = []; drawPlayer(pv, E); }
+          const m = (v.me.hand || []).find((y) => y.u === x.t), zh = $('#zHand');
+          if (!m || !zh || fast) return Promise.resolve();
+          const at = src || ctr(zh);
+          sfx(x.k === 'brew' ? 'brew' : CARD[m.id].item ? 'forge' : 'pick');
+          return fxShowCard(m, at.x, at.y - (at.r.height || 0) * 0.9, (x.k === 'brew' ? 'Зелье готово' : CARD[m.id].item ? 'Куёт: ' + CARD[m.id].name : 'В руку: ' + CARD[m.id].name), Math.max(900, per * 1.7), ctr(zh));
+        }
+        if (x.k === 'sac') {
+          const i = board.findIndex((y) => y.u === x.t), el = tavCard(x.t);
+          if (i >= 0) board.splice(i, 1);
+          if (el) {
+            if (!fast) { const c0 = ctr(el); fxShatter(el, 650); fxBurst(c0.x, c0.y, 'rgba(200,40,40,.9)', 14, c0.r.width, 700); fxFloat(c0.x, c0.y - c0.r.height * 0.2, 'Жертва', 'spend', 1100); sfx('sac'); }
+            el.remove();
+          }
+          return Promise.resolve();
         }
         const apply = () => {
           const m = board.find((y) => y.u === x.t);
           if (!m) { const hEl = tavCard(x.t); if (hEl && !fast) fxlHit(x, hEl); } // существо в руке
           if (m) {
             if (x.k === 'buff' || x.k === 'eat') { m.atk += x.a; m.hp += x.h; } else if (x.k === 'give') m.kw[x.kw] = 1; else if (x.k === 'dr') (m.dr = m.dr || []).push('x');
+            else if (x.k === 'equip') (m.eq = m.eq || []).push({ id: x.id }); else if (x.k === 'scroll') (m.sc = m.sc || []).push(x.id);
+            else if (x.k === 'fine') { const e1 = (m.eq || []).find((y) => y.id === x.id && !y.lv); if (e1) e1.lv = 1; }
+            else if (x.k === 'turn') { m.id = x.id; m.atk += x.a || 0; m.hp += x.h || 0; const fin = (v.me.board || []).find((y) => y.u === x.t); if (fin && fin.id === x.id) { m.kw = clone(fin.kw); m.g = fin.g; } }
+            if (x.k === 'eat' && isTribe(m, 'pe')) m.fed = 1;
             const el = tavCard(x.t);
             if (el) { const n = htmlEl(cardHTML(m)); el.className = n.className; el.innerHTML = n.innerHTML; if (!fast) fxlHit(x, el); }
           }
@@ -10142,6 +10377,13 @@ function showEot(v) {
     await wait(520 / spd);
     if (App.ctrl === c) done(); else App.eotBusy = false;
   })().catch((err) => { console.error(err); App.eotBusy = false; App.eotDone = key; App.update(); });
+}
+// что запись журнала меняет в шапке (показ «В конце хода»)
+function eotPlayer(E, x) {
+  if (x.k === 'hheal') E.hp += x.n; else if (x.k === 'bleed') E.hp -= x.n;
+  else if (x.k === 'gold') E.gold += x.n; else if (x.k === 'bank') E.bank = (E.bank || 0) + x.n;
+  else if (x.k === 'pot') E.pot = Array(x.n).fill(0); else if (x.k === 'bury') E.grave = E.grave.concat(Array(x.d || 0).fill(0));
+  else if (x.k === 'moon') E.moon = 1; else if (x.k === 'perk') E.armor = (E.armor || 0) + (PERK_ARMOR[x.id] || 0);
 }
 // призыв в конце хода: на «прежнем» столе призванного ещё нет — ставим его туда, где он будет стоять после хода,
 // и показываем крупно над тем, кто призвал (решение от 19.12.2026: «кто призван — не видно»)
@@ -10921,7 +11163,7 @@ const SRC_FX = {
   az_xolotl: ['dark', '#8A4A3A', 'sac'], az_tezcat: ['dark', '#40405A', 'sac'], ne_kraken: ['dark', '#4FA3D9', 'rock'],
 };
 // снаряд боевого свитка — пока его читают (FX.read)
-const READ_FX = { sc_fire: ['fire', '#FF8A2E', 'fire'], sc_ice: ['ray', '#BFE6FF', 'freeze'], sc_void: ['dark', '#8A6BE0', 'dark'], sc_flip: ['orb', '#7FE0D0', 'spell'], sc_frog: ['orb', '#8FD36A', 'venom'] };
+const READ_FX = { sc_fire: ['fire', '#FF8A2E', 'fire'], sc_ice: ['ray', '#BFE6FF', 'freeze'], sc_ward: ['orb', '#FFD66B', 'kw'], sc_storm: ['lightning', '#9FD8FF', 'thunder'], sc_void: ['dark', '#8A6BE0', 'dark'], sc_flip: ['dark', '#E08A4A', 'leech'], sc_star: ['orb', '#FFE9A0', 'kw'], sc_frog: ['orb', '#8FD36A', 'venom'] };
 const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
 function srcPoint(src) {
   if (!src) return null;
@@ -11367,6 +11609,24 @@ async function stepFight(e) {
       await W8(e.v ? 130 : 220);
       break;
     }
+    case 'note': {
+      // приём вещи: «Удар из тени ×2», «Пробивает Щит»
+      const el = cardEl(e.u);
+      if (el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, 'i_item', '#D9934A', fms(220)); fxFloat(c.x, c.y - c.r.height * 0.42, e.t, 'gold', fms(420)); sfx('kw'); }
+      await W8(110);
+      break;
+    }
+    case 'heir': {
+      // Фамильный перстень: вещи погибшего по одной перелетают к наследнику; числа придут следом
+      const y = at(e.t), p = FX.pos[e.u];
+      FX.src = null;
+      if (p && !FX.skip) { fxBadge(p.x, p.y, 'i_item', '#D9934A', fms(300)); fxFloat(p.x, p.y - p.r.height * 0.25, 'Наследство', 'gold', fms(460)); sfx('forge'); }
+      await W8(120);
+      if (p && !FX.skip) await Promise.all(e.l.map((x, i) => { const el = cardEl(e.t); return el ? sleep(fms(34) * i).then(() => fxBeam(p, ctr(el), { style: 'icon', icon: 'i_item', color: '#D9934A', ms: fms(140) })) : null; }));
+      if (y) { y.m.eq = (y.m.eq || []).concat(e.l.map((x) => ({ id: x.id, lv: x.lv }))); syncRow(y.side); }
+      await W8(80);
+      break;
+    }
     case 'miss': {
       const el = cardEl(e.t);
       if (el && !FX.skip) { floatText(el, 'Мимо', 'wind'); sfx('whoosh'); }
@@ -11756,9 +12016,9 @@ const TRIBE_RULE = {
   no: '<b>Последний удар</b> — погибая, существо ещё раз бьёт того, кто его убил. Убило врага так — попадает в <b>Вальгаллу</b>. Когда ваш стол опустеет, все из Вальгаллы вернутся: атака прежняя, здоровье 1, и сразу атакуют. Раз за бой.',
   jp: '<b>Кладбище</b> — ваши павшие в бою копятся там до конца партии (десять самых сильных, призванные не в счёт). Некроманты <b>поднимают</b> самое сильное существо прямо в бою — с числами карты, без ваших усилений. Погибнув снова, оно рассыпается в прах.',
   az: `<b>Котёл</b> — кипит, пока на вашем столе есть Ковен. Каждая жертва (продажа тоже) идёт в Котёл, ${POT_NEED} жертвы — <b>зелье</b> в руке. Оно даёт существу половину суммарных атаки и здоровья жертв и по свойству от каждой их фракции: бросили вампира — будет Вампиризм.`,
-  ce: `<b>Боевые свитки</b> — дайте свиток существу: в начале следующего боя оно его прочтёт — ударит огнём, заморозит врага, превратит его в жабу. Не больше ${SCROLL_MAX} на существо. А ещё Маги растут от заклинаний, которые вы применили.`,
+  ce: `<b>Боевые свитки</b> — дайте свиток существу: в начале следующего боя оно его прочтёт — ударит огнём, заберёт у врага здоровье или свойства, бросится в атаку, превратит врага в жабу. Важно, кому дать: одни свитки помогают самому чтецу, другие — его соседям. Не больше ${SCROLL_MAX} на существо. А ещё Маги растут от заклинаний, которые вы применили.`,
   cn: '<b>Каменная кожа</b> — урон вдвое меньше (с округлением вверх: 5 → 3, 1 → 1). Задержанное копится как <b>Отдача</b> и прибавляется к следующему удару — в атаке или в ответ. <b>Руны</b> дают Каменную кожу другим.',
-  me: `<b>Вещи</b> — мастера куют меч, кольчугу, знамя, талисман, кинжал, плащ, шипастые латы и копьё; их надевают на любое существо, и они остаются с ним навсегда. Две одинаковые сливаются в <b>отличную</b> (ещё +${FINE}/+${FINE}), а целый набор на одном существе — <b>комплект</b> с особым приёмом.`,
+  me: `<b>Вещи</b> — мастера куют мечи и кольчуги (чем выше таверна, тем они лучше), а ещё вещи со своим приёмом: молот пробивает Щит, перстень передаёт вещи наследнику, кошель приносит золото; их надевают на любое существо, и они остаются с ним навсегда. Две одинаковые сливаются в <b>отличную</b> (ещё +${FINE}/+${FINE}), а целый набор на одном существе — <b>комплект</b> с особым приёмом.`,
   pe: `<b>Поглощение</b> — дракон забирает существо из витрины и получает половину его атаки и здоровья. Кто поел, тот <b>сыт</b>: в начале следующего боя он <b>дышит пламенем</b> на двух случайных врагов — по 1 урону за каждый уровень вашей таверны.`,
   in: `<b>Обращение</b> — впервые за бой получив рану, существо становится <b>зверем</b>: здоровье полное, атака вдвое больше. Каждый ${MOON_EVERY}-й ход — <b>полнолуние</b>: все с Обращением начинают бой зверями. Сколько до него, видно у витрины.`,
   rb: `<b>Засада</b> — такое существо держат в руке: в бою оно само выходит на место погибшего. За бой — не больше ${AMB_MAX}, по порядку в руке слева направо. Каждый вышедший <b>крадёт</b> у случайного врага вещь, нет вещей — свойство, нет и свойств — часть атаки.`,

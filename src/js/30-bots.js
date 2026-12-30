@@ -266,6 +266,9 @@ function itemScore(P, id, x) {
   if ((x.eq || []).some((e) => e.id === id && !e.lv)) s += 14;
   else if (SETS.some((S) => S.items.includes(id) && !(x.eq || []).some((e) => e.id === id) && S.items.every((q) => q === id || (x.eq || []).some((e) => e.id === q)))) s += 16;
   if (x.id === 'mg_fighter') s += 8;
+  // Перстень — тому, на ком больше вещей и кто погибнет раньше; Молот — тому, кто сильнее бьёт; Кошель — тому, кого не продадут
+  if (id === 'it_ring') s = 8 * eqN(x) + (x.kw.taunt ? 6 : 0) + x.atk * 0.2 - ((x.eq || []).some((e) => e.id === id) ? 20 : 0);
+  if (id === 'it_hammer') s += x.atk * 0.8 + (x.kw.wind ? 4 : 0);
   if (CARD[x.id].token) s -= 4;
   if (great) { const i = P.board.indexOf(great), j = P.board.indexOf(x); if (Math.abs(i - j) === 1) s += 4; }
   if (it.kw === 'taunt' || id === 'it_mail' || it.kw === 'thorns') s += x.hp * 0.6 + (x.kw.taunt ? 3 : 0);
@@ -504,7 +507,7 @@ function spellValue0(G, P, sp) {
   const n = P.board.length, t = spellTarget(G, P, sp);
   const shopAvg = () => { const l = P.shop.filter((x) => !x.sp); return l.length ? sum(l, (x) => x.atk + x.hp) / l.length : 0; };
   const fans = (k) => sum(P.board, (x) => (fxOf(x)[k] ? (x.g ? 2 : 1) : 0));
-  if (sp.item) return n ? 2 + ITEM[sp.id].a + ITEM[sp.id].h * 0.6 + Math.max(...P.board.map((x) => itemScore(P, sp.id, x) - x.atk - x.hp)) * 0.6 : 3;
+  if (sp.item) return n ? 2 + (sp.id === 'it_purse' ? Math.min(10, 0.6 * Math.max(0, 14 - G.round)) : sp.id === 'it_ring' ? 3 : sp.id === 'it_hammer' ? 2 : 0) + itemAH(sp.id, P.tier)[0] + itemAH(sp.id, P.tier)[1] * 0.6 + Math.max(...P.board.map((x) => itemScore(P, sp.id, x) - x.atk - x.hp)) * 0.6 : 3;
   if (sp.scroll) return n ? 3 + P.tier * 0.5 + sp.tier * 0.8 + 1.5 * fans('read') : 0;
   switch (sp.id) {
     case 'sp_coin': return G.round <= 12 ? 5 : 2;
@@ -549,7 +552,11 @@ function spellTarget(G, P, sp) {
   if (!ok.length) return null;
   const big = (b) => b.atk + b.hp + (b.kw.wind ? b.atk : 0) + (b.kw.taunt ? 0 : 1);
   const top = (f) => ok.reduce((b, x) => (f(x) > f(b) ? x : b));
+  const right = (x) => P.board[P.board.indexOf(x) + 1];
   switch (sp.id) {
+    case 'sc_ward': return top((x) => (x.kw.shield ? 0 : big(x)) + (right(x) && !right(x).kw.shield ? big(right(x)) : 0));
+    case 'sc_dash': case 'sc_rage': return top((x) => x.atk + (x.kw.poison && sp.id === 'sc_dash' ? 30 : 0) + (x.kw.were ? x.atk : 0));
+    case 'sc_life': return top((x) => big(x) - (x.kw.reborn ? 20 : 0));
     case 'sp_rune': return top((x) => (x.kw.last ? -20 : 0) + x.atk + (x.kw.taunt ? 2 : 0));
     case 'sp_knife': return top((x) => potWorth(P, x));
     case 'sp_lamp': return top((x) => (isTribe(x, 'pe') && !x.fed ? 30 : 0) + big(x));

@@ -37,6 +37,9 @@ const ICON_MENU = '<svg class="gl" viewBox="0 0 48 48"><path d="M10 14h28M10 24h
 
 // кнопка улучшения: «★2→3», цена — отдельно за чертой, чтобы уровень и цена не читались одним числом
 const tierLabel = (t, top) => `<span class="tnum"><i>★</i>${t}${t < top ? `<em>→${t + 1}</em>` : ''}</span>`;
+// здоровье с бронёй и золото с запасом — отдельно: показ эффектов меняет их по мере прилёта (drawPlayer в 57-anim)
+const hpbHTML = (me) => `${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}`;
+const goldHTML = (me) => `${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}`;
 function goldCost(n) { return `<span class="cost">${n}${glyph('i_gold')}</span>`; }
 
 // цена существа из витрины — от движка (скидка бывает не на всех)
@@ -88,8 +91,8 @@ function showGame(v) {
         <span class="sp"></span>
         ${modsBtnHTML(v)}
         <button type="button" class="tb pow${ps.active ? (ps.can ? '' : ' used') : ' passive'}" id="bPow" title="${esc(pow ? pow.name : '')}">${heroPortrait(me.hero)}${ps.active ? goldCost(ps.cost) : (me.pwc ? `<small class="cnt">${me.pwc}</small>` : '<small>сила</small>')}</button>
-        <span class="tb hpb" title="Здоровье и броня">${glyph('i_heart')}${me.hp}${me.armor ? `<small class="arm">${glyph('i_armor')}${me.armor}</small>` : ''}</span>
-        <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${me.gold}<small>/${me.maxGold}</small>${me.bank ? `<small class="bank" title="В следующем ходу — ещё ${me.bank}">+${me.bank}</small>` : ''}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
+        <span class="tb hpb" title="Здоровье и броня">${hpbHTML(me)}</span>
+        <span class="tb goldb${me.buyMax ? ' wbuy' : ''}" title="Золото">${glyph('i_gold')}<span class="gcol"><span class="gtop">${goldHTML(me)}</span>${me.buyMax ? `<span class="buyc${buyLeft <= 0 ? ' out' : ''}" id="bBuys" title="Покупок в этом ходу осталось ${buyLeft} из ${me.buyMax}">${glyph('i_cart')}${buyLeft}<small>/${me.buyMax}</small></span>` : ''}</span></span>
         <i class="brk"></i>
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
@@ -121,14 +124,16 @@ function showGame(v) {
   $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
   if ($('#bState')) $('#bState').onclick = () => stateSheet(v);
   bindCards();
+  $('#tav').addEventListener('click', (e) => { if (App.sotWait && !drag && !e.target.closest('button, .card, [role="button"]')) { App.sotWait = 0; gameSheets(App.view); } });
   if ($('#bMods')) $('#bMods').onclick = () => modsSheet(v);
   gameSheets(v);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }
 
 // окна поверх таверны: Раскопки, выбор Подвига, Дара или Реликвии, надеть реликвию, знамение.
-// В начале хода ждут, пока пройдут «Ход N» и показ «В начале хода» (App.sotWait, ставит animateTable):
-// иначе эффекты шли под окном и их не было видно (решение от 19.12.2026)
+// Ждут, пока закончится показ: в начале хода — «Ход N» и эффекты, после действия — его анимация (App.sotWait, ставит
+// animateTable): иначе эффекты шли под окном и их не было видно (решения от 19.12.2026 и 30.12.2026).
+// Ждать не хочется — коснуться пустого места стола
 function gameSheets(v) {
   if (App.sotWait || App.screen !== 'game' || !v || !v.me) return;
   const c = App.ctrl, me = v.me;
@@ -505,7 +510,7 @@ function spellPick(u, from) {
   const sp = CARD[m.id];
   const ok = me.board.filter((x) => sp.tg(me, x));
   if (!ok.length) { toast(sp.tgWhy || 'Нет подходящего существа'); return; }
-  const s = openSheet(`<h2>${esc(sp.name)}: ${sp.item ? 'на кого надеть' : sp.scroll || sp.potion ? 'кому дать' : 'на кого'}?</h2><p class="muted">${sp.item ? esc(ITEM[sp.id].text) : cardFullText(m)}</p>`
+  const s = openSheet(`<h2>${esc(sp.name)}: ${sp.item ? 'на кого надеть' : sp.scroll || sp.potion ? 'кому дать' : 'на кого'}?</h2><p class="muted">${sp.item ? esc(ITEM[sp.id].text) + (ITEM[sp.id].ta || ITEM[sp.id].th ? ` Сейчас: +${itemAH(sp.id, me.tier).join('/+')}.` : '') : cardFullText(m)}</p>`
     + `<div class="mini merge-pick sp-pick" style="--cw:min(96px,22vw)">${ok.map((x) => cardHTML(x)).join('')}</div>`
     + '<div class="acts"><button class="btn sec" data-close>Отмена</button></div>');
   for (const el of $$('.sp-pick .card', s.el)) el.onclick = () => { s.close(); c.act(from === 'shop' ? { t: 'buy', u, cast: true, tg: +el.dataset.u } : { t: 'play', u, tg: +el.dataset.u }); };

@@ -246,7 +246,7 @@ const SRC_FX = {
   az_xolotl: ['dark', '#8A4A3A', 'sac'], az_tezcat: ['dark', '#40405A', 'sac'], ne_kraken: ['dark', '#4FA3D9', 'rock'],
 };
 // снаряд боевого свитка — пока его читают (FX.read)
-const READ_FX = { sc_fire: ['fire', '#FF8A2E', 'fire'], sc_ice: ['ray', '#BFE6FF', 'freeze'], sc_void: ['dark', '#8A6BE0', 'dark'], sc_flip: ['orb', '#7FE0D0', 'spell'], sc_frog: ['orb', '#8FD36A', 'venom'] };
+const READ_FX = { sc_fire: ['fire', '#FF8A2E', 'fire'], sc_ice: ['ray', '#BFE6FF', 'freeze'], sc_ward: ['orb', '#FFD66B', 'kw'], sc_storm: ['lightning', '#9FD8FF', 'thunder'], sc_void: ['dark', '#8A6BE0', 'dark'], sc_flip: ['dark', '#E08A4A', 'leech'], sc_star: ['orb', '#FFE9A0', 'kw'], sc_frog: ['orb', '#8FD36A', 'venom'] };
 const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
 function srcPoint(src) {
   if (!src) return null;
@@ -690,6 +690,24 @@ async function stepFight(e) {
       const el = cardEl(e.u);
       if (el && !FX.skip) { if (e.v) sfx('freeze'); floatText(el, e.v ? 'Заморожен' : 'Пропускает атаку', 'sleep'); fxShake(el, 6, fms(150)); }
       await W8(e.v ? 130 : 220);
+      break;
+    }
+    case 'note': {
+      // приём вещи: «Удар из тени ×2», «Пробивает Щит»
+      const el = cardEl(e.u);
+      if (el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, 'i_item', '#D9934A', fms(220)); fxFloat(c.x, c.y - c.r.height * 0.42, e.t, 'gold', fms(420)); sfx('kw'); }
+      await W8(110);
+      break;
+    }
+    case 'heir': {
+      // Фамильный перстень: вещи погибшего по одной перелетают к наследнику; числа придут следом
+      const y = at(e.t), p = FX.pos[e.u];
+      FX.src = null;
+      if (p && !FX.skip) { fxBadge(p.x, p.y, 'i_item', '#D9934A', fms(300)); fxFloat(p.x, p.y - p.r.height * 0.25, 'Наследство', 'gold', fms(460)); sfx('forge'); }
+      await W8(120);
+      if (p && !FX.skip) await Promise.all(e.l.map((x, i) => { const el = cardEl(e.t); return el ? sleep(fms(34) * i).then(() => fxBeam(p, ctr(el), { style: 'icon', icon: 'i_item', color: '#D9934A', ms: fms(140) })) : null; }));
+      if (y) { y.m.eq = (y.m.eq || []).concat(e.l.map((x) => ({ id: x.id, lv: x.lv }))); syncRow(y.side); }
+      await W8(80);
       break;
     }
     case 'miss': {

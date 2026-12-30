@@ -45,10 +45,10 @@ const kwList = (m) => Object.keys(m.kw).filter((k) => m.kw[k]);
 // боец: у всех один и тот же набор полей — так бой идёт заметно быстрее (на телефоне боты ходят вдвое меньше времени)
 const fighter = (m, s, ou) => ({
   u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw: kwAll(m.kw), dr: m.dr ? m.dr.slice() : [],
-  rel: m.rel && m.rel.length ? m.rel.map((x) => ({ id: x.id, lv: x.lv })) : undefined, eq: m.eq && m.eq.length ? m.eq.map((x) => ({ id: x.id, lv: x.lv || 0 })) : undefined,
+  rel: m.rel && m.rel.length ? m.rel.map((x) => ({ id: x.id, lv: x.lv })) : undefined, eq: m.eq && m.eq.length ? m.eq.map((x) => ({ id: x.id, lv: x.lv || 0, a: x.a, h: x.h })) : undefined,
   sc: m.sc && m.sc.length ? m.sc.slice() : undefined, nofx: m.nofx ? 1 : 0, fed: m.fed ? 1 : 0,
   s, att: false, mhp: m.hp, ou, dead: false, left: 0, killer: null, stun: 0, rec: 0, beast: 0, und: 0,
-  cnt: 0, kc: 0, sk3: 0, mir: 0, vh: 0, over: 0, set: setsMask(m), sg: 0,
+  cnt: 0, kc: 0, sk3: 0, mir: 0, vh: 0, over: 0, set: setsMask(m), sg: 0, its: itsMask(m), free: 0,
 });
 
 // все ключи, о которых спрашивает бой: заранее в одном объекте — так быстрее
@@ -168,14 +168,14 @@ function runCombat(sideA, sideB, seed, quiet) {
     turnInto(m, t, id) {
       const c = CARD[id];
       C.point(m, t);
-      Object.assign(t, { id, g: 0, atk: c.atk, hp: c.hp, mhp: c.hp, kw: kwAll({}), dr: [], nofx: 1, rel: undefined, eq: undefined, sc: undefined, rec: 0, beast: 0, fed: 0, set: 0 });
+      Object.assign(t, { id, g: 0, atk: c.atk, hp: c.hp, mhp: c.hp, kw: kwAll({}), dr: [], nofx: 1, rel: undefined, eq: undefined, sc: undefined, rec: 0, beast: 0, fed: 0, set: 0, its: 0 });
       if (!quiet) log.push({ e: 'xf', u: t.u, m: snap(t) });
     },
     // Двойник: становится копией существа t (числа, свойства, эффекты)
     copyOf(m, t) {
       m.id = t.id; m.g = t.g; m.atk = t.atk; m.hp = t.hp; m.mhp = t.hp; m.kw = Object.assign({}, t.kw); m.dr = (t.dr || []).slice();
       if (t.nofx) m.nofx = 1;
-      m.beast = t.beast; m.set = t.set;
+      m.beast = t.beast; m.set = t.set; m.its = t.its;
       note(m);
       if (!quiet) log.push({ e: 'xf', u: m.u, m: snap(m) });
     },
@@ -185,6 +185,8 @@ function runCombat(sideA, sideB, seed, quiet) {
       log.push({ e: 'kw', u: m.u, k, v: 1 });
       if (k === 'were' && moon[m.s]) q.push(() => C.turn(m));
     },
+    // Свиток натиска: атаковать вне очереди и без ответа
+    dash(m) { m.free++; rush.push(m); },
     // смыть все свойства
     strip(m) { for (const k of kwList(m)) if (!KW_BODY.includes(k)) C.take(m, k); },
     take(m, k) { if (!m.kw[k]) return; m.kw[k] = 0; log.push({ e: 'kw', u: m.u, k, v: 0 }); },
@@ -241,14 +243,14 @@ function runCombat(sideA, sideB, seed, quiet) {
       const kws = kwList(t).filter((k) => !KW_BODY.includes(k) && !m.kw[k]);
       let what = 'atk';
       if (e) {
-        const it = ITEM[e.id], x = e.lv ? 3 : 0;
+        const it = ITEM[e.id], [ea, eh] = eqAH(e, t.s);
         what = e.id;
         (m.eq || (m.eq = [])).push(e);
-        const a = Math.min(it.a + x, t.atk), h = Math.min(it.h + x, t.hp - 1);
+        const a = Math.min(ea, t.atk), h = Math.min(eh, t.hp - 1);
         C.buff(t, -a, -h); t.mhp = Math.max(1, t.mhp - h);
-        C.buff(m, it.a + x, it.h + x);
+        C.buff(m, ea, eh);
         if (it.kw) { C.take(t, it.kw); C.give(m, it.kw); }
-        t.set = setsMask(t); m.set = setsMask(m);
+        remask(t); remask(m);
       } else if (kws.length) {
         what = r.pick(kws);
         C.take(t, what); C.give(m, what);
@@ -288,6 +290,19 @@ function runCombat(sideA, sideB, seed, quiet) {
       return out;
     },
   };
+
+  // сколько числами дала вещь e (в пробных боях чисел может не быть) и какие приёмы теперь у существа
+  const eqAH = (e, s) => { if (e.a != null) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
+  const remask = (m) => { m.set = setsMask(m); m.its = itsMask(m); };
+  // Фамильный перстень: вещи погибшего d (кроме самого перстня) — самому сильному из своих
+  function inherit(d) {
+    const l = (d.eq || []).filter((e) => e.id !== 'it_ring'), t = l.length ? C.top(d.s, (x) => x.atk + x.hp) : null;
+    if (!t) return;
+    d.eq = undefined;
+    log.push({ e: 'heir', u: d.u, t: t.u, l: l.map((e) => ({ id: e.id, lv: e.lv || 0 })) });
+    for (const e of l) { const [a, h] = eqAH(e, d.s); (t.eq || (t.eq = [])).push(e); C.buff(t, a, h); if (ITEM[e.id].kw) C.give(t, ITEM[e.id].kw); }
+    remask(t);
+  }
 
   function mk(id, g, s) {
     const c = CARD[id], k = g ? 2 : 1;
@@ -354,9 +369,10 @@ function runCombat(sideA, sideB, seed, quiet) {
   }
 
   // by — кому засчитать убийство (по умолчанию src)
-  function hit(t, amt, src, by) {
+  function hit(t, amt, src, by, pierce) {
     if (amt <= 0 || !live(t)) return;
     if (t.kw.shield) {
+      if (pierce) q.push(() => { if (live(t)) hit(t, amt, src, by); }); // Осадный молот: Щит снят, а удар всё равно прошёл
       t.kw.shield = 0;
       log.push({ e: 'kw', u: t.u, k: 'shield', v: 0 });
       // Комплект стража: один раз за бой Щит возвращается
@@ -410,6 +426,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     // Дар «Боевой клич» и реликвия «Боевое знамя»: рост навсегда за убийство
     if (live(k) && pk(ks, 'slay')) C.perm(k, pk(ks, 'slay'), pk(ks, 'slay'));
     if (on.rel && live(k)) { const n = relLv(k, 'r_banner'); if (n) { C.trig(k); for (const x of [k].concat(C.near(k))) C.perm(x, n, n); } }
+    // Комплект сборщика: золото за убитых
+    if (k.set & 8 && nth(ks, 'toll', 3)) C.loot(ks, 1, k);
     // Комплект тени: убив, снова в Скрытность
     if (k.set & 2 && live(k)) C.give(k, 'stealth');
     if (live(k) && has(k, 'kill')) { C.trig(k); fx(k, 'kill', d); }
@@ -493,6 +511,7 @@ function runCombat(sideA, sideB, seed, quiet) {
             tell(s, 'reborned', t);
           }
         }
+        if (d.its & 4) inherit(d);
         ambush(d);
         // на Кладбище — после всего: поднять самого себя Посмертием нельзя
         if (d.ou != null && !d.und && !d.nofx && !CARD[d.id].token && !grave[s].includes(d.id)) buryIn(grave[s], d.id);
@@ -531,27 +550,31 @@ function runCombat(sideA, sideB, seed, quiet) {
     const s = a.s;
     const en = C.alive(1 - s);
     if (!en.length || !live(a)) return;
-    if (a.stun) { a.stun = 0; log.push({ e: 'stun', u: a.u, v: 0 }); return; } // заморожен свитком: первая атака пропущена
+    if (a.stun) { a.stun = 0; if (a.free) a.free--; log.push({ e: 'stun', u: a.u, v: 0 }); return; } // заморожен свитком: первая атака пропущена
     // Скрытность: таких не атакуют (если других нет — можно)
     const seen = en.filter((x) => !x.kw.stealth), pool = seen.length ? seen : en;
     const taunts = pool.filter((x) => x.kw.taunt);
     const t = r.pick(taunts.length ? taunts : pool);
     log.push({ e: 'att', u: a.u, t: t.u });
+    const dark = a.kw.stealth && a.its & 1 ? 2 : 1; // Плащ: удар из Скрытности вдвое сильнее
     if (a.kw.stealth) C.take(a, 'stealth');
+    if (dark > 1) log.push({ e: 'note', u: a.u, t: 'Удар из тени ×2' });
     // Глубокий ров: первая атака противника — мимо
     if (nth(1 - s, 'moat', 2 * pw(1 - s, 'brigitta2'))) { log.push({ e: 'hero', s: 1 - s }); log.push({ e: 'miss', u: a.u, t: t.u }); settle(s); return; }
     if (has(a, 'att')) { C.trig(a); fx(a, 'att', t); }
     // Дар «Право первого удара»: первая атака — без ответа
-    const safe = free1[s];
-    free1[s] = false;
-    const rec = a.rec, da = blow(a), dt = safe ? 0 : blow(t);
+    const safe = a.free || free1[s];
+    if (a.free) a.free--; else free1[s] = false;
+    const rec = a.rec, da = blow(a) * dark, dt = safe ? 0 : blow(t);
     // бьёт и обоих соседей цели: рубака с Отдачей, Проклятый рыцарь зверем, Рыцарский комплект
     const wide = (rec && flag(a, 'recCleave')) || (a.beast && flag(a, 'beastCleave')) || a.set & 1;
     const nb = rec && a.g && flag(a, 'recCleave') ? C.alive(1 - s).filter((x) => x !== t) : wide ? C.near(t) : []; // золотой рубака с Отдачей — всех
     a.kc = 0;
-    hit(t, da, a);
+    const pr = a.its & 2;
+    if (pr && t.kw.shield) log.push({ e: 'note', u: a.u, t: 'Пробивает Щит' });
+    hit(t, da, a, null, pr);
     hit(a, dt, t);
-    for (const x of nb) { log.push({ e: 'zap', f: a.u, s, t: x.u }); hit(x, da, a); }
+    for (const x of nb) { log.push({ e: 'zap', f: a.u, s, t: x.u }); hit(x, da, a, null, pr); }
     // Шипы: атаковавший получает ещё 2 урона за уровень таверны хозяина шипов
     if (t.kw.thorns && live(a)) { log.push({ e: 'zap', f: t.u, s: t.s, t: a.u, k: 'thorns' }); hit(a, 2 * (sides[t.s].tier || 1), null, t); }
     if (live(a) && has(t, 'atd')) { C.trig(t); fx(t, 'atd', a); }

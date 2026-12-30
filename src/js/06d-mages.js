@@ -5,13 +5,21 @@
 // read(C, s, m, n, t) — ваше существо t прочло свиток; read2 — свитки читаются ещё раз.
 BREW.ce = { s: 'боевой свиток', run(R, t) { R.scroll(t); } };
 const SCROLL_MAX = 2;
+// Свиток читает тот, кому его дали, поэтому важно, кому дать: соседям, самому сильному, тому, кто ударит первым (решение от 30.12.2026)
 const SCROLL_LIST = [
-  { id: 'sc_fire', name: 'Свиток огня', tier: 1, text: 'наносит случайному врагу 3 урона за каждый уровень вашей таверны', read(C, s, m) { C.dmg(m, C.rand(C.alive(1 - s)), 3 * C.tier(s)); } },
-  { id: 'sc_ward', name: 'Свиток щита', tier: 1, text: 'получает Щит и +2/+2 до конца боя', read(C, s, m) { C.give(m, 'shield'); C.buff(m, 2, 2); } },
-  { id: 'sc_ice', name: 'Свиток стужи', tier: 2, text: 'замораживает врага с наибольшей атакой: тот пропускает свою первую атаку', read(C, s, m) { C.freeze(m, C.top(1 - s, (x) => (x.stun ? -1 : x.atk))); } },
-  { id: 'sc_void', name: 'Свиток забвения', tier: 3, text: 'снимает все свойства с врага, у которого их больше всего', read(C, s, m) { const t = C.top(1 - s, (x) => kwList(x).length); C.point(m, t); C.strip(t); } },
-  { id: 'sc_flip', name: 'Свиток перевёртыша', tier: 4, text: 'меняет местами атаку и здоровье врага, у которого здоровья больше всего', read(C, s, m) { const t = C.top(1 - s, (x) => x.hp), a = t.atk, h = t.hp; if (a < 1) return; C.point(m, t); t.mhp = a; t.hp = a; C.setAtk(t, h); } },
+  { id: 'sc_fire', name: 'Свиток огня', tier: 1, text: 'наносит случайному врагу 3 урона за каждый уровень вашей таверны; лишний урон достаётся следующему врагу',
+    read(C, s, m) { for (let n = 3 * C.tier(s), i = 0; n > 0 && i < 8; i++) { const t = C.rand(C.alive(1 - s)); if (!t) return; const was = t.hp, sh = t.kw.shield; C.dmg(m, t, n); if (sh || t.hp > 0) return; n -= was; } } },
+  { id: 'sc_ward', name: 'Свиток щита', tier: 1, text: 'даёт Щит себе и своему соседу справа', read(C, s, m) { const a = C.alive(s), t = a[a.indexOf(m) + 1]; C.give(m, 'shield'); if (t) { C.point(m, t); C.give(t, 'shield'); } } },
+  { id: 'sc_ice', name: 'Свиток стужи', tier: 2, text: 'замораживает двух врагов с наибольшей атакой: они пропускают свою первую атаку', read(C, s, m) { for (const t of C.alive(1 - s).filter((x) => !x.stun).sort((x, y) => y.atk - x.atk).slice(0, 2)) C.freeze(m, t); } },
+  { id: 'sc_storm', name: 'Свиток бури', tier: 2, text: 'наносит каждому врагу урон, равный уровню вашей таверны', read(C, s, m) { C.zapAll(m, 1 - s, C.tier(s)); } },
+  { id: 'sc_void', name: 'Свиток похищения', tier: 3, text: 'забирает себе все свойства врага, у которого их больше всего (свойств ни у кого нет — получает Щит)',
+    read(C, s, m) { const own = (x) => kwList(x).filter((k) => !KW_BODY.includes(k)), t = C.top(1 - s, (x) => own(x).length), l = own(t); if (!l.length) { C.give(m, 'shield'); return; } C.point(m, t); for (const k of l) { C.take(t, k); C.give(m, k); } } },
+  { id: 'sc_life', name: 'Свиток второй жизни', tier: 3, text: 'получает Возрождение, а если оно уже есть — Щит', read(C, s, m) { C.give(m, m.kw.reborn ? 'shield' : 'reborn'); } },
+  { id: 'sc_flip', name: 'Свиток иссушения', tier: 4, text: 'забирает себе половину здоровья врага, у которого его больше всего', read(C, s, m) { const t = C.top(1 - s, (x) => x.hp), n = Math.floor(t.hp / 2); if (!n) return; C.point(m, t); C.buff(t, 0, -n); t.mhp = Math.max(1, t.mhp - n); C.buff(m, 0, n); } },
+  { id: 'sc_dash', name: 'Свиток натиска', tier: 4, text: 'сразу атакует, не дожидаясь своей очереди, и в этой атаке не получает урона в ответ', read(C, s, m) { C.dash(m); } },
   { id: 'sc_frog', name: 'Свиток жабы', tier: 5, text: 'превращает самого сильного врага в Жабу 1/1 до конца боя', read(C, s, m) { C.turnInto(m, C.top(1 - s, (x) => x.atk + x.hp), 'tk_frog'); } },
+  { id: 'sc_rage', name: 'Свиток гнева', tier: 5, text: 'удваивает свою атаку до конца боя', read(C, s, m) { C.buff(m, m.atk, 0); } },
+  { id: 'sc_star', name: 'Свиток звёздных щитов', tier: 6, text: 'даёт Щит всем вашим существам', read(C, s, m) { for (const t of C.alive(s)) { if (t !== m && !t.kw.shield) C.point(m, t); C.give(t, 'shield'); } } },
 ];
 const SCROLL = {};
 for (const x of SCROLL_LIST) {

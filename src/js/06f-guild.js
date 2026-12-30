@@ -1,17 +1,23 @@
 // ===================== ГИЛЬДИЯ: вещи =====================
 // Мастера куют вещь в руку (R.forge), её надевают на любое своё существо (equipItem), она остаётся с ним: m.eq = [{ id, a, h, lv }].
 // Вторая такая же вещь на том же существе сливается с первой в отличную (lv: 1, ещё +FINE/+FINE). Весь набор SETS на одном существе —
-// комплект: m.set в бою — биты 1, 2, 4 (setsMask), приёмы — в attack, credit и hit (10-combat).
+// комплект: m.set в бою — биты 1, 2, 4, 8 (setsMask), приёмы — в attack, credit и hit (10-combat).
 BREW.me = { s: 'случайная вещь', run(R, t) { R.equip(t, R.rand(ITEM_RAND)); } };
+// ta, th — ещё столько атаки и здоровья за каждый уровень таверны, на котором вещь надели (itemAH): простые вещи не устаревают.
+// Свои приёмы у вещей: Плащ — удар из Скрытности вдвое сильнее, Молот — пробивает Щит, Перстень — наследство (itsMask, 10-combat),
+// Кошель — золото в начале хода (purseGold)
 const ITEM_LIST = [
-  { id: 'it_sword', name: 'Меч', a: 3, h: 0, text: '+3 к атаке.' },
-  { id: 'it_mail', name: 'Кольчуга', a: 0, h: 4, text: '+4 к здоровью.' },
-  { id: 'it_banner', name: 'Знамя', a: 1, h: 2, kw: 'taunt', text: 'Провокация и +1/+2.' },
+  { id: 'it_sword', name: 'Меч', a: 2, h: 0, ta: 1, text: '+2 к атаке и ещё +1 за каждый уровень вашей таверны.' },
+  { id: 'it_mail', name: 'Кольчуга', a: 0, h: 3, th: 1, text: '+3 к здоровью и ещё +1 за каждый уровень вашей таверны.' },
+  { id: 'it_banner', name: 'Знамя', a: 1, h: 1, th: 1, kw: 'taunt', text: 'Провокация, +1/+1 и ещё +1 к здоровью за каждый уровень вашей таверны.' },
   { id: 'it_amulet', name: 'Талисман', a: 0, h: 1, kw: 'shield', text: 'Щит и +0/+1.' },
   { id: 'it_dagger', name: 'Отравленный кинжал', a: 1, h: 0, kw: 'poison', text: 'Яд и +1/+0.' },
-  { id: 'it_cloak', name: 'Плащ', a: 1, h: 1, kw: 'stealth', text: 'Скрытность и +1/+1.' },
+  { id: 'it_cloak', name: 'Плащ', a: 1, h: 1, kw: 'stealth', text: 'Скрытность и +1/+1. Удар из Скрытности — вдвое сильнее.' },
   { id: 'it_spiked', name: 'Шипастые латы', a: 0, h: 2, kw: 'thorns', text: 'Шипы и +0/+2.' },
   { id: 'it_lance', name: 'Копьё', a: 1, h: 0, kw: 'wind', text: 'Ярость и +1/+0.' },
+  { id: 'it_hammer', name: 'Осадный молот', a: 2, h: 1, text: '+2/+1. Атакуя, пробивает Щит: снимает его и всё равно наносит урон.' },
+  { id: 'it_ring', name: 'Фамильный перстень', a: 1, h: 2, text: '+1/+2. Когда носитель погибает, остальные его вещи до конца боя достаются самому сильному вашему существу.' },
+  { id: 'it_purse', name: 'Поясной кошель', a: 1, h: 1, text: '+1/+1. В начале хода приносит 1 золотой (со всех ваших кошелей — не больше 2).' },
 ];
 const ITEM = {};
 for (const x of ITEM_LIST) ITEM[x.id] = x;
@@ -19,20 +25,29 @@ for (const x of ITEM_LIST) ITEM[x.id] = x;
 const ITEM_RAND = ITEM_LIST.filter((x) => x.id !== 'it_lance').map((x) => x.id);
 for (const x of ITEM_LIST) SPELL_LIST.push({ id: x.id, name: x.name, tier: 1, cost: 0, item: true, text: '<b>Вещь:</b> ' + x.text, tg: () => true, cast() {} });
 const FINE = 3;
+// сколько даёт вещь, надетая при таверне уровня tier
+const itemAH = (id, tier) => { const X = ITEM[id]; return [X.a + (X.ta || 0) * tier, X.h + (X.th || 0) * tier]; };
+// приёмы вещей на существе — биты: 1 — Плащ, 2 — Молот, 4 — Перстень
+const ITS = { it_cloak: 1, it_hammer: 2, it_ring: 4 };
+const itsMask = (m) => { let k = 0; if (m.eq) for (const e of m.eq) k |= ITS[e.id] || 0; return k; };
+// золото от кошелей в начале хода: отличный — за два, но не больше PURSE_MAX на игрока
+const PURSE_MAX = 2;
+function purseGold(G, P) { let left = PURSE_MAX; for (const m of P.board) { const n = Math.min(left, sum((m.eq || []).filter((e) => e.id === 'it_purse'), (e) => (e.lv ? 2 : 1))); if (n) { recruitCtx(G, P, m.u).gold(n); left -= n; } } }
 // сколько вещей на существе: отличная — за две
 const eqN = (m) => (m && m.eq ? sum(m.eq, (x) => (x.lv ? 2 : 1)) : 0);
 const SETS = [
   { id: 'knight', name: 'Рыцарский комплект', items: ['it_sword', 'it_mail', 'it_banner'], text: 'атакуя, бьёт и обоих соседей цели' },
   { id: 'shadow', name: 'Комплект тени', items: ['it_dagger', 'it_cloak'], text: 'убив врага, снова уходит в Скрытность' },
   { id: 'guard', name: 'Комплект стража', items: ['it_amulet', 'it_spiked'], text: 'потеряв Щит, раз за бой получает новый' },
+  { id: 'toll', name: 'Комплект сборщика', items: ['it_hammer', 'it_purse'], text: 'за каждого убитого врага — 1 золотой в следующем ходу (не больше 3 за бой)' },
 ];
 const setsMask = (m) => { if (!m.eq || m.eq.length < 2) return 0; let k = 0; SETS.forEach((x, i) => { if (x.items.every((id) => m.eq.some((e) => e.id === id))) k |= 1 << i; }); return k; };
 const setsOf = (m) => { const k = setsMask(m); return SETS.filter((x, i) => k & (1 << i)); };
 
 CARD_LIST.push(
-  { id: 'mg_helper', name: 'Подручный кузнеца', tribe: 'me', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> куёт Меч (+3 к атаке).',
+  { id: 'mg_helper', name: 'Подручный кузнеца', tribe: 'me', tier: 1, atk: 2, hp: 2, text: '<b>Клич:</b> куёт Меч: +2 к атаке и ещё +1 за каждый уровень таверны.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.forge('it_sword'); } } },
-  { id: 'mg_armorer', name: 'Бронник', tribe: 'me', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> куёт Кольчугу (+4 к здоровью).',
+  { id: 'mg_armorer', name: 'Бронник', tribe: 'me', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> куёт Кольчугу: +3 к здоровью и ещё +1 за каждый уровень таверны.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.forge('it_mail'); } } },
   { id: 'rp_tinker', name: 'Уличный лудильщик', tribe: 'me', tier: 1, atk: 2, hp: 1, text: 'Когда вы продаёте это существо, оно куёт случайную вещь.',
     fx: { sell(R) { R.forgeRand(); } } },
@@ -52,7 +67,7 @@ CARD_LIST.push(
     fx: { soc(C, s, m, n) { const l = C.alive(s).filter((x) => eqN(x)); if (!l.length) return; C.trig(m); for (const t of l) C.buff(t, eqN(t) * n, eqN(t) * n); } } },
   { id: 'mg_dealer', name: 'Продавец доспехов', tribe: 'me', tier: 4, atk: 5, hp: 7, text: 'Когда вы надеваете вещь, вы получаете 1 золотой (не больше 2 за ход).',
     gtext: 'Когда вы надеваете вещь, вы получаете 1 золотой. <i>Золотое: срабатывает ещё раз — до 4 золотых за ход.</i>',
-    fx: { equip(R, m) { const r0 = R.G.round; if (m.egr !== r0) { m.egr = r0; m.egn = 0; } if (m.egn < (m.g ? 4 : 2)) { m.egn++; R.gold(1); } } } },
+    fx: { equip(R, m) { const r0 = R.G.round; if (m.egr !== r0) { m.egr = r0; m.egn = 0; } if (m.egn < (m.g ? 4 : 2)) { m.egn++; R.gold(1); } else R.capped(m); } } },
   { id: 'rp_copyist', name: 'Мастер-подражатель', tribe: 'me', tier: 4, atk: 3, hp: 4, text: '<b>Клич:</b> надевает на себя копии вещей (не больше трёх) другого вашего существа, у которого их больше всего.',
     fx: { play(R, m) { const t = R.others(m).reduce((b, x) => (eqN(x) > (b ? eqN(b) : 0) ? x : b), null); if (t) for (const q of (t.eq || []).slice(0, 3)) R.equip(m, q.id); } } },
   { id: 'mg_elder', name: 'Старшина гильдии', tribe: 'me', tier: 5, atk: 5, hp: 6, text: '<b>Клич:</b> на каждом вашем существе одна обычная вещь становится отличной (ещё +3/+3).', gtext: '<b>Клич:</b> все обычные вещи на ваших существах становятся отличными (каждая — ещё +3/+3).',

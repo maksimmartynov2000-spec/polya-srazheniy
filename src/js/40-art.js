@@ -47,9 +47,10 @@ const SHORT_NAME = {
   dd_ulf: 'Шкура', dd_icegolem: 'Льдина', dd_raider: 'Береговик', dd_bonewyrm: 'Костезмей', dd_wraith: 'Мертвец', dd_graverob: 'Гробокоп', dd_hex: 'Метла', dd_bloodwitch: 'Алхимичка',
   dd_minewitch: 'Рудничная', dd_wolfwitch: 'Оборотница', dd_spelldrake: 'Дракомаг', dd_scarlet: 'Алый маг', dd_dwarfsmith: 'Латник', dd_stonedrake: 'Каменный', dd_silver: 'Ювелир',
   dd_forgedrake: 'Кузнец', dd_fence: 'Беглец', dd_bloodwolf: 'Кроволак', dd_ambwolf: 'Волк чащи',
-  sp_cranes: 'Подъём', sp_parade: 'Пляска', sp_knife: 'Нож', sp_altar: 'Алтарь', sc_fire: 'Пламя', sc_ward: 'Защита', sc_ice: 'Стужа', sc_void: 'Забвение', sc_flip: 'Перевёртыш', sc_frog: 'В жабу',
+  sp_cranes: 'Подъём', sp_parade: 'Пляска', sp_knife: 'Нож', sp_altar: 'Алтарь', sc_fire: 'Пламя', sc_ward: 'Защита', sc_ice: 'Стужа', sc_void: 'Похищение', sc_flip: 'Иссушение', sc_frog: 'В жабу',
+  sc_storm: 'Буря', sc_life: 'Жизнь', sc_dash: 'Натиск', sc_rage: 'Гнев', sc_star: 'Звёзды',
   sp_mistletoe: 'Связка', sp_stonerune: 'Руна', sp_rank: 'Строй',
-  it_dagger: 'Кинжал', it_spiked: 'Латы',
+  it_dagger: 'Кинжал', it_spiked: 'Латы', it_hammer: 'Молот', it_ring: 'Перстень', it_purse: 'Кошель',
   sp_order: 'Заказ', sp_temper: 'Закалка', sp_lamp: 'Голод', sp_jamshid: 'Пиршество', sp_bloodmoon: 'Луна', sp_battue: 'Укус', sp_hideout: 'Укрытие', sp_highway: 'Лиходеи', sp_cup: 'Кубок',
   sp_ball: 'Танцы', sp_wind: 'Ветер', sp_bless: 'Милость', sp_relic: 'Находка', sp_venom: 'Яд', sp_horn: 'Рог',
   tk_eggdrake: 'Вылупок', tk_wall: 'Крепость', tk_beast: 'Зверь',
@@ -58,17 +59,19 @@ const SHORT_NAME = {
 const FX_ON = new Set(CARD_LIST.filter((c) => { const h = Object.keys(c.fx); return h.length ? h.some((k) => k !== 'play' && k !== 'dr') : c.text && !(c.blood && !c.text.includes('. ')); }).map((c) => c.id));
 // фракции карты словами: «Северяне», «Северяне и Оборотни»
 const tribeTitle = (c) => tribesOf(c).map((t) => (TRIBES[t] || {}).name || '').join(' и ');
+// уровень таверны игрока на экране: от него зависит, сколько даст вещь (вне партии — 1)
+const tierNow = () => (typeof App !== 'undefined' && App.ctrl && App.view && App.view.me && App.view.me.tier) || 1;
 function cardHTML(m, opts) {
   opts = opts || {};
   const c = CARD[m.id];
   if (c.item) {
     // вещь Гильдии: лежит в руке, надевается на существо; вместо цены — что даёт
-    const X = ITEM[c.id];
+    const [xa, xh] = itemAH(c.id, tierNow());
     return `<div class="card spell item tr-me${opts.cls ? ' ' + opts.cls : ''}" data-u="${m.u}" data-id="${c.id}">`
       + `<div class="art"><i class="scn"></i>${cardArt(c.id)}</div>`
       + `<div class="trb tr-me" title="Вещь">${glyph('i_item')}</div>`
       + `<div class="nm">${esc(SHORT_NAME[c.id] || c.name)}</div>`
-      + `<div class="ibon">+${X.a}/+${X.h}</div></div>`;
+      + `<div class="ibon">+${xa}/+${xh}</div></div>`;
   }
   if (c.potion || c.scroll) {
     // зелье Котла (что в нём — у самой карты) и боевой свиток: лежат в руке, их дают существу
