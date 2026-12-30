@@ -24,7 +24,7 @@ const snap = (m) => {
 };
 
 // признаки, ради которых бой каждый раз просматривает стол: если ни у кого в бою их нет, просмотр пропускается
-const FIGHT_FLAGS = ['fallen', 'lastX', 'rush', 'lastStand', 'ambX', 'ambRushAll', 'leechX', 'allLeech', 'keepOver', 'recShare', 'recKeep', 'valhBuff', 'valhAll', 'read2', 'socX', 'keepAll', 'keepOwn', 'moonAll'];
+const FIGHT_FLAGS = ['fallen', 'lastX', 'rush', 'lastStand', 'ambX', 'ambRushAll', 'leechX', 'allLeech', 'keepOver', 'recShare', 'recKeep', 'valhBuff', 'valhAll', 'read2', 'socX', 'keepAll', 'keepOwn', 'moonAll', 'guarded'];
 
 // что карта приносит в бой: обработчики и признаки (запоминается — карты не меняются)
 const NOTES = new Map();
@@ -48,7 +48,7 @@ const fighter = (m, s, ou) => ({
   rel: m.rel && m.rel.length ? m.rel.map((x) => ({ id: x.id, lv: x.lv })) : undefined, eq: m.eq && m.eq.length ? m.eq.map((x) => ({ id: x.id, lv: x.lv || 0, a: x.a, h: x.h })) : undefined,
   sc: m.sc && m.sc.length ? m.sc.slice() : undefined, nofx: m.nofx ? 1 : 0, fed: m.fed ? 1 : 0,
   s, att: false, mhp: m.hp, ou, dead: false, left: 0, killer: null, stun: 0, rec: 0, beast: 0, und: 0,
-  cnt: 0, kc: 0, mir: 0, vh: 0, over: 0, set: setsMask(m), sg: 0, its: itsMask(m), free: 0,
+  cnt: 0, kc: 0, mir: 0, vh: 0, over: 0, set: setsMask(m), sg: 0, its: itsMask(m), free: 0, once: 0,
 });
 
 // все ключи, о которых спрашивает бой: заранее в одном объекте — так быстрее
@@ -169,6 +169,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     // t до конца боя становится обычной картой id (Свиток жабы)
     turnInto(m, t, id) {
       const c = CARD[id];
+      if (bossHurt(t, m)) return;
       C.point(m, t);
       Object.assign(t, { id, g: 0, atk: c.atk, hp: c.hp, mhp: c.hp, kw: kwAll({}), dr: [], nofx: 1, rel: undefined, eq: undefined, sc: undefined, rec: 0, beast: 0, fed: 0, set: 0, its: 0 });
       if (!quiet) log.push({ e: 'xf', u: t.u, m: snap(t) });
@@ -202,7 +203,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     left(m) { const a = C.alive(m.s); const i = a.indexOf(m); return i > 0 ? a[i - 1] : null; },
     // уничтожить существо: Щит не спасает
     kill(src, t) {
-      if (!t || !live(t)) return;
+      if (!t || !live(t) || bossHurt(t, src)) return;
       log.push({ e: 'zap', f: src.u, s: src.s, t: t.u });
       log.push({ e: 'hit', u: t.u, d: t.hp, hp: 0 });
       t.hp = 0;
@@ -356,6 +357,17 @@ function runCombat(sideA, sideB, seed, quiet) {
     return true;
   }
 
+  // сокровище «Пепел феникса»: стол опустел — двое самых сильных павших возвращаются с полным здоровьем и сразу атакуют (раз за бой)
+  const ash = [[], []], risen = [0, 0];
+  function phoenix(s) {
+    if (risen[s] || !pk(s, 'phx') || !ash[s].length || C.alive(s).length) return;
+    risen[s] = 1;
+    log.push({ e: 'perk', s });
+    for (const d of ash[s].sort((a, b) => b.atk + b.mhp - a.atk - a.mhp).slice(0, 2)) {
+      const t = C.summonFor(s, null, d.id, d.g, 1, true, (x) => { x.atk = d.atk; x.hp = d.mhp; x.mhp = d.mhp; x.beast = d.beast; })[0];
+      if (t) rush.push(t);
+    }
+  }
   // Дар «Последний резерв»: стол опустел — из руки выходит самое сильное и сразу атакует (раз за бой, после Вальгаллы)
   const resDone = [0, 0];
   function reserve(s) {
@@ -370,9 +382,21 @@ function runCombat(sideA, sideB, seed, quiet) {
     rush.push(t);
   }
 
+  // босса Похода не уничтожить и не превратить одним махом: вместо этого он теряет четверть полного здоровья
+  function bossHurt(t, src) {
+    if (!CARD[t.id].boss) return false;
+    const d = Math.ceil(t.mhp / 4);
+    if (src) log.push({ e: 'zap', f: src.u, s: src.s, t: t.u });
+    t.hp -= d;
+    log.push({ e: 'hit', u: t.u, d, hp: t.hp });
+    if (t.hp <= 0 && !t.killer && src && src.s !== t.s) t.killer = src;
+    return true;
+  }
   // by — кому засчитать убийство (по умолчанию src)
   function hit(t, amt, src, by, pierce) {
     if (amt <= 0 || !live(t)) return;
+    // Король на престоле: пока жива стража, урона не получает
+    if (on.guarded && flag(t, 'guarded') && C.alive(t.s).length > 1) { log.push({ e: 'note', u: t.u, t: 'Под защитой стражи' }); return; }
     if (t.kw.shield) {
       if (pierce) q.push(() => { if (live(t)) hit(t, amt, src, by); }); // Осадный молот: Щит снят, а удар всё равно прошёл
       t.kw.shield = 0;
@@ -388,7 +412,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     t.hp -= amt;
     log.push(saved ? { e: 'hit', u: t.u, d: amt, hp: t.hp, st: 1 } : { e: 'hit', u: t.u, d: amt, hp: t.hp });
     if (src && src.kw && src.kw.poison) {
-      if (t.hp > 0) { t.hp = 0; log.push({ e: 'hit', u: t.u, d: 0, hp: 0, poison: 1 }); }
+      if (t.hp > 0 && !bossHurt(t, src)) { t.hp = 0; log.push({ e: 'hit', u: t.u, d: 0, hp: 0, poison: 1 }); }
       // Яд одноразовый — пропадает, как только нанёс урон существу (Щит его не тратит)
       src.kw.poison = 0; if (!src.dead) log.push({ e: 'kw', u: src.u, k: 'poison', v: 0 });
     }
@@ -477,6 +501,7 @@ function runCombat(sideA, sideB, seed, quiet) {
         d.dead = true;
         if (d.left) continue;
         deadLog[d.s].push(d.id);
+        if (pk(d.s, 'phx') && !risen[d.s]) ash[d.s].push(d);
         log.push({ e: 'die', u: d.u, dust: d.und });
       }
       for (const d of dead) credit(d);
@@ -519,7 +544,7 @@ function runCombat(sideA, sideB, seed, quiet) {
         if (d.ou != null && !d.und && !d.nofx && !CARD[d.id].token && !grave[s].includes(d.id)) buryIn(grave[s], d.id);
       }
       for (const s of [0, 1]) B[s] = B[s].filter((m) => !m.dead);
-      if (!q.length) { valhalla(first); valhalla(1 - first); reserve(first); reserve(1 - first); }
+      if (!q.length) { valhalla(first); valhalla(1 - first); reserve(first); reserve(1 - first); phoenix(first); phoenix(1 - first); }
       loneStand();
     }
   }
@@ -602,6 +627,8 @@ function runCombat(sideA, sideB, seed, quiet) {
   let turn = f0 !== f1 ? (f0 ? 0 : 1) : n0 > n1 ? 0 : n1 > n0 ? 1 : r.int(2);
   if (!quiet) log.push({ e: 'init', b: [B[0].map(snap), B[1].map(snap)], first: turn, moon: moon.map(Number), max: sides.map((S) => S.max || RULES.maxBoard) });
 
+  // сокровище «Плащ первого удара»: первая атака каждого существа — без ответа
+  for (const s of [0, 1]) if (pk(s, 'firstA')) for (const m of B[s]) m.free = 1;
   // ---- начало боя: сначала герои, потом существа (сторона, что ходит первой, — раньше) ----
   for (const s of [turn, 1 - turn]) {
     const lv = sides[s].tier || 1;
@@ -647,8 +674,14 @@ function runCombat(sideA, sideB, seed, quiet) {
   // Дары игрока (модуль): Щит крайним левым, прибавка всем, Клятва мести
   for (const s of [turn, 1 - turn]) {
     const p = sides[s].perk;
-    if (!p || !(p.sh || p.a || p.h || p.lastL) || !C.alive(s).length) continue;
+    if (!p || !(p.sh || p.a || p.h || p.lastL || p.trek) || !C.alive(s).length) continue;
     log.push({ e: 'perk', s });
+    // сокровища Похода: Двойник полководца, Меч королей, Кровавая клятва, Венец луны, Гнев небес
+    if (p.twin) { const m = C.alive(s)[0]; C.summonFor(s, m, m.id, m.g, 1, false, (t) => { t.atk = m.atk; t.hp = m.hp; t.mhp = m.hp; t.kw = Object.assign({}, m.kw); t.dr = m.dr.slice(); }); }
+    if (p.king) { const [m, x] = C.alive(s); if (x) { C.point(x, m); C.buff(m, x.atk, x.hp); } }
+    if (p.blood) for (const m of C.alive(s)) C.give(m, 'leech');
+    if (p.moonA) for (const m of C.alive(s)) m.kw.were = 1;
+    if (p.storm) { for (const t of C.alive(1 - s)) C.dmg(null, t, 3 * (sides[s].tier || 1), s); settle(s); }
     C.alive(s).slice(0, p.sh).forEach((m) => C.give(m, 'shield'));
     if (p.a || p.h) for (const m of C.alive(s)) C.buff(m, p.a, p.h);
     if (p.lastL) for (const m of C.alive(s).filter((x) => !x.kw.last).slice(0, p.lastL)) C.give(m, 'last');

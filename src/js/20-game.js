@@ -12,7 +12,7 @@ const gameOk = (G) => !!G && G.v === GAME_V;
 // высший уровень таверны для игрока: 6 или 7
 function maxTier(G, P) {
   if (!G || !P) return 6;
-  return omenOn(G, 'o_crown') || P.t7 || (HERO[P.hero] && HERO[P.hero].t7) ? 7 : 6;
+  return G.trek || omenOn(G, 'o_crown') || P.t7 || (HERO[P.hero] && HERO[P.hero].t7) ? 7 : 6;
 }
 // почему нельзя улучшить таверну (или null): высший уровень, 7-й ещё закрыт по ходу
 function upLock(G, P) {
@@ -256,6 +256,7 @@ function recruitCtx(G, P, src) {
     neighbors(m) { const i = P.board.indexOf(m); return [P.board[i - 1], P.board[i + 1]].filter(Boolean); },
     buff(t, a, h) {
       if (!t) return;
+      { const n = perkN(P, 'l_stone'); if (n && (a > 0 || h > 0)) { a += n; h += n; } } // сокровище «Философский камень»
       a = Math.min(a, STAT_MAX - t.atk); h = Math.min(h, STAT_MAX - t.hp);
       if (!(a || h)) return;
       t.atk += a; t.hp += h;
@@ -595,7 +596,7 @@ function buyCost(P, m, G) {
   }
   if (m && bloodOf(m, P)) return 0; // Кровь: платят здоровьем (bloodOf), а не золотом
   const h2 = pwN(P, 'hermes2');
-  return Math.max(0, RULES.buy - (P.cheap || 0) - (h2 && !P.bought && (!P.odd || h2 > 1) ? 1 : 0));
+  return Math.max(0, RULES.buy - perkN(P, 'l_cheap') - (P.cheap || 0) - (h2 && !P.bought && (!P.odd || h2 > 1) ? 1 : 0));
 }
 // Кровь: цена существа здоровьем героя (0 — обычная цена золотом). Скидки на золото её не меняют
 // P.bn — «Кровавая сделка» Казимира: следующее существо — за здоровье
@@ -714,7 +715,9 @@ const strongest = (l) => l.reduce((b, m) => (m.sp || (b && b.atk + b.hp >= m.atk
 function oweCard(G, P, c, full) { (P.owe = P.owe || []).push({ c, full: full ? 1 : 0 }); payCards(G, P); }
 function payCards(G, P) {
   while (P.owe && P.owe.length && P.hand.length < RULES.maxHand) {
-    const o = P.owe.shift(), m = mkMinion(G, o.c.id, o.full ? o.c.g : 0);
+    const o = P.owe.shift();
+    if (o.c.sp) { const it = { u: G.uid++, id: o.c.id, sp: 1 }; P.hand.push(it); P.flash.push(it.u); continue; } // вещь, свиток, заклинание — награда Похода
+    const m = mkMinion(G, o.c.id, o.full ? o.c.g : 0);
     if (o.full) { const u = m.u; Object.assign(m, clone(o.c), { u }); delete m.mg; }
     if (inPool(m.id)) G.pool[m.id] = (G.pool[m.id] || 0) - (m.g ? 3 : 1);
     P.hand.push(m); P.flash.push(m.u);
@@ -911,10 +914,11 @@ function autoChoice(G, P) { for (let g = 0; P.choice && g < 9; g++) takeChoice(G
 // lastL — Клятва мести, lastX — Зал героев, sum, raise — Некрополь, beast — Лунная кровь, rec — Недра, amb — Тайная тропа,
 // ambB — Лесное братство, leech — Вечная ночь, slay — Боевой клич, first — Право первого удара, res — Последний резерв, soc — Королевские трубы, mem — Память клинка
 function perkSide(G, P) {
-  const sh = perkN(P, 'p_shield') + 2 * perkN(P, 'g_shield');
+  const sh = perkN(P, 'p_shield') + 2 * perkN(P, 'g_shield') + 8 * perkN(P, 'l_shield');
   const dr = perkN(P, 'g_dr');
   const o = sh || dr ? { sh, a: 0, h: 0, dr } : null;
   const ex = { lastL: 2 * perkN(P, 'f_no1'), lastX: perkN(P, 'f_no2'), sum: perkN(P, 'f_jp2'), raise: perkN(P, 'f_jp2'), beast: perkN(P, 'f2_in2'), rec: perkN(P, 'f2_cn2'), amb: perkN(P, 'f4_rb1'), ambB: perkN(P, 'f4_rb2'), leech: perkN(P, 'f4_va2'),
+    trek: LOOT_IDS.some((id) => perkN(P, id)) ? 1 : 0, twin: perkN(P, 'l_twin'), king: perkN(P, 'l_king'), blood: perkN(P, 'l_blood'), moonA: perkN(P, 'l_moon'), storm: perkN(P, 'l_storm'), phx: perkN(P, 'l_phoenix'), firstA: perkN(P, 'l_first'),
     slay: perkN(P, 'p_war'), first: perkN(P, 'p_first'), res: perkN(P, 'p_res'), soc: perkN(P, 'g_soc'), mem: 4 * perkN(P, 'g_mem') };
   if (!Object.values(ex).some(Boolean)) return o;
   const out = o || { sh: 0, a: 0, h: 0, dr: 0 };
@@ -949,7 +953,7 @@ function fightStats(log) {
 function startRound(G) {
   G.round++;
   G.phase = 'recruit';
-  if (G.round === 1) for (const P of G.players) P.armor = (HERO[P.hero] && HERO[P.hero].armor) || 0;
+  if (G.round === 1 && !G.trek) for (const P of G.players) P.armor = (HERO[P.hero] && HERO[P.hero].armor) || 0;
   if (G.round === 1 && G.omen) for (const P of G.players) {
     const o = OMEN[G.omen];
     if (o.perk) P.perks = (P.perks || []).concat([o.perk]);
@@ -973,8 +977,9 @@ function startRound(G) {
     G.guests = was.concat(G.guest);
   }
   for (const P of aliveP(G)) {
+    if (P.foe) { P.ready = true; continue; } // противник в Походе: отряд уже готов, таверны у него нет
     P.tmax = maxTier(G, P);
-    P.maxGold = RULES.goldAt(G.round) + perkN(P, 'p_gold') + 2 * perkN(P, 'g_gold');
+    P.maxGold = RULES.goldAt(G.round) + perkN(P, 'p_gold') + 2 * perkN(P, 'g_gold') + 5 * perkN(P, 'l_mint');
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc += omenOn(G, 'o_builders') ? 2 : 1;
     P.used = false; P.usedN = 0; P.sold = 0; P.ready = false; P.flash = [];
@@ -1025,11 +1030,12 @@ function startRound(G) {
     if (G.mods && G.mods.r && RELIC_ROUNDS.includes(G.round)) offerRelics(G, P, RELIC_ROUNDS.indexOf(G.round) + 1);
   }
   G.pairs = makePairs(G);
-  for (const P of aliveP(G)) if (P.bot) { botTurn(G, P); P.ready = true; }
+  for (const P of aliveP(G)) if (P.bot && !P.foe) { botTurn(G, P); P.ready = true; }
 }
 
 // пары на бой: стараемся не сводить с тем же соперником, что в прошлый раз
 function makePairs(G) {
+  if (G.trek) return [[0, 1]];
   const r = gameRng(G);
   const ids = aliveP(G).map((p) => p.pid);
   let best = null, bestScore = Infinity;
@@ -1098,9 +1104,10 @@ function act0(G, pid, a) {
     if (!P.heroOpts.includes(a.id)) return no('Такого героя не предлагали');
     P.hero = a.id;
     P.pw = a.pw && HERO[a.id].power2 ? 1 : 0;
-    if (G.players.every((p) => p.hero)) startRound(G);
+    if (G.trek) trekBegin(G); else if (G.players.every((p) => p.hero)) startRound(G);
     return { ok: true };
   }
+  if (a.t === 'trek') { const err = trekAct(G, P, a); return err ? no(err) : { ok: true }; } // карта Похода — 21-trek
   if (G.phase !== 'recruit') return no('Сейчас не время найма');
   if (!P.alive) return no('Вы выбыли');
   if (a.t === 'unready') { P.ready = false; return { ok: true }; }
@@ -1353,6 +1360,7 @@ function resolveRound(G) {
   if (G.phase !== 'recruit') return;
   const r = gameRng(G);
   for (const P of aliveP(G)) {
+    if (P.foe) continue;
     for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
     autoChoice(G, P);
     P.flash = []; P.fxl = []; P.late = true;
@@ -1394,7 +1402,7 @@ function resolveRound(G) {
   const side = (P) => { const S = fightSide(G, P); P.missF = S.miss; return Object.assign(S, { om, round: G.round }); };
   G.fights = [];
   // ограничение урона за бой: 5 / 10 / 15 по ходам, пока живых больше четырёх; броня принимает урон первой
-  const cap = !omenOn(G, 'o_blood') && aliveP(G).length > RULES.capTop ? RULES.cap(G.round) : Infinity;
+  const cap = !omenOn(G, 'o_blood') && (G.trek || aliveP(G).length > RULES.capTop) ? RULES.cap(G.round) : Infinity;
   const hurt = (P, d) => {
     { const k = 2 * perkN(P, 'p_wall'); if (k && d > 0) d = Math.max(1, d - k); } // Дар «Подъёмный мост»
     const a = Math.min(P.armor || 0, d);
@@ -1486,6 +1494,7 @@ function resolveRound(G) {
     G.boards[a] = { round: G.round, tier: A.tier, board: A.board.map(snap) };
     if (B) G.boards[b] = { round: G.round, tier: B.tier, board: B.board.map(snap) };
   }
+  if (G.trek) { trekAfter(G); return; } // Поход: награда и карта вместо следующего хода
   // выбывшие: место по оставшемуся здоровью (у кого больше — тот выше)
   const dying = aliveP(G).filter((p) => p.hp <= 0).sort((x, y) => y.hp - x.hp);
   let left = aliveP(G).length;
@@ -1562,10 +1571,10 @@ function viewFor(G, pid) {
     rated: !!G.rated, omen: G.omen || null, omen2: G.omen2 || null, tribes: G.tribes,
     // номер арены боя (44f-arena), у всех игроков один
     ar: G.seed % 420,
-    guest: G.guest || null, daily: G.daily || null,
+    guest: G.guest || null, daily: G.daily || null, trek: G.trek || null,
     opp: P ? nextOpp(G, pid) : null,
     ghost: G.ghost ? { name: G.ghost.name, hero: G.ghost.hero, pw: G.ghost.pw } : null,
-    players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, pw: p.pw || 0, hp: p.hp, armor: p.armor || 0, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, rating: p.rating, style: p.botStyle, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null,
+    players: G.players.map((p) => ({ pid: p.pid, name: p.name, hero: p.hero, pw: p.pw || 0, hp: p.hp, armor: p.armor || 0, tier: p.tier, alive: p.alive, place: p.place, ready: p.ready, bot: p.bot, rating: p.rating, foe: p.foe || 0, face: p.face || null, style: p.botStyle, wins: p.wins, losses: p.losses, last: p.hist.length ? p.hist[p.hist.length - 1] : null,
       // модуль (видно у соперников по нажатию на героя): Дары и Подвиг; реликвии — на столе в boards
       ...(G.mods ? { grow: p.grow || null, perks: p.perks || [], quest: p.quest ? { id: p.quest.id, n: p.quest.n, need: p.quest.need, r: p.quest.r, done: p.quest.done, d: p.quest.d || 0, g: p.quest.g || 0 } : null } : {}) })),
     boards: G.boards,

@@ -6,7 +6,7 @@
 BREW.in = { s: 'Обращение', kw: 'were' };
 const MOON_EVERY = 3;
 const moonIn = (round) => (MOON_EVERY - (round % MOON_EVERY)) % MOON_EVERY; // через сколько ходов полнолуние (0 — сегодня)
-const isMoon = (G, P) => !!G.round && (!moonIn(G.round) || P.moonR === G.round || pwN(P, 'lukan') > (G.round % 2) || P.board.some((m) => CARD[m.id].moonAll));
+const isMoon = (G, P) => !!G.round && (!moonIn(G.round) || P.moonR === G.round || perkN(P, 'l_moon') > 0 || pwN(P, 'lukan') > (G.round % 2) || P.board.some((m) => CARD[m.id].moonAll));
 const isWere = (x) => !!x.kw.were;
 
 CARD_LIST.push(
