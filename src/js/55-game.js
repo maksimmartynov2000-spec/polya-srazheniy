@@ -126,6 +126,7 @@ function showGame(v) {
   bindCards();
   $('#tav').addEventListener('click', (e) => { if (App.sotWait && !drag && !e.target.closest('button, .card, [role="button"]')) { App.sotWait = 0; gameSheets(App.view); } });
   if ($('#bMods')) $('#bMods').onclick = () => modsSheet(v);
+  bakeBeasts(v);
   gameSheets(v);
   if (App.firstGameHint !== false && v.round === 1 && !store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => { if (App.screen === 'game') toast('Перетащите существо из таверны на стол или нажмите на него', 3800); }, 400); }
 }

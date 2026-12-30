@@ -389,14 +389,17 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .card .tier.t7 b { background: linear-gradient(#D23B34, #7A1016); color: #FFF3C9; }
 /* значки свойств — эмаль, на правом краю рамки */
-.card .kws { position: absolute; right: -4%; top: 7%; display: flex; flex-direction: column; gap: 2px; }
+/* сколько в столбике — по высоте до медальона здоровья; не поместились — второй столбик, от края внутрь: видны все до одного */
+.card .kws { position: absolute; right: -4%; top: 5%; --kw: max(15px, calc(var(--cw, 90px) * .185)); height: calc(var(--cw, 90px) * .93); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, var(--kw)); grid-auto-columns: var(--kw); direction: rtl; gap: 2px; pointer-events: none; }
 .kwb { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 38% 26%, color-mix(in srgb, var(--k) 55%, #fff), var(--k) 60%, color-mix(in srgb, var(--k) 70%, #000)); box-shadow: 0 0 0 1.5px #FFF3D0, 0 1px 3px rgba(0, 0, 0, .5); }
-.card .kwb { width: max(15px, calc(var(--cw, 90px) * .185)); height: max(15px, calc(var(--cw, 90px) * .185)); }
+.card .kwb { width: var(--kw); height: var(--kw); }
+.card .kws.k2 { --kw: max(15px, calc(var(--cw, 90px) * .17)); }
+.card .kws.k3 { --kw: max(13px, calc(var(--cw, 90px) * .145)); height: calc(var(--cw, 90px) * .95); }
 .card .kwb .gl { width: 74%; height: 74%; color: #fff; stroke-width: 3.6; }
 .card .kwb .gl .fo { fill-opacity: .9; }
 /* левый край: реликвии, вещи, боевые свитки, сытость дракона */
 .card .lfs { position: absolute; left: -4%; top: 27%; z-index: 3; display: flex; flex-direction: column; gap: max(2px, calc(var(--cw, 90px) * .028)); --lb: max(17px, calc(var(--cw, 90px) * .21)); }
-.card .lfs.n4 { top: 24%; gap: 2px; --lb: max(14px, calc(var(--cw, 90px) * .172)); }
+.card .lfs.n4 { gap: 2px; --lb: max(15px, calc(var(--cw, 90px) * .18)); display: grid; grid-auto-flow: column; height: calc(var(--cw, 90px) * .66); grid-template-rows: repeat(auto-fill, var(--lb)); grid-auto-columns: var(--lb); }
 .card .rlc, .card .eqb, .card .scb, .card .fdb { position: relative; width: var(--lb); height: var(--lb); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .5); }
 .card .rlc { background: radial-gradient(circle at 38% 28%, #FFF3BE, #D9A21B); }
 .card .eqb { background: radial-gradient(circle at 38% 28%, #FFDDB6, #B8692E); }

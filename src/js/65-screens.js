@@ -409,7 +409,7 @@ function showCatalog(back, tab) {
     if (card.spell) { openSheet(infoHTML({ u: 0, id: card.id, sp: 1 }) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>'); return; }
     const m = { u: 0, id: card.id, atk: card.atk, hp: card.hp, g: 0, kw: Object.fromEntries(card.kw.map((k) => [k, 1])), dr: [] };
     const gm = { u: 0, id: card.id, atk: card.atk * 2, hp: card.hp * 2, g: 1, kw: m.kw, dr: [] };
-    const s = openSheet(infoHTML(m) + `<div class="acts"><button class="btn sec" id="cGold">Золотое</button>${FIGS[card.id + '_b'] ? '<button class="btn sec" id="cBeast">Зверь</button>' : ''}<button class="btn sec" data-close>Закрыть</button></div>`);
+    const s = openSheet(infoHTML(m) + `<div class="acts"><button class="btn sec" id="cGold">Золотое</button><button class="btn sec" id="cBeast">Зверь</button><button class="btn sec" data-close>Закрыть</button></div>`);
     if ($('#cBeast')) $('#cBeast').onclick = () => { s.close(); openSheet(infoHTML(Object.assign({}, m, { beast: 1, atk: card.atk * 2 })) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>'); };
     $('#cGold').onclick = () => { s.close(); openSheet(infoHTML(gm) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>'); };
   }));

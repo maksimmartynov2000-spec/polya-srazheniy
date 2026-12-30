@@ -58,6 +58,8 @@ const SHORT_NAME = {
   it_dagger: 'Кинжал', it_spiked: 'Латы', it_hammer: 'Молот', it_ring: 'Перстень', it_purse: 'Кошель',
   sp_order: 'Заказ', sp_temper: 'Закалка', sp_lamp: 'Голод', sp_jamshid: 'Пиршество', sp_bloodmoon: 'Луна', sp_battue: 'Укус', sp_hideout: 'Укрытие', sp_highway: 'Лиходеи', sp_cup: 'Кубок',
   sp_ball: 'Танцы', sp_wind: 'Ветер', sp_bless: 'Милость', sp_relic: 'Находка', sp_venom: 'Яд', sp_horn: 'Рог',
+  b_frost: 'Мать вьюг', b_jarl: 'Ярл битвы', b_lich: 'Владыка', b_reaper: 'Жнец', b_hag: 'Трясина', b_cauldron: 'Котёл', b_archmage: 'Магистр', b_golem: 'Рунный', b_mountain: 'Сердце', b_forge: 'Железный',
+  b_tax: 'Мытарь', b_champ: 'Гладиатор', b_dragon: 'Бедствие', b_twin: 'Змей', b_wolf: 'Мать стаи', b_moon: 'Луноликий', b_shadow: 'Невидимка', b_thief: 'Атаман', b_count: 'Вечный', b_lady: 'Госпожа', b_king: 'Король', b_queen: 'Тёмная', b_echo: 'Отражение',
   tk_eggdrake: 'Вылупок', tk_wall: 'Крепость', tk_beast: 'Зверь',
 };
 // у кого на карточке «молния»: действует само, пока на столе (не только Клич или Посмертие); «Кровь» — цена, а не действие
@@ -112,13 +114,13 @@ function cardHTML(m, opts) {
   if (c.merge) icons.push('k_merge');
   if (hasDr(m)) icons.push('k_dr');
   if (FX_ON.has(c.id)) icons.push('k_fx');
-  const beast = m.beast && FIGS[c.id + '_b'], sets = m.eq && m.eq.length > 1 ? setsOf(m) : [], fine = m.eq && m.eq.some((x) => x.lv);
+  const beast = m.beast && !c.boss, sets = m.eq && m.eq.length > 1 ? setsOf(m) : [], fine = m.eq && m.eq.some((x) => x.lv);
   const base = { atk: c.atk * (m.g ? 2 : 1), hp: c.hp * (m.g ? 2 : 1) };
   const cls = ['card', 'tr-' + c.tribe, c.tribe2 ? 'duo d-' + c.tribe2 : '', m.g ? 'gold' : '', kw.taunt ? 'taunt' : '', kw.shield ? 'shield' : '', kw.reborn ? 'rb' : '', kw.poison ? 'ps' : '', kw.wind ? 'wd' : '', kw.stealth ? 'sth' : '', kw.thorns ? 'thn' : '', kw.stone ? 'stn' : '', m.beast ? 'beast' : '', m.und ? 'und' : '', m.stu ? 'stund' : '', c.token ? 'token' : '', opts.cls || ''].filter(Boolean).join(' ');
   return `<div class="${cls}" data-u="${m.u}" data-id="${c.id}">`
     + `<div class="art"><i class="scn"></i>${cardArt(beast ? c.id + '_b' : c.id)}</div>`
     + (c.token ? '' : tierFlag(c.tier))
-    + (icons.length ? `<div class="kws">${icons.slice(0, 3).map(kwBadge).join('')}</div>` : '')
+    + (icons.length ? `<div class="kws${icons.length > 8 ? ' k3' : icons.length > 4 ? ' k2' : ''}">${icons.map(kwBadge).join('')}</div>` : '')
     + leftBadges(m, fine, sets)
     // накопленная Отдача — видна в бою
     + (m.rec ? `<div class="rcb" title="Отдача: +${m.rec} к следующему удару">+${m.rec}</div>` : '')
