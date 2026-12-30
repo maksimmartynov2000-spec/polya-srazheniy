@@ -17,7 +17,7 @@ const ITEM_LIST = [
   { id: 'it_lance', name: 'Копьё', a: 1, h: 0, kw: 'wind', text: 'Ярость и +1/+0.' },
   { id: 'it_hammer', name: 'Осадный молот', a: 2, h: 1, text: '+2/+1. Атакуя, пробивает Щит: снимает его и всё равно наносит урон.' },
   { id: 'it_ring', name: 'Фамильный перстень', a: 1, h: 2, text: '+1/+2. Когда носитель погибает, остальные его вещи до конца боя достаются самому сильному вашему существу.' },
-  { id: 'it_purse', name: 'Поясной кошель', a: 1, h: 1, text: '+1/+1. В начале хода приносит 1 золотой (со всех ваших кошелей — не больше 2).' },
+  { id: 'it_purse', name: 'Поясной кошель', a: 1, h: 1, text: '+1/+1. В начале хода приносит 1 золотой.' },
 ];
 const ITEM = {};
 for (const x of ITEM_LIST) ITEM[x.id] = x;
@@ -30,16 +30,15 @@ const itemAH = (id, tier) => { const X = ITEM[id]; return [X.a + (X.ta || 0) * t
 // приёмы вещей на существе — биты: 1 — Плащ, 2 — Молот, 4 — Перстень
 const ITS = { it_cloak: 1, it_hammer: 2, it_ring: 4 };
 const itsMask = (m) => { let k = 0; if (m.eq) for (const e of m.eq) k |= ITS[e.id] || 0; return k; };
-// золото от кошелей в начале хода: отличный — за два, но не больше PURSE_MAX на игрока
-const PURSE_MAX = 2;
-function purseGold(G, P) { let left = PURSE_MAX; for (const m of P.board) { const n = Math.min(left, sum((m.eq || []).filter((e) => e.id === 'it_purse'), (e) => (e.lv ? 2 : 1))); if (n) { recruitCtx(G, P, m.u).gold(n); left -= n; } } }
+// золото от кошелей в начале хода: отличный — за два
+function purseGold(G, P) { for (const m of P.board) { const n = sum((m.eq || []).filter((e) => e.id === 'it_purse'), (e) => (e.lv ? 2 : 1)); if (n) recruitCtx(G, P, m.u).gold(n); } }
 // сколько вещей на существе: отличная — за две
 const eqN = (m) => (m && m.eq ? sum(m.eq, (x) => (x.lv ? 2 : 1)) : 0);
 const SETS = [
   { id: 'knight', name: 'Рыцарский комплект', items: ['it_sword', 'it_mail', 'it_banner'], text: 'атакуя, бьёт и обоих соседей цели' },
   { id: 'shadow', name: 'Комплект тени', items: ['it_dagger', 'it_cloak'], text: 'убив врага, снова уходит в Скрытность' },
   { id: 'guard', name: 'Комплект стража', items: ['it_amulet', 'it_spiked'], text: 'потеряв Щит, раз за бой получает новый' },
-  { id: 'toll', name: 'Комплект сборщика', items: ['it_hammer', 'it_purse'], text: 'за каждого убитого врага — 1 золотой в следующем ходу (не больше 3 за бой)' },
+  { id: 'toll', name: 'Комплект сборщика', items: ['it_hammer', 'it_purse'], text: 'за каждого убитого врага — 1 золотой в следующем ходу' },
 ];
 const setsMask = (m) => { if (!m.eq || m.eq.length < 2) return 0; let k = 0; SETS.forEach((x, i) => { if (x.items.every((id) => m.eq.some((e) => e.id === id))) k |= 1 << i; }); return k; };
 const setsOf = (m) => { const k = setsMask(m); return SETS.filter((x, i) => k & (1 << i)); };
@@ -63,23 +62,23 @@ CARD_LIST.push(
     fx: { equip(R, m, n, t) { if (t === m) R.buff(m, 3 * n, 3 * n); } } },
   { id: 'mg_appraiser', name: 'Оценщик', tribe: 'me', tier: 3, atk: 3, hp: 5, text: '<b>В конце хода:</b> ваше существо с наибольшим числом вещей получает +{1}/+{1} за каждую вещь на нём.',
     fx: { eot(R, m, n) { const t = R.P.board.reduce((b, x) => (eqN(x) > eqN(b) ? x : b), R.P.board[0]); if (t && eqN(t)) R.buff(t, eqN(t) * n, eqN(t) * n); } } },
-  { id: 'mg_quarter', name: 'Интендант', tribe: 'me', tier: 4, atk: 4, hp: 5, text: '<b>В начале боя:</b> ваши существа с вещами получают +{1}/+{1} за каждую вещь на них.',
+  { id: 'mg_quarter', name: 'Интендант', tribe: 'me', tier: 4, atk: 3, hp: 4, text: '<b>В начале боя:</b> ваши существа с вещами получают +{1}/+{1} за каждую вещь на них.',
     fx: { soc(C, s, m, n) { const l = C.alive(s).filter((x) => eqN(x)); if (!l.length) return; C.trig(m); for (const t of l) C.buff(t, eqN(t) * n, eqN(t) * n); } } },
-  { id: 'mg_dealer', name: 'Продавец доспехов', tribe: 'me', tier: 4, atk: 5, hp: 7, text: 'Когда вы надеваете вещь, вы получаете 1 золотой (не больше 2 за ход).',
-    gtext: 'Когда вы надеваете вещь, вы получаете 1 золотой. <i>Золотое: срабатывает ещё раз — до 4 золотых за ход.</i>',
-    fx: { equip(R, m) { const r0 = R.G.round; if (m.egr !== r0) { m.egr = r0; m.egn = 0; } if (m.egn < (m.g ? 4 : 2)) { m.egn++; R.gold(1); } else R.capped(m); } } },
-  { id: 'rp_copyist', name: 'Мастер-подражатель', tribe: 'me', tier: 4, atk: 3, hp: 4, text: '<b>Клич:</b> надевает на себя копии вещей (не больше трёх) другого вашего существа, у которого их больше всего.',
-    fx: { play(R, m) { const t = R.others(m).reduce((b, x) => (eqN(x) > (b ? eqN(b) : 0) ? x : b), null); if (t) for (const q of (t.eq || []).slice(0, 3)) R.equip(m, q.id); } } },
+  { id: 'mg_dealer', name: 'Продавец доспехов', tribe: 'me', tier: 4, atk: 5, hp: 7, text: 'Когда вы надеваете вещь, вы получаете 1 золотой.',
+    gtext: 'Когда вы надеваете вещь, вы получаете 2 золотых.',
+    fx: { equip(R, m, n) { R.gold(n); } } },
+  { id: 'rp_copyist', name: 'Мастер-подражатель', tribe: 'me', tier: 4, atk: 2, hp: 3, text: '<b>Клич:</b> надевает на себя копии всех вещей другого вашего существа, у которого их больше всего.',
+    fx: { play(R, m) { const t = R.others(m).reduce((b, x) => (eqN(x) > (b ? eqN(b) : 0) ? x : b), null); if (t) for (const q of (t.eq || []).slice()) R.equip(m, q.id); } } },
   { id: 'mg_elder', name: 'Старшина гильдии', tribe: 'me', tier: 5, atk: 5, hp: 6, text: '<b>Клич:</b> на каждом вашем существе одна обычная вещь становится отличной (ещё +3/+3).', gtext: '<b>Клич:</b> все обычные вещи на ваших существах становятся отличными (каждая — ещё +3/+3).',
     fx: { play(R, m) { for (const t of R.P.board) for (let j = m.g ? (t.eq || []).length : 1; j > 0; j--) R.refine(t); } }, bv: (x) => (x.shop ? 3 * x.mates.filter((y) => (y.eq || []).some((e) => !e.lv)).length : 0) },
-  { id: 'mg_client', name: 'Рыцарь-заказчик', tribe: 'me', tier: 5, atk: 7, hp: 7, text: '<b>В начале хода:</b> куёт случайную вещь и надевает её на себя.',
+  { id: 'mg_client', name: 'Рыцарь-заказчик', tribe: 'me', tier: 5, atk: 6, hp: 7, text: '<b>В начале хода:</b> куёт случайную вещь и надевает её на себя.',
     fx: { sot(R, m, n) { for (let i = 0; i < n; i++) R.equip(m, R.rand(ITEM_RAND)); } } },
   { id: 'mg_hall', name: 'Глава цеха', tribe: 'me', tier: 6, atk: 8, hp: 9, text: '<b>В конце хода:</b> куёт две случайные вещи и надевает их на случайных ваших существ.',
     fx: { eot(R, m, n) { for (let i = 0; i < 2 * n; i++) R.equip(R.rand(R.P.board), R.rand(ITEM_RAND)); } } },
-  { id: 'mg_champion', name: 'Чемпион гильдии', tribe: 'me', tier: 6, atk: 6, hp: 8, text: '<b>В начале боя:</b> получает +{2}/+{2} за каждую вещь на ваших существах.',
-    fx: { soc(C, s, m, n) { const k = sum(C.alive(s), eqN); if (!k) return; C.trig(m); C.buff(m, 2 * k * n, 2 * k * n); } } },
+  { id: 'mg_champion', name: 'Чемпион гильдии', tribe: 'me', tier: 6, atk: 5, hp: 7, text: '<b>В начале боя:</b> получает +{2}/+{1} за каждую вещь на ваших существах.',
+    fx: { soc(C, s, m, n) { const k = sum(C.alive(s), eqN); if (!k) return; C.trig(m); C.buff(m, 2 * k * n, k * n); } } },
   { id: 'mg_great', name: 'Великий мастер', tribe: 'me', tier: 7, atk: 8, hp: 10, text: 'Вещь, которую вы надеваете, надевается ещё и на соседей этого существа (копией).', gtext: 'Вещь, которую вы надеваете, надевается ещё и на соседей этого существа (по две копии).', eqCopy: 1 },
-  { id: 'mg_treasurer', name: 'Хранитель казны', tribe: 'me', tier: 7, atk: 7, hp: 12, text: 'Неистраченное золото (до {5}) переходит на следующий ход.', keepGold: 5 },
+  { id: 'mg_treasurer', name: 'Хранитель казны', tribe: 'me', tier: 7, atk: 7, hp: 12, text: 'Неистраченное золото остаётся на следующий ход.', gtext: 'Неистраченное золото остаётся на следующий ход, и к нему — ещё 3 золотых.' },
 );
 
 SPELL_LIST.push(

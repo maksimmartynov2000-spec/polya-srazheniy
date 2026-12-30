@@ -348,6 +348,7 @@ input { -webkit-user-select: text; user-select: text; }
   border: max(1.5px, calc(var(--cw, 90px) * .021)) solid #F3D486; box-shadow: 0 0 0 1px rgba(58, 34, 8, .85), 0 2px 4px rgba(0, 0, 0, .45), inset 0 -2px 4px rgba(0, 0, 0, .35);
 }
 .card .st.n3 { font-size: max(12px, calc(var(--cw, 90px) * .165)); letter-spacing: -.03em; }
+.card .st.n4 { font-size: max(12px, calc(var(--cw, 90px) * .135)); letter-spacing: -.05em; }
 .card .atk { left: calc(var(--cw, 90px) * -.045); background: radial-gradient(circle at 34% 24%, rgba(255, 255, 255, .85) 0 7%, rgba(255, 255, 255, 0) 26%), radial-gradient(circle at 50% 36%, #F0A92B, #A8620C 78%); }
 .card .hp { right: calc(var(--cw, 90px) * -.045); background: radial-gradient(circle at 34% 24%, rgba(255, 255, 255, .8) 0 7%, rgba(255, 255, 255, 0) 26%), radial-gradient(circle at 50% 36%, #E2453C, #8C1518 78%); }
 .card .st.up { color: #B9FFC4; }

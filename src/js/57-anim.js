@@ -113,7 +113,7 @@ function fxKind(x) {
     case 'dr': return { c: '#B07CFF', icon: 'k_dr' };
     case 'gold': case 'free': case 'roll': case 'disc': return { c: '#F2B92E', icon: 'i_gold' };
     case 'bank': return { c: '#F2B92E', icon: 'i_bank' };
-    case 'lost': case 'full': case 'cap': return { c: '#E0603A', icon: 'k_fx' };
+    case 'lost': case 'full': return { c: '#E0603A', icon: 'k_fx' };
     case 'cheap': return { c: '#5FD3A0', icon: 'i_cheap' };
     case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
     case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
@@ -215,7 +215,7 @@ function tableSnap() {
   if (App.screen !== 'game') return Object.assign({ cards: new Map(), other: true }, App.tbl); // после боя, правил и т. п.
   const cards = new Map();
   for (const el of $$('#game .zone .card')) {
-    cards.set(el.dataset.u, { el, r: el.getBoundingClientRect(), zone: zoneOf(el), id: el.dataset.id, g: el.classList.contains('gold'), atk: +($('.st.atk', el) || {}).textContent, hp: +($('.st.hp', el) || {}).textContent });
+    cards.set(el.dataset.u, { el, r: el.getBoundingClientRect(), zone: zoneOf(el), id: el.dataset.id, g: el.classList.contains('gold'), atk: stOf(el, 'atk'), hp: stOf(el, 'hp') });
   }
   const shop = $('#zShop');
   return Object.assign({ cards, shopC: shop ? ctr(shop) : null }, App.tbl);
@@ -263,7 +263,7 @@ function animateTable(prev, v) {
         if (z === 'board' && p.zone !== 'board') snd.play = 1;
         if (p.zone === 'shop' && z === 'board' && !rm) setTimeout(() => { const c = ctr(el); fxRing(c.x, c.y + c.r.height * 0.3, c.r.width * 1.1, 'rgba(255,215,120,.85)', 520); }, 380);
       }
-      const atk = +($('.st.atk', el) || {}).textContent, hp = +($('.st.hp', el) || {}).textContent;
+      const atk = stOf(el, 'atk'), hp = stOf(el, 'hp');
       if (p.id === el.dataset.id && (atk > p.atk || hp > p.hp) && !tgt.has(u) && !same) {
         const c = ctr(el);
         setTimeout(() => {
@@ -746,8 +746,6 @@ function fxlHit(x, el, opt) {
   } else if (x.k === 'full' && c) {
     // лечить нечего — так и скажем, а не молчим
     fxFloat(c.x, c.y + 14, 'Здоровье полное', '', 1400);
-  } else if (x.k === 'cap' && c) {
-    fxFloat(c.x, c.y, 'Предел за ход', '', 1300);
   } else if (x.k === 'lost' && c) {
     // карта не поместилась в руку
     fxFloat(c.x, c.y, 'Рука полна', '', 1600);
@@ -867,13 +865,13 @@ function holdCard(h, m) {
 const KEEP_CLS = ['flash', 'drag-src', 'merge-tgt', 'sp-ok', 'sp-no', 'sp-tgt'];
 function drawCard(el, m, old) {
   const n = old || htmlEl(cardHTML(m)), keep = KEEP_CLS.filter((k) => el.classList.contains(k));
-  if (zoneOf(el) === 'shop') { for (const w of ['atk', 'hp']) { const a = $('.st.' + w, el); if (a) a.textContent = m[w]; } return; } // в витрине на карточке ещё и цена
+  if (zoneOf(el) === 'shop') { for (const w of ['atk', 'hp']) { setSt(el, w, m[w]); } return; } // в витрине на карточке ещё и цена
   el.className = [n.className].concat(keep.filter((k) => !n.classList.contains(k))).join(' ');
   // рисунок тот же — оставляем прежнюю картинку: новая на миг мигнула бы пустой
   const art = !old && !el.oldArt && $('.art', el), n2 = art && $('.art', n);
   if (art && n2) { n2.replaceWith(art); el.replaceChildren(...n.childNodes); } else el.innerHTML = n.innerHTML;
   el.oldArt = !!old;
-  if (old) for (const w of ['atk', 'hp']) { const a = $('.st.' + w, el); if (a) a.textContent = m[w]; }
+  if (old) for (const w of ['atk', 'hp']) { setSt(el, w, m[w]); }
 }
 // здоровье, броня, золото, Луна, Котёл и Кладбище в шапке — по виду игрока me
 function drawPlayer(v, me) {
@@ -1196,7 +1194,7 @@ function fxSummon(m, from, el, ms) {
 function sameBoard(board) {
   const els = $$('#zBoard .card');
   if (els.length !== board.length) return false;
-  return board.every((m, i) => els[i].dataset.u === String(m.u) && +($('.st.atk', els[i]) || {}).textContent === m.atk && +($('.st.hp', els[i]) || {}).textContent === m.hp);
+  return board.every((m, i) => els[i].dataset.u === String(m.u) && stOf(els[i], 'atk') === m.atk && stOf(els[i], 'hp') === m.hp);
 }
 
 // ---------- список героев слева ----------

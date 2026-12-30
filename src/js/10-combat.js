@@ -48,7 +48,7 @@ const fighter = (m, s, ou) => ({
   rel: m.rel && m.rel.length ? m.rel.map((x) => ({ id: x.id, lv: x.lv })) : undefined, eq: m.eq && m.eq.length ? m.eq.map((x) => ({ id: x.id, lv: x.lv || 0, a: x.a, h: x.h })) : undefined,
   sc: m.sc && m.sc.length ? m.sc.slice() : undefined, nofx: m.nofx ? 1 : 0, fed: m.fed ? 1 : 0,
   s, att: false, mhp: m.hp, ou, dead: false, left: 0, killer: null, stun: 0, rec: 0, beast: 0, und: 0,
-  cnt: 0, kc: 0, sk3: 0, mir: 0, vh: 0, over: 0, set: setsMask(m), sg: 0, its: itsMask(m), free: 0,
+  cnt: 0, kc: 0, mir: 0, vh: 0, over: 0, set: setsMask(m), sg: 0, its: itsMask(m), free: 0,
 });
 
 // все ключи, о которых спрашивает бой: заранее в одном объекте — так быстрее
@@ -81,13 +81,13 @@ function runCombat(sideA, sideB, seed, quiet) {
   // Кладбище, полнолуние, Вальгалла (кто в ней, открывалась ли) — у каждой стороны свои
   const grave = sides.map((S) => (S.grave || []).slice()), moon = sides.map((S) => !!S.moon);
   // усиления, полученные в бою (по номеру существа на столе), — чтобы сохранить их: Ветеран, Летописец, «Летопись битв», «Память клинка».
-  // keepOf — сколько из них останется у каждого существа; считается один раз, по составу в начале боя
+  // keepOf — какая их доля (до 1 — всё) останется у каждого существа; считается один раз, по составу в начале боя
   const got = [{}, {}], keepOf = [{}, {}];
   let keeping = false;
   [0, 1].forEach((s) => {
-    const all = start(s, 'keepAll') + pk(s, 'mem');
+    const all = start(s, 'keepAll') + 0.5 * pk(s, 'mem');
     for (const m of B[s].concat(amb[s])) {
-      const n = all + (flag(m, 'keepOwn') ? CARD[m.id].keepOwn * (m.g ? 2 : 1) : 0) + 4 * relLv(m, 'r_book');
+      const n = Math.min(1, all + (flag(m, 'keepOwn') || 0) + relLv(m, 'r_book'));
       if (n && m.ou != null) { keepOf[s][m.ou] = n; keeping = true; }
     }
   });
@@ -124,12 +124,14 @@ function runCombat(sideA, sideB, seed, quiet) {
       if (ex) t.mhp = t.hp;
       log.push({ e: 'heal', u: t.u, n: h, hp: t.hp, lc: over ? 1 : 0, ov: ex });
       const s = t.s;
-      // Хозяйка бала: лишнее здоровье остаётся навсегда (в бою оно и так уже есть)
+      // Хозяйка бала: лишнее здоровье остаётся навсегда — половина, у золотой всё (в бою оно и так уже есть)
       if (ex && on.keepOver && t.ou != null) {
-        const k = Math.min(ex, sumFlag(s, 'keepOver') - t.over);
-        if (k > 0) { t.over += k; const p = perm[s][t.ou] || (perm[s][t.ou] = { a: 0, h: 0 }); p.h += k; log.push({ e: 'perm', u: t.u, a: 0, h: k }); }
+        const k = Math.ceil(ex * Math.min(1, sumFlag(s, 'keepOver')));
+        if (k > 0) { const p = perm[s][t.ou] || (perm[s][t.ou] = { a: 0, h: 0 }); p.h += k; log.push({ e: 'perm', u: t.u, a: 0, h: k }); }
       }
-      tell(s, 'healed', { t, n: h, over: ex });
+      const first = ex > 0 && !t.over; // впервые за бой — сверх полного
+      if (ex) t.over = 1;
+      tell(s, 'healed', { t, n: h, over: ex, first });
     },
     // живые соседи существа на его стороне
     near(m) { const a = C.alive(m.s); const i = a.indexOf(m); return i < 0 ? [] : [a[i - 1], a[i + 1]].filter(Boolean); },
@@ -417,7 +419,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (!k || k.s === s) return;
     const ks = k.s;
     // Ранульф: вожак убил — сосед справа атакует; Вальдрик: первый убитый поднимается на вашей стороне
-    if (pw(ks, 'ranulf2') && k === lead[ks][0] && live(k)) { const a = C.alive(ks), x = a[a.indexOf(k) + 1]; if (x && x.atk + x.rec > 0 && nth(ks, 'pack', 3 * pw(ks, 'ranulf2'))) { log.push({ e: 'hero', s: ks }); rush.push(x); } }
+    if (pw(ks, 'ranulf2') && k === lead[ks][0] && live(k)) { const a = C.alive(ks), i = a.indexOf(k), l = [a[i + 1], pw(ks, 'ranulf2') > 1 ? a[i - 1] : null].filter((x) => x && x.atk + x.rec > 0); if (l.length) { log.push({ e: 'hero', s: ks }); rush.push(...l); } }
     if (pw(ks, 'susanoo') && nth(ks, 'rise', pw(ks, 'susanoo'))) q.push(() => { log.push({ e: 'hero', s: ks }); if (!C.raise(ks, live(k) ? k : null, 1, null, d.id).length) cnt[ks].rise--; });
     // Марика: первые убийства за бой
     if (kills[ks] < pw(ks, 'marika2')) { log.push({ e: 'hero', s: ks }); C.loot(ks, 1, k); }
@@ -427,7 +429,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (live(k) && pk(ks, 'slay')) C.perm(k, pk(ks, 'slay'), pk(ks, 'slay'));
     if (on.rel && live(k)) { const n = relLv(k, 'r_banner'); if (n) { C.trig(k); for (const x of [k].concat(C.near(k))) C.perm(x, n, n); } }
     // Комплект сборщика: золото за убитых
-    if (k.set & 8 && nth(ks, 'toll', 3)) C.loot(ks, 1, k);
+    if (k.set & 8) C.loot(ks, 1, k);
     // Комплект тени: убив, снова в Скрытность
     if (k.set & 2 && live(k)) C.give(k, 'stealth');
     if (live(k) && has(k, 'kill')) { C.trig(k); fx(k, 'kill', d); }
@@ -490,7 +492,7 @@ function runCombat(sideA, sideB, seed, quiet) {
         for (let i = 0; i < 1 + more; i++) for (const x of d.dr) if (EXTRA_DR[x]) EXTRA_DR[x].run(C, s, d);
         if (on.friendDie) for (const g of C.alive(s)) if (has(g, 'friendDie')) { C.trig(g); fx(g, 'friendDie', d); }
         // реликвия «Череп предка»
-        if (on.rel) for (const g of C.alive(s)) { const k = relLv(g, 'r_skull'); if (k && (g.sk3 || 0) < 3) { g.sk3 = (g.sk3 || 0) + 1; C.trig(g); C.perm(g, k, k); } }
+        if (on.rel) for (const g of C.alive(s)) { const k = relLv(g, 'r_skull'); if (k) { C.trig(g); C.perm(g, k, k); } }
         // силы героев: Изабо, Астрид, Вивиана
         if ((sides[s].om || []).includes('o_risen') && hasRoom(onBoard(s), sides[s].max) && nth(s, 'risen', 1)) { log.push({ e: 'perk', s, t: 'omen' }); C.raise(s, d); }
         if (pw(s, 'izanami') && hasRoom(onBoard(s), sides[s].max) && nth(s, 'iz', pw(s, 'izanami'))) { log.push({ e: 'hero', s }); C.raise(s, d); }
@@ -582,7 +584,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     for (const x of [a, t]) if (x.kw.regen && live(x)) C.heal(x, 2 * (sides[x.s].tier || 1));
     if (live(a) && has(a, 'afterAtt')) { C.trig(a); fx(a, 'afterAtt'); }
     // реликвия «Клык вампира»
-    if (on.rel && live(a)) { const k = relLv(a, 'r_fang'); if (k) { C.trig(a); C.buff(a, k, k); } }
+    if (on.rel && live(a)) { const k = 2 * relLv(a, 'r_fang'); if (k) { C.trig(a); C.buff(a, k, k); } }
     settle(s);
     // Неутомимый охотник: убив, сразу атакует снова
     if (flag(a, 'chain') && a.kc > 0 && live(a) && (depth || 0) < 6 && C.alive(1 - s).length) { if (a.g) C.buff(a, 5, 5); attack(a, (depth || 0) + 1); }
@@ -661,13 +663,15 @@ function runCombat(sideA, sideB, seed, quiet) {
       for (const t of nb) for (const k of l) C.give(t, k);
     }
     for (const m of C.alive(s)) {
-      const k = relLv(m, 'r_thief'), t = k && C.top(1 - s, (x) => x.atk);
-      if (!t || !(t.atk > 0)) continue;
-      const x = Math.min(Math.ceil(t.atk / 2), 10 * k);
-      C.trig(m);
-      log.push({ e: 'zap', f: m.u, s, t: t.u });
-      C.setAtk(t, t.atk - x);
-      C.buff(m, x, 0);
+      for (let k = relLv(m, 'r_thief'); k > 0; k--) {
+        const t = C.top(1 - s, (x) => x.atk);
+        if (!t || !(t.atk > 0)) break;
+        const x = Math.ceil(t.atk / 2);
+        C.trig(m);
+        log.push({ e: 'zap', f: m.u, s, t: t.u });
+        C.setAtk(t, t.atk - x);
+        C.buff(m, x, 0);
+      }
     }
     for (const m of C.alive(s)) for (let k = relLv(m, 'r_hook'); k > 0; k--) { const t = r.pick(C.alive(1 - s)); if (t && live(m)) { C.trig(m); C.rob(m, t); } }
     for (const m of C.alive(s)) {
@@ -744,11 +748,11 @@ function runCombat(sideA, sideB, seed, quiet) {
   const w = a0.length && !a1.length ? 0 : a1.length && !a0.length ? 1 : -1;
   const surv = w < 0 ? [] : (w === 0 ? a0 : a1);
   const dmg = w < 0 ? 0 : (sides[w].tier || 1) + sum(surv, (m) => CARD[m.id].tier);
-  // усиления, полученные в бою, остаются навсегда (в пределах keepOf)
+  // усиления, полученные в бою, остаются навсегда (доля keepOf, с округлением вверх)
   if (keeping) for (const s of [0, 1]) for (const u of Object.keys(keepOf[s])) {
     const x = got[s][u], n = keepOf[s][u];
     if (!x) continue;
-    const a = Math.max(0, Math.min(n, x.a)), h = Math.max(0, Math.min(n, x.h));
+    const a = Math.max(0, Math.ceil(n * x.a)), h = Math.max(0, Math.ceil(n * x.h));
     if (!a && !h) continue;
     const p = perm[s][u] || (perm[s][u] = { a: 0, h: 0 }), t = C.alive(s).find((m) => m.ou === +u);
     p.a += a; p.h += h;

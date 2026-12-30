@@ -333,7 +333,7 @@ console.log('Каменная кожа и Отдача:');
   { const b = m('dw_brawler', { atk: 5, hp: 200 }), r = runCombat(sd([b]), sd([dummy(4, 90), dummy(4, 90, { kw: kwm('taunt') }), dummy(4, 90)]), 1); const first = r.log.findIndex((e) => e.e === 'att' && e.u === b.u), second = r.log.findIndex((e, i) => i > first && e.e === 'att' && e.u === b.u), end = r.log.findIndex((e, i) => i > second && e.e === 'att'); eq(r.log.slice(second, end).filter((e) => e.e === 'hit' && e.u !== b.u).length, 3, 'Гном-рубака: атака с Отдачей достаётся и соседям цели'); }
   { const l = m('dw_lord', { atk: 1, hp: 200 }), r = runCombat(sd([l]), sd([dummy(5, 90)]), 1); ok(!ev(r, 'rec').some((e) => e.hit) && last(ev(r, 'rec')).n > 6, 'Хозяин горы: Отдача не тратится, а растёт'); }
   { const r = runCombat(sd([dummy(0, 90, { kw: kwm('stone') })], { perk: { sh: 0, a: 0, h: 0, dr: 0, rec: 1 } }), sd([dummy(9, 90)]), 1); eq(ev(r, 'rec')[0].n, 8, 'Дар «Недра»: Отдачи вдвое больше'); }
-  for (const id of ['dw_hardened', 'dw_deep']) for (const g of [0, 1]) { const x = m(id, { g, atk: 0, hp: 200 }), r = runCombat(sd([x]), sd([dummy(2, 40), dummy(2, 40), dummy(2, 40)]), 1); eq(r.perm[0][x.u], { a: 2 * T(id)[0] * (g + 1), h: 2 * T(id)[1] * (g + 1) }, `${CARD[id].name}${g ? ', золотой' : ''}: рост навсегда не больше двух раз за бой`); }
+  for (const id of ['dw_hardened', 'dw_deep']) for (const g of [0, 1]) { const x = m(id, { g, atk: 0, hp: 200 }), r = runCombat(sd([x]), sd([dummy(2, 40), dummy(2, 40), dummy(2, 40)]), 1); const k = ev(r, 'hit').filter((e) => e.u === x.u && e.d > 0).length; ok(k > 2, 'ударов больше двух'); eq(r.perm[0][x.u], { a: k * T(id)[0] * (g + 1), h: k * T(id)[1] * (g + 1) }, `${CARD[id].name}${g ? ', золотой' : ''}: растёт навсегда от каждой раны, без предела`); }
   { const w = m('rp_wallgnome', { atk: 0 }), s = () => dummy(0, 5, { kw: kwm('stone') }), r = runCombat(sd([w, s(), s(), dummy(0, 5)]), sd([dummy(0, 5)]), 1); eq(hpOf(r, w.u), CARD.rp_wallgnome.hp + 2, 'Гном-щитоносец: +1/+1 за каждое другое с Каменной кожей'); }
   { const a = m('dw_ancestor', { atk: 0, hp: 1 }), s = dummy(0, 90, { kw: kwm('stone') }), o = dummy(0, 90), r = runCombat(sd([a, s, o]), sd([dummy(9, 90)]), 1); ok(ev(r, 'buf').some((e) => e.u === s.u && e.hp >= 90) && ev(r, 'kw').some((e) => e.u === o.u && e.k === 'stone' && e.v === 1), 'Каменный пращур: у кого Каменная кожа — +2/+2, остальным — Каменная кожа'); }
 }
@@ -372,7 +372,7 @@ console.log('Обращение и полнолуние:');
   eq(ev(runCombat(sd([m('iw_pup', { atk: 3, hp: 3 })]), sd([dummy(4, 200)]), 1), 'beast').length, 0, 'Погиб сразу — не обратился');
   const q = runCombat(sd([m('iw_pup', { atk: 3, hp: 30 })], { moon: true }), sd([dummy(4, 200)]), 1); ok(ev(q, 'moon').length === 1 && q.log.findIndex((e) => e.e === 'beast') < q.log.findIndex((e) => e.e === 'att'), 'Полнолуние: бой начинает уже зверем');
   eq([1, 2, 3, 4, 5, 6].map((x) => E.moonIn(x)), [2, 1, 0, 2, 1, 0], 'Полнолуние — каждый третий ход');
-  { const h = m('iw_hound', { atk: 0, hp: 90 }), r = runCombat(sd([h, m('iw_pup', { hp: 50 }), m('iw_pup', { hp: 50 }), m('iw_pup', { hp: 50 })], { moon: true }), sd([dummy(0, 1)]), 1); eq(r.perm[0][h.u].a, 2, 'Лунная борзая: +1/+1 навсегда, не больше двух раз за бой'); }
+  { const h = m('iw_hound', { atk: 0, hp: 90 }), r = runCombat(sd([h, m('iw_pup', { hp: 50 }), m('iw_pup', { hp: 50 }), m('iw_pup', { hp: 50 })], { moon: true }), sd([dummy(0, 1)]), 1); eq(r.perm[0][h.u].a, 3, 'Лунная борзая: +1/+1 навсегда за каждого обратившегося'); }
   { const o = dummy(0, 90), ho = m('iw_howler', { atk: 0, hp: 90 }), r = runCombat(sd([ho, m('iw_pup', { hp: 50 }), o], { moon: true }), sd([dummy(0, 1)]), 1); ok(atkOf(r, ho.u) === 1 && atkOf(r, o.u) == null, 'Волк-ревун: Оборотни +1 к атаке, остальные — нет'); }
   { const l = m('iw_packlead', { atk: 1, hp: 50 }), n = m('iw_pup', { atk: 1, hp: 50 }), far = m('iw_pup', { atk: 1, hp: 50 }); let good = 0; for (let s = 1; s < 30; s++) { const r = runCombat(sd([l, n, dummy(0, 50), far]), sd([dummy(1, 500)]), s), bs = ev(r, 'beast').map((e) => e.u); if (bs[0] === l.u && bs[1] === n.u) good++; } ok(good > 0, 'Вожак своры: обратился — обращаются и соседи'); }
   { const l = [m('iw_pup', { hp: 9 }), m('iw_pup', { hp: 9 }), m('iw_pup', { hp: 9 })], r = runCombat(sd(l.concat(m('iw_grey', { atk: 0 }))), sd([dummy(0, 90)]), 1), bi = r.log.findIndex((e) => e.e === 'att'); eq(r.log.slice(0, bi).filter((e) => e.e === 'beast').map((e) => e.u), [l[0].u, l[1].u], 'Седой вожак: два крайних левых с Обращением — сразу звери'); }
@@ -395,10 +395,10 @@ console.log('Вампиризм:');
   const heal1 = (l, foe, o) => { const r = runCombat(sd(l, o), sd([foe || dummy(1, 300)]), 1); return ev(r, 'heal').find((e) => e.u === l[0].u); };
   eq([heal1([m('va_fledgling', { atk: 6, hp: 20 }), m('va_queen', { atk: 0, hp: 500 })], dummy(0, 300)).n, heal1([m('va_fledgling', { atk: 6, hp: 20 })], dummy(0, 300), { perk: { sh: 0, a: 0, h: 0, dr: 0, leech: 1 } }).n], [12, 12], 'Королева ночи и Дар «Вечная ночь»: вдвое больше здоровья');
   eq(heal1([dummy(6, 20), m('va_first', { atk: 0, hp: 500 })], dummy(0, 300)).n, 6, 'Прародитель: Вампиризм у всех ваших');
-  { const a = m('va_fledgling', { atk: 40, hp: 20 }), r = runCombat(sd([a, m('va_ball', { atk: 0, hp: 500 })]), sd([dummy(0, 300)]), 1); eq(r.perm[0][a.u], { a: 0, h: T('va_ball')[0] }, 'Хозяйка бала: лишнее здоровье остаётся навсегда, но не больше 10 за бой'); }
+  { const a = m('va_fledgling', { atk: 40, hp: 20 }), r = runCombat(sd([a, m('va_ball', { atk: 0, hp: 500 })]), sd([dummy(0, 300)]), 1); const ov = ev(r, 'heal').filter((e) => e.u === a.u).map((e) => e.ov); eq(r.perm[0][a.u], { a: 0, h: ov.reduce((n, x) => n + Math.ceil(x / 2), 0) }, 'Хозяйка бала: половина лишнего здоровья остаётся навсегда'); }
   { const b = m('va_bat', { atk: 0, hp: 50 }), c = m('va_count', { atk: 0, hp: 50 }), a = m('va_fledgling', { atk: 6, hp: 20 }), r = runCombat(sd([a, b, c]), sd([dummy(0, 9)]), 1); eq([hpOf(r, b.u), hpOf(r, c.u)], [52, 62], 'Летучая мышь +1/+1, Ночной граф — столько же здоровья (два лечения по 6)'); }
   { const c = m('va_countess', { atk: 5, hp: 20 }), r = runCombat(sd([c]), sd([dummy(0, 300)]), 1); eq(r.perm[0][c.u], { a: T('va_countess')[0], h: T('va_countess')[1] }, 'Юная графиня: навсегда — один раз за бой'); }
-  { const r = runCombat(sd([m('va_cup', { atk: 0, hp: 90 }), m('va_fledgling', { atk: 9, hp: 9 })], { miss: 9 }), sd([dummy(0, 90)]), 1); eq(r.heal[0], 2, 'Виночерпий: герой +1 здоровье, до двух раз за бой'); }
+  { const r = runCombat(sd([m('va_cup', { atk: 0, hp: 90 }), m('va_fledgling', { atk: 9, hp: 9 })], { miss: 9 }), sd([dummy(0, 90)]), 1); eq(r.heal[0], 1, 'Виночерпий: герой +1 здоровье за каждое существо — один раз за бой'); const r2 = runCombat(sd([m('va_cup', { atk: 0, hp: 90, g: 1 }), m('va_fledgling', { atk: 9, hp: 9 }), m('va_fledgling', { atk: 9, hp: 9 })], { miss: 9 }), sd([dummy(0, 90)]), 1); eq(r2.heal[0], 4, 'Золотой Виночерпий: по 2 здоровья за каждого'); }
   { const s = m('va_servant', { hp: 1 }), v2 = m('va_fledgling', { atk: 0, hp: 90 }), r = runCombat(sd([s, v2]), sd([dummy(9, 90)]), 1); eq(r.perm[0][v2.u], { a: 1, h: 1 }, 'Слуга в чёрном: Посмертие — Вампир навсегда +1/+1'); }
   { const r = runCombat(sd([m('va_coffin', { atk: 0, hp: 1 })]), sd([dummy(9, 90)]), 1), t = ev(r, 'sum')[0]; ok(t.m.id === 'tk_vamp' && t.m.atk === 5 && t.m.kw.leech, 'Бархатный гроб: Разбуженный вампир 5/5 с Вампиризмом'); }
   { const a = m('va_singer', { atk: 0, hp: 90 }), r = runCombat(sd([a, m('va_fledgling', { atk: 3, hp: 9 })]), sd([dummy(0, 3)]), 1); eq(atkOf(r, a.u), 1, 'Ночная певица: Вампиры +1 к атаке за каждое лечение'); }
@@ -474,7 +474,7 @@ console.log('Боевые свитки:');
   { const t = dummy(50, 90), { r } = rd('sc_frog', [dummy(0, 9), t]); ok(ev(r, 'xf').some((e) => e.u === t.u && e.m.id === 'tk_frog' && e.m.atk === 1 && e.m.hp === 1), 'Свиток жабы: самый сильный враг — Жаба 1/1'); }
   { const { r } = rd('sc_fire', [dummy(0, 90)], { with: [m('ce_crow', { atk: 0 })] }); eq(ev(r, 'read').length, 2, 'Боевой маг: свиток читается ещё раз'); }
   { const b = m('ce_bramble', { atk: 0 }), { r } = rd('sc_fire', [dummy(0, 90)], { with: [b] }); eq(r.perm[0][b.u], { a: 1, h: 1 }, 'Терновый дух: навсегда +1/+1 за прочитанный свиток'); }
-  { const f = m('ce_firemage', { atk: 0 }), t = dummy(0, 90), r = runCombat(sd([f], { casts: 33 }), sd([dummy(0, 9), t]), 1); ok(ev(r, 'hit')[0].u === t.u && ev(r, 'hit')[0].d === 20, 'Огненный маг: урон — число заклинаний, не больше 20'); }
+  { const f = m('ce_firemage', { atk: 0 }), t = dummy(0, 90), r = runCombat(sd([f], { casts: 33 }), sd([dummy(0, 9), t]), 1); ok(ev(r, 'hit')[0].u === t.u && ev(r, 'hit')[0].d === 33, 'Огненный маг: урон — число заклинаний'); }
   const { G, P } = soloT(4305); const reset = () => { P.board = []; P.hand = []; P.shop = []; P.perks = []; P.casts = 0; P.castN = 0; };
   const give = (id) => { const it = { u: G.uid++, id, sp: 1 }; P.hand.push(it); return it; };
   { reset(); const x = put(G, P, 't_guard', 0), a = give('sc_fire'), b = give('sc_ward'), c = give('sc_ward'); act(G, 0, { t: 'play', u: a.u, tg: x.u }); act(G, 0, { t: 'play', u: b.u, tg: x.u }); const no = act(G, 0, { t: 'play', u: c.u, tg: x.u }); ok(x.sc.join() === 'sc_fire,sc_ward' && !no.ok, 'Свитков на существе — не больше двух'); for (const p of G.players) p.ready = true; resolveRound(G); ok(!x.sc || !x.sc.length, 'Прочитанные свитки сгорают'); }
@@ -496,7 +496,7 @@ console.log('Вещи и комплекты:');
   { const k = dummy(5, 90, { eq: ['it_sword', 'it_mail', 'it_banner'].map((id) => ({ id })) }), r = runCombat(sd([k]), sd([dummy(0, 9), dummy(0, 9, { kw: kwm('taunt') }), dummy(0, 9)]), 1), i = r.log.findIndex((e) => e.e === 'att'), j = r.log.findIndex((e, z) => z > i && e.e === 'att'); eq(r.log.slice(i, j).filter((e) => e.e === 'hit' && e.d === 5).length, 3, 'Рыцарский комплект: бьёт и соседей цели'); }
   { const k = dummy(50, 90, { eq: [{ id: 'it_dagger' }, { id: 'it_cloak' }] }), r = runCombat(sd([k]), sd([dummy(0, 9), dummy(0, 9)]), 1); ok(ev(r, 'kw').some((e) => e.u === k.u && e.k === 'stealth' && e.v === 1), 'Комплект тени: убил — снова Скрытность'); }
   { const k = dummy(0, 90, { kw: kwm('shield'), eq: [{ id: 'it_amulet' }, { id: 'it_spiked' }] }), r = runCombat(sd([k]), sd([dummy(5, 90)]), 1); eq(ev(r, 'kw').filter((e) => e.u === k.u && e.k === 'shield').map((e) => e.v), [0, 1, 0], 'Комплект стража: Щит возвращается один раз за бой'); }
-  { reset(); const y = put(G, P, 't_guard', 0), z = put(G, P, 'mg_tailor', 0), f = put(G, P, 'mg_fighter', 0), g0 = P.gold; put(G, P, 'mg_dealer', 0); wear(y, 'it_mail'); eq([y.atk - 2, P.gold - g0], [2, 1], 'Портной: ещё +2/+2; Продавец доспехов: 1 золотой'); void z; const fa = f.atk; wear(f, 'it_mail'); eq(f.atk - fa, 5, 'Гильдейский боец: на него — ещё +3/+3 (и +2/+2 Портного)'); wear(f, 'it_mail'); eq(P.gold - g0, 2, 'Продавец доспехов: не больше 2 золотых за ход'); }
+  { reset(); const y = put(G, P, 't_guard', 0), z = put(G, P, 'mg_tailor', 0), f = put(G, P, 'mg_fighter', 0), g0 = P.gold; put(G, P, 'mg_dealer', 0); wear(y, 'it_mail'); eq([y.atk - 2, P.gold - g0], [2, 1], 'Портной: ещё +2/+2; Продавец доспехов: 1 золотой'); void z; const fa = f.atk; wear(f, 'it_mail'); eq(f.atk - fa, 5, 'Гильдейский боец: на него — ещё +3/+3 (и +2/+2 Портного)'); wear(f, 'it_mail'); eq(P.gold - g0, 3, 'Продавец доспехов: золотой за каждую вещь'); }
   { reset(); const y = put(G, P, 't_guard', 0), g = put(G, P, 'mg_great', 0); wear(y, 'it_sword'); ok(E.eqN(g) === 1 && g.atk === CARD.mg_great.atk + 3, 'Великий мастер: копия вещи — соседям'); }
   { reset(); const y = put(G, P, 't_guard', 0); wear(y, 'it_sword'); wear(y, 'it_cloak'); const c = put(G, P, 'rp_copyist', 0, P.hand); act(G, 0, { t: 'play', u: c.u }); eq(E.eqN(c), 2, 'Мастер-подражатель: копии вещей'); const e = put(G, P, 'mg_elder', 0, P.hand), b0 = y.atk; act(G, 0, { t: 'play', u: e.u }); ok(y.eq.filter((q) => q.lv).length === 1 && y.atk === b0 + 3, 'Старшина гильдии: одна вещь на каждом — отличная'); }
   { reset(); const s = put(G, P, 'mg_bladesmith', 0, P.hand); act(G, 0, { t: 'play', u: s.u }); ok(P.disc && P.disc.length === 3 && P.disc.every((q) => q.sp && E.ITEM[q.id]) && P.discT === 'вещь', 'Оружейница: Раскопки — три вещи на выбор'); const id = P.disc[1].id; act(G, 0, { t: 'pick', u: P.disc[1].u }); ok(P.hand[0].id === id && P.disc, 'Выбранная вещь — в руку, и вторые Раскопки'); act(G, 0, { t: 'pick', u: P.disc[0].u }); ok(!P.disc && P.hand.length === 2, 'Две вещи'); }
@@ -508,19 +508,19 @@ console.log('Вещи и комплекты:');
 { // «Версия 45»: простые вещи растут с таверной, у новых — свои приёмы
   const { G, P } = soloT(4545); const reset = () => { P.board = []; P.hand = []; P.shop = []; P.perks = []; }, wear = (x, id) => { E.equipItem(G, P, x, id, null); return x; };
   reset(); P.tier = 5; { const x = put(G, P, 't_guard', 0), a = x.atk, h = x.hp; wear(x, 'it_sword'); wear(x, 'it_mail'); wear(x, 'it_banner'); eq([x.atk - a, x.hp - h], [8, 14], 'Меч, Кольчуга и Знамя на 5-й таверне: +7, +8, +1/+6'); }
-  { reset(); const g0 = P.gold, l = [0, 1, 2].map(() => wear(put(G, P, 't_guard', 0), 'it_purse')); void l; P.fxl = []; E.purseGold(G, P); eq([P.gold - g0, P.fxl.filter((x) => x.k === 'gold').length], [2, 2], 'Кошель: 1 золотой в начале хода, со всех — не больше 2'); }
+  { reset(); const g0 = P.gold, l = [0, 1, 2].map(() => wear(put(G, P, 't_guard', 0), 'it_purse')); void l; P.fxl = []; E.purseGold(G, P); eq([P.gold - g0, P.fxl.filter((x) => x.k === 'gold').length], [3, 3], 'Кошель: 1 золотой в начале хода с каждого'); }
   const it = (...l) => ({ eq: l.map((id) => ({ id })) });
   { const x = dummy(6, 90, Object.assign(it('it_cloak'), { kw: kwm('stealth') })), r = runCombat(sd([x]), sd([dummy(0, 90)]), 1); eq(ev(r, 'hit').slice(0, 2).map((e) => e.d), [12, 6], 'Плащ: удар из Скрытности вдвое сильнее, дальше — обычный'); }
   { const x = dummy(6, 90, it('it_hammer')), t = dummy(0, 90, { kw: kwm('shield') }), r = runCombat(sd([x]), sd([t]), 1); eq([ev(r, 'kw')[0].v, ev(r, 'hit')[0].d], [0, 6], 'Осадный молот: Щит снят, и урон нанесён'); const p = runCombat(sd([dummy(0, 90)]), sd([dummy(6, 90, it('it_hammer'))]), 1); ok(ev(p, 'hit')[0].d === 6, 'Осадный молот: без Щита бьёт один раз'); }
   { const x = dummy(1, 1, { eq: [{ id: 'it_ring', a: 1, h: 2 }, { id: 'it_sword', a: 7, h: 0 }, { id: 'it_amulet', a: 0, h: 1 }], kw: kwm('taunt') }), y = dummy(3, 90), r = runCombat(sd([x, y, dummy(0, 5)]), sd([dummy(5, 200)]), 3), h = ev(r, 'heir'); ok(h.length === 1 && h[0].t === y.u && h[0].l.map((e) => e.id).join() === 'it_sword,it_amulet' && ev(r, 'buf').some((e) => e.u === y.u && e.atk === 10) && ev(r, 'kw').some((e) => e.u === y.u && e.k === 'shield' && e.v), 'Перстень: вещи погибшего — самому сильному, сам перстень пропадает'); }
-  { const x = dummy(50, 900, it('it_hammer', 'it_purse')), r = runCombat(sd([x]), sd([1, 2, 3, 4, 5].map(() => dummy(1, 5))), 1); eq([r.loot[0], E.setsOf(x).map((s) => s.id)], [3, ['toll']], 'Комплект сборщика: золото за убитых, не больше 3'); }
+  { const x = dummy(50, 900, it('it_hammer', 'it_purse')), r = runCombat(sd([x]), sd([1, 2, 3, 4, 5].map(() => dummy(1, 5))), 1); eq([r.loot[0], E.setsOf(x).map((s) => s.id)], [5, ['toll']], 'Комплект сборщика: золото за каждого убитого'); }
   { const t = dummy(20, 90, { eq: [{ id: 'it_sword', a: 9, h: 0, lv: 0 }] }), a = m('rb_lookout'), r = runCombat(sd([dummy(0, 1)], { hand: [a] }), sd([t]), 1); ok(ev(r, 'steal').length === 1 && ev(r, 'buf').some((e) => e.u === t.u && e.atk === 11), 'Кража: у вещи забирают столько, сколько она дала'); }
 }
 { // журнал таверны — только то, что случилось: по нему экран меняет числа (fxHold)
   const { G, P } = soloT(4546); P.board = []; P.hand = []; P.shop = []; P.perks = []; P.fxl = []; const x = put(G, P, 't_guard', 0), R = E.recruitCtx(G, P, 'hero');
   R.buff(x, 0, 0); x.kw.shield = 1; R.give(x, 'shield'); eq(P.fxl.length, 0, 'Пустое усиление и свойство, которое уже есть, в журнал не пишутся');
   P.hp = 30; R.heal(2); R.heal(2); eq(P.fxl.map((e) => e.k), ['full'], 'Здоровье полное — одна запись «full»');
-  P.hp = 20; P.fxl = []; const w = put(G, P, 'dd_bloodwitch', 0); for (let i = 0; i < 4; i++) { const v = put(G, P, 't_guard', 0); R.sacrifice(v); } eq([P.hp, P.fxl.filter((e) => e.k === 'hheal').length, P.fxl.filter((e) => e.k === 'cap' && e.t === w.u).length], [22, 2, 1], 'Кровавая ведьма: +1 дважды за ход, потом — «предел»');
+  P.hp = 20; P.fxl = []; const w = put(G, P, 'dd_bloodwitch', 0); for (let i = 0; i < 4; i++) { const v = put(G, P, 't_guard', 0); R.sacrifice(v); } eq([P.hp, P.fxl.filter((e) => e.k === 'hheal').length], [24, 4], 'Кровавая ведьма: +1 за каждую жертву'); void w; void (0);
 }
 console.log('Поглощение и дыхание:');
 {
@@ -556,7 +556,7 @@ console.log('Двойные и Наёмники:');
   { const r = runCombat(sd([m('dd_silver', { atk: 0 }), dummy(3, 9, { eq: [{ id: 'it_sword' }] })]), sd([dummy(0, 30)]), 1); ok(ev(r, 'heal').some((e) => e.lc), 'Кровавый ювелир: существа с вещами — с Вампиризмом'); }
   { const a = m('dd_ambwolf'), r = runCombat(sd([dummy(0, 1)], { hand: [a] }), sd([dummy(9, 900)]), 1); eq(ev(r, 'beast')[0].u, a.u, 'Волк из чащи: выходя из Засады, обращается'); }
   { const { G, P } = soloT(4308); P.board = []; P.hand = []; P.shop = [E.mkMinion(G, 'ne_kraken', 0)]; G.pool.ne_kraken--; const w = put(G, P, 'dd_bonewyrm', 0, P.hand); act(G, 0, { t: 'play', u: w.u }); ok(P.grave.includes('ne_kraken') && w.fed, 'Костяной змей: съеденное — на Кладбище'); const h = P.hp; const s = put(G, P, 'dd_scarlet', 0, P.hand); act(G, 0, { t: 'play', u: s.u }); ok(P.hp === h - 2 && P.hand.some((x) => x.sp), 'Алый чародей: −2 здоровья и заклинание'); }
-  { const { G, P } = soloT(4309); P.board = []; P.hand = []; const f = put(G, P, 'dd_forgedrake', 0), g = put(G, P, 'pe_ghoul', 0); void f; P.shop = ['ne_kraken', 'ne_merchant'].map((id) => { G.pool[id]--; return E.mkMinion(G, id, 0); }); P.lateN = 0; E.recruitCtx(G, P, g.u).consume(g); E.recruitCtx(G, P, g.u).consume(g); eq(P.hand.filter((x) => x.sp).length, 1, 'Дракон-кузнец: одна вещь за ход'); }
+  { const { G, P } = soloT(4309); P.board = []; P.hand = []; const f = put(G, P, 'dd_forgedrake', 0), g = put(G, P, 'pe_ghoul', 0); void f; P.shop = ['ne_kraken', 'ne_merchant'].map((id) => { G.pool[id]--; return E.mkMinion(G, id, 0); }); P.lateN = 0; E.recruitCtx(G, P, g.u).consume(g); E.recruitCtx(G, P, g.u).consume(g); eq(P.hand.filter((x) => x.sp).length, 2, 'Дракон-кузнец: вещь за каждое поглощение'); }
   const db = m('ne_double', { g: 1, atk: 14, hp: 14 }), r1 = runCombat(sd([db]), sd([dummy(20, 20)]), 1); ok(ev(r1, 'xf').length === 1 && ev(r1, 'buf').some((e) => e.u === db.u && e.atk === 27 && e.hp === 27), 'Золотой Двойник: копия один раз и ещё +7/+7');
 }
 // каждое существо: выставить, продать, сыграть бой — без ошибок, пул сходится
@@ -672,7 +672,7 @@ console.log('Силы сорока героев:');
   { const a = D(0, 9), r = runCombat(hs('grimbold', 0, [a, D(0, 9)]), sd([D(0, 9)]), 1); eq(ev(r, 'kw').filter((e) => e.k === 'stone').map((e) => e.u), [a.u], 'Гримбольд: Каменная кожа крайнему левому'); }
   { const r = runCombat(hs('grimbold', 1, [D(0, 9, { kw: kwm('stone') }), D(0, 9)]), sd([D(0, 9)]), 1); eq(ev(r, 'rec')[0].n, 3, 'Гримбольд 2: Отдача — по 1 за уровень таверны'); }
   { const x = H('torvald'); x.P.gold = 20; const c = E.upCost(x.P, x.G); act(x.G, 0, { t: 'up' }); eq(x.P.gold, 20 - c + 2, 'Торвальд: +2 золотых за улучшение'); }
-  { const x = H('torvald', 1); x.P.gold = 9; next(x); eq(x.P.gold - x.P.maxGold, 4, 'Торвальд 2: до 4 золотых — на следующий ход'); }
+  { const x = H('torvald', 1); x.P.gold = 9; next(x); eq(x.P.gold - x.P.maxGold, 9, 'Торвальд 2: всё неистраченное золото — на следующий ход'); }
   { const r = runCombat(hs('brigitta', 0, [D(0, 9)]), sd([D(3, 90)]), 1), w = ev(r, 'sum')[0]; ok(w.m.id === 'tk_wall' && w.m.hp === 15 && w.m.kw.taunt && w.i === 0, 'Бригитта: стена слева, 5 здоровья за уровень'); }
   { const r = runCombat(hs('brigitta', 1, [D(0, 90)]), sd([D(3, 90)]), 1); eq(ev(r, 'miss').length, 2, 'Бригитта 2: первые две атаки противника — мимо'); }
   // --- Гильдия
@@ -1066,7 +1066,7 @@ console.log('Аудит карт (22.12.2026):');
   // тексты золотых: «ещё раз» — только там, где это что-то даёт
   void sd;
   for (const id of ['ne_briar', 'nv_jarl', 'iw_wolfking', 'az_mistress']) ok(!/ещё раз/.test(E.cardText(id, 1)), `${CARD[id].name}, золотой: без «срабатывает ещё раз»`);
-  ok(/до 10/.test(E.cardText('mg_treasurer', 1)) && /сразу три/.test(E.cardText('az_mictlan', 1)), 'Золотые Хранитель казны и Чернокнижник — верные числа');
+  ok(/ещё 3 золотых/.test(E.cardText('mg_treasurer', 1)) && /сразу три/.test(E.cardText('az_mictlan', 1)), 'Золотые Хранитель казны и Чернокнижник — верные числа');
   // таверна
   const { G, P } = soloT(12700, 'hercules');
   const R = E.recruitCtx(G, P, null);
@@ -1075,7 +1075,7 @@ console.log('Аудит карт (22.12.2026):');
   put(G, P, 'mg_dealer', 0); put(G, P, 'mg_dealer', 0);
   const g0 = P.gold;
   for (let i = 0; i < 3; i++) { const it = R.forge('it_mail'); act(G, 0, { t: 'play', u: it.u, tg: P.board[0].u }); }
-  eq(P.gold - g0, 4, 'Два Продавца доспехов: каждый до 2 золотых за ход');
+  eq(P.gold - g0, 6, 'Два Продавца доспехов: каждый по золотому за каждую вещь');
   // «Продать · +N» — столько, сколько даст движок
   clean();
   P.perks = ['p_sell']; P.sold = 0;
@@ -1234,7 +1234,7 @@ console.log('Версия 44: Дары, Подвиги, реликвии, зна
   T(22006, [], (G, P) => { const a = put(G, P, 'ne_kraken', 0); E.grantPerk(G, P, 'p_twin'); ok(P.hand.length === 1 && P.hand[0].id === 'ne_kraken' && !P.hand[0].g, 'Брат-близнец: обычная копия крайнего левого'); void a; });
   T(22007, [], (G, P) => { put(G, P, 't_guard', 0); E.grantPerk(G, P, 'g_relic'); ok(P.choice && P.choice.k === 'relic' && P.choice.lv === 3 && P.choice.opts.length === 3 && act(G, 0, { t: 'choose', i: 0 }).ok && P.relq.length === 1 && act(G, 0, { t: 'relic', u: P.board[0].u }).ok && P.board[0].rel[0].lv === 3, 'Сокровище предков: выбрали и надели великую реликвию'); });
   T(22008, ['p_spfree'], (G, P) => { P.spFree = 1; P.gold = 0; const u = G.uid++; P.shop.push({ u, id: 'sp_coin' in E.SPELL ? 'sp_coin' : E.SPELL_LIST.find((x) => x.cost > 0 && !x.item && !x.hid).id, sp: 1 }); const v = viewFor(G, 0).me.spCost[u]; ok(v === 0 && act(G, 0, { t: 'buy', u }).ok && P.gold === 0 && !P.spFree, 'Ученик чародея: первое заклинание бесплатно, дальше — за деньги'); });
-  T(22009, ['p_save'], (G, P) => { put(G, P, 't_guard', 0); P.gold = 5; P.board[0].hp = 500; next(G); eq(P.gold - P.maxGold, 3, 'Глиняная копилка: 3 золотых перешли'); });
+  T(22009, ['p_save'], (G, P) => { put(G, P, 't_guard', 0); P.gold = 5; P.board[0].hp = 500; next(G); eq(P.gold - P.maxGold, 5, 'Глиняная копилка: всё неистраченное перешло'); });
   T(22010, ['g_door'], (G, P) => { let k = 0; P.tier = 3; for (let i = 0; i < 20; i++) { E.rollShop(G, P, true); if (P.shop.some((x) => !x.sp && CARD[x.id].tier === 4)) k++; } eq(k, 20, 'Задняя дверь: в каждой витрине существо уровнем выше'); });
   T(22011, ['g_will'], (G, P) => { const a = put(G, P, 't_guard', 0), b = put(G, P, 'ne_kraken', 0); b.atk += 7; b.hp += 5; const a0 = a.atk, h0 = a.hp; act(G, 0, { t: 'sell', u: b.u }); eq([a.atk - a0, a.hp - h0], [7, 5], 'Наследство: усиления проданного — крайнему левому'); });
   T(22012, ['g_trip'], (G, P) => { const a = put(G, P, 't_guard', 0), a0 = a.atk; for (let i = 0; i < 3; i++) put(G, P, 'ne_kraken', 0, P.hand); E.checkTriple(G, P); eq(a.atk - a0, 4, 'Праздник мастеров: собрали золотое — всем +4/+4'); });
@@ -1267,13 +1267,14 @@ console.log('Версия 44: Дары, Подвиги, реликвии, зна
   {
     // усиления, полученные в бою
     const v = m('ne_veteran', { hp: 500 }), r = runCombat(sd([v]), sd([dummy(1, 60)]), 2), p = r.perm[0][v.u];
-    eq(p, { a: 5, h: 5 }, 'Закалённый ветеран: сохраняет не больше +5/+5');
-    const vg = m('ne_veteran', { hp: 500, g: 1 }), rg = runCombat(sd([vg]), sd([dummy(1, 160)]), 2); eq(rg.perm[0][vg.u], { a: 10, h: 10 }, 'Золотой ветеран: до +10/+10');
+    const at = (x, u) => ev(x, 'att').filter((e) => e.u === u).length, k1 = at(r, v.u); ok(k1 > 5, 'атак больше пяти'); eq(p, { a: k1, h: k1 }, 'Закалённый ветеран: сохраняет всё, что набрал в бою');
+    const vg = m('ne_veteran', { hp: 500, g: 1 }), rg = runCombat(sd([vg]), sd([dummy(1, 160)]), 2); eq(rg.perm[0][vg.u].a, 2 * at(rg, vg.u), 'Золотой ветеран: вдвое быстрее');
     const x = dummy(1, 99), c = m('ne_chron', { atk: 0 }), ar = m('ne_veteran', { hp: 300 }), r2 = runCombat(sd([ar, c, x]), sd([dummy(0, 900)]), 2);
-    eq(r2.perm[0][ar.u], { a: 8, h: 8 }, 'Ветеран и Летописец: пределы складываются'); ok(!r2.perm[0][x.u], 'Летописец: кто не усилился — без прибавки');
+    eq(r2.perm[0][ar.u].a, at(r2, ar.u), 'Ветеран и Летописец: больше, чем набрал, не остаётся'); ok(!r2.perm[0][x.u], 'Летописец: кто не усилился — без прибавки');
+    for (const [g, k] of [[0, 0.5], [1, 1]]) { const f = dummy(1, 300, { rel: [{ id: 'r_fang', lv: 1 }] }), q = runCombat(sd([f, m('ne_chron', { atk: 0, hp: 900, g })]), sd([dummy(1, 90)]), 2); eq(q.perm[0][f.u].a, Math.ceil(k * 2 * at(q, f.u)), g ? 'Золотой Летописец: остаётся всё' : 'Летописец: остаётся половина усилений'); }
     const y = dummy(5, 99), r3 = runCombat(sd([y], { perk: { mem: 4, slay: 1 } }), sd([dummy(0, 1), dummy(0, 1), dummy(0, 1)]), 2);
     eq(r3.perm[0][y.u], { a: 3, h: 3 }, 'Боевой клич: +1/+1 навсегда за убийство, с «Памятью клинка» дважды не считается');
-    const z = m('ne_veteran', { atk: 1, hp: 1 }), r4 = runCombat(sd([z]), sd([dummy(9, 90)]), 1); ok(!r4.perm[0][z.u] || r4.perm[0][z.u].a <= 5, 'Ветеран погиб — без ошибок');
+    const z = m('ne_veteran', { atk: 1, hp: 1 }), r4 = runCombat(sd([z]), sd([dummy(9, 90)]), 1); ok(!r4.perm[0][z.u] || r4.perm[0][z.u].a <= 1, 'Ветеран погиб — без ошибок');
   }
   {
     const first = (pa, pb, s) => runCombat(sd([dummy(3, 9)], { perk: pa }), sd([dummy(3, 9), dummy(3, 9)], { perk: pb }), s);
@@ -1285,14 +1286,15 @@ console.log('Версия 44: Дары, Подвиги, реликвии, зна
   }
   {
     // реликвии
+    const at6 = (x, u) => ev(x, 'att').filter((e) => e.u === u).length;
     const w = (id, lv) => ({ rel: [{ id, lv }] });
     const b = dummy(9, 99, w('r_banner', 2)), n = dummy(0, 99), r = runCombat(sd([b, n]), sd([dummy(0, 1)]), 1); eq([r.perm[0][b.u], r.perm[0][n.u]], [{ a: 2, h: 2 }, { a: 2, h: 2 }], 'Боевое знамя: за убийство ему и соседу навсегда');
-    const t = dummy(1, 99, w('r_thief', 1)), r1 = runCombat(sd([t]), sd([dummy(3, 9), dummy(30, 9)]), 1); eq(ev(r1, 'buf')[0].atk, 20, 'Перчатка вора: половина наибольшей атаки, не больше 10');
-    const s = dummy(1, 99, w('r_skull', 1)), r2 = runCombat(sd([dummy(0, 1), dummy(0, 1), dummy(0, 1), dummy(0, 1), s]), sd([dummy(9, 200)]), 1); eq((r2.perm[0][s.u] || {}).a, 3, 'Череп предка: навсегда, три раза за бой');
+    const t = dummy(1, 99, w('r_thief', 1)), r1 = runCombat(sd([t]), sd([dummy(3, 9), dummy(30, 9)]), 1); eq(ev(r1, 'buf')[0].atk, 15, 'Перчатка вора: половина наибольшей атаки');
+    const s = dummy(1, 99, w('r_skull', 1)), r2 = runCombat(sd([dummy(0, 1), dummy(0, 1), dummy(0, 1), dummy(0, 1), s]), sd([dummy(9, 200)]), 1); eq((r2.perm[0][s.u] || {}).a, 4, 'Череп предка: навсегда, за каждого погибшего');
     const c = dummy(1, 9, w('r_crownw', 2)), r3 = runCombat(sd([c, dummy(0, 5), dummy(0, 5)]), sd([dummy(0, 5)]), 1); eq(ev(r3, 'buf')[0].atk, 5, 'Корона полководца: +2/+2 за каждое другое');
     const o = dummy(1, 9, w('r_boots', 1)), r4 = runCombat(sd([dummy(1, 9), o]), sd([dummy(1, 9), dummy(1, 9), dummy(1, 9)]), 1); eq(ev(r4, 'att')[0].u, o.u, 'Сапоги гонца: атакует раньше всех');
     const h = dummy(1, 9, Object.assign(w('r_chain', 1), { kw: { shield: 1, wind: 1 } })), g = dummy(1, 9), r5 = runCombat(sd([h, g]), sd([dummy(1, 9)]), 1); ok(['shield', 'wind'].every((k) => ev(r5, 'kw').some((e) => e.u === g.u && e.k === k && e.v)), 'Цепь побратимов: соседу — те же свойства');
-    const bk = m('ne_veteran', Object.assign({ hp: 500 }, w('r_book', 2))), r6 = runCombat(sd([bk]), sd([dummy(1, 900)]), 2); eq(r6.perm[0][bk.u], { a: 13, h: 13 }, 'Летопись битв: предел +8/+8 складывается с Ветераном');
+    const bk = m('ne_veteran', Object.assign({ hp: 500 }, w('r_book', 2))), r6 = runCombat(sd([bk]), sd([dummy(1, 900)]), 2); eq(r6.perm[0][bk.u].a, at6(r6, bk.u), 'Летопись битв и Ветеран: дважды не считается'); const bq = dummy(1, 500, { rel: [{ id: 'r_book', lv: 1 }, { id: 'r_fang', lv: 1 }] }), r7 = runCombat(sd([bq]), sd([dummy(1, 60)]), 2); eq(r7.perm[0][bq.u].a, 2 * at6(r7, bq.u), 'Летопись битв: остаётся всё набранное');
   }
   T(22020, [], (G, P) => {
     const a = put(G, P, 't_guard', 0), b = put(G, P, 't_guard', 0); a.rel = [{ id: 'r_totem', lv: 2 }, { id: 'r_quill', lv: 1 }]; b.rel = [{ id: 'r_loot', lv: 1 }];
