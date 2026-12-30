@@ -1578,6 +1578,6 @@ function viewFor(G, pid) {
       // модуль (видно у соперников по нажатию на героя): Дары и Подвиг; реликвии — на столе в boards
       ...(G.mods ? { grow: p.grow || null, perks: p.perks || [], quest: p.quest ? { id: p.quest.id, n: p.quest.n, need: p.quest.need, r: p.quest.r, done: p.quest.done, d: p.quest.d || 0, g: p.quest.g || 0 } : null } : {}) })),
     boards: G.boards,
-    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, full: f.full || 0, pre: f.pre || null, log: f.log, ghost: f.ghost, side: f.a === pid ? 0 : 1, heal: f.heal || null, saved: f.saved == null ? null : f.saved } : null,
+    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, full: f.full || 0, pre: f.pre || null, log: f.log, ghost: f.ghost, life: f.life || 0, side: f.a === pid ? 0 : 1, heal: f.heal || null, saved: f.saved == null ? null : f.saved } : null,
   };
 }

@@ -63,6 +63,7 @@ function startSolo() {
 // убираем при запуске молча, рейтинг за них не меняется
 function dropOldGames() {
   const old = (G) => !!G && (G.v || 1) < GAME_V;
+  if (old(store.get('trek', null))) store.del('trek');
   if (old(store.get('solo', null))) store.del('solo');
   const net = store.get('net', null);
   if (net && (old(net.G) || old(net.v))) store.del('net');
@@ -108,6 +109,7 @@ App.update = function (res) {
     showFight(v);
     return;
   }
+  if (v.trek && v.phase !== 'recruit') { if (v.phase === 'over') showTrekEnd(v); else showTrek(v); return; } // Поход: карта между боями (68-trek)
   if (v.phase === 'over' || !v.me.alive) { showEnd(v); return; }
   showGame(v, res);
 };

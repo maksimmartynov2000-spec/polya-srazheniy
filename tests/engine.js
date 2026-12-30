@@ -1420,6 +1420,98 @@ console.log('Испытание дня:');
   let done = 0; for (const pick of [['no', 'jp', 'az', 'ce', 'va'], ['cn', 'in', 'pe', 'me', 'rb'], ['va']]) { const G = newGame({ seed: 4300 + done, players: NAMES8(2).map((p) => Object.assign(p, { bot: 2 })), pick }); for (let k = 0; k < 80 && G.phase !== 'over'; k++) { for (const P of G.players) if (P.alive) { E.botTurn(G, P); P.ready = true; } E.resolveRound(G); } if (G.phase === 'over') done++; }
   eq(done, 3, 'Партии с выбранными фракциями доигрываются');
 }
+// ---------- Поход (версия 47) ----------
+console.log('Поход:');
+{
+  const J = JSON.stringify, V = (id, atk, hp, kw) => m(id, { atk, hp, kw });
+  // бой с боссом (e): наши — a, стража — g; журнал событий
+  const bf = (id, a, g, o, seed, sideMore) => { const B = m(id, Object.assign({ atk: 10, hp: 40 }, o || {})); const r = runCombat(Object.assign(side(a, 3), sideMore || {}), side([B].concat(g || []), 3), seed || 5); r.B = B; return r; };
+  const two = () => [V('nv_dog', 3, 20, {}), V('nv_dog', 5, 30, {})], dog = () => V('nv_dog', 4, 9, {});
+  const seen = {}, T = (id, f, what) => { seen[id] = 1; ok(f(), `Босс «${CARD[id].name}»: ${what}`); };
+  const some = (r, f) => r.log.some(f), xs = (r, e) => r.log.filter((x) => x.e === e);
+  T('b_frost', () => { const a = two(), r = bf('b_frost', a); return a.every((x) => some(r, (e) => e.e === 'stun' && e.u === x.u && e.v)); }, 'замораживает всех врагов');
+  T('b_jarl', () => { const g = V('nv_dog', 4, 1, {}), r = bf('b_jarl', two(), [g]); return some(r, (e) => e.e === 'kw' && e.k === 'last' && e.u === g.u) && some(r, (e) => e.e === 'buf' && e.u === r.B.u && e.atk === 14); }, 'Последний удар всем и атака павших');
+  T('b_lich', () => { const r = bf('b_lich', [V('nv_dog', 6, 5, {}), V('nv_dog', 1, 60, {})]); return some(r, (e) => e.e === 'sum' && e.s === 1 && e.m.atk === 3 && e.m.hp === 3); }, 'поднимает павшего врага с половиной чисел');
+  T('b_reaper', () => { const a = [V('nv_dog', 0, 30, { taunt: 1 }), V('nv_dog', 0, 12, {})], r = bf('b_reaper', a); return some(r, (e) => e.e === 'die' && e.u === a[1].u) && !some(r, (e) => e.e === 'att' && e.t === a[1].u && r.log.indexOf(e) < r.log.findIndex((x) => x.e === 'die')); }, 'после атаки уничтожает самого слабого здоровьем');
+  T('b_hag', () => { const r = bf('b_hag', [V('nv_dog', 9, 90, {}), V('nv_dog', 25, 50, {})]); return xs(r, 'xf').length === 2; }, 'превращает в Жабу дважды: в начале и ниже половины здоровья');
+  T('b_cauldron', () => { const g = V('nv_dog', 4, 1, {}), r = bf('b_cauldron', [V('nv_dog', 1, 60, {})], [g]); return some(r, (e) => e.e === 'buf' && e.u === r.B.u && e.atk === 12); }, 'получает половину чисел павшего');
+  T('b_archmage', () => { const r = bf('b_archmage', two()); return some(r, (e) => e.e === 'sum' && e.s === 1 && e.m.atk === 5 && e.m.hp === 30); }, 'копия самого сильного врага');
+  T('b_golem', () => { const r = bf('b_golem', two()); return xs(r, 'kw').filter((e) => e.u === r.B.u && e.k === 'shield' && e.v).length >= 1; }, 'после атаки снова со Щитом');
+  T('b_mountain', () => { const r = bf('b_mountain', two()); return some(r, (e) => e.e === 'zap' && e.f === r.B.u) && some(r, (e) => e.e === 'hit' && e.d === 5); }, 'в ответ на урон бросает камень — половина атаки');
+  T('b_forge', () => { const g = V('nv_dog', 4, 1, {}), r = bf('b_forge', two(), [g]); return some(r, (e) => e.e === 'kw' && e.u === g.u && e.k === 'stone') && some(r, (e) => e.e === 'kw' && e.u === r.B.u && e.k === 'shield' && e.v); }, 'стража в Каменной коже, за павшего — Щит');
+  T('b_tax', () => { const a = two(), r = bf('b_tax', a); return some(r, (e) => e.e === 'buf' && e.u === a[1].u && e.atk === 3 && e.hp === 15) && some(r, (e) => e.e === 'buf' && e.u === r.B.u && e.atk === 12 && e.hp === 55); }, 'забирает половину чисел самого сильного');
+  T('b_champ', () => { const r = bf('b_champ', [V('nv_dog', 0, 5, {}), V('nv_dog', 0, 5, {}), V('nv_dog', 0, 5, {})]); return r.w === 1 && xs(r, 'att').length === 3 && r.log.filter((e) => e.e === 'att').every((e) => e.u === r.B.u); }, 'убил — сразу атакует снова');
+  T('b_dragon', () => { const r = bf('b_dragon', two()); return xs(r, 'hit').slice(0, 2).every((e) => e.d === 2); }, 'обжигает всех на пятую часть атаки');
+  T('b_twin', () => { const r = bf('b_twin', [V('nv_dog', 50, 900, {})]); return xs(r, 'sum').length === 6 && r.w === 0; }, 'распадается надвое, осколки — ещё раз (2 + 4)');
+  T('b_wolf', () => { const g = dog(), r = bf('b_wolf', two(), [g]); return some(r, (e) => e.e === 'beast' && e.u === g.u); }, 'обращается сама и обращает всех своих');
+  T('b_moon', () => { const a = two(), g = dog(), r = bf('b_moon', a, [g]); return xs(r, 'beast').length === 4; }, 'все на поле — звери');
+  T('b_shadow', () => { const r = bf('b_shadow', two()); return some(r, (e) => e.e === 'kw' && e.u === r.B.u && e.k === 'stealth' && e.v); }, 'после атаки снова в Скрытности');
+  T('b_thief', () => { const r = bf('b_thief', two()); return xs(r, 'steal').length === 2; }, 'крадёт у каждого врага');
+  T('b_count', () => { const more = (g) => { const r = bf('b_count', [V('nv_dog', 60, 900, {})], g, { hp: 20 }); return xs(r, 'sum').filter((e) => e.m.id === 'b_count').length; }; return more([V('nv_dog', 1, 500, {})]) >= 1 && more([]) === 0; }, 'возвращается, пока жива свита, один — нет');
+  T('b_lady', () => { const g = dog(), r = bf('b_lady', two(), [g]); return some(r, (e) => e.e === 'heal' && e.u === g.u && e.lc) && some(r, (e) => e.e === 'buf' && e.u === r.B.u && e.atk === 15); }, 'Вампиризм у всех, атака растёт на половину лечения');
+  T('b_king', () => { const g = V('nv_dog', 1, 200, {}), r = bf('b_king', two(), [g]), k = r.log.findIndex((e) => e.e === 'hit' && e.u === r.B.u); return some(r, (e) => e.e === 'kw' && e.u === g.u && e.k === 'taunt') && k < 0 && bf('b_king', two()).log.some((e) => e.e === 'hit' && e.d === 5); }, 'неуязвим, пока жива стража');
+  T('b_queen', () => { const r = bf('b_queen', two(), [V('nv_dog', 4, 9, {})]); return some(r, (e) => e.e === 'sum' && e.m.id === 'tk_shade' && e.m.atk === 2 && e.m.hp === 5); }, 'на месте павшего — Тень с половиной чисел');
+  T('b_echo', () => { const r = bf('b_echo', two()); return J(xs(r, 'sum').slice(0, 2).map((e) => [e.m.atk, e.m.hp]).sort()) === J([[2, 10], [3, 15]]); }, 'копии всех врагов с половиной чисел');
+  ok(E.BOSS_LIST.every((b) => seen[b.id]), 'Проверен каждый босс: ' + E.BOSS_LIST.filter((b) => !seen[b.id]).map((b) => b.id));
+  // Яд, превращение и мгновенное уничтожение босса не убивают: минус четверть полного здоровья
+  { const r = bf('b_golem', [V('nv_dog', 1, 900, { poison: 1 })], [], { kw: {}, hp: 400, atk: 0 }), h = xs(r, 'hit').filter((e) => e.u === r.B.u); ok(h.length > 2 && !h.some((e) => e.poison) && r.w === 0 && h.some((e) => e.d === 100), 'Яд отнимает у босса четверть здоровья, а не всё'); }
+  ok(E.BOSS_LIST.every((b) => CARD[b.id].token && !POOL_IDS.includes(b.id)), 'Боссов не бывает в таверне и Раскопках');
+
+  // сокровища боссов: в бою
+  const loot = (id, a, b, more) => runCombat(Object.assign(side(a, 3), { perk: E.perkSide({}, Object.assign({ perks: [id], board: a, hand: [] }, more || {})) }), side(b, 3), 7);
+  const LT = {}, L = (id, f, what) => { LT[id] = 1; ok(f(), `Сокровище «${E.PERK[id].name}»: ${what}`); }, foe = () => [V('nv_dog', 4, 60, {})];
+  L('l_twin', () => some(loot('l_twin', two(), foe()), (e) => e.e === 'sum' && e.s === 0 && e.m.atk === 3 && e.m.hp === 20), 'копия крайнего левого');
+  L('l_king', () => { const a = two(); return some(loot('l_king', a, foe()), (e) => e.e === 'buf' && e.u === a[0].u && e.atk === 8 && e.hp === 50); }, 'числа соседа');
+  L('l_shield', () => { const r = loot('l_shield', two(), foe()); return r.log[0].b[0].every((x) => x.kw.shield) || xs(r, 'kw').filter((e) => e.k === 'shield' && e.v).length === 2; }, 'Щит всем');
+  L('l_blood', () => xs(loot('l_blood', two(), foe()), 'kw').filter((e) => e.k === 'leech' && e.v).length === 2, 'Вампиризм всем');
+  L('l_moon', () => xs(loot('l_moon', two(), foe()), 'beast').length === 2, 'все — звери');
+  L('l_storm', () => xs(loot('l_storm', two(), foe()), 'hit')[0].d === 9, '3 урона за уровень таверны');
+  L('l_phoenix', () => xs(loot('l_phoenix', [V('nv_dog', 1, 1, {}), V('nv_dog', 2, 7, {}), V('nv_dog', 3, 8, {})], [V('nv_dog', 50, 900, {})]), 'sum').map((e) => e.m.hp).sort().join() === '7,8', 'двое сильнейших возвращаются');
+  L('l_first', () => { const a = [V('nv_dog', 3, 20, {})], r = loot('l_first', a, foe()), i = r.log.findIndex((e) => e.e === 'att' && e.u === a[0].u); return !some({ log: r.log.slice(i, i + 3) }, (e) => e.e === 'hit' && e.u === a[0].u); }, 'первая атака без ответа');
+  // сокровища: в таверне
+  const tav = (perk, f) => { const G = E.trekNew({ squad: 'no', lv: 1, seed: 4711 }), P = G.players[0]; act(G, 0, { t: 'hero', id: P.heroOpts[0], pw: 0 }); P.perks = perk ? [perk] : []; act(G, 0, { t: 'trek', a: 'land', i: 0 }); if (f) f(G, P); act(G, 0, { t: 'trek', a: 'go', i: 0 }); return [G, P]; };
+  const base = tav('')[1];
+  L('l_echo', () => { const p = E.perkSide({}, { perks: ['l_echo'], board: [], hand: [] }); return p.dr === 1 && p.soc === 1 && E.perkN({ perks: ['l_echo'] }, 'g_cry') === 1; }, 'Кличи, Посмертия и «В начале боя» ещё раз');
+  L('l_stone', () => { const [G, P] = tav('l_stone'), x = P.board[0], a = x.atk; E.recruitCtx(G, P).buff(x, 1, 1); return x.atk === a + 2; }, 'усиление на 1 больше');
+  L('l_cheap', () => { const [G, P] = tav('l_cheap'); return E.buyCost(P, P.shop.find((x) => !x.sp), G) === E.buyCost(base, P.shop.find((x) => !x.sp), G) - 1; }, 'существа на 1 дешевле');
+  L('l_mint', () => tav('l_mint')[1].gold === base.gold + 5, 'ещё 5 золотых');
+  L('l_bell', () => !!tav('l_bell')[1].disc, 'Раскопки в начале хода');
+  L('l_vein', () => { const f = (r) => tav('l_vein', (G) => { G.round = r; })[1].board.filter((x) => x.g).length; return f(1) === 1 && f(2) === 0; }, 'золотое — через ход');
+  L('l_books', () => { const h = tav('l_books')[1].hand; return h.length === 3 && h.some((x) => CARD[x.id] && CARD[x.id].item) && h.some((x) => CARD[x.id] && CARD[x.id].scroll); }, 'вещь, свиток и заклинание');
+  L('l_fire', () => { const [G, P] = tav('l_fire'), s = P.board.map((x) => x.atk); P.ready = true; resolveRound(G); return P.board.every((x, i) => x.atk > s[i]); }, 'рост в конце хода');
+  L('l_life', () => { const [G, P] = tav('l_life'); P.hp = 1; P.armor = 0; P.board = []; P.ready = true; resolveRound(G); return P.hp === 15 && P.alive !== false && G.phase === 'trek' && (() => { const H = tav('')[0], Q = H.players[0]; Q.hp = 1; Q.armor = 0; Q.board = []; Q.ready = true; resolveRound(H); return H.phase === 'over' && !H.trek.win; })(); }, 'герой остаётся с 15 здоровья; без него поход окончен');
+  ok(E.LOOT_LIST.every((x) => LT[x.id]), 'Проверено каждое сокровище: ' + E.LOOT_LIST.filter((x) => !LT[x.id]).map((x) => x.id));
+
+  // карты: из каждого узла есть дорога, в каждый можно попасть, развилок много
+  { let bad = 0, fork = 0, n = 0; const r = E.rngFrom({ s: 4747 }, 's'), kinds = new Set();
+    for (let i = 0; i < 400; i++) { const t = Object.keys(E.TREK_LANDS)[i % 11], M = E.trekMap(r, t);
+      if (M.length !== 6 || M[5][0].k !== 'boss' || CARD[M[5][0].b].tribe !== t) bad++;
+      M.forEach((row, k) => { if (k < 5 && row.length < 2) bad++; row.forEach((x, j) => { kinds.add(x.k); if (k < 5) { n++; if (!x.to.length || x.to.some((q) => !M[k + 1][q])) bad++; if (x.to.length > 1) fork++; } if (k && !M[k - 1].some((y) => y.to.includes(j))) bad++; }); }); }
+    eq(bad, 0, 'Карты глав: каждый узел достижим, из каждого есть дорога, босс — из этой земли'); ok(fork / n > 0.4 && kinds.size === 7, `Развилок хватает (${Math.round(100 * fork / n)} %), виды узлов: ${kinds.size}`); }
+  // подарки: каждый вид во всех событиях, у торговца и в наградах выдаётся и подписан; номера карт настоящие
+  { const [G0] = tav(''); G0.phase = 'trek'; let bad = [], evs = 0, gifts = 0; const used = new Set();
+    for (const id of Object.keys(E.TREK_EV)) for (let s = 0; s < 6; s++) { const G = E.clone(G0), P = G.players[0]; G.round = 1 + s * 3; P.tier = 1 + s; G.rs = s; const o = E.TREK_EV[id].opts(E.trekZ(G)); evs++; if (o.length < 2) bad.push(id);
+      for (const [nm, ...g] of o) { if (!nm || !g.length) bad.push(id); const H = E.clone(G), q = H.players[0], was = J([H.trek.coins, q]); for (const x of g) { gifts++; used.add(x.k); if (!E.giftText(x) || /undefined|null|NaN/.test(E.giftText(x))) bad.push(id + ' ' + x.k); E.trekGive(H, x); } if (J([H.trek.coins, q]) === was) bad.push(id + ' ничего: ' + nm); } }
+    for (let s = 0; s < 40; s++) { const G = E.clone(G0); G.round = 1 + (s % 18); G.players[0].tier = 1 + (s % 6); for (const x of E.trekPrize(G, s % 2 ? 'fight' : 'chest').concat(E.trekShop(G))) for (const y of x.g) { used.add(y.k); if (/undefined|null|NaN/.test(E.giftText(y))) bad.push('награда ' + y.k); E.trekGive(E.clone(G), y); } const l = E.trekPrize(G, 'fight'); if (l.length !== 3 || new Set(l.map(J)).size !== 3) bad.push('награды одинаковые'); if (E.trekPrize(E.clone(G), 'elite').length !== 3) bad.push('капитан'); }
+    ok(!bad.length, `События (${evs}), награды и торговец: всё настоящее и подписано (${gifts}) ${[...new Set(bad)].slice(0, 6).join('; ')}`); ok(Object.keys(E.GIFTS).every((k) => used.has(k)), 'Каждый вид подарка встречается: ' + Object.keys(E.GIFTS).filter((k) => !used.has(k))); }
+  // правила: чужие и поздние действия не проходят
+  { const [G, P] = tav(''); eq([act(G, 0, { t: 'trek', a: 'go', i: 0 }).ok, act(G, 0, { t: 'trek', a: 'take', i: 0 }).ok], [false, false], 'В таверне по карте не ходят'); P.board = []; P.hp = 30; P.armor = 0; P.ready = true; const n0 = G.trek.at; resolveRound(G);
+    ok(G.phase === 'trek' && G.trek.st === 'map' && G.trek.n.l === 1 && J(G.trek.at) === J(n0) && P.hp < 30, 'Проиграли бой — без награды, но дорога дальше есть'); ok(!act(G, 0, { t: 'trek', a: 'take', i: 0 }).ok && !act(G, 0, { t: 'trek', a: 'go', i: 99 }).ok, 'Награды за поражение нет, несуществующей тропы — тоже');
+    // босс не пропускает
+    const T = G.trek; T.at = [4, 0]; T.map[4][0].to = [0]; const bossN = T.map[5][0]; bossN.foe = E.trekFoe(G, bossN, []); act(G, 0, { t: 'trek', a: 'go', i: 0 }); P.board = []; P.hp = 60; P.ready = true; resolveRound(G);
+    ok(T.st === 'map' && J(E.trekNext(G)) === '[5,[0]]' && !T.boss.length, 'Босс не побеждён — к нему можно вернуться'); }
+  // целые походы: каждым отрядом, на всех трудностях
+  { let bad = [], win = 0, n = 0, big = 0, news = 0; const sq = Object.keys(E.TREK_SQUADS);
+    for (let i = 0; i < 40; i++) { const o = { squad: sq[i % sq.length], lv: 1 + (i % 5), seed: 47000 + i }; let G, st = 0;
+      try { G = E.trekBot(Object.assign({ each: (x) => { st++; const P = x.players[0]; if (P.gold < 0 || P.board.length > E.boardMax(P) || P.hand.length > RULES.maxHand || (P.hp <= 0 && x.phase !== 'over') || x.trek.coins < 0) bad.push(o.squad + ' ход ' + x.round); if (x.phase !== 'recruit' && st % 3 === 0) big = Math.max(big, require('zlib').deflateSync(J(x)).length * 4 / 3); } }, o)); } catch (e) { bad.push(o.squad + o.lv + ': ' + e.message); continue; }
+      n++; win += G.trek.win ? 1 : 0; const T = G.trek; if (G.phase !== 'over') bad.push(o.squad + ' не кончился'); if (T.win && (T.boss.length !== 4 || !E.BOSS[T.boss[3]] || CARD[T.boss[3]].tribe !== 'ne')) bad.push('боссы'); if (new Set(T.seen).size !== T.seen.length) bad.push('события повторились'); if (new Set(T.been).size !== T.been.length) bad.push('земли повторились');
+      if (i < 4 && J(E.trekBot(o)) !== J(G)) bad.push('не повторяется по зерну'); }
+    eq(bad, [], `Походы (${n}, пройдено ${win}): доходят до конца, повторяются по зерну`); ok(win > 8 && win < 38, `Поход не даётся даром и не безнадёжен (${win} из ${n})`); ok(big < 14000, `Поход в облаке — до ${Math.round(big)} знаков из 40 000`); }
+  // прогресс двух устройств
+  { const a = { boss: ['b_hag'], best: { no: 2 }, hist: [{ g: 1, t: 10 }] }, b = { boss: ['b_frost', 'b_hag'], best: { no: 1, cn: 3 }, hist: [{ g: 1, t: 10 }, { g: 2, t: 5 }] }, u = E.mergeTrekp(a, b);
+    eq(u, { boss: ['b_frost', 'b_hag'], best: { cn: 3, no: 2 }, hist: [{ g: 2, t: 5 }, { g: 1, t: 10 }] }, 'Прогресс Похода с двух устройств складывается'); ok(J(E.mergeTrekp(b, a)) === J(u) && J(E.mergeTrekp(u, a)) === J(u) && E.mergeTrekp(null, { x: 1 }) === null && J(E.mergeTrekp(a, null)) === J(a), 'Порядок и повтор не важны, испорченное не берём');
+    const g = (seed, mt, over) => ({ seed, mt, round: 3, trek: {}, phase: over ? 'over' : 'trek' }); eq([E.mergeTrek(g(1, 5), g(2, 9)).seed, E.mergeTrek(g(1, 5), g(2, 9, 1)).seed, E.mergeTrek(g(1, 5), g(2, 9), [[2, 1]]).seed, E.mergeTrek(null, g(1, 5), [[1, 1]])], [2, 1, 1, null], 'Остаётся поход, в котором ходили последним; законченный не возвращается'); }
+}
 BOTS.then((R) => {
   if (!N) { console.log(fails ? `\nНе прошли: ${fails} (прошли ${passed})` : `\nВсё прошло: ${passed} проверок (без партий ботов)`); process.exit(fails ? 1 : 0); }
   console.log('Партии ботами:');

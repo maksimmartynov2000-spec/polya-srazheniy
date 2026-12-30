@@ -6,7 +6,7 @@
 // Рейтинг = начальный + изменения всех партий. Поэтому партии, сыгранные порознь без связи, складываются в одну цепочку,
 // а одна и та же партия, доигранная на двух устройствах, считается один раз (та, что закончена раньше).
 
-const HIST_MAX = 100, DONE_MAX = 30;
+const HIST_MAX = 100, DONE_MAX = 30, TREK_HIST = 40;
 const gameKey = (h) => (h.g != null ? 'g' + h.g : 't' + h.t);
 const histSort = (l) => l.sort((x, y) => x.t - y.t || (gameKey(x) < gameKey(y) ? -1 : 1));
 
@@ -66,4 +66,26 @@ function mergeProgress(a, b) {
     solo: live[0] || null,
     done: [...done].sort((x, y) => x[1] - y[1] || x[0] - y[0]).slice(-DONE_MAX),
   };
+}
+
+// ---------- Поход (версия 47) ----------
+// прогресс двух устройств складывается: все побеждённые боссы, лучшая трудность каждого отряда, все законченные походы (по номеру)
+const trekpOk = (p) => !!p && typeof p === 'object' && Array.isArray(p.boss) && !!p.best && typeof p.best === 'object' && Array.isArray(p.hist);
+function mergeTrekp(a, b) {
+  const l = [a, b].filter(trekpOk), best = {}, hist = new Map();
+  if (!l.length) return null;
+  for (const p of l) {
+    for (const k of Object.keys(p.best)) best[k] = Math.max(best[k] || 0, +p.best[k] || 0);
+    for (const h of p.hist) if (h && Number.isFinite(h.g) && !hist.has(h.g)) hist.set(h.g, h);
+  }
+  return {
+    boss: [...new Set([].concat(...l.map((p) => p.boss)).filter((x) => typeof x === 'string'))].sort(),
+    best: Object.fromEntries(Object.keys(best).sort().map((k) => [k, best[k]])),
+    hist: [...hist.values()].sort((x, y) => (x.t || 0) - (y.t || 0) || x.g - y.g).slice(-TREK_HIST),
+  };
+}
+// незаконченный поход: остаётся тот, в котором ходили последним; законченный (done) не возвращается
+function mergeTrek(a, b, done) {
+  return [a, b].filter((G) => G && G.trek && G.phase !== 'over' && !(done || []).some((x) => x[0] === G.seed))
+    .sort((x, y) => (y.mt || 0) - (x.mt || 0) || y.round - x.round || (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1))[0] || null;
 }

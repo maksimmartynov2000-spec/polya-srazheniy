@@ -13,7 +13,7 @@ function showFight(v) {
   const f = v.fight, s = f.side, c = App.ctrl;
   const me = v.me;
   const oppP = f.ghost ? null : v.players.find((p) => p.pid === (s === 0 ? f.b : f.a));
-  const opp = f.ghost ? { name: 'Тень: ' + f.ghost.name, hero: f.ghost.hero, hp: null } : { name: oppP ? oppP.name : '—', hero: oppP && oppP.hero, hp: oppP ? oppP.hp : null };
+  const opp = f.ghost ? { name: 'Тень: ' + f.ghost.name, hero: f.ghost.hero, hp: null } : { name: oppP ? oppP.name : '—', hero: oppP && oppP.hero, hp: oppP && !oppP.foe ? oppP.hp : null, foe: oppP && oppP.foe ? oppP : null };
   // здоровье до боя: если проиграл — прибавить полученный урон
   const lostMe = f.w === 1 - s, lostOpp = f.w === s;
   // до боя: здоровье и броня
@@ -26,7 +26,7 @@ function showFight(v) {
   const ar = arenaOf(v);
   bakeArena(ar.id);
   show('fight', `<div class="fight" id="fight">
-    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
+    <div class="fh top" id="fhOpp">${opp.foe ? foePort(opp.foe) : heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
     <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpShow(hpMeBefore)}</span>${arm(arMe, 'arMe')}</div></div>
@@ -695,7 +695,7 @@ async function stepFight(e) {
     case 'note': {
       // приём вещи: «Удар из тени ×2», «Пробивает Щит»
       const el = cardEl(e.u);
-      if (el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, 'i_item', '#D9934A', fms(220)); fxFloat(c.x, c.y - c.r.height * 0.42, e.t, 'gold', fms(420)); sfx('kw'); }
+      if (el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, CARD[FX.ids[e.u]] && CARD[FX.ids[e.u]].boss ? 'i_tboss' : 'i_item', '#D9934A', fms(220)); fxFloat(c.x, c.y - c.r.height * 0.42, e.t, 'gold', fms(420)); sfx('kw'); }
       await W8(110);
       break;
     }
@@ -820,12 +820,13 @@ function finishFight(F) {
   for (const [id, n] of [['#arMe', F.after.arMe], ['#arOpp', F.after.arOpp]]) { const e = $(id); if (e) { $('b', e).textContent = n; e.classList.toggle('none', !n); } }
   const opp = $('#fhOpp .fn') ? $('#fhOpp .fn').textContent : 'Соперник';
   const title = win ? 'Победа!' : lose ? 'Поражение' : 'Ничья';
-  const text = win ? (f.ghost ? 'Тень не получает урона.' : `${esc(opp)} получает ${f.dmg} урона.`) + capNote(f) : lose ? `Вы получаете ${f.dmg} урона.` + capNote(f) : 'Никто не получает урона.';
+  const trek = F.v.trek;
+  const text = trek && win ? 'Вражеский отряд разбит.' : win ? (f.ghost ? 'Тень не получает урона.' : `${esc(opp)} получает ${f.dmg} урона.`) + capNote(f) : lose ? `Вы получаете ${f.dmg} урона.` + capNote(f) : 'Никто не получает урона.';
   const dead = F.v.me.hp <= 0 || !F.v.me.alive;
   // здоровье, которое вернули ваши существа, и спасение Лукреции
   const back = f.heal && f.heal[s] ? `<br><span class="good">Ваш герой вернул ${f.heal[s]} здоровья.</span>` : '';
   const safe = f.saved != null ? `<br><b>${f.saved === s ? 'Ваш герой должен был погибнуть' : 'Герой соперника должен был погибнуть'} — и остался с 5 здоровья.</b>` : '';
-  const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${back}${safe}${dead ? '<br><b>Ваш герой выбыл.</b>' : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : 'В таверну'}</button></div></div>`);
+  const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${back}${safe}${f.life ? '<br><b>Песочные часы судьбы перевернулись: у героя 15 здоровья.</b>' : ''}${dead ? `<br><b>${trek ? 'Ваш герой пал. Поход окончен.' : 'Ваш герой выбыл.'}</b>` : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : trek ? (F.v.phase === 'over' ? 'К престолу' : 'Дальше') : 'В таверну'}</button></div></div>`);
   $('#fight').appendChild(box);
   const bx = $('.box', box);
   bx.animate([{ transform: 'scale(.6) translateY(20px)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: RM() ? 200 : 520, easing: 'cubic-bezier(.2,.8,.3,1)' });

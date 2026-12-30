@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-30·67a30aec">
+<meta name="app-build" content="2026-12-30·1b1c57f5">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -145,7 +145,7 @@ input { -webkit-user-select: text; user-select: text; }
 .btn[disabled] { opacity: .45; pointer-events: none; }
 .btn.sec, .page .btn.sec { font: 650 17px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; color: #FBEFD6; text-shadow: 0 1px 2px rgba(20, 9, 2, .7); background: linear-gradient(180deg, #7A5130, #55351C 46%, #412611); box-shadow: inset 0 1px 0 rgba(255, 226, 170, .4), inset 0 0 0 1px rgba(255, 205, 120, .3), 0 0 0 1px rgba(20, 9, 2, .8), 0 3px 7px rgba(0, 0, 0, .35); }
 .btn.ghost { font: 650 17px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; background: none; color: var(--gold); box-shadow: none; text-shadow: none; }
-.btn.danger { background: linear-gradient(180deg, #D2584A, #A9302B 50%, #842019); color: #fff; text-shadow: 0 1px 2px rgba(40, 5, 0, .6); box-shadow: inset 0 1px 0 rgba(255, 210, 200, .5), 0 0 0 1.5px #4A0F0B, 0 3px 8px rgba(0, 0, 0, .35); }
+.btn.danger { background: linear-gradient(180deg, #C04738, #A9302B 50%, #842019); color: #fff; text-shadow: 0 1px 2px rgba(40, 5, 0, .6); box-shadow: inset 0 1px 0 rgba(255, 210, 200, .5), 0 0 0 1.5px #4A0F0B, 0 3px 8px rgba(0, 0, 0, .35); }
 .btn.wide { width: 100%; }
 .btn .gl { width: 22px; height: 22px; }
 
@@ -188,7 +188,7 @@ input { -webkit-user-select: text; user-select: text; }
 @keyframes fanIn { from { transform: translateY(40px) rotate(0) scale(.8); opacity: 0; } }
 .mbtns { display: grid; gap: 11px; }
 .mbtns .btn { min-height: 54px; font-size: 18px; }
-.mbtns .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+.mbtns .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 11px; }
 @media (min-width: 700px) and (min-height: 700px) { .fan { --cw: 122px; margin-bottom: 22px; } .logo h1 { font-size: 76px; } .logo .mark { width: 80px; height: 80px; } }
 @media (orientation: landscape) and (max-height: 500px) {
   .menu .wrap { max-width: 780px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; align-items: center; }
@@ -256,7 +256,7 @@ input { -webkit-user-select: text; user-select: text; }
 .sheet .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .sheet .acts .btn { flex: 1 1 140px; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
 /* кнопки закреплены внизу окна: длинное окно листается под ними */
-.sheet .acts.stick { position: sticky; z-index: 2; margin-bottom: calc(-1 * (var(--sab) + 18px)); padding: 10px 0 calc(var(--sab) + 14px); background: var(--surface); box-shadow: 0 -1px 0 var(--line); bottom: calc(-1 * (var(--sab) + 18px)); }
+.sheet .acts.stick { position: sticky; z-index: 6; margin-bottom: calc(-1 * (var(--sab) + 18px)); padding: 10px 0 calc(var(--sab) + 14px); background: var(--surface); box-shadow: 0 -1px 0 var(--line); bottom: calc(-1 * (var(--sab) + 18px)); }
 /* окно выезжает снизу и мягко уходит; .sheet-out — его уходящая копия (45-ui) */
 .sheet { animation: sheetIn .42s var(--spr) backwards; }
 .veil { animation: veilIn .25s ease backwards; }
@@ -416,11 +416,11 @@ input { -webkit-user-select: text; user-select: text; }
 .card .tier.t7 b { background: linear-gradient(#D23B34, #7A1016); color: #FFF3C9; }
 /* значки свойств — эмаль, на правом краю рамки */
 /* сколько в столбике — по высоте до медальона здоровья; не поместились — второй столбик, от края внутрь: видны все до одного */
-.card .kws { position: absolute; right: -4%; top: 5%; --kw: max(15px, calc(var(--cw, 90px) * .185)); height: calc(var(--cw, 90px) * .93); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, var(--kw)); grid-auto-columns: var(--kw); direction: rtl; gap: 2px; pointer-events: none; }
+.card .kws { position: absolute; right: -4%; top: 0; --kw: max(14px, calc(var(--cw, 90px) * .18)); height: calc(var(--cw, 90px) * .81); display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, var(--kw)); grid-auto-columns: var(--kw); direction: rtl; gap: 2px; pointer-events: none; }
 .kwb { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 38% 26%, color-mix(in srgb, var(--k) 55%, #fff), var(--k) 60%, color-mix(in srgb, var(--k) 70%, #000)); box-shadow: 0 0 0 1.5px #FFF3D0, 0 1px 3px rgba(0, 0, 0, .5); }
 .card .kwb { width: var(--kw); height: var(--kw); }
-.card .kws.k2 { --kw: max(15px, calc(var(--cw, 90px) * .17)); }
-.card .kws.k3 { --kw: max(13px, calc(var(--cw, 90px) * .145)); height: calc(var(--cw, 90px) * .99); }
+.card .kws.k2 { --kw: max(14px, calc(var(--cw, 90px) * .17)); }
+.card .kws.k3 { --kw: max(13px, calc(var(--cw, 90px) * .145)); }
 .card .kwb .gl { width: 74%; height: 74%; color: #fff; stroke-width: 3.6; }
 .card .kwb .gl .fo { fill-opacity: .9; }
 /* левый край: реликвии, вещи, боевые свитки, сытость дракона */
@@ -1156,6 +1156,102 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
   .lbi .lbh { font-size: 28px; } .lbi .lbt { font-size: 19px; } .lbi .lba { left: 46px; top: 47px; }
   .zone .lbl { font-size: 20px; }
 }
+
+/* ===================== ПОХОД (версия 47) ===================== */
+.trek .wrap, .trekm .wrap { max-width: 980px; }
+.trek .topbar .tb { flex: 0 0 auto; }
+.tbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tbar .tb { flex: 0 0 auto; }
+.tst { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; font: 700 17px/1.3 var(--fd); color: #FBEFD6; text-shadow: 0 1px 2px rgba(20, 9, 2, .8); }
+.tst span { display: inline-flex; align-items: center; gap: 4px; color: #FFD87E; }
+.tst b { color: #FBEFD6; font-variant-numeric: tabular-nums; }
+.tst .gl { width: 19px; height: 19px; }
+.tlead { margin: 0 0 10px; }
+.tmap { position: relative; height: clamp(330px, calc(100dvh - 190px), 560px); padding: 0; overflow: hidden; margin-bottom: 0; }
+.tmap.up { height: clamp(560px, calc(100dvh - 210px), 860px); }
+.tsky { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .2; }
+.tmap svg:not(.gl) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tmap path { fill: none; }
+.tmap svg:not(.gl) path { stroke: var(--p-edge); stroke-width: 3; stroke-dasharray: 2 8; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .75; }
+.tmap svg:not(.gl) path.now { stroke: #C98F24; stroke-width: 5; stroke-dasharray: none; opacity: 1; }
+.tmap svg:not(.gl) path.was { stroke: #4F8A4A; stroke-width: 5; stroke-dasharray: none; opacity: .9; }
+.tmap svg:not(.gl) path.off { opacity: .22; }
+.tnode { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 64px; padding: 0; border: 0; background: none; color: var(--text); font: 700 13px/1.1 var(--fc); cursor: pointer; }
+.tnode i { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FFF6DC; background: radial-gradient(circle at 38% 26%, #B08A5C, #6B4A2A 62%, #48301A); box-shadow: inset 0 0 0 2px rgba(255, 233, 180, .55), 0 0 0 2px #3A2412, 0 3px 6px rgba(0, 0, 0, .4); }
+.tnode .gl { width: 30px; height: 30px; stroke-width: 3; }
+.tnode span { padding: 2px 6px; border-radius: 7px; background: var(--surface); white-space: nowrap; }
+.tnode.k-fight i, .tic.k-fight { background: radial-gradient(circle at 38% 26%, #C9705A, #8E3226 62%, #5E1D16); }
+.tnode.k-elite i, .tic.k-elite { background: radial-gradient(circle at 38% 26%, #A67BD0, #5E3A8E 62%, #3C2260); }
+.tnode.k-event i, .tic.k-event { background: radial-gradient(circle at 38% 26%, #6FA8D8, #2C679C 62%, #1B4368); }
+.tnode.k-shop i, .tic.k-shop { background: radial-gradient(circle at 38% 26%, #E2B45A, #A06E1A 62%, #6E4910); }
+.tnode.k-rest i, .tic.k-rest { background: radial-gradient(circle at 38% 26%, #7DBB72, #3D7A3A 62%, #255224); }
+.tnode.k-chest i, .tic.k-chest { background: radial-gradient(circle at 38% 26%, #F1D27A, #B78A20 62%, #7A5A10); }
+.tnode.k-boss i { width: 84px; height: 84px; background: radial-gradient(circle at 50% 35%, #D8604A, #7A1016 70%); box-shadow: inset 0 0 0 3px #F0C04A, 0 0 0 3px #4A0F0B, 0 4px 10px rgba(0, 0, 0, .5); overflow: hidden; }
+.tnode.k-boss .ci { width: 92%; height: 92%; }
+.tnode.next i { box-shadow: inset 0 0 0 2px #FFF1C4, 0 0 0 3px #F0C04A, 0 0 16px 4px rgba(255, 205, 90, .85); }
+.tnode.k-boss.next i { box-shadow: inset 0 0 0 3px #FFF1C4, 0 0 0 4px #F0C04A, 0 0 20px 6px rgba(255, 205, 90, .9); }
+.tnode.next span { background: #FFE9A8; color: #40260A; }
+.tnode.off i { opacity: .42; filter: saturate(.4); }
+.tnode.off span { opacity: .75; }
+.tnode.done i { opacity: .8; }
+.tnode.done i::after { content: '✓'; position: absolute; right: 2px; top: -6px; width: 22px; height: 22px; border-radius: 50%; background: #3D7A3A; color: #fff; font: 700 14px/22px sans-serif; text-align: center; }
+.tnode.here i { box-shadow: inset 0 0 0 2px #FFF1C4, 0 0 0 3px #3D7A3A; opacity: 1; }
+.tic { flex: 0 0 64px; width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FFF6DC; box-shadow: inset 0 0 0 2px rgba(255, 233, 180, .55), 0 0 0 2px #3A2412; }
+.tic .gl { width: 36px; height: 36px; }
+.hp-port.face { background: radial-gradient(circle at 50% 35%, #C9705A, #5E1D16 75%); }
+.hp-port.face .ci { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.trule { padding: 10px 12px; border-radius: 12px; background: var(--surface2); border-left: 4px solid var(--danger); }
+.tpow { text-align: center; }
+.tpow b { font-size: 18px; color: var(--gold); }
+.tlands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.tland { font: inherit; border: 2px solid transparent; }
+.tland p { margin: 0; }
+.tland .btn { margin-top: auto; display: flex; align-items: center; justify-content: center; }
+.tsc { display: flex; align-items: center; justify-content: center; height: clamp(90px, 20vh, 170px); border-radius: 12px; background: center / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), inset 0 3px 8px rgba(0, 0, 0, .35); }
+.tsc .gl { width: 58px; height: 58px; color: #FFF6DC; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
+.tgifts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; align-items: stretch; }
+.page .tgifts .chopt { flex-direction: column; gap: 10px; color: var(--p-text); background: var(--p-surface); border-color: var(--p-line); text-shadow: none; font: inherit; }
+.page .tgifts .chopt.sel { border-color: #F0C04A; box-shadow: 0 0 0 3px rgba(240, 192, 74, .7); }
+.tgifts .chopt > div { flex: 0 0 auto; width: 100%; }
+.tgifts .tgl { flex-direction: row; gap: 12px; align-items: flex-start; }
+.tgl > .gl { flex: 0 0 38px; width: 38px; height: 38px; color: var(--p-gold); }
+.tgl > div:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tgl b { font-size: 17px; }
+.tgl span { font-size: 15px; }
+.tgl em { font-style: normal; color: var(--p-muted); }
+.tgl .rw.no { color: var(--p-danger); font-size: 14px; }
+.tcard { --cw: 76px; flex: 0 0 76px; padding: 4px 0 6px; }
+.tcard .card { cursor: inherit; }
+.tnm { font: 700 19px/1.2 var(--fd); color: var(--p-gold); }
+.tgood .btn { margin-top: auto; min-width: 120px; align-self: flex-end; display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+.tgood.sold { opacity: .55; }
+.trek .acts.stick, .trekm .acts.stick { position: sticky; bottom: calc(var(--sab) + 8px); z-index: 6; margin-top: 14px; display: flex; justify-content: center; }
+.trek .acts.stick:has(> :disabled) { position: static; }
+.sheet .ptribes, .sheet .ptribes b, .sheet .ptribes small { color: #FFF6DC; }
+.trek .acts.stick .btn, .trekm .acts.stick .btn { flex: 0 1 420px; }
+.tev { display: flex; gap: 14px; align-items: center; padding: 12px 16px; margin-bottom: 12px; }
+.tev .ci { flex: 0 0 96px; width: 96px; height: 96px; }
+.tev p { font-size: 17px; }
+.tsq .chopt { font: inherit; }
+.tsq .chopt[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(217, 173, 85, .35); }
+.tsq .chopt.lock .tsg { filter: grayscale(1); opacity: .6; }
+.tsq .chopt.lock b, .tsq .chopt.lock span { color: var(--muted); }
+.tsg { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(90% 90% at 50% 35%, var(--tc), var(--tc2)); box-shadow: 0 0 0 2px var(--gold2); }
+.tsg .gl { width: 28px; height: 28px; color: #FFF6DC; }
+.tsum { display: flex; justify-content: space-around; text-align: center; margin-bottom: 8px; }
+.tsum span { display: flex; flex-direction: column; } .tsum b { font: 700 30px/1.1 var(--fd); color: var(--gold); }
+.tboss { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+.tboss span { display: flex; flex-direction: column; align-items: center; font-size: 14px; } .tboss .ci { width: 72px; height: 72px; }
+.lbi .hp-port.face { border-color: #D8604A; }
+@media (max-width: 440px) { .tbar > .hp-port { display: none; } }
+@media (max-width: 760px) { .mbtns .row2 .dayb { flex-direction: column; gap: 3px; line-height: 1.1; } .mbtns .row2 .dayb small { padding: 2px 9px; } }
+@media (min-width: 800px) and (max-height: 500px) { .tgifts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .trek .tlead.mp { display: none; } .trek .topbar { margin-bottom: 4px; min-height: 44px; } .tlead { margin-bottom: 6px; }
+  .tmap { height: max(262px, calc(100dvh - 130px)); }
+  .tnode i { width: 44px; height: 44px; } .tnode .gl { width: 25px; height: 25px; } .tnode.k-boss i { width: 68px; height: 68px; }
+  .tsc { height: 74px; }
+}
 </style>
 </head>
 <body>
@@ -1332,6 +1428,7 @@ const KW_BODY = ['amb']; // это не «свойство», которое м�
 // [термин, объяснение, по какому слову найти его в тексте карты (если не по самому термину)]
 const TERMS = [
   ['Клич', 'Срабатывает, когда вы выставляете существо из руки на стол.'],
+  ['Босс', 'Главный враг в конце главы Похода. Яд, превращение и мгновенная гибель на него не действуют: вместо этого он теряет четверть полного здоровья.', 'босса |босс '],
   ['Посмертие', 'Срабатывает, когда существо погибает в бою.', 'посмерти'],
   ['В начале боя', 'Срабатывает перед первой атакой.'],
   ['В конце хода', 'Срабатывает, когда вы нажимаете «В бой». Усиления остаются навсегда.'],
@@ -5443,7 +5540,7 @@ function viewFor(G, pid) {
       // модуль (видно у соперников по нажатию на героя): Дары и Подвиг; реликвии — на столе в boards
       ...(G.mods ? { grow: p.grow || null, perks: p.perks || [], quest: p.quest ? { id: p.quest.id, n: p.quest.n, need: p.quest.need, r: p.quest.r, done: p.quest.done, d: p.quest.d || 0, g: p.quest.g || 0 } : null } : {}) })),
     boards: G.boards,
-    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, full: f.full || 0, pre: f.pre || null, log: f.log, ghost: f.ghost, side: f.a === pid ? 0 : 1, heal: f.heal || null, saved: f.saved == null ? null : f.saved } : null,
+    fight: f ? { round: f.round, a: f.a, b: f.b, w: f.w, dmg: f.dmg, full: f.full || 0, pre: f.pre || null, log: f.log, ghost: f.ghost, life: f.life || 0, side: f.a === pid ? 0 : 1, heal: f.heal || null, saved: f.saved == null ? null : f.saved } : null,
   };
 }
 
@@ -6948,7 +7045,7 @@ function abandonPlace(G) {
 // Рейтинг = начальный + изменения всех партий. Поэтому партии, сыгранные порознь без связи, складываются в одну цепочку,
 // а одна и та же партия, доигранная на двух устройствах, считается один раз (та, что закончена раньше).
 
-const HIST_MAX = 100, DONE_MAX = 30;
+const HIST_MAX = 100, DONE_MAX = 30, TREK_HIST = 40;
 const gameKey = (h) => (h.g != null ? 'g' + h.g : 't' + h.t);
 const histSort = (l) => l.sort((x, y) => x.t - y.t || (gameKey(x) < gameKey(y) ? -1 : 1));
 
@@ -7008,6 +7105,28 @@ function mergeProgress(a, b) {
     solo: live[0] || null,
     done: [...done].sort((x, y) => x[1] - y[1] || x[0] - y[0]).slice(-DONE_MAX),
   };
+}
+
+// ---------- Поход (версия 47) ----------
+// прогресс двух устройств складывается: все побеждённые боссы, лучшая трудность каждого отряда, все законченные походы (по номеру)
+const trekpOk = (p) => !!p && typeof p === 'object' && Array.isArray(p.boss) && !!p.best && typeof p.best === 'object' && Array.isArray(p.hist);
+function mergeTrekp(a, b) {
+  const l = [a, b].filter(trekpOk), best = {}, hist = new Map();
+  if (!l.length) return null;
+  for (const p of l) {
+    for (const k of Object.keys(p.best)) best[k] = Math.max(best[k] || 0, +p.best[k] || 0);
+    for (const h of p.hist) if (h && Number.isFinite(h.g) && !hist.has(h.g)) hist.set(h.g, h);
+  }
+  return {
+    boss: [...new Set([].concat(...l.map((p) => p.boss)).filter((x) => typeof x === 'string'))].sort(),
+    best: Object.fromEntries(Object.keys(best).sort().map((k) => [k, best[k]])),
+    hist: [...hist.values()].sort((x, y) => (x.t || 0) - (y.t || 0) || x.g - y.g).slice(-TREK_HIST),
+  };
+}
+// незаконченный поход: остаётся тот, в котором ходили последним; законченный (done) не возвращается
+function mergeTrek(a, b, done) {
+  return [a, b].filter((G) => G && G.trek && G.phase !== 'over' && !(done || []).some((x) => x[0] === G.seed))
+    .sort((x, y) => (y.mt || 0) - (x.mt || 0) || y.round - x.round || (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1))[0] || null;
 }
 
 /* ===== js/33-daily.js ===== */
@@ -7343,6 +7462,16 @@ const GLYPH = {
   i_valh: '<path d="M4 40h40M8 40V22M40 40V22M4 22L24 6l20 16z" class="fo"/><path d="M18 40V28a6 6 0 0 1 12 0v12M24 12v5"/>',
   i_flame: '<path d="M25 4c2 8 13 13 13 25a14 14 0 0 1-28 0c0-7 4-10 6-16 3 2 4 4 5 7 3-4 4-9 4-16z" class="fo"/><path d="M24 43c-4 0-7-3-7-7 0-5 5-7 7-12 3 5 7 7 7 12 0 4-3 7-7 7z" class="f"/>',
   i_star: '<path d="M24 4l6 13 14 2-10 10 2 15-12-7-12 7 2-15L4 19l14-2z" class="f"/>',
+  // Поход: карта и узлы
+  i_trek: '<path d="M10 44V6M10 8h22l-5 7 5 7H10" class="fo"/><path d="M18 43c9 0 4-8 12-8s5-8 13-8"/>',
+  i_troph: '<path d="M14 6h20v10c0 8-4 13-10 13S14 24 14 16z" class="fo"/><path d="M14 10H6c0 7 3 11 9 12M34 10h8c0 7-3 11-9 12M24 29v8M15 42h18M18 37h12"/>',
+  i_tfight: '<path d="M8 5l24 27M40 5L16 32"/><path d="M10 28l12 12M38 28L26 40M7 43l8-8M41 43l-8-8"/>',
+  i_telite: '<path d="M12 27c0-12 5-18 12-18s12 6 12 18v13H12z" class="fo"/><path d="M12 20C4 18 3 10 5 5c3 5 7 7 11 8M36 20c8-2 9-10 7-15-3 5-7 7-11 8M12 27h24M24 27v13"/>',
+  i_tevent: '<circle cx="24" cy="24" r="18" class="fo"/><path d="M18 19c0-4 3-6 6-6s6 2 6 6c0 5-6 5-6 10"/><circle cx="24" cy="35.500" r="1.600" class="f"/>',
+  i_tshop: '<path d="M10 16h28l3 26H7z" class="fo"/><path d="M17 21v-7a7 7 0 0 1 14 0v7"/>',
+  i_trest: '<path d="M24 4c2 7 9 10 9 18a9 9 0 0 1-18 0c0-4 3-6 4-10 2 1 3 3 3 5 2-3 2-8 2-13z" class="fo"/><path d="M7 43l34-9M7 34l34 9"/>',
+  i_tchest: '<path d="M6 22c0-9 5-13 12-13h12c7 0 12 4 12 13v18H6z" class="fo"/><path d="M6 24h13M29 24h13"/><path d="M20 20h8v9h-8z" class="f"/>',
+  i_tboss: '<path d="M7 36L4 13l11 9L24 7l9 15 11-9-3 23z" class="fo"/><path d="M7 42h34"/><circle cx="24" cy="28" r="2.600" class="f"/>',
   i_hero: '<path d="M8 44c0-10 7-15 16-15s16 5 16 15z" class="fo"/><circle cx="24" cy="17" r="10" class="fo"/>',
   // реликвии
   rl_sword: '<path d="M24 3l4 6v21h-8V9z" class="fo"/><path d="M14 30h20M24 30v9M24 12v15"/><circle cx="24" cy="42" r="3" class="f"/>',
@@ -8549,7 +8678,7 @@ const ARENAS = [
   { id: 'joust', name: 'Турнирное поле', sky: ['#CBA96A', '#8E6B38'] },
   { id: 'mine', name: 'Подземелье гномов', sky: ['#7A6A62', '#352A2C'] },
 ];
-const arenaOf = (v) => ARENAS[((v && v.ar) || 0) % ARENAS.length];
+const arenaOf = (v) => (v && v.trek && v.trek.t && ARENAS.find((a) => a.id === TREK_LANDS[v.trek.t].ar)) || ARENAS[((v && v.ar) || 0) % ARENAS.length];
 
 // ---------- предметы: основание в точке (0, 0), вверх — минус, рост около 60 ----------
 const ARD = {
@@ -8847,7 +8976,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 46;
+const APP_VER = 47;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -8944,7 +9073,7 @@ function infoHTML(m) {
   }
   return `<div class="info">${cardHTML(m)}<div>`
     + `<h3>${esc(c.name)}${m.g ? ' · золотое' : ''}</h3>`
-    + `<div class="sub">${esc(tribeTitle(c))}${c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`
+    + `<div class="sub">${esc(tribeTitle(c))}${c.boss ? ' · босс Похода' : c.token ? ' · призванное' : ' · уровень ' + c.tier}</div>`
     + (cardFullText(m) ? `<p class="txt">${cardFullText(m)}</p>` : '<p class="txt muted">Без особых свойств.</p>')
     + kws.concat(kwInText(low).filter((k) => !kws.includes(k))).map((k) => `<p class="kwx"><b>${KW[k].name}</b> — ${KW[k].text}</p>`).join('')
     + terms
@@ -9019,6 +9148,7 @@ function startSolo() {
 // убираем при запуске молча, рейтинг за них не меняется
 function dropOldGames() {
   const old = (G) => !!G && (G.v || 1) < GAME_V;
+  if (old(store.get('trek', null))) store.del('trek');
   if (old(store.get('solo', null))) store.del('solo');
   const net = store.get('net', null);
   if (net && (old(net.G) || old(net.v))) store.del('net');
@@ -9064,6 +9194,7 @@ App.update = function (res) {
     showFight(v);
     return;
   }
+  if (v.trek && v.phase !== 'recruit') { if (v.phase === 'over') showTrekEnd(v); else showTrek(v); return; } // Поход: карта между боями (68-trek)
   if (v.phase === 'over' || !v.me.alive) { showEnd(v); return; }
   showGame(v, res);
 };
@@ -9141,10 +9272,10 @@ function showGame(v) {
   const lb = order.map((p) => {
     const off = c.offline && c.offline(p.pid);
     return `<button type="button" class="lbi${p.pid === me.pid ? ' me' : ''}${p.pid === v.opp ? ' opp' : ''}${p.alive ? '' : ' dead'}" data-pl="${p.pid}" aria-label="${esc(p.name)}${p.alive ? '' : ', выбыл, ' + p.place + '-е место'}">`
-      + heroPortrait(p.hero)
+      + (p.foe ? foePort(p) : heroPortrait(p.hero))
       + (p.alive && p.armor ? `<span class="lba" title="Броня">${p.armor}</span>` : '')
       + (c.kind !== 'solo' && !p.bot && p.alive ? `<i class="rdy${off ? ' off' : p.ready ? '' : ' wait'}"></i>` : '')
-      + `<span class="lbs"><span class="lbh">${p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
+      + `<span class="lbs"><span class="lbh">${p.foe ? 'враг' : p.alive ? p.hp : p.place + '-е'}</span><span class="lbt">${p.alive ? '★' + p.tier : 'выбыл'}</span></span></button>`;
   }).join('');
 
   const chips = stateChips(v);
@@ -9703,6 +9834,7 @@ function playerInfo(pid) {
   const v = App.view;
   const p = v.players.find((x) => x.pid === pid);
   if (!p) return;
+  if (p.foe) { trekFoeSheet(v); return; }
   const h = HERO[p.hero];
   const b = v.boards[pid];
   const isOpp = pid === v.opp;
@@ -9721,13 +9853,13 @@ function gameMenu() {
   const solo = c.kind === 'solo';
   const v0 = App.view, tr = (v0 && v0.tribes) || [];
   const om = App.view && App.view.omen ? OMEN[App.view.omen] : null;
-  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">Фракции этой партии: ${tr.map(tribeName).join(', ')} и Наёмники.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(om.text)}</p>` : ''}${App.view && App.view.omen2 ? `<p class="muted">Второе знамение: <b>${esc(OMEN[App.view.omen2].name)}</b> — ${esc(OMEN[App.view.omen2].text)}</p>` : ''}<div class="mbtns">`
+  const s = openSheet(`<h2>Меню</h2>${tr.length ? `<p class="muted">${c.trek ? 'Фракции в таверне' : 'Фракции этой партии'}: ${tr.map(tribeName).join(', ')} и Наёмники.</p>` : ''}${om ? `<p class="muted">Знамение: <b>${esc(om.name)}</b> — ${esc(om.text)}</p>` : ''}${App.view && App.view.omen2 ? `<p class="muted">Второе знамение: <b>${esc(OMEN[App.view.omen2].name)}</b> — ${esc(OMEN[App.view.omen2].text)}</p>` : ''}<div class="mbtns">`
     + (hasMods(v0) ? `<button class="btn sec" id="gmMods">${esc(modsTitle(v0))}</button>` : '')
     + '<button class="btn sec" id="gmRules">Как играть</button>'
     + '<button class="btn sec" id="gmCat">Существа и герои</button>'
     + (c.kind === 'host' ? '<button class="btn sec" id="gmPlayers">Игроки</button>' : '')
-    + `<button class="btn sec" id="gmExit">${solo ? 'Выйти в меню (партия сохранится)' : 'Выйти в меню'}</button>`
-    + (solo ? '<button class="btn danger" id="gmResign">Сдаться</button>' : '')
+    + `<button class="btn sec" id="gmExit">${c.trek ? 'Выйти в меню (поход сохранится)' : solo ? 'Выйти в меню (партия сохранится)' : 'Выйти в меню'}</button>`
+    + (solo ? `<button class="btn danger" id="gmResign">${c.trek ? 'Закончить поход' : 'Сдаться'}</button>` : '')
     + '<button class="btn" data-close>Продолжить</button></div>');
   if ($('#gmMods')) $('#gmMods').onclick = () => { s.close(); modsSheet(App.view); };
   $('#gmRules').onclick = () => { s.close(); showRules(() => App.update()); };
@@ -9740,6 +9872,7 @@ function gameMenu() {
   };
   if ($('#gmResign')) $('#gmResign').onclick = () => {
     s.close();
+    if (c.trek) { confirmSheet('Закончить поход?', 'Отряд повернёт домой, продолжить этот поход будет нельзя. Победы над боссами останутся.', 'Закончить', trekGiveUp, true); return; }
     confirmSheet('Сдаться?', 'Партия закончится, ваше место — по нынешнему положению.', 'Сдаться', () => {
       const G = c.G;
       const P = playerOf(G, 0);
@@ -9774,6 +9907,8 @@ Object.assign(GLYPH, {
 });
 // значок Дара — из уже нарисованных
 const PERK_GLYPH = {
+  l_twin: 'rl_mirror', l_king: 'rl_sword', l_shield: 'k_shield', l_blood: 'k_leech', l_moon: 'i_moon', l_storm: 'k_fx', l_phoenix: 'i_flame', l_first: 'rl_cloak', l_echo: 'rl_bell', l_stone: 'i_star', l_cheap: 'i_cheap',
+  l_mint: 'i_gold', l_bell: 'rl_horn', l_vein: 'rl_crown', l_books: 'rl_book', l_fire: 'i_trest', l_life: 'rl_heart',
   p_gold: 'i_gold', g_gold: 'i_gold', p_sell: 'i_gold', p_roll: 'i_roll', g_roll: 'i_roll', p_shield: 'k_shield', g_shield: 'k_shield',
   p_bless: 'i_heart', g_eot: 'i_heart', p_up: 'i_up', g_tier: 'i_up', p_armor: 'i_armor', g_armor: 'i_armor',
   p_find: 'i_boon', p_tribe: 'i_boon', g_golden: 'i_boon', p_war: 'k_wind', g_war: 'k_wind', g_cry: 'k_fx', g_dr: 'k_dr',
@@ -9802,6 +9937,7 @@ const relicGlyph = (id) => glyph('rl_' + id.slice(2)) || glyph('i_relic');
 // название кнопки модуля — по включённым частям
 function modsTitle(v) {
   const m = v.mods || {}, a = [];
+  if (m.t) return 'Дары и сокровища'; // Поход
   if (m.q) a.push('Подвиг');
   if (m.b) a.push('Дары');
   if (m.r) a.push('Реликвии');
@@ -9819,7 +9955,7 @@ function modsBtnHTML(v) {
   if (!hasMods(v)) return ''; // обычная партия — кнопки нет
   const plain = !(v.mods.q || v.mods.b || v.mods.r) && !v.omen; // только рост героя или гость
   const txt = rq ? '!' : q ? (q.done ? '✓' : `${q.n}/${q.need}`) : (v.me.perks || []).length ? String(v.me.perks.length) : onlyRel && worn ? String(worn) : '';
-  const g = plain ? (v.mods.h ? 'i_boon' : 'i_guest') : rq || onlyRel ? 'i_relic' : q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon';
+  const g = v.mods.t ? (rq ? 'i_relic' : 'i_boon') : plain ? (v.mods.h ? 'i_boon' : 'i_guest') : rq || onlyRel ? 'i_relic' : q ? 'i_quest' : v.omen && !(v.me.perks || []).length ? 'i_omen' : 'i_boon';
   const t = modsTitle(v);
   return `<button type="button" class="tb mods${v.me.choice || rq ? ' due' : ''}${q && q.done ? ' done' : ''}" id="bMods" title="${esc(t)}" aria-label="${esc(t)}">${glyph(g)}${txt ? `<small>${txt}</small>` : ''}</button>`;
 }
@@ -11705,7 +11841,7 @@ function showFight(v) {
   const f = v.fight, s = f.side, c = App.ctrl;
   const me = v.me;
   const oppP = f.ghost ? null : v.players.find((p) => p.pid === (s === 0 ? f.b : f.a));
-  const opp = f.ghost ? { name: 'Тень: ' + f.ghost.name, hero: f.ghost.hero, hp: null } : { name: oppP ? oppP.name : '—', hero: oppP && oppP.hero, hp: oppP ? oppP.hp : null };
+  const opp = f.ghost ? { name: 'Тень: ' + f.ghost.name, hero: f.ghost.hero, hp: null } : { name: oppP ? oppP.name : '—', hero: oppP && oppP.hero, hp: oppP && !oppP.foe ? oppP.hp : null, foe: oppP && oppP.foe ? oppP : null };
   // здоровье до боя: если проиграл — прибавить полученный урон
   const lostMe = f.w === 1 - s, lostOpp = f.w === s;
   // до боя: здоровье и броня
@@ -11718,7 +11854,7 @@ function showFight(v) {
   const ar = arenaOf(v);
   bakeArena(ar.id);
   show('fight', `<div class="fight" id="fight">
-    <div class="fh top" id="fhOpp">${heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
+    <div class="fh top" id="fhOpp">${opp.foe ? foePort(opp.foe) : heroPortrait(opp.hero)}<div class="fn">${esc(opp.name)}</div>${opp.hp == null ? '' : `<div class="fhp">${glyph('i_heart')}<span id="hpOpp">${hpShow(hpOppBefore)}</span>${arm(arOpp, 'arOpp')}</div>`}</div>
     <div class="frow opp" id="fOpp"></div>
     <div class="frow mine" id="fMine"></div>
     <div class="fh bot" id="fhMe">${heroPortrait(me.hero)}<div class="fn">${esc(me.name)}</div><div class="fhp">${glyph('i_heart')}<span id="hpMe">${hpShow(hpMeBefore)}</span>${arm(arMe, 'arMe')}</div></div>
@@ -12387,7 +12523,7 @@ async function stepFight(e) {
     case 'note': {
       // приём вещи: «Удар из тени ×2», «Пробивает Щит»
       const el = cardEl(e.u);
-      if (el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, 'i_item', '#D9934A', fms(220)); fxFloat(c.x, c.y - c.r.height * 0.42, e.t, 'gold', fms(420)); sfx('kw'); }
+      if (el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, CARD[FX.ids[e.u]] && CARD[FX.ids[e.u]].boss ? 'i_tboss' : 'i_item', '#D9934A', fms(220)); fxFloat(c.x, c.y - c.r.height * 0.42, e.t, 'gold', fms(420)); sfx('kw'); }
       await W8(110);
       break;
     }
@@ -12512,12 +12648,13 @@ function finishFight(F) {
   for (const [id, n] of [['#arMe', F.after.arMe], ['#arOpp', F.after.arOpp]]) { const e = $(id); if (e) { $('b', e).textContent = n; e.classList.toggle('none', !n); } }
   const opp = $('#fhOpp .fn') ? $('#fhOpp .fn').textContent : 'Соперник';
   const title = win ? 'Победа!' : lose ? 'Поражение' : 'Ничья';
-  const text = win ? (f.ghost ? 'Тень не получает урона.' : `${esc(opp)} получает ${f.dmg} урона.`) + capNote(f) : lose ? `Вы получаете ${f.dmg} урона.` + capNote(f) : 'Никто не получает урона.';
+  const trek = F.v.trek;
+  const text = trek && win ? 'Вражеский отряд разбит.' : win ? (f.ghost ? 'Тень не получает урона.' : `${esc(opp)} получает ${f.dmg} урона.`) + capNote(f) : lose ? `Вы получаете ${f.dmg} урона.` + capNote(f) : 'Никто не получает урона.';
   const dead = F.v.me.hp <= 0 || !F.v.me.alive;
   // здоровье, которое вернули ваши существа, и спасение Лукреции
   const back = f.heal && f.heal[s] ? `<br><span class="good">Ваш герой вернул ${f.heal[s]} здоровья.</span>` : '';
   const safe = f.saved != null ? `<br><b>${f.saved === s ? 'Ваш герой должен был погибнуть' : 'Герой соперника должен был погибнуть'} — и остался с 5 здоровья.</b>` : '';
-  const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${back}${safe}${dead ? '<br><b>Ваш герой выбыл.</b>' : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : 'В таверну'}</button></div></div>`);
+  const box = htmlEl(`<div class="result ${win ? 'win' : lose ? 'lose' : ''}"><div class="box"><h2 class="serif">${title}</h2><p>${text}${back}${safe}${f.life ? '<br><b>Песочные часы судьбы перевернулись: у героя 15 здоровья.</b>' : ''}${dead ? `<br><b>${trek ? 'Ваш герой пал. Поход окончен.' : 'Ваш герой выбыл.'}</b>` : ''}</p><button class="btn wide" id="fNext">${dead ? 'Итоги' : trek ? (F.v.phase === 'over' ? 'К престолу' : 'Дальше') : 'В таверну'}</button></div></div>`);
   $('#fight').appendChild(box);
   const bx = $('.box', box);
   bx.animate([{ transform: 'scale(.6) translateY(20px)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: RM() ? 200 : 520, easing: 'cubic-bezier(.2,.8,.3,1)' });
@@ -12559,7 +12696,7 @@ function showMenu() {
       ${hasSolo ? `<button class="btn" id="mCont">Продолжить ${solo.daily ? 'испытание дня' : solo.rated ? 'рейтинговую партию' : 'партию'} · ход ${solo.round}</button>` : ''}
       ${net ? `<button class="btn" id="mNetCont">Вернуться в сетевую игру · ${esc(net.code || '')}</button>` : ''}
       <div class="row2"><button class="btn${hasSolo || net ? ' sec' : ''}" id="mRated">Рейтинговая партия</button><button class="btn sec" id="mNew">Партия с ботами</button></div>
-      ${dailyBtn()}
+      <div class="row2">${trekBtn()}${dailyBtn()}</div>
       <div class="row2"><button class="btn sec" id="mNet">Игра по сети</button><button class="btn sec" id="mWifi">По Wi‑Fi</button></div>
       <div class="row2"><button class="btn sec" id="mRules">Как играть</button><button class="btn sec" id="mCat">Существа</button></div>
       <div class="row2"><button class="btn ghost" id="mSet">Настройки</button>${cloudBtn()}</div>
@@ -12571,6 +12708,7 @@ function showMenu() {
   $('#mNew').onclick = newGameSheet;
   $('#mRated').onclick = ratedSheet;
   $('#mDay').onclick = dailySheet;
+  $('#mTrek').onclick = trekMenu;
   $('#mRate').onclick = () => showRating(showMenu);
   $('#mNet').onclick = () => netMenu('mqtt');
   $('#mWifi').onclick = () => netMenu('wifi');
@@ -12724,7 +12862,7 @@ function showHeroPick(v) {
       return `<div class="hcard two">${head}<div class="pws">${[h.power, h.power2].map((P0, i) =>
           `<button type="button" class="pwb" data-h="${id}" data-pw="${i}"><b>${esc(P0.name)}</b> <small>${powerCost(P0, true)}</small><span>${esc(P0.text)}</span></button>`).join('')}</div>${t7Note(h)}</div>`;
     }).join('')}</div>
-    <p class="muted" style="margin-top:14px">Нажмите на силу, с которой хотите играть: у каждого героя их две. Двое из трёх — из фракций этой партии, третий — с силой, которая пригодится с любыми. Брать можно каких угодно существ.</p>
+    <p class="muted" style="margin-top:14px">Нажмите на силу, с которой хотите играть: у каждого героя их две. ${v.trek ? 'Все трое — из фракции вашего отряда.' : 'Двое из трёх — из фракций этой партии, третий — с силой, которая пригодится с любыми.'} Брать можно каких угодно существ.</p>
   </div></div>`);
   onBack(el, () => { App.ctrl.leave(); showMenu(); });
   bindTribes(el);
@@ -12821,6 +12959,15 @@ function showRules(back) {
       <li>Заклинание со значком <b>прицела</b> действует на выбранное существо: перетащите его на это существо (подходящие светятся) или нажмите «Применить» и выберите. У каждой фракции есть два своих заклинания — они бывают в витрине, только если фракция есть в партии; знак фракции — в углу карточки.</li>
     </ul></div>
     <div class="panel"><h2>Фракции</h2><p class="muted">У каждой — свой приём. Существа одной фракции усиливают друг друга, но смешивать можно свободно.</p>${TRIBE_IDS.concat(['ne']).map((t) => `<div class="ptrow tr-${t}"><span class="pti">${glyph('t_' + t)}</span><div><b>${TRIBES[t].name}</b><span>${TRIBE_RULE[t]}</span></div></div>`).join('')}</div>
+    <div class="panel"><h2>Поход</h2><ul>
+      <li>Игра для одного: четыре главы, в каждой — карта с развилками и <b>босс</b> со своим правилом в конце. Поход можно прервать в любой момент.</li>
+      <li>Перед каждым боем — один ход таверны. Отряд, рука, Дары и здоровье переходят из боя в бой.</li>
+      <li>Победили — трофеи и награда на выбор. Проиграли — теряете здоровье и идёте дальше без награды; босс не пропустит, пока не победите. Здоровье кончилось — кончился и поход.</li>
+      <li><b>Капитан</b> — трудный бой: у отряда есть герой со своей силой, зато награда лучше. Кого встретите, видно заранее: нажмите на узел карты.</li>
+      <li>В каждой новой земле в таверну приходит её фракция, а босс оставляет <b>сокровище</b> до конца похода.</li>
+      <li>Яд, превращение и мгновенная гибель на босса не действуют: вместо этого он теряет четверть полного здоровья.</li>
+      <li>Враги понемногу подстраиваются под силу вашего стола. Победы над боссами открывают новые отряды, пройденный поход — следующую трудность.</li>
+    </ul></div>
     <div class="panel"><h2>Экономика и находки</h2><ul>
       <li><b>Раскопки</b> — выберите одно из трёх, оно попадёт в руку. Бывают по уровню, по фракции, золотые, а ещё Раскопки вещей, боевых свитков и заклинаний. Собираете фракцию — среди трёх будет и её существо (пока такие есть в таверне).</li>
       <li><b>Запас на следующий ход</b> — золото сверх обычного; оно видно рядом с вашим золотом (+2).</li>
@@ -12892,7 +13039,7 @@ const BREW_TEXT = { az: 'ваши существа Ковена получают
 
 function showCatalog(back, tab) {
   tab = tab || 'no';
-  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии'], ['guests', 'Гости таверны']]);
+  const tabs = TRIBE_IDS.concat(['ne']).map((t) => [t, TRIBES[t].name]).concat([['trek', 'Поход'], ['sp', 'Заклинания'], ['heroes', 'Герои'], ['rel', 'Реликвии'], ['guests', 'Гости таверны']]);
   let body = '';
   if (tab === 'sp') {
     body = '<p class="muted">В витрине всегда есть одно заклинание, новое — каждый ход и при каждом обновлении. Купленное заклинание лежит в руке, пока вы его не примените. Значок прицела — заклинание на выбранное существо: перетащите его на существо. Нажмите, чтобы прочитать.</p>';
@@ -12912,6 +13059,8 @@ function showCatalog(back, tab) {
       + [h.power, h.power2].map((P0) => `<div class="pw"><b>${esc(P0.name)}</b> · ${powerCost(P0)}<br>${esc(P0.text)}</div>`).join('')
       + `<div class="pw gr"><i>Рост героя (${GROW_ROUND}-й ход, если включён)${[0, 1].map((i) => (POW_UP[h.id + (i ? '2' : '')] ? `<br><b>${esc(powerOf(h.id, i).name)}</b>: ${esc(POW_UP[h.id + (i ? '2' : '')])}` : '')).join('') || '. Сила дешевле, дважды за ход или с подарком случайному существу.'}</i></div>`
       + t7Note(h) + (h.needs ? `<div class="pw"><i>Выпадает, только когда в партии есть ${esc(TRIBES[h.needs].name)}.</i></div>` : '') + '</div>').join('')}</div>`;
+  } else if (tab === 'trek') {
+    body = trekCatHTML();
   } else if (tab === 'guests') {
     body = `<p class="muted">Включаются в «Новой партии». Приходят с ${GUEST_FROM}-го хода каждые ${GUEST_EVERY} хода.</p><div class="chlist">${GUEST_LIST.map((g) => `<div class="modrow gst">${cardArt('gs_' + g.id)}<div><b>${esc(g.name)}</b>${g.deals.map((d) => `<span><b>${esc(d.name)}</b> (${d.hp ? d.hp + ' здоровья' : d.cost ? d.cost + ' ' + plural(d.cost, 'золотой', 'золотых', 'золотых') : 'бесплатно'}). ${esc(d.text)}</span>`).join('')}</div></div>`).join('')}</div>`;
   } else if (tab === 'rel') {
@@ -13175,6 +13324,268 @@ function dailySheet() {
 function dailyBtn() {
   const x = dailyOf(today()), live = dailyLive(), own = live && live.daily === today();
   return `<button class="btn sec dayb" id="mDay">Испытание дня<small>${x ? `${x.p}-е место` : own ? `ход ${live.round}` : dayName(today())}</small></button>`;
+}
+
+/* ===== js/68-trek.js ===== */
+// ===================== ЭКРАНЫ ПОХОДА (версия 47) =====================
+// Правила — 21-trek, содержание — 09-trek. Таверна и бой — те же экраны, что в обычной партии; здесь — выбор отряда, карта, награды,
+// торговец, итог. Поход хранится отдельно от партии с ботами (pan:trek), прогресс — в pan:trekp:
+//   { boss: [побеждённые боссы], best: { отряд: лучшая пройденная трудность }, hist: [законченные походы] }.
+const trekProg = () => Object.assign({ boss: [], best: {}, hist: [] }, store.get('trekp', null) || {});
+const trekOpened = (t, p) => TREK_OPEN.includes(t) || (p || trekProg()).boss.some((b) => CARD[b] && CARD[b].tribe === t);
+const trekTop = (p) => Math.max(0, ...Object.values(p.best)); // высшая пройденная трудность
+const trekLive = () => { const G = store.get('trek', null); return gameOk(G) && G.trek && G.phase !== 'over' ? G : null; };
+const trophies = (n) => `${n} ${plural(n, 'трофей', 'трофея', 'трофеев')}`;
+
+function trekCtrl(G) {
+  const c = {
+    kind: 'solo', trek: 1, me: 0, G, gid: 'trek-' + G.seed,
+    view: () => viewFor(G, 0),
+    act(a) {
+      const r = act(G, 0, a);
+      if (r.ok && a.t === 'ready' && G.phase === 'recruit' && allReady(G)) resolveRound(G);
+      if (r.ok) G.mt = Date.now();
+      c.save();
+      App.update(r);
+      return r;
+    },
+    save() { trekKeep(G); if (G.phase === 'over') { soloDone(G); store.del('trek'); } else store.set('trek', G); },
+    leave() { c.save(); App.ctrl = null; },
+  };
+  return c;
+}
+// прогресс: боссы засчитываются сразу, как только побеждены (даже если поход потом бросили), итог — один раз
+function trekKeep(G) {
+  const T = G.trek, p = trekProg(), was = JSON.stringify(p), open = TRIBE_IDS.filter((t) => trekOpened(t, p)), top = trekTop(p);
+  p.boss = [...new Set(p.boss.concat(T.boss))].sort();
+  if (G.phase === 'over' && !p.hist.some((h) => h.g === G.seed)) {
+    if (T.win) p.best = Object.assign({}, p.best, { [T.sq]: Math.max(p.best[T.sq] || 0, T.lv) });
+    p.hist = p.hist.concat({ g: G.seed, t: Date.now(), lv: T.lv, sq: T.sq, h: G.players[0].hero, ch: T.ch, w: T.win ? 1 : 0, r: G.round }).slice(-TREK_HIST);
+  }
+  if (JSON.stringify(p) === was) return;
+  store.set('trekp', p);
+  T.news = (T.news || []).concat(TRIBE_IDS.filter((t) => trekOpened(t, p) && !open.includes(t)));
+  if (trekTop(p) > top && top < TREK_LV.length - 1) T.newLv = Math.min(TREK_LV.length - 1, trekTop(p) + 1);
+}
+function resumeTrek() {
+  const G = trekLive();
+  if (!G) { store.del('trek'); return false; }
+  App.ctrl = trekCtrl(G);
+  App.update();
+  return true;
+}
+function startTrek(squad, lv) {
+  const old = store.get('trek', null);
+  if (old && old.trek) soloDone(old);
+  const G = trekNew({ squad, lv, name: SET.name || 'Вы' });
+  G.mt = Date.now();
+  App.ctrl = trekCtrl(G);
+  App.ctrl.save();
+  App.update();
+}
+function trekGiveUp() {
+  const G = App.ctrl.G, P = G.players[0];
+  P.alive = false; P.place = 2; G.phase = 'over'; G.trek.win = 0; G.trek.quit = 1;
+  App.ctrl.save();
+  App.update();
+}
+
+// ---------- начало: отряд и трудность ----------
+function trekMenu() {
+  App.ctrl = null;
+  const p = trekProg(), live = trekLive(), top = Math.min(TREK_LV.length - 1, trekTop(p) + 1);
+  let sq = SET.trekSq && trekOpened(SET.trekSq, p) ? SET.trekSq : TREK_OPEN[0], lv = Math.max(1, Math.min(top, SET.trekLv || top));
+  const wins = p.hist.filter((h) => h.w).length;
+  const el = show('trekmenu', `<div class="page trekm"><div class="wrap">
+    <div class="topbar">${BACK}<h1 class="serif">Поход</h1></div>
+    ${live ? `<div class="panel tgo"><h2>${esc(TREK_SQUADS[live.trek.sq].name)}</h2><p class="muted">${trekLine(live)}</p><button class="btn wide" id="tkCont">Продолжить поход</button></div>` : ''}
+    <div class="panel"><h2>Дорога к Престолу</h2><p${p.hist.length ? ' hidden' : ''}>Четыре главы. В каждой — карта с развилками: вы сами решаете, где драться, а где торговать, отдыхать или искать сокровища. В конце главы — босс со своим правилом. Отряд, таверна и здоровье — одни на весь поход, перед каждым боем — ход таверны.</p>
+      <p class="muted">${p.hist.length ? `Походов: ${p.hist.length}, пройдено: ${wins}. ` : 'Поход длится около часа, его можно прервать в любой момент. '}Побеждено боссов: ${p.boss.length} из ${BOSS_LIST.length}.</p></div>
+    <div class="panel"><h2>Отряд</h2><div class="chlist tsq" id="tkSq">${TRIBE_IDS.map((t) => {
+      const S = TREK_SQUADS[t], on = trekOpened(t, p);
+      return `<button type="button" class="chopt${on ? '' : ' lock'}" data-t="${t}" aria-pressed="${t === sq}"${on ? '' : ' data-lock="1"'}><span class="tsg tr-${t}">${glyph('t_' + t)}</span><div><b>${esc(S.name)}</b>`
+        + (on ? `<span>${esc(TRIBES[t].name)}: ${S.units.map((u) => esc(CARD[u].name)).join(' и ')}, Дар «${esc(tribePerk(t, 1).name)}»${S.armor ? `, ещё ${S.armor} брони` : ''}.</span>${p.best[t] ? `<span class="rw">Пройдено: «${esc(TREK_LV[p.best[t]].name)}»</span>` : ''}`
+          : `<span>Откроется за победу над боссом земли «${esc(TREK_LANDS[t].name)}».</span>`) + '</div></button>';
+    }).join('')}</div></div>
+    <div class="panel"><h2>Трудность</h2><div class="seg tlv" id="tkLv">${TREK_LV.slice(1).map((L, i) => `<button type="button" data-v="${i + 1}" aria-pressed="${lv === i + 1}"${i + 1 > top ? ' disabled' : ''}>${esc(L.name)}</button>`).join('')}</div><p class="hint" id="tkHint"></p></div>
+    <div class="acts stick"><button class="btn${live ? ' sec' : ''}" id="tkGo">Начать поход</button></div>
+  </div></div>`);
+  const hint = () => { $('#tkHint').innerHTML = TREK_LV.slice(1, lv + 1).map((L) => esc(L.text)).join(' ') + (top < TREK_LV.length - 1 ? ` <br>«${esc(TREK_LV[top + 1].name)}» откроется, когда пройдёте «${esc(TREK_LV[top].name)}».` : ''); };
+  hint();
+  onBack(el, showMenu);
+  if ($('#tkCont')) $('#tkCont').onclick = () => { if (!resumeTrek()) trekMenu(); };
+  $$('#tkSq .chopt').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.lock) { toast(`Победите босса земли «${TREK_LANDS[b.dataset.t].name}» — её дорога бывает на развилке между главами`); return; }
+    sq = b.dataset.t; SET.trekSq = sq; saveSettings();
+    $$('#tkSq .chopt').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  bindSeg('tkLv', (v) => { lv = +v; SET.trekLv = lv; saveSettings(); hint(); });
+  $('#tkGo').onclick = () => {
+    if (live) confirmSheet('Начать новый поход?', `Незаконченный поход (${trekLine(live)}) пропадёт. Победы над боссами останутся.`, 'Начать новый', () => startTrek(sq, lv), true);
+    else startTrek(sq, lv);
+  };
+}
+const trekLine = (G) => { const T = G.trek, h = HERO[G.players[0].hero]; return `${T.t ? `глава ${T.ch + 1} · ${TREK_LANDS[T.t].name}` : 'глава ' + (T.ch + 1)}${h ? ' · ' + h.name : ''} · «${TREK_LV[T.lv].name}»`; };
+
+// ---------- карта и всё, что между боями ----------
+const TREK_SEEN = {}; // что уже показано с появлением: номер экрана похода
+function showTrek(v) {
+  const T = v.trek, me = v.me, L = T.t && TREK_LANDS[T.t], st = T.st;
+  const title = st === 'land' ? `Глава ${T.ch + 1}: куда дальше?` : st === 'shop' ? 'Торговец' : st === 'gift' ? trekGiftTitle(T) : L.name;
+  const scr = show('trek', `<div class="page trek"><div class="wrap">
+    <div class="topbar">${BACK}<h1 class="serif">${esc(title)}</h1><button type="button" class="tb" id="tkMenu" aria-label="Меню">${ICON_MENU}</button></div>
+    ${trekBar(v)}
+    ${st === 'land' ? trekLandHTML(T) : st === 'map' ? trekMapHTML(v) : st === 'shop' ? trekShopHTML(v) : trekGiftHTML(v)}
+  </div></div>`);
+  onBack(scr, () => { App.ctrl.leave(); showMenu(); });
+  $('#tkMenu').onclick = gameMenu;
+  $('#tkSquad').onclick = () => trekSquadSheet(v);
+  if ($('#tkMods')) $('#tkMods').onclick = () => modsSheet(v);
+  $$('[data-land]', scr).forEach((b) => b.addEventListener('click', () => App.ctrl.act({ t: 'trek', a: 'land', i: +b.dataset.land })));
+  $$('.tnode', scr).forEach((b) => b.addEventListener('click', () => trekNodeSheet(v, +b.dataset.r, +b.dataset.c)));
+  $$('[data-buy]', scr).forEach((b) => b.addEventListener('click', () => { if (App.ctrl.act({ t: 'trek', a: 'buy', i: +b.dataset.buy }).ok) sfx('spend'); }));
+  if ($('#tkLeave')) $('#tkLeave').onclick = () => App.ctrl.act({ t: 'trek', a: 'leave' });
+  // награда: сначала выбрать, потом взять — случайное касание ничего не решает
+  let pick = -1;
+  $$('.tgift', scr).forEach((b) => b.addEventListener('click', () => {
+    pick = +b.dataset.i;
+    $$('.tgift', scr).forEach((x) => x.classList.toggle('sel', x === b));
+    $('#tkTake').disabled = false; sfx('pick');
+  }));
+  if ($('#tkTake')) $('#tkTake').onclick = () => { if (pick >= 0) { const g = T.gifts[pick].g; if (App.ctrl.act({ t: 'trek', a: 'take', i: pick }).ok) sfx(g.some((x) => x.k === 'perk') ? 'golden' : 'coin'); } };
+  // появление — один раз на каждый новый экран похода
+  const key = [App.ctrl.gid, T.ch, st, T.at && T.at.join('.')].join(':');
+  if (TREK_SEEN.k !== key) {
+    TREK_SEEN.k = key;
+    const list = $$('.tnode, .tgift, .tland, .tgood', scr);
+    if (!RM()) list.forEach((x, i) => { const n = x.classList.contains('tnode'); x.animate([{ opacity: 0, transform: n ? 'translate(-50%, -50%) scale(.6)' : 'translateY(14px)' }, { opacity: 1, transform: n ? 'translate(-50%, -50%)' : 'none' }], { duration: 300, delay: 60 + i * (n ? 25 : 80), easing: 'ease-out', fill: 'backwards' }); });
+    sfx(st === 'gift' ? 'discover' : 'deal');
+    if (T.again) toast('Босс устоял. Дорога одна — соберитесь с силами и попробуйте ещё раз', 3500);
+  }
+  if (st === 'map') { const n = $('.tnode.next', scr); if (n && scr.scrollHeight > innerHeight) { const b = n.getBoundingClientRect(); if (b.bottom > innerHeight || b.top < 60) window.scrollTo(0, window.scrollY + b.top - innerHeight * 0.55); } }
+}
+// строка состояния: здоровье, броня, трофеи, таверна; кнопки отряда и сокровищ
+function trekBar(v) {
+  const me = v.me, T = v.trek, n = (me.perks || []).length;
+  return `<div class="tbar">${heroPortrait(me.hero)}<div class="tst"><span title="Здоровье">${glyph('i_heart')}<b>${hpShow(me.hp)}</b></span>${me.armor ? `<span title="Броня">${glyph('i_armor')}<b>${me.armor}</b></span>` : ''}<span title="Трофеи">${glyph('i_troph')}<b>${T.coins}</b></span><span title="Уровень таверны">★<b>${me.tier}</b></span>${me.bank ? `<span title="Запас золота на следующий ход">${glyph('i_gold')}<b>+${me.bank}</b></span>` : ''}</div>
+    <button type="button" class="tb" id="tkSquad">Отряд</button>${n ? `<button type="button" class="tb" id="tkMods" aria-label="Дары и сокровища">${glyph('i_boon')}<small>${n}</small></button>` : ''}</div>`;
+}
+function trekLandHTML(T) {
+  return `<div class="tlands">${T.opts.map((t, i) => {
+    const L = TREK_LANDS[t];
+    return `<button type="button" class="hcard tland" data-land="${i}"><i class="tsc" style="background-image:url(&quot;${cscURL(t)}&quot;)">${glyph('t_' + t)}</i><h3 class="serif">${esc(L.name)}</h3><p>${esc(L.text)}</p>
+      <div class="pw"><b>${esc(TRIBES[t].name)}</b> придут в вашу таверну. ${esc(upFirst(TRIBES[t].hint))}.</div><div class="pw">В конце ждёт <b>${L.b.map((b) => esc(CARD[b].name)).join('</b> или <b>')}</b>.</div><span class="btn">Идти сюда</span></button>`;
+  }).join('')}</div>`;
+}
+// карта: стоя — снизу вверх, боком — слева направо; тропы — кривые в поле 100×100
+const trekPos = (T, r, c, up) => { const n = T.map.length, m = T.map[r].length, a = 8 + r / (n - 1) * 81, b = (m > 2 ? [17, 50, 83] : m > 1 ? [31, 69] : [50])[c] + (m > 1 ? ((r * 7 + c * 5) % 3 - 1) * 2.2 : 0); return up ? [b, 100 - a] : [a, b]; };
+function trekMapHTML(v) {
+  const T = v.trek, up = innerHeight > innerWidth, [row, cs] = trekNext({ trek: T }), here = T.at;
+  // куда ещё можно попасть отсюда: остальное — бледное
+  const live = new Set(cs.map((c) => row + '.' + c));
+  for (let r = row; r + 1 < T.map.length; r++) T.map[r].forEach((n, c) => { if (live.has(r + '.' + c)) for (const k of n.to) live.add(r + 1 + '.' + k); });
+  let lines = '';
+  T.map.forEach((l, r) => l.forEach((n, c) => (n.to || []).forEach((k) => {
+    const [x, y] = trekPos(T, r, c, up), [x2, y2] = trekPos(T, r + 1, k, up), on = here && here[0] === r && here[1] === c, was = n.done && T.map[r + 1][k].done, ok = on || (live.has(r + '.' + c) && live.has(r + 1 + '.' + k));
+    lines += `<path class="${was ? 'was' : on ? 'now' : ok ? '' : 'off'}" d="${up ? `M${x} ${y}C${x} ${(y + y2) / 2} ${x2} ${(y + y2) / 2} ${x2} ${y2}` : `M${x} ${y}C${(x + x2) / 2} ${y} ${(x + x2) / 2} ${y2} ${x2} ${y2}`}"/>`;
+  })));
+  const nodes = T.map.map((l, r) => l.map((n, c) => {
+    const [x, y] = trekPos(T, r, c, up), K = TREK_NODE[n.k], next = r === row && cs.includes(c), cls = ['k-' + n.k, n.done ? 'done' : next ? 'next' : live.has(r + '.' + c) ? '' : 'off', here && here[0] === r && here[1] === c ? 'here' : ''].filter(Boolean).join(' ');
+    return `<button type="button" class="tnode ${cls}" data-r="${r}" data-c="${c}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" aria-label="${esc(K.name)}${n.done ? ', пройдено' : next ? ', можно идти' : ''}"><i>${n.k === 'boss' ? cardArt(n.b) : glyph(K.icon)}</i><span>${n.k === 'boss' ? esc(SHORT_NAME[n.b]) : esc(K.name)}</span></button>`;
+  }).join('')).join('');
+  return `<p class="tlead mp">${esc(here ? 'Выберите, куда идти дальше.' : TREK_LANDS[T.t].text)}</p><div class="panel tmap${up ? ' up' : ''}"><i class="tsky" style="background-image:url(&quot;${cscURL(T.t)}&quot;)"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div>`;
+}
+const trekSum = (l) => l.reduce((s, m) => s + m.atk + m.hp, 0);
+// кто впереди: портрет, особенности, правило босса, сила героя, отряд
+const foePort = (f, cls) => (f.hero ? heroPortrait(f.hero, cls) : `<div class="hp-port face ${cls || ''}">${cardArt(f.face)}</div>`);
+function trekFoeHTML(f, mine) {
+  const boss = f.face && CARD[f.face].boss, a = trekSum(f.board), b = trekSum(mine);
+  return `<div class="gsthd">${foePort(f, 'big')}<div><h2>${esc(f.name)}</h2><p class="muted">${boss ? 'Босс · ' + esc(TRIBES[CARD[f.face].tribe].name) : f.hero ? 'Капитан · ' + esc(HERO[f.hero].title || '') : 'Отряд'} · ${f.board.length} ${plural(f.board.length, 'существо', 'существа', 'существ')}</p></div></div>`
+    + (boss ? `<p class="trule"><b>Правило босса.</b> ${cardText(f.face, 0)}</p>` : '')
+    + `<div class="mini">${f.board.map((m) => cardHTML(m)).join('')}</div>`
+    + `<p class="tpow"><b>${a}</b> — атака и здоровье врагов вместе, у вас сейчас <b>${b}</b>.</p>`
+    + (f.hero ? powerLines(f.hero, f.pw, 0) : '')
+    + (f.tr || []).map((x) => `<p class="kwx"><b>${esc(TRAIT[x].name)}</b> — ${esc(TRAIT[x].text[0].toLowerCase() + TRAIT[x].text.slice(1))}</p>`).join('');
+}
+const foeCards = (s, f) => $$('.mini .card', s.el).forEach((x) => x.addEventListener('click', () => { const m = f.board.find((y) => String(y.u) === x.dataset.u); if (m) openSheet(infoHTML(m) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>'); }));
+function trekNodeSheet(v, r, c) {
+  const T = v.trek, n = T.map[r][c], K = TREK_NODE[n.k], [row, cs] = trekNext({ trek: T }), can = r === row && cs.includes(c) && !n.done;
+  let h;
+  if (n.foe) h = trekFoeHTML(n.foe, v.me.board) + `<p class="muted">${esc(K.text)}</p>`;
+  else if (n.k === 'boss') h = `<div class="gsthd"><div class="hp-port face big">${cardArt(n.b)}</div><div><h2>${esc(CARD[n.b].name)}</h2><p class="muted">Босс этой главы</p></div></div><p class="trule"><b>Правило босса.</b> ${cardText(n.b, 0)}</p><p class="muted">${esc(K.text)}</p>`;
+  else h = `<div class="gsthd"><i class="tic k-${n.k}">${glyph(K.icon)}</i><div><h2>${esc(K.name)}</h2><p class="muted">${esc(K.text)}</p></div></div>`;
+  const s = openSheet(h + `<div class="acts stick"><button class="btn sec" data-close>${can ? 'Подумать' : 'Закрыть'}</button>${can ? `<button class="btn" id="tkStep">${n.foe ? 'К бою' : 'Идти'}</button>` : ''}</div>`);
+  if (n.foe) foeCards(s, n.foe);
+  if (can) $('#tkStep').onclick = () => { s.close(); App.ctrl.act({ t: 'trek', a: 'go', i: c }); };
+}
+// враг — из таверны, по нажатию на его портрет
+function trekFoeSheet(v) {
+  const T = v.trek, f = T.map[T.at[0]][T.at[1]].foe;
+  if (!f) return;
+  foeCards(openSheet(trekFoeHTML(f, v.me.board) + '<div class="acts stick"><button class="btn sec" data-close>Закрыть</button></div>'), f);
+}
+function trekSquadSheet(v) {
+  const me = v.me, all = me.board.concat(me.hand);
+  const s = openSheet(`<h2>Ваш отряд</h2>${me.board.length ? `<div class="mini">${me.board.map((m) => cardHTML(m)).join('')}</div>` : '<p class="muted">На столе пока никого.</p>'}${me.hand.length ? `<p class="muted">В руке:</p><div class="mini">${me.hand.map((m) => cardHTML(m)).join('')}</div>` : ''}<p class="muted">Нанимать, продавать и переставлять можно перед боем — в таверне.</p>${tribeStrip(v.tribes)}<div class="acts stick"><button class="btn sec" data-close>Закрыть</button></div>`);
+  $$('.mini .card', s.el).forEach((x) => x.addEventListener('click', () => { const m = all.find((y) => String(y.u) === x.dataset.u); if (m) openSheet(infoHTML(m) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>'); }));
+  bindTribes(s.el);
+}
+
+// ---------- награды, события, торговец ----------
+const trekGiftTitle = (T) => (T.ev ? TREK_EV[T.ev].name : T.from === 'boss' ? 'Сокровище босса' : T.from === 'rest' ? 'Привал' : T.from === 'chest' ? 'Сокровищница' : 'Победа!');
+const upFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// один подарок: картинка и слова
+function giftHTML(v, x, i) {
+  const me = v.me, why = giftWhy(me, x), line = (art, t, d) => `<div class="tgl">${art}<div><b>${t}</b>${d ? `<span>${d}</span>` : ''}${why ? `<span class="rw no">Сейчас ${esc(why)}.</span>` : ''}</div></div>`;
+  if (x.k === 'card') {
+    const c = CARD[x.id], g = x.g || 0, m = c.spell ? { u: 970000 + i, id: x.id, sp: 1 } : { u: 970000 + i, id: x.id, g, atk: c.atk * (g ? 2 : 1), hp: c.hp * (g ? 2 : 1), kw: cardKw(x.id, g), dr: [] };
+    const sub = c.item ? 'Вещь' : c.scroll ? 'Боевой свиток' : c.spell ? 'Заклинание' : `${g ? 'Золотое · ' : ''}${tribeTitle(c)} · уровень ${c.tier}`;
+    return line(`<div class="tcard">${cardHTML(m)}</div>`, esc(c.name), `<em>${esc(sub)}.</em> ${c.item ? esc(ITEM[c.id].text) : cardText(x.id, g)}`);
+  }
+  if (x.k === 'perk') return line(perkGlyph(x.id), esc(PERK[x.id].name), `<em>${PERK[x.id].lv === 3 ? 'Сокровище' : PERK[x.id].lv === 2 ? 'Великий Дар' : 'Малый Дар'}.</em> ${esc(PERK[x.id].text)}`);
+  if (x.k === 'relic') return line(relicGlyph(x.id), esc(RELIC[x.id].name), `<em>Реликвия.</em> ${esc(relicText(x.id, x.lv || 1))}`);
+  return line(glyph(x.k === 'kw' ? 'k_' + x.kw : GIFTS[x.k].icon), esc(upFirst(giftText(x))), x.k === 'kw' ? KW[x.kw].text : '');
+}
+function trekGiftHTML(v) {
+  const T = v.trek, E = T.ev && TREK_EV[T.ev];
+  const lead = E ? `<div class="panel tev">${cardArt(E.art)}<p>${esc(E.text)}</p></div>`
+    : `<p class="tlead">${T.from === 'boss' ? 'Выберите одно сокровище: оно останется с вами до конца похода.' : T.from === 'rest' ? 'Костёр горит, дозор расставлен. До утра успеете что-то одно.' : T.from === 'chest' ? 'Сундук один, а руки две. Выберите что-то одно.' : `Вам досталось ${trophies(TREK_COIN[T.from])}. Выберите награду.`}</p>`;
+  return `${lead}<div class="tgifts">${T.gifts.map((x, i) => `<button type="button" class="chopt tgift" data-i="${i}">${x.nm ? `<b class="tnm">${esc(x.nm)}</b>` : ''}${x.g.map((y, k) => giftHTML(v, y, i * 10 + k)).join('')}</button>`).join('')}</div>
+    <div class="acts stick"><button class="btn" id="tkTake" disabled>${E || T.from === 'rest' ? 'Выбрать' : 'Взять'}</button></div>`;
+}
+function trekShopHTML(v) {
+  const T = v.trek;
+  return `<p class="tlead">Берёт только трофеи и пересчитывает их дважды. У вас ${trophies(T.coins)}.</p><div class="tgifts">${T.goods.map((x, i) => `<div class="chopt tgood${x.sold ? ' sold' : ''}">${x.g.map((y, k) => giftHTML(v, y, i * 10 + k)).join('')}<button type="button" class="btn sec" data-buy="${i}"${x.sold || x.cost > T.coins ? ' disabled' : ''}>${x.sold ? 'Куплено' : `${x.cost}${glyph('i_troph')}`}</button></div>`).join('')}</div>
+    <div class="acts stick"><button class="btn" id="tkLeave">Идти дальше</button></div>`;
+}
+
+// ---------- конец похода ----------
+function showTrekEnd(v) {
+  const T = v.trek, me = v.me, last = ((v.boards || {})[0] || {}).board || me.board, G = App.ctrl.G, news = T.news || [];
+  const loot = (me.perks || []).filter((x) => LOOT_IDS.includes(x));
+  const el = show('trekend', `<div class="page"><div class="wrap">
+    <div class="place${T.win ? ' win' : ''}"><div class="phero">${T.win ? glyph('logo', 'pcrown') : ''}${heroPortrait(me.hero)}</div>
+      <h1 class="serif">${T.win ? 'Престол ваш!' : 'Поход окончен'}</h1><div>${T.win ? `«${esc(TREK_LV[T.lv].name)}» пройдена. ${esc(HERO[me.hero].name)} садится на престол и просит подать ужин.` : T.t ? `Глава ${T.ch + 1} · ${esc(TREK_LANDS[T.t].name)}. ${T.quit ? 'Отряд повернул домой.' : 'Дальше отряд не прошёл.'}` : ''}</div></div>
+    ${news.length || T.newLv ? `<div class="panel tnews"><h2>Открыто</h2>${news.map((t) => `<div class="modrow">${glyph('t_' + t)}<div><b>Отряд «${esc(TREK_SQUADS[t].name)}»</b><span>${esc(TRIBES[t].name)}: ${esc(TRIBES[t].hint)}.</span></div></div>`).join('')}${T.newLv ? `<div class="modrow">${glyph('i_trek')}<div><b>Трудность «${esc(TREK_LV[T.newLv].name)}»</b><span>${esc(TREK_LV[T.newLv].text)}</span></div></div>` : ''}</div>` : ''}
+    <div class="panel"><h2>Как это было</h2><div class="tsum"><span><b>${G.round}</b>${plural(G.round, 'ход', 'хода', 'ходов')}</span><span><b>${T.n.w}</b>${plural(T.n.w, 'победа', 'победы', 'побед')}</span><span><b>${T.boss.length}</b>${plural(T.boss.length, 'босс', 'босса', 'боссов')}</span></div>${T.boss.length ? `<div class="tboss">${T.boss.map((b) => `<span>${cardArt(b)}${esc(SHORT_NAME[b])}</span>`).join('')}</div>` : ''}${loot.map((x) => `<div class="modrow">${perkGlyph(x)}<div><b>${esc(PERK[x].name)}</b><span>${esc(PERK[x].text)}</span></div></div>`).join('')}</div>
+    ${last.length ? `<div class="panel elast"><h2 class="serif">Ваш последний отряд</h2><div class="ecards">${last.map((m) => cardHTML(m)).join('')}</div></div>` : ''}
+    <div class="mbtns"><button class="btn" id="teNew">Новый поход</button><button class="btn sec" id="teMenu">В меню</button></div>
+  </div></div>`);
+  $$('.ecards .card', el).forEach((x) => x.addEventListener('click', () => openSheet(infoHTML(last.find((m) => String(m.u) === x.dataset.u)) + '<div class="acts"><button class="btn sec" data-close>Закрыть</button></div>')));
+  if (App.endSnd !== App.ctrl.gid) { App.endSnd = App.ctrl.gid; setTimeout(() => sfx(T.win ? 'feast' : 'dirge'), 350); endFx(el, T.win ? 1 : 5); }
+  $('#teNew').onclick = () => { App.ctrl.leave(); trekMenu(); };
+  $('#teMenu').onclick = () => { App.ctrl.leave(); showMenu(); };
+}
+// в меню: «Поход» — выбор отряда, а если поход уже идёт — где он
+function trekBtn() {
+  const G = trekLive();
+  return `<button class="btn sec dayb" id="mTrek">Поход${G ? `<small>глава ${G.trek.ch + 1}</small>` : ''}</button>`;
+}
+// справочник: боссы и сокровища
+function trekCatHTML() {
+  const p = trekProg();
+  return `<p class="muted">В Походе в конце каждой главы ждёт босс. Яд, превращение и мгновенная гибель на босса не действуют: вместо этого он теряет четверть полного здоровья.</p>${Object.keys(TREK_LANDS).map((t) => `<div class="tierh">${esc(TREK_LANDS[t].name)}</div><div class="chlist">${TREK_LANDS[t].b.map((b) => `<div class="modrow gst">${cardArt(b)}<div><b>${esc(CARD[b].name)}${p.boss.includes(b) ? '<i class="qd">побеждён</i>' : ''}</b><span>${cardText(b, 0)}</span></div></div>`).join('')}</div>`).join('')}
+    <h3 class="serif" style="margin-top:18px">Сокровища</h3><p class="muted">За победу над боссом — одно из трёх, до конца похода.</p><div class="chlist">${LOOT_LIST.map((x) => `<div class="modrow">${perkGlyph(x.id)}<div><b>${esc(x.name)}</b><span>${esc(x.text)}</span></div></div>`).join('')}</div>`;
 }
 
 /* ===== js/70-net.js ===== */
@@ -14102,6 +14513,7 @@ async function wifiGuestJoin(saved) {
 //   w: [показанный бой, знамение, второе знамение] — что из партии s уже показывали
 //   e: [[номер, время], …] партии, которые доиграли или бросили
 //   n: закрытые подсказки
+//   k: незаконченный Поход (как s, без имени), kw — какой бой в нём уже показан; p: прогресс Похода (pan:trekp) — версия 47
 //   y: итоги «Испытания дня» — дата, место, герой, ходы, место второго игрока (33-daily, версия 38)
 // Не отправляется никогда: имя игрока, сетевая партия, настройки, тема, звук, номер устройства из сетевой игры
 // (у облака свой случайный номер — pan:cldev). Незнакомые поля (из новой версии игры) остаются в записи как были.
@@ -14127,6 +14539,8 @@ function clParse(text) {
   d.e = (Array.isArray(d.e) ? d.e : []).filter((x) => Array.isArray(x) && num(x[0]) && num(x[1]));
   d.n = (Array.isArray(d.n) ? d.n : []).filter((x) => typeof x === 'string');
   d.y = (Array.isArray(d.y) ? d.y : []).filter(dailyOk);
+  if (!clObj(d.k) || !num(d.k.seed) || !num(d.k.round) || !clObj(d.k.trek) || !Array.isArray(d.k.players) || !d.k.players.some(isMe)) d.k = null;
+  if (!trekpOk(d.p)) d.p = null;
   return d;
 }
 
@@ -14139,6 +14553,7 @@ function clLocal() {
     solo: gameOk(G) && clLive(G) ? soloStrip(G) : null, done: store.get('done', []),
   };
 }
+const clTrek = () => { const G = trekLive(); return G ? soloStrip(G) : null; };
 const clShown = (G) => { const o = store.get('omenSeen', {}), id = clGid(G); return [seenFight(id), +!!o[id], +!!o[id + ':2']]; };
 
 // партия, про которую надо спросить: { k: 'ask', solo } — какую продолжить; { k: 'done', solo } — открытую уже закончили
@@ -14146,7 +14561,7 @@ const clShown = (G) => { const o = store.get('omenSeen', {}), id = clGid(G); ret
 let clPend = null, clQuiet = false, clTm = 0;
 const clSplash = () => !!(window.__SPLASH && window.__SPLASH.on);
 // партия «под руками»: открыта и заставка уже ушла
-const clOpen = () => !!App.ctrl && App.ctrl.kind === 'solo' && App.ctrl.G.phase !== 'over' && !clSplash();
+const clOpen = () => !!App.ctrl && App.ctrl.kind === 'solo' && !App.ctrl.trek && App.ctrl.G.phase !== 'over' && !clSplash();
 // какие партии записи уже знакомы этому устройству: видели или отправили сами
 const clKnow = (G) => { const l = store.get('clkeys', []), k = clKey(G); if (!l.includes(k)) store.set('clkeys', l.concat(k).slice(-12)); };
 
@@ -14166,6 +14581,11 @@ function clJoin(was) {
   }
   d.e = m.done;
   d.y = mergeDaily(was ? was.y : [], dailyList());
+  // Поход: последний, в котором ходили; у прогресса ничего не теряется
+  const tk = clTrek(), k = mergeTrek(was && was.k, tk, m.done), own = !!k && !!tk && k.seed === tk.seed;
+  d.kw = k ? Math.max(own ? seenFight('trek-' + k.seed) : 0, was && was.k && was.k.seed === k.seed ? +was.kw || 0 : 0) : 0;
+  d.k = k;
+  d.p = mergeTrekp(was && was.p, store.get('trekp', null));
   d.n = [...new Set((was ? was.n : []).concat(CL_HINTS.filter((k) => store.get(k, false))))].sort();
   return d;
 }
@@ -14183,6 +14603,13 @@ function clTake(d) {
   }
   if (JSON.stringify(l.done) !== JSON.stringify(m.done)) set.done = m.done;
   { const y = mergeDaily(d.y, dailyList()); if (JSON.stringify(y) !== JSON.stringify(dailyList())) set.daily = y; }
+  { const p = mergeTrekp(d.p, store.get('trekp', null)); if (p && JSON.stringify(p) !== JSON.stringify(store.get('trekp', null))) set.trekp = p; }
+  // Поход: открытый под руками не трогаем; иначе ставим тот, в котором ходили последним
+  let trekSwap = false;
+  if (!(App.ctrl && App.ctrl.trek && !clSplash())) {
+    const tk = clTrek(), rk = d.k && gameOk(d.k) ? d.k : null, k = mergeTrek(rk, tk, m.done);
+    if (k && (!tk || clKey(k) !== clKey(tk))) { set.trek = soloNamed(k, SET.name); trekSwap = true; if (+d.kw > seenFight('trek-' + k.seed)) markFight('trek-' + k.seed, +d.kw); } else if (!k && tk) { del.push('trek'); trekSwap = true; }
+  }
   for (const k of CL_HINTS) if (d.n.includes(k) && !store.get(k, false)) set[k] = true;
 
   // партия: другой версии правил — не берём, свою ею не затираем
@@ -14207,7 +14634,8 @@ function clTake(d) {
     for (const k of del) store.del(k);
   } finally { clQuiet = false; }
   // партия открылась сама под заставкой, игрок её ещё не видел — ставим свежую
-  if (swap && ok && App.ctrl && App.ctrl.kind === 'solo' && clSplash()) { App.ctrl = null; if (!resumeSolo()) showMenu(); }
+  if (swap && ok && App.ctrl && App.ctrl.kind === 'solo' && !App.ctrl.trek && clSplash()) { App.ctrl = null; if (!resumeSolo()) showMenu(); }
+  if (trekSwap && ok && App.ctrl && App.ctrl.trek) { App.ctrl = null; if (!resumeTrek()) showMenu(); }
   if (clPend) clAskSoon(300);
   return { any: ok && (Object.keys(set).length + del.length > 0), full: !ok };
 }
@@ -14229,7 +14657,7 @@ function clAsk() {
   if (!p) return;
   // окно кода уступает место вопросу, остальные окна, бой и заставка — нет
   if (clBusy() || clSplash() || document.hidden || (sheetOpen() && !$('#clBox'))) { clAskSoon(700); return; }
-  const mine = App.ctrl && App.ctrl.kind === 'solo' ? App.ctrl.G : store.get('solo', null), rec = p.solo;
+  const mine = App.ctrl && App.ctrl.kind === 'solo' && !App.ctrl.trek ? App.ctrl.G : store.get('solo', null), rec = p.solo;
   const line = (G) => { const me = G.players.find(isMe), h = me && HERO[me.hero]; return `ход ${G.round}${h ? ' · ' + esc(h.name) : ''}${G.rated ? ' · рейтинговая' : G.daily ? ' · испытание дня' : ''}`; };
   if (p.k === 'ask' && !clLive(mine)) { clPend = null; cloud.sync({ read: 1 }); return; }
   if (p.k === 'done') {
@@ -14287,15 +14715,15 @@ const cloud = cloudMake({
   parse: clParse, text: (d) => JSON.stringify(d), join: clJoin, take: clTake,
   count: () => 0, less: (d) => d, // жертвовать нечем: самая большая партия с полной историей занимает меньше половины места
   busy: clBusy, fresh: clFresh,
-  empty: () => { const l = clLocal(); return !l.solo && !(l.rating && l.rating.n) && !dailyList().length; },
+  empty: () => { const l = clLocal(); return !l.solo && !(l.rating && l.rating.n) && !dailyList().length && !trekLive() && !store.get('trekp', null); },
 });
-const CL_KEYS = /^(rating|rbots|solo|done|daily|hinted|hintMin)$/;
+const CL_KEYS = /^(rating|rbots|solo|done|daily|trek|trekp|hinted|hintMin)$/;
 storeWatch = (k) => { if (!clQuiet && CL_KEYS.test(k) && cloud.on()) { cloud.touch(); cloud.save(); } };
 
 // ---------- «Прогресс в облаке»: кнопка в меню и окно ----------
 const cloudBtn = () => `<button class="btn ghost" id="mCloud">Прогресс в облаке${cloud.on() && cloud.state[1] === 'bad' ? ' <i class="clbad">!</i>' : ''}</button>`;
 function cloudSheet() {
-  const s = openSheet('<h2>Прогресс в облаке</h2><div class="cl" id="clBox"></div><p class="muted">Сохраняются рейтинг, незаконченная партия с ботами и итоги «Испытания дня». Имя и настройки остаются на устройстве.</p><div class="acts"><button class="btn sec" data-close>Закрыть</button></div>', { onClose: () => { if (App.screen === 'menu') showMenu(); } });
+  const s = openSheet('<h2>Прогресс в облаке</h2><div class="cl" id="clBox"></div><p class="muted">Сохраняются рейтинг, незаконченные партия с ботами и Поход, открытые в нём отряды и итоги «Испытания дня». Имя и настройки остаются на устройстве.</p><div class="acts"><button class="btn sec" data-close>Закрыть</button></div>', { onClose: () => { if (App.screen === 'menu') showMenu(); } });
   cloudBox($('#clBox'), cloud, { ico: glyph('i_cloud'), done: () => { if ($('#clBox')) cloudSheet(); } });
   return s;
 }
@@ -14318,7 +14746,7 @@ function cloudSheet() {
   let updNew = null, updReady = null, updAt = 0, updBusy = false, updGoing = false, updLoading = null, hiddenAt = 0;
 
   // «занят»: идёт партия или бой, открыто окно, курсор в поле ввода
-  window.appBusy = () => App.screen === 'game' || App.screen === 'fight' || App.screen === 'lobby' || sheetOpen() || !!App.ctrl && App.ctrl.kind !== 'solo';
+  window.appBusy = () => App.screen === 'game' || App.screen === 'fight' || App.screen === 'lobby' || App.screen === 'trekend' || sheetOpen() || !!App.ctrl && App.ctrl.kind !== 'solo';
   function isBusy() {
     const a = document.activeElement;
     if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
@@ -14432,8 +14860,9 @@ function cloudSheet() {
   const art = new Promise((ok) => setTimeout(() => { let p = null; try { p = preloadArt(); } catch (e) { /* не страшно */ } ok(p); }, 300)).then((p) => p);
   dropOldGames();
   // запоминаем, куда вернуться: незаконченная партия с ботами открывается сразу
-  const solo = store.get('solo', null);
-  if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
+  const solo = store.get('solo', null), trek = trekLive();
+  if (trek && store.get('autoResume', true) && !location.hash.includes('menu') && !(gameOk(solo) && solo.phase !== 'over' && (solo.mt || 0) > (trek.mt || 0))) { if (!resumeTrek()) showMenu(); }
+  else if (gameOk(solo) && solo.phase !== 'over' && store.get('autoResume', true) && !location.hash.includes('menu')) { if (!resumeSolo()) showMenu(); }
   else showMenu();
   cloud.start(); // прогресс по личному коду (78-cloud-own); без кода в сеть не ходит
   // заставка (src/splash.js) ждёт, пока игра запустилась и всё подготовлено под ней: рисунки раскодированы, шрифты готовы;

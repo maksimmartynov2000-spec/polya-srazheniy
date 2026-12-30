@@ -55,6 +55,16 @@ const GLYPH = {
   i_valh: '<path d="M4 40h40M8 40V22M40 40V22M4 22L24 6l20 16z" class="fo"/><path d="M18 40V28a6 6 0 0 1 12 0v12M24 12v5"/>',
   i_flame: '<path d="M25 4c2 8 13 13 13 25a14 14 0 0 1-28 0c0-7 4-10 6-16 3 2 4 4 5 7 3-4 4-9 4-16z" class="fo"/><path d="M24 43c-4 0-7-3-7-7 0-5 5-7 7-12 3 5 7 7 7 12 0 4-3 7-7 7z" class="f"/>',
   i_star: '<path d="M24 4l6 13 14 2-10 10 2 15-12-7-12 7 2-15L4 19l14-2z" class="f"/>',
+  // Поход: карта и узлы
+  i_trek: '<path d="M10 44V6M10 8h22l-5 7 5 7H10" class="fo"/><path d="M18 43c9 0 4-8 12-8s5-8 13-8"/>',
+  i_troph: '<path d="M14 6h20v10c0 8-4 13-10 13S14 24 14 16z" class="fo"/><path d="M14 10H6c0 7 3 11 9 12M34 10h8c0 7-3 11-9 12M24 29v8M15 42h18M18 37h12"/>',
+  i_tfight: '<path d="M8 5l24 27M40 5L16 32"/><path d="M10 28l12 12M38 28L26 40M7 43l8-8M41 43l-8-8"/>',
+  i_telite: '<path d="M12 27c0-12 5-18 12-18s12 6 12 18v13H12z" class="fo"/><path d="M12 20C4 18 3 10 5 5c3 5 7 7 11 8M36 20c8-2 9-10 7-15-3 5-7 7-11 8M12 27h24M24 27v13"/>',
+  i_tevent: '<circle cx="24" cy="24" r="18" class="fo"/><path d="M18 19c0-4 3-6 6-6s6 2 6 6c0 5-6 5-6 10"/><circle cx="24" cy="35.500" r="1.600" class="f"/>',
+  i_tshop: '<path d="M10 16h28l3 26H7z" class="fo"/><path d="M17 21v-7a7 7 0 0 1 14 0v7"/>',
+  i_trest: '<path d="M24 4c2 7 9 10 9 18a9 9 0 0 1-18 0c0-4 3-6 4-10 2 1 3 3 3 5 2-3 2-8 2-13z" class="fo"/><path d="M7 43l34-9M7 34l34 9"/>',
+  i_tchest: '<path d="M6 22c0-9 5-13 12-13h12c7 0 12 4 12 13v18H6z" class="fo"/><path d="M6 24h13M29 24h13"/><path d="M20 20h8v9h-8z" class="f"/>',
+  i_tboss: '<path d="M7 36L4 13l11 9L24 7l9 15 11-9-3 23z" class="fo"/><path d="M7 42h34"/><circle cx="24" cy="28" r="2.600" class="f"/>',
   i_hero: '<path d="M8 44c0-10 7-15 16-15s16 5 16 15z" class="fo"/><circle cx="24" cy="17" r="10" class="fo"/>',
   // реликвии
   rl_sword: '<path d="M24 3l4 6v21h-8V9z" class="fo"/><path d="M14 30h20M24 30v9M24 12v15"/><circle cx="24" cy="42" r="3" class="f"/>',

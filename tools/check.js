@@ -1822,6 +1822,104 @@ async function daily() {
   await Promise.all([one(393, 852, 'light'), one(852, 393, 'dark'), one(834, 1194, 'light')]);
 }
 
+// читается ли текст и лежит ли экран на дереве (выполняется на странице)
+const LOOK = () => {
+  const rgb = (c) => { const m = c.match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); if (/^color\(srgb/.test(c)) return [v[0] * 255, v[1] * 255, v[2] * 255, v[3] == null ? 1 : v[3]]; return [v[0], v[1], v[2], v[3] == null ? 1 : v[3]]; };
+  const lum = (c) => { const f = c.slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const over = (a, b) => a.slice(0, 3).map((x, i) => x * a[3] + b[i] * (1 - a[3]));
+  // на чём лежит текст: ближайший сплошной фон или все цвета сплошного градиента; ничего нет — самое светлое место дерева
+  const under = (el) => {
+    const veil = [];
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      const s = getComputedStyle(e), stops = (s.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(rgb).filter(Boolean), c = rgb(s.backgroundColor);
+      let base = null;
+      if (stops.length && stops.every((x) => x[3] === 1)) base = stops; else if (c && c[3] === 1) base = [c]; else if (c && c[3] > 0) veil.push(c);
+      if (!base && stops.length) veil.push(stops.reduce((m, x) => (x[3] < m[3] ? x : m))); // полупрозрачный градиент — по самому прозрачному месту
+      if (base) return base.map((b) => veil.reduceRight((acc, v) => over(v, acc), b));
+    }
+    return [veil.reduceRight((acc, v) => over(v, acc), [122, 80, 46])];
+  };
+  const bad = [];
+  for (const el of document.querySelectorAll('#app *, #sheet *')) {
+    if (el.closest('.card, svg, .hp-port, [disabled], [hidden]') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const b = el.getBoundingClientRect(), s = getComputedStyle(el);
+    if (!b.width || !b.height || s.webkitTextFillColor === 'rgba(0, 0, 0, 0)' || +s.opacity < 0.5) continue;
+    const px = parseFloat(s.fontSize), big = px >= 24 || (px >= 18.5 && +s.fontWeight >= 700), col = rgb(s.color);
+    const k = Math.min(...under(el).map((u) => con(col, u)));
+    if (k < (big ? 3 : 4.5) - 0.02) bad.push(`${(el.className || el.tagName).toString().slice(0, 14)} «${el.textContent.trim().slice(0, 14)}» ${k.toFixed(1)}`);
+  }
+  const pg = document.querySelector('.page'), t = getComputedStyle(document.querySelector('#table'));
+  return { bad: [...new Set(bad)], wood: t.display !== 'none' && /blob:/.test(t.backgroundImage) && (!pg || (getComputedStyle(pg).backgroundImage === 'none' && rgb(getComputedStyle(pg).backgroundColor)[3] === 0)), body: rgb(getComputedStyle(document.body).backgroundColor)[3] === 0 };
+};
+
+// Поход (версия 47): карта, развилки, бой с капитаном, награды, события, торговец, сохранение, итог; карточки со всеми значками; облик зверя
+async function trek() {
+  console.log('Поход:');
+  const one = async (w, h, scheme) => {
+    const { ctx, page, errs } = await open(w, h, scheme), L = `${w}×${h}`, nm = `trek-${w}x${h}`;
+    let shots = 0;
+    const see = async (name, opts, dim) => { await page.evaluate(() => { hideToast(); }); await sleep(420); await layout(page, `${L}, поход, ${name}`, opts); const bad = await page.evaluate(LOOK); if (!dim) ok(!bad.bad.length, `${L}, поход, ${name}: текст читается ${bad.bad.slice(0, 5).join('; ')}`); await shot(page, `${nm}-${String(++shots).padStart(2, '0')}`); };
+    const st = () => page.evaluate(() => App.ctrl && App.ctrl.G.trek ? [App.screen, App.ctrl.G.trek.st, App.ctrl.G.phase] : [App.screen]);
+    await page.evaluate(() => { SET.mods = {}; showMenu(); });
+    await see('меню'); await page.click('#mTrek'); await see('отряд и трудность');
+    ok(await page.evaluate(() => document.querySelectorAll('#tkSq .chopt:not(.lock)').length === 3 && document.querySelectorAll('#tkSq .chopt').length === 10), `${L}: открыты три отряда из десяти`);
+    await page.evaluate(() => document.querySelector('#tkSq .lock').click()); ok(await page.evaluate(() => document.querySelector('#tkSq [aria-pressed=true]').dataset.t) === 'no', `${L}: закрытый отряд не выбрать`);
+    await page.click('#tkGo'); await until(page, () => App.screen === 'heroes'); await see('выбор героя'); await page.click(HERO_BTN);
+    await until(page, () => App.screen === 'trek'); await see('развилка земель'); await page.click('.tland'); await until(page, () => !!document.querySelector('.tnode')); await sleep(900); await see('карта');
+    // узлы не налезают друг на друга и не выходят за карту — на разных картах
+    const over = await page.evaluate(() => { const G = App.ctrl.G, keep = JSON.stringify(G.trek), bad = []; for (let i = 0; i < 25; i++) { const t = Object.keys(TREK_LANDS)[i % 11]; G.trek.t = t; G.trek.at = null; G.trek.map = trekMap(rngFrom({ s: 100 + i }, 's'), t); trekScout(G); App.update();
+      const M = document.querySelector('.tmap').getBoundingClientRect(), l = [...document.querySelectorAll('.tnode')].map((e) => { const a = [e.querySelector('i'), e.querySelector('span')].map((x) => x.getBoundingClientRect()); return { x: Math.min(a[0].left, a[1].left), r: Math.max(a[0].right, a[1].right), y: a[0].top, b: a[1].bottom, n: e.textContent, w: a[0].width, h: a[0].height }; });
+      l.forEach((a, j) => { if (a.x < M.left - 1 || a.r > M.right + 1 || a.y < M.top - 1 || a.b > M.bottom + 1) bad.push(i + ' за краем ' + a.n); if (Math.abs(a.w - a.h) > 1) bad.push(i + ' не круглый'); l.forEach((c, k) => { if (k > j && Math.min(a.r, c.r) - Math.max(a.x, c.x) > 3 && Math.min(a.b, c.b) - Math.max(a.y, c.y) > 3) bad.push(i + ' ' + a.n + ' на ' + c.n); }); }); }
+      G.trek = JSON.parse(keep); App.update(); return bad; });
+    ok(!over.length, `${L}: узлы карты не налезают (25 карт) ${over.length} ${over.slice(0, 4).join('; ')}`);
+    await page.click('.tnode.k-boss'); await see('босс'); ok(await page.evaluate(() => /Правило босса/.test(document.querySelector('#sheet').textContent) && !document.querySelector('#tkStep')), `${L}: правило босса видно заранее, сразу к нему не попасть`); await page.evaluate(() => closeSheet()); await sleep(350);
+    // капитан на пути: герой, две особенности, отряд виден до боя
+    await page.evaluate(() => { const G = App.ctrl.G, T = G.trek; G.round = 9; G.players[0].tier = 4; T.map[0][0].k = 'elite'; delete T.map[0][0].foe; trekScout(G); App.update(); }); await page.click('.tnode.next'); await see('капитан'); await page.click('#tkStep');
+    await until(page, () => App.screen === 'game'); await sleep(1900); await page.evaluate(() => { closeSheet(); }); await see('таверна', { noButtons: 1 }); await tableFits(page, `${L}: таверна в походе`);
+    ok(await page.evaluate(() => document.querySelectorAll('#lb .lbi').length === 2), `${L}: в списке — вы и враг`); await page.click('#lb .lbi.opp'); await see('враг'); await page.evaluate(() => closeSheet()); await sleep(300);
+    await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = ['va_bat', 'iw_pup', 'dw_wall', 'nv_giant', 'ne_kraken'].map((id) => Object.assign(mkMinion(G, id, 0), { atk: 400, hp: 900 })); P.board[1].kw.were = 1; App.update(); }); await page.click('#bGo');
+    await until(page, () => App.screen === 'fight', null, 12000); await sleep(900); await see('бой', { noButtons: 1 }, 1); ok(await page.evaluate(() => { const t = document.querySelector('.fight').textContent; return !/undefined|NaN|null/.test(t); }), `${L}: в бою нет пустых подписей`);
+    const thru = async () => { for (let i = 0; i < 60 && (await st())[0] !== 'trek' && (await st())[0] !== 'trekend'; i++) { await page.evaluate(() => { for (const s of ['#fSkip', '#fNext', '#fGo']) { const b = document.querySelector(s); if (b && b.offsetParent) b.click(); } }); await sleep(250); } };
+    await thru(); ok((await st()).slice(0, 2).join() === 'trek,gift', `${L}: победа — выбор награды (${await st()})`); await see('награда'); await page.click('.tgift'); await page.click('#tkTake'); await until(page, () => App.ctrl.G.trek.st === 'map'); ok(await page.evaluate(() => App.ctrl.G.trek.coins >= 6 && document.querySelectorAll('.tnode.done').length === 1), `${L}: награда взята, узел пройден`);
+    // перезагрузка: поход продолжается с того же места
+    const was = await page.evaluate(() => JSON.stringify(App.ctrl.G)); await page.evaluate(() => { App.ctrl.leave(); showMenu(); }); ok(await page.evaluate(() => /глава|Продолж/i.test(document.querySelector('#mTrek').textContent + document.querySelector('.mbtns').textContent)), `${L}: в меню видно, что поход не закончен`); await see('меню, поход идёт');
+    await page.goto(url + '?x=1'); await page.waitForFunction(() => typeof App !== 'undefined' && App.screen); await page.evaluate(() => { App.ctrl = null; trekMenu(); }); await see('продолжить'); await page.click('#tkCont'); ok(await page.evaluate((x) => { const a = JSON.parse(x), b = JSON.parse(JSON.stringify(App.ctrl.G)); delete a.mt; delete b.mt; return JSON.stringify(a) === JSON.stringify(b); }, was), `${L}: после перезагрузки поход тот же`);
+    // узлы без боя: событие, торговец, привал, сокровищница
+    for (const [k, name] of [['event', 'событие'], ['shop', 'торговец'], ['rest', 'привал'], ['chest', 'сокровищница']]) {
+      await page.evaluate((k) => { const G = App.ctrl.G, T = G.trek; T.at = [0, 0]; T.map = trekMap(rngFrom({ s: 7 }, 's'), T.t); T.map[1].forEach((n) => { n.k = k; delete n.foe; }); T.coins = 12; trekScout(G); App.update(); }, k); await page.click('.tnode.next'); if (await page.$('#tkStep')) { await sleep(300); await page.click('#tkStep'); } await until(page, () => App.ctrl.G.trek.st !== 'map'); await see(name);
+      if (k === 'shop') { const c0 = await page.evaluate(() => App.ctrl.G.trek.coins); await page.evaluate(() => { const b = [...document.querySelectorAll('[data-buy]')].find((x) => !x.disabled); b.click(); }); await sleep(250); ok(await page.evaluate((c) => App.ctrl.G.trek.coins < c && App.ctrl.G.trek.goods.filter((x) => x.sold).length === 1, c0), `${L}: покупка за трофеи`); await page.click('#tkLeave'); } else { await page.click('.tgift'); await page.click('#tkTake'); }
+      ok(await until(page, () => App.ctrl.G.trek.st === 'map', null, 4000), `${L}: ${name} — и снова карта`);
+    }
+    await page.evaluate(() => { const T = App.ctrl.G.trek; T.at = [1, 0]; App.update(); }); await page.click('#tkSquad'); await see('ваш отряд'); await page.evaluate(() => closeSheet()); await sleep(300); await page.click('#tkMods'); await see('Дары и сокровища'); await page.evaluate(() => closeSheet()); await sleep(300); await page.click('#tkMenu'); await see('меню похода'); await page.evaluate(() => closeSheet());
+    // дальше поход проходит бот — на каждом шаге экран рисуется без ошибок
+    const steps = await page.evaluate(async () => { const G = App.ctrl.G, rnd = rngFrom({ s: 9 }, 's').next; let n = 0; G.players[0].botSk = 0.95; G.players[0].botStyle = 'bal'; G.players[0].hp = 60; const bad = []; while (n < 250 && G.phase !== 'over' && trekStep(G, rnd)) { n++; store.set('seen', { [App.ctrl.gid]: 999 }); App.ctrl.save(); App.update(); closeSheet(); if (/undefined|NaN|\[object/.test(document.querySelector('#app').textContent)) bad.push(App.screen + ' ' + (G.trek.st || '')); if (n % 4 === 0) await new Promise((r) => setTimeout(r, 16)); } return [n, G.phase, bad.slice(0, 3)]; });
+    ok(steps[1] === 'over' && !steps[2].length, `${L}: поход пройден до конца, шагов ${steps[0]} ${steps[2].join('; ')}`); ok(await until(page, () => App.screen === 'trekend', null, 5000), `${L}: итог похода`); await see('итог'); ok(await page.evaluate(() => !store.get('trek', null) && trekProg().hist.length === 1), `${L}: законченный поход записан и не возвращается`);
+    // победа: корона, что открылось
+    await page.evaluate(() => { startTrek('no', 1); const G = App.ctrl.G, T = G.trek, P = G.players[0]; App.ctrl.act({ t: 'hero', id: P.heroOpts[0], pw: 0 }); T.boss = ['b_lich', 'b_hag', 'b_moon', 'b_king']; T.ch = 3; T.win = 1; T.been = ['jp', 'az', 'in', 'ne']; P.place = 1; P.perks.push('l_moon', 'l_echo', 'l_mint'); G.round = 19; T.n.w = 15; G.phase = 'over'; store.set('seen', { [App.ctrl.gid]: 999 }); App.ctrl.save(); App.update(); }); await see('победа');
+    ok(await page.evaluate(() => /Престол ваш/.test(document.querySelector('#app').textContent) && trekOpened('jp') && trekOpened('az') && trekTop(trekProg()) === 1), `${L}: победа открывает отряды и трудность`); await page.evaluate(() => { App.ctrl = null; trekMenu(); }); await see('отряды открыты');
+    await page.evaluate(() => { startTrek('jp', 2); App.ctrl.act({ t: 'hero', id: App.ctrl.G.players[0].heroOpts[0], pw: 0 }); trekGiveUp(); }); ok(await page.evaluate(() => App.screen === 'trekend' && trekProg().hist.length === 3), `${L}: поход можно закончить раньше`); await see('поход закончен');
+    await page.evaluate(() => { App.ctrl = null; showCatalog(showMenu, 'trek'); }); await see('справочник'); await page.evaluate(() => showRules(showMenu)); await see('правила');
+    ok(!errs.length, `${L}: без ошибок JS ${errs.slice(0, 3).join('; ')}`); await ctx.close();
+  };
+  // карточки: сколько бы ни было свойств, все значки видны, не налезают ни друг на друга, ни на имя и числа
+  const cards = async () => {
+    const { ctx, page, errs } = await open(1440, 900);
+    const r = await page.evaluate(async () => { const KS = KW_IDS.filter((k) => !['amb', 'taunt', 'shield', 'stealth'].includes(k)), bad = []; const box = document.createElement('div'); box.className = 'game'; box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#345;display:block'; document.body.appendChild(box); let n = 0, mn = 99;
+      for (const w of [58, 66, 80, 100, 130]) for (const k of [1, 2, 3, 4, 5, 6, 7, KS.length]) for (const x of [0, 1]) { const m = { u: 1, id: 'nv_viking', g: x, atk: 1234, hp: 5678, kw: {}, dr: [] }; KS.slice(0, k).forEach((q) => { m.kw[q] = 1; }); if (x) Object.assign(m, { eq: [{ id: 'it_sword', a: 1, h: 1, lv: 1 }], sc: ['sc_fire', 'sc_ice'], rel: [{ id: 'r_sword', lv: 1 }], fed: 1 });
+        box.innerHTML = `<div style="position:absolute;left:200px;top:200px;--cw:${w}px;--w:${w}px;--h:${Math.round(w * 1.28)}px">${cardHTML(m)}</div>`; const c = box.querySelector('.card'); c.style.width = w + 'px'; c.style.height = w * 1.28 + 'px'; const C = c.getBoundingClientRect(), l = [...c.querySelectorAll('.kws > *')].map((e) => e.getBoundingClientRect()).filter((b) => b.width); n++;
+        if (l.length < k) bad.push(`${w}/${k}/${x}: видно ${l.length}`); const nmB = c.querySelector('.nm').getBoundingClientRect();
+        l.forEach((a, i) => { mn = Math.min(mn, a.width); if (a.left < C.left - 8 || a.right > C.right + 8 || a.top < C.top - 8 || a.bottom > nmB.top + 3) bad.push(`${w}/${k}/${x}: значок ${i} вне рисунка`); l.forEach((b, j) => { if (j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) bad.push(`${w}/${k}/${x}: ${i} на ${j}`); }); }); }
+      box.remove(); return [n, bad, Math.round(mn)]; });
+    ok(!r[1].length, `Карточки (${r[0]} видов): видны все значки, самый мелкий ${r[2]} px ${r[1].length} ${r[1].slice(0, 5).join('; ')}`);
+    // облик зверя — у каждого существа свой рисунок, не такой, как обычный
+    const b = await page.evaluate(() => { const l = CARD_LIST.filter((c) => !c.spell && !c.item && !c.scroll && !c.sp && FIGS[c.id] && c.atk != null), bad = []; for (const c of l) { let a, z; try { a = figSVG(c.id, 100); z = figSVG(c.id + '_b', 100); } catch (e) { bad.push(c.id + ': ' + e.message); continue; } if (!c.boss && (a === z || !/<svg/.test(z) || /undefined|NaN/.test(z))) bad.push(c.id); } return [l.length, bad]; });
+    ok(b[0] > 150 && !b[1].length, `Облик зверя у каждого существа (${b[0]}) ${b[1].slice(0, 5).join('; ')}`); ok(!errs.length, `Карточки: без ошибок JS ${errs.slice(0, 3).join('; ')}`); await ctx.close();
+  };
+  await Promise.all([cards(), one(393, 852, 'light'), one(852, 393, 'dark'), one(667, 375, 'light')]);
+  await Promise.all([one(375, 667, 'dark'), one(834, 1194, 'light'), one(1440, 900, 'dark')]);
+}
+
 async function look() {
   console.log('Единый вид:');
   const one = async (scheme, w, h) => {
@@ -1830,35 +1928,7 @@ async function look() {
     const see = async (name) => {
       await sleep(450);
       await shot(page, `look-${w}-${scheme}-${name}`);
-      const r = await page.evaluate(() => {
-        const rgb = (c) => { const m = c.match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); if (/^color\(srgb/.test(c)) return [v[0] * 255, v[1] * 255, v[2] * 255, v[3] == null ? 1 : v[3]]; return [v[0], v[1], v[2], v[3] == null ? 1 : v[3]]; };
-        const lum = (c) => { const f = c.slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
-        const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-        const over = (a, b) => a.slice(0, 3).map((x, i) => x * a[3] + b[i] * (1 - a[3]));
-        // на чём лежит текст: ближайший сплошной фон или все цвета сплошного градиента; ничего нет — самое светлое место дерева
-        const under = (el) => {
-          const veil = [];
-          for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
-            const s = getComputedStyle(e), stops = (s.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(rgb).filter(Boolean), c = rgb(s.backgroundColor);
-            let base = null;
-            if (stops.length && stops.every((x) => x[3] === 1)) base = stops; else if (c && c[3] === 1) base = [c]; else if (c && c[3] > 0) veil.push(c);
-            if (!base && stops.length) veil.push(stops.reduce((m, x) => (x[3] < m[3] ? x : m))); // полупрозрачный градиент — по самому прозрачному месту
-            if (base) return base.map((b) => veil.reduceRight((acc, v) => over(v, acc), b));
-          }
-          return [veil.reduceRight((acc, v) => over(v, acc), [122, 80, 46])];
-        };
-        const bad = [];
-        for (const el of document.querySelectorAll('#app *, #sheet *')) {
-          if (el.closest('.card, svg, .hp-port, [disabled], [hidden]') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-          const b = el.getBoundingClientRect(), s = getComputedStyle(el);
-          if (!b.width || !b.height || s.webkitTextFillColor === 'rgba(0, 0, 0, 0)' || +s.opacity < 0.5) continue;
-          const px = parseFloat(s.fontSize), big = px >= 24 || (px >= 18.5 && +s.fontWeight >= 700), col = rgb(s.color);
-          const k = Math.min(...under(el).map((u) => con(col, u)));
-          if (k < (big ? 3 : 4.5) - 0.02) bad.push(`${(el.className || el.tagName).toString().slice(0, 14)} «${el.textContent.trim().slice(0, 14)}» ${k.toFixed(1)}`);
-        }
-        const pg = document.querySelector('.page'), t = getComputedStyle(document.querySelector('#table'));
-        return { bad: [...new Set(bad)], wood: t.display !== 'none' && /blob:/.test(t.backgroundImage) && (!pg || (getComputedStyle(pg).backgroundImage === 'none' && rgb(getComputedStyle(pg).backgroundColor)[3] === 0)), body: rgb(getComputedStyle(document.body).backgroundColor)[3] === 0 };
-      });
+      const r = await page.evaluate(LOOK);
       ok(r.wood && r.body, `${L}, ${name}: под экраном — деревянный стол`);
       ok(!r.bad.length, `${L}, ${name}: текст читается ${r.bad.slice(0, 6).join('; ')}`);
     };
@@ -1921,7 +1991,7 @@ async function look() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, sync, gear, daily };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, sync, gear, daily, trek };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();
