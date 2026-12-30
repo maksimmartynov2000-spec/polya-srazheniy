@@ -40,8 +40,8 @@ CARD_LIST.push(
     fx: { cast(R, m, n) { R.buff(R.rand(R.others(m, (x) => isTribe(x, 'ce'))), 2 * n, 2 * n); } } },
   { id: 'ce_shoemaker', name: 'Торговец свитками', tribe: 'ce', tier: 2, atk: 3, hp: 2, text: 'Когда вы продаёте это существо, добавляет в витрину два заклинания (если есть место).',
     fx: { sell(R, m, n) { for (let j = 0; j < 2 * n; j++) R.addSpell(); } } },
-  { id: 'ce_bramble', name: 'Терновый дух', tribe: 'ce', tier: 2, atk: 2, hp: 5, kw: ['thorns'], text: 'Когда ваше существо читает боевой свиток, навсегда получает +{1}/+{1} (до 3 раз за бой).', gtext: 'Когда ваше существо читает боевой свиток, навсегда получает +2/+2 (до 3 раз за бой).',
-    fx: { read(C, s, m, n) { if (m.cnt < (m.g ? 6 : 3)) { m.cnt++; C.perm(m, n, n); } } }, bv: (x) => 0.35 * x.left * Math.min(2, SCROLLER(x)) },
+  { id: 'ce_bramble', name: 'Терновый дух', tribe: 'ce', tier: 2, atk: 2, hp: 5, kw: ['thorns'], text: 'Когда ваше существо читает боевой свиток, навсегда получает +{1}/+{1}.', gtext: 'Когда ваше существо читает боевой свиток, навсегда получает +2/+2.',
+    fx: { read(C, s, m, n) { C.perm(m, n, n); } }, bv: (x) => 0.35 * x.left * Math.min(4, SCROLLER(x)) },
   { id: 'ce_kelpie', name: 'Огненный элементаль', tribe: 'ce', tier: 3, atk: 4, hp: 4, text: 'После того как вы применили заклинание, получает +{2}/+{1}.',
     fx: { cast(R, m, n) { R.buff(m, 2 * n, n); } } },
   { id: 'ce_runes', name: 'Маг-книжник', tribe: 'ce', tier: 3, atk: 3, hp: 6, text: '<b>В начале хода:</b> кладёт в вашу руку случайный боевой свиток.',
@@ -62,8 +62,8 @@ CARD_LIST.push(
     fx: { cast(R, m, n) { for (const t of R.P.board) R.buff(t, n, n); } } },
   { id: 'ce_scrollkeeper', name: 'Хранитель свитков', tribe: 'ce', tier: 7, atk: 6, hp: 12, keepScroll: 1, text: 'Боевые свитки ваших существ не сгорают. <b>В начале хода:</b> кладёт в вашу руку случайный боевой свиток.', gtext: 'Боевые свитки ваших существ не сгорают. <b>В начале хода:</b> кладёт в вашу руку два случайных боевых свитка.',
     fx: { sot(R) { R.giveScroll(); } }, bv: (x) => 5 + 2 * sum(x.mates, (m) => (m.sc || []).length) },
-  { id: 'ce_firemage', name: 'Огненный маг', tribe: 'ce', tier: 7, atk: 8, hp: 8, text: '<b>В начале боя:</b> наносит существу противника с наибольшим здоровьем урон, равный числу ваших заклинаний за партию (не больше 20).',
-    fx: { soc(C, s, m) { const a = C.alive(1 - s), k = Math.min(20, C.casts(s)); if (!a.length || !k) return; C.trig(m); C.dmg(m, a.reduce((x, y) => (y.hp > x.hp ? y : x)), k); } } },
+  { id: 'ce_firemage', name: 'Огненный маг', tribe: 'ce', tier: 7, atk: 8, hp: 8, text: '<b>В начале боя:</b> наносит существу противника с наибольшим здоровьем урон, равный числу ваших заклинаний за партию.',
+    fx: { soc(C, s, m) { const a = C.alive(1 - s), k = C.casts(s); if (!a.length || !k) return; C.trig(m); C.dmg(m, a.reduce((x, y) => (y.hp > x.hp ? y : x)), k); } } },
   { id: 'tk_frog', name: 'Жаба', tribe: 'ne', tier: 1, atk: 1, hp: 1, token: true, text: '' },
 );
 // для ботов: сколько на столе тех, кто даёт свитки

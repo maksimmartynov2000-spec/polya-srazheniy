@@ -53,7 +53,7 @@ const GUEST_LIST = [
   ] },
   { id: 'brewer', name: 'Странствующий алхимик', text: 'Просит не трясти склянки и не дышать.', deals: [
     { name: 'Эликсир перемен', cost: 1, text: 'Ваше крайнее левое существо превращается в случайное существо уровнем выше. Его усиления остаются.', why: (G, P) => (P.board.length && CARD[P.board[0].id].tier < maxTier(G, P) ? '' : 'Крайнее левое уже высшего уровня'), run(R, P) { R.morph(P.board[0]); }, bot: (G, P) => (P.board.length ? (P.tier - CARD[P.board[0].id].tier >= 1 && !P.board[0].g ? 2.6 : 0) : 0) },
-    { name: 'Эликсир силы', cost: 3, text: 'Атака вашего крайнего правого существа удваивается, но прибавка — не больше 12.', why: needOnBoard, run(R, P) { const m = P.board[P.board.length - 1]; R.buff(m, Math.min(12, m.atk), 0); }, bot: (G, P) => (P.board.length ? Math.min(12, P.board[P.board.length - 1].atk) * 0.35 : 0) },
+    { name: 'Эликсир силы', cost: 3, text: 'Атака вашего крайнего правого существа удваивается.', why: needOnBoard, run(R, P) { const m = P.board[P.board.length - 1]; R.buff(m, m.atk, 0); }, bot: (G, P) => (P.board.length ? P.board[P.board.length - 1].atk * 0.35 : 0) },
   ] },
   { id: 'mentor', name: 'Старый наставник', text: 'Молча оглядел ваше войско и вздохнул.', deals: [
     { name: 'Урок для слабых', cost: 0, text: 'Ваше существо с самым низким уровнем получает +N/+N, где N — номер хода.', why: needOnBoard, run(R, P) { R.buff(P.board.reduce((b, m) => (b && CARD[b.id].tier <= CARD[m.id].tier ? b : m), null), R.G.round, R.G.round); }, bot: (G) => 0.8 + 0.18 * G.round },

@@ -244,7 +244,7 @@ function discover(G, P, spec) {
 // src — кто действует (номер существа или 'hero'): для показа лучей «кто кого усилил» (P.fxl).
 // В журнал пишется только то, что действительно случилось: экран по нему же и меняет числа (fxHold в 57-anim),
 // поэтому у записи должна быть вся прибавка (a, h, n), а записей «ничего не изменилось» быть не должно.
-// Почему не сработало — отдельными записями: full (здоровье героя полное), cap (предел за ход), lost (рука полна)
+// Почему не сработало — отдельными записями: full (здоровье героя полное), lost (рука полна)
 function fxLog(P, o) { (P.fxl = P.fxl || []).push(o); }
 function recruitCtx(G, P, src) {
   const r = gameRng(G);
@@ -325,8 +325,6 @@ function recruitCtx(G, P, src) {
       P.hp += k; L({ k: 'hheal', n: k });
       return k;
     },
-    // предел на этот ход исчерпан — экран скажет, почему карта не сработала
-    capped(m) { if (!(P.fxl || []).some((x) => x.k === 'cap' && x.t === m.u)) L({ t: m.u, k: 'cap' }); },
     // рука полна, карта пропала — экран скажет об этом
     noRoom() { L({ k: 'lost' }); return null; },
     // карта id (жетон) или случайное существо уровня tier — в руку; рука полна — ничего
@@ -995,7 +993,7 @@ function startRound(G) {
     perkFx(G, P, 'sot');
     { const n = perkN(P, 'p_bless') * P.tier; if (n && P.board.length) recruitCtx(G, P, 'hero').buff(P.board[0], n, n); }
     // Дар «Знамя войны»: победили в прошлом бою — все растут, и тем больше, чем длиннее серия
-    { const n = P.won ? perkN(P, 'g_war') * Math.min(3, P.streak || 1) : 0; if (n) for (const m of P.board) recruitCtx(G, P, 'hero').buff(m, n, n); }
+    { const n = P.won ? perkN(P, 'g_war') * (P.streak || 1) : 0; if (n) for (const m of P.board) recruitCtx(G, P, 'hero').buff(m, n, n); }
     payCards(G, P);
     if (omenOn(G, 'o_mirror') && [6, 11].includes(G.round)) { const m = strongest(P.board.filter((x) => inPool(x.id))); if (m) oweCard(G, P, { id: m.id }); }
     if (omenOn(G, 'o_auction') && [5, 8, 11].includes(G.round)) { const m = gameRng(G).pick(P.shop.filter((x) => !x.sp && !x.g)); if (m) gild(G, P, m); }
@@ -1381,12 +1379,12 @@ function resolveRound(G) {
     // Раскопки из «В конце хода» не ждут: берётся первое
     for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
     const rest = P.gold;
-    // Хранитель казны (7-й уровень): неистраченное золото — на следующий ход
-    { const tr = P.board.find((m) => m.id === 'mg_treasurer'), kg = moreFrom(G, P.board, 'mg_treasurer'); if (tr && rest > 0) { const n = Math.min(rest, 5 * kg); P.bank = (P.bank || 0) + n; fxLog(P, { s: tr.u, k: 'bank', n }); } }
-    // Дар «Глиняная копилка»: до 3 золотых
-    if (perkN(P, 'p_save') && rest > 0) { const n = Math.min(3, rest); P.bank = (P.bank || 0) + n; fxLog(P, { s: 'hero', k: 'bank', n }); }
-    // Торвальд: до 2 (усиленная сила — 5) неистраченных золотых
-    { const n = Math.min(rest, [0, 4, 8][pwN(P, 'torvald2')]); if (n > 0) { P.bank = (P.bank || 0) + n; fxLog(P, { s: 'hero', k: 'bank', n }); } }
+    // неистраченное золото — на следующий ход, один раз, сколько бы ни было причин: Хранитель казны, «Глиняная копилка», сундук Торвальда
+    // (золотой Хранитель добавляет ещё 3, усиленный сундук — ещё 2)
+    { const tr = P.board.filter((m) => m.id === 'mg_treasurer').sort((x, y) => y.g - x.g)[0], chest = pwN(P, 'torvald2');
+      const keep = (s, n) => { if (n > 0) { P.bank = (P.bank || 0) + n; fxLog(P, { s, k: 'bank', n }); } };
+      if (tr) keep(tr.u, rest + (tr.g ? 3 : 0)); else if (chest || perkN(P, 'p_save')) keep('hero', rest);
+      if (chest > 1) keep('hero', 2); }
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }

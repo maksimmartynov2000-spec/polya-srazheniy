@@ -113,7 +113,7 @@ function fxKind(x) {
     case 'dr': return { c: '#B07CFF', icon: 'k_dr' };
     case 'gold': case 'free': case 'roll': case 'disc': return { c: '#F2B92E', icon: 'i_gold' };
     case 'bank': return { c: '#F2B92E', icon: 'i_bank' };
-    case 'lost': case 'full': case 'cap': return { c: '#E0603A', icon: 'k_fx' };
+    case 'lost': case 'full': return { c: '#E0603A', icon: 'k_fx' };
     case 'cheap': return { c: '#5FD3A0', icon: 'i_cheap' };
     case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
     case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
@@ -746,8 +746,6 @@ function fxlHit(x, el, opt) {
   } else if (x.k === 'full' && c) {
     // лечить нечего — так и скажем, а не молчим
     fxFloat(c.x, c.y + 14, 'Здоровье полное', '', 1400);
-  } else if (x.k === 'cap' && c) {
-    fxFloat(c.x, c.y, 'Предел за ход', '', 1300);
   } else if (x.k === 'lost' && c) {
     // карта не поместилась в руку
     fxFloat(c.x, c.y, 'Рука полна', '', 1600);

@@ -11,8 +11,8 @@ const isWere = (x) => !!x.kw.were;
 
 CARD_LIST.push(
   { id: 'iw_pup', name: 'Деревенский подпасок', tribe: 'in', tier: 1, atk: 2, hp: 4, kw: ['were'], gkw: ['shield'], text: '' },
-  { id: 'iw_hound', name: 'Лунная борзая', tribe: 'in', tier: 1, atk: 2, hp: 3, text: 'Когда ваше существо обращается в бою, навсегда получает +{1}/+{1} (до 2 раз за бой).', gtext: 'Когда ваше существо обращается в бою, навсегда получает +1/+1 (до 4 раз за бой). <i>Золотое: срабатывает ещё раз.</i>',
-    fx: { turned(C, s, m, n) { if (m.cnt < (m.g ? 4 : 2)) { m.cnt++; C.perm(m, n, n); } } }, bv: (x) => 0.35 * x.left * Math.min(2, x.kw('were')) },
+  { id: 'iw_hound', name: 'Лунная борзая', tribe: 'in', tier: 1, atk: 2, hp: 3, text: 'Когда ваше существо обращается в бою, навсегда получает +{1}/+{1}.', gtext: 'Когда ваше существо обращается в бою, навсегда получает +2/+2.',
+    fx: { turned(C, s, m, n) { C.perm(m, n, n); } }, bv: (x) => 0.35 * x.left * Math.min(5, x.kw('were')) },
   { id: 'rp_scout', name: 'Лунный следопыт', tribe: 'in', tier: 1, atk: 2, hp: 3, text: 'Когда вы продаёте это существо, случайное ваше существо без Обращения получает его.',
     fx: { sell(R) { R.give(R.rand(R.P.board.filter((x) => !isWere(x))), 'were'); } }, bv: (x) => (x.mates.length ? 1.5 : 0.5) },
   { id: 'iw_stalker', name: 'Загонщик', tribe: 'in', tier: 2, atk: 3, hp: 4, kw: ['were', 'stealth'], gkw: ['wind'], text: '' },
@@ -27,8 +27,8 @@ CARD_LIST.push(
     fx: { eot(R, m, n) { for (const t of R.P.board) if (isWere(t)) R.buff(t, n, n); } }, bv: (x) => 1.7 * x.kw('were') * Math.min(1.6, x.left / 4) },
   { id: 'iw_bloodpriest', name: 'Жрец кровавой луны', tribe: 'in', tier: 4, atk: 5, hp: 6, text: '<b>Клич:</b> сегодня для вас полнолуние, а если оно уже наступило — ваши Оборотни получают +{3}/+{3}.',
     fx: { play(R, m, n) { if (isMoon(R.G, R.P)) { for (const t of R.P.board) if (isTribe(t, 'in')) R.buff(t, 3 * n, 3 * n); } else R.moon(); } }, bv: (x) => (x.shop ? 2.5 * Math.min(4, x.kw('were')) : 0) },
-  { id: 'iw_trophy', name: 'Хранитель трофеев', tribe: 'in', tier: 4, atk: 5, hp: 6, text: 'Когда ваше существо обращается в бою, оно навсегда получает +{1}/+{2} (до 3 раз за бой).', gtext: 'Когда ваше существо обращается в бою, оно навсегда получает +1/+2 (до 6 раз за бой). <i>Золотое: срабатывает ещё раз.</i>',
-    fx: { turned(C, s, m, n, t) { if (m.cnt < (m.g ? 6 : 3)) { m.cnt++; C.perm(t, n, 2 * n); } } }, bv: (x) => 0.8 * x.left * Math.min(3, x.kw('were')) },
+  { id: 'iw_trophy', name: 'Хранитель трофеев', tribe: 'in', tier: 4, atk: 5, hp: 6, text: 'Когда ваше существо обращается в бою, оно навсегда получает +{1}/+{2}.', gtext: 'Когда ваше существо обращается в бою, оно навсегда получает +2/+4.',
+    fx: { turned(C, s, m, n, t) { C.perm(t, n, 2 * n); } }, bv: (x) => 0.8 * x.left * Math.min(6, x.kw('were')) },
   { id: 'rp_shewolf', name: 'Волчица-мать', tribe: 'in', tier: 4, atk: 4, hp: 6, kw: ['were'], text: '<b>Посмертие:</b> призывает двух Волчат {2}/{3} с Обращением.',
     fx: { dr(C, s, m) { C.summonFor(s, m, 'tk_cub', 0, 2); } } },
   { id: 'iw_grey', name: 'Седой вожак', tribe: 'in', tier: 5, atk: 7, hp: 7, text: '<b>В начале боя:</b> два ваших крайних левых существа с Обращением сразу становятся зверями.',
