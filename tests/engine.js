@@ -459,10 +459,17 @@ console.log('Боевые свитки:');
 {
   const rd = (id, foes, o) => { const x = dummy(o && o.atk || 0, 50, { sc: [id] }); return { x, r: runCombat(sd([x].concat((o && o.with) || []), { tier: (o && o.tier) || 1 }), sd(foes), 1) }; };
   { const { r } = rd('sc_fire', [dummy(0, 90)], { tier: 4 }); eq([ev(r, 'read').length, ev(r, 'hit')[0].d], [1, 12], 'Свиток огня: 3 урона за уровень таверны'); }
-  { const { x, r } = rd('sc_ward', [dummy(0, 90)]); ok(ev(r, 'kw').some((e) => e.u === x.u && e.k === 'shield') && atkOf(r, x.u) === 2, 'Свиток щита: Щит и +2/+2'); }
-  { const big = dummy(9, 90), { r } = rd('sc_ice', [dummy(2, 90), big]); const st = ev(r, 'stun'); ok(st[0].u === big.u && st[0].v === 1 && st[1].v === 0, 'Свиток стужи: самый сильный пропускает первую атаку'); }
-  { const t = dummy(0, 90, { kw: kwm('shield', 'poison', 'taunt') }), { r } = rd('sc_void', [dummy(0, 90, { kw: kwm('wind') }), t]); eq(ev(r, 'kw').filter((e) => e.u === t.u && e.v === 0).length, 3, 'Свиток забвения: снимает все свойства'); }
-  { const t = dummy(2, 90), { r } = rd('sc_flip', [t, dummy(0, 9)]); ok(ev(r, 'buf').some((e) => e.u === t.u && e.atk === 90 && e.hp === 2), 'Свиток перевёртыша: атака и здоровье меняются местами'); }
+  { const y = dummy(0, 40), z = dummy(0, 40), { x, r } = rd('sc_ward', [dummy(0, 90)], { with: [y, z] }); eq(ev(r, 'kw').filter((e) => e.k === 'shield' && e.v).map((e) => e.u), [x.u, y.u], 'Свиток щита: себе и соседу справа'); }
+  { const { r } = rd('sc_fire', [dummy(0, 4), dummy(0, 5), dummy(0, 90)], { tier: 4 }); eq([ev(r, 'die').length >= 1, ev(r, 'hit').slice(0, 3).reduce((n, e) => n + e.d + Math.min(0, e.hp), 0)], [true, 12], 'Свиток огня: лишний урон достаётся следующему врагу'); }
+  { const { r } = rd('sc_fire', [dummy(0, 4, { kw: kwm('shield') }), dummy(0, 4, { kw: kwm('shield') })], { tier: 4 }); eq(ev(r, 'hit').length, 0, 'Свиток огня: Щит гасит весь удар'); }
+  { const { r } = rd('sc_storm', [dummy(0, 90), dummy(0, 90), dummy(0, 90)], { tier: 3 }); eq(ev(r, 'hit').map((e) => e.d), [3, 3, 3], 'Свиток бури: каждому врагу — уровень таверны'); }
+  { const { x, r } = rd('sc_life', [dummy(60, 90)]); ok(ev(r, 'kw')[0].u === x.u && ev(r, 'kw')[0].k === 'reborn' && ev(r, 'sum').some((e) => e.reborn), 'Свиток второй жизни: Возрождение'); const y = dummy(0, 50, { sc: ['sc_life'], kw: kwm('reborn') }), q = runCombat(sd([y]), sd([dummy(0, 9)]), 1); eq(ev(q, 'kw')[0].k, 'shield', 'Свиток второй жизни: Возрождение уже есть — Щит'); }
+  { const { x, r } = rd('sc_dash', [dummy(7, 90)], { atk: 5 }); const a = r.log.findIndex((e) => e.e === 'att'), b = r.log.findIndex((e, i) => i > a && e.e === 'att'); ok(r.log[a].u === x.u && !r.log.slice(a, b).some((e) => e.e === 'hit' && e.u === x.u) && r.log.slice(b).some((e) => e.e === 'hit' && e.u === x.u), 'Свиток натиска: атакует сразу и без ответа — один раз'); }
+  { const { x, r } = rd('sc_rage', [dummy(0, 90)], { atk: 6 }); ok(ev(r, 'buf')[0].u === x.u && ev(r, 'buf')[0].atk === 12, 'Свиток гнева: атака вдвое'); }
+  { const l = [dummy(0, 40), dummy(0, 40), dummy(0, 40)], { r } = rd('sc_star', [dummy(0, 90)], { with: l }); eq(ev(r, 'kw').filter((e) => e.k === 'shield' && e.v).length, 4, 'Свиток звёздных щитов: Щит всем своим'); }
+  { const big = dummy(9, 90), mid = dummy(5, 90), { r } = rd('sc_ice', [dummy(2, 90), big, mid]); const st = ev(r, 'stun'); eq(st.filter((e) => e.v).map((e) => e.u), [big.u, mid.u], 'Свиток стужи: два самых сильных пропускают первую атаку'); }
+  { const t = dummy(0, 90, { kw: kwm('shield', 'poison', 'taunt') }), { x, r } = rd('sc_void', [dummy(0, 90, { kw: kwm('wind') }), t]); ok(ev(r, 'kw').filter((e) => e.u === t.u && !e.v).length >= 3 && ['shield', 'poison', 'taunt'].every((k) => ev(r, 'kw').some((e) => e.u === x.u && e.k === k && e.v)), 'Свиток похищения: все свойства врага — себе'); const q = rd('sc_void', [dummy(0, 90)]); ok(ev(q.r, 'kw').some((e) => e.u === q.x.u && e.k === 'shield' && e.v), 'Свиток похищения: красть нечего — Щит'); }
+  { const t = dummy(2, 90), { x, r } = rd('sc_flip', [t, dummy(0, 9)]); eq(ev(r, 'buf').slice(0, 2).map((e) => [e.u, e.hp]), [[t.u, 45], [x.u, 95]], 'Свиток иссушения: половина здоровья врага — себе'); }
   { const t = dummy(50, 90), { r } = rd('sc_frog', [dummy(0, 9), t]); ok(ev(r, 'xf').some((e) => e.u === t.u && e.m.id === 'tk_frog' && e.m.atk === 1 && e.m.hp === 1), 'Свиток жабы: самый сильный враг — Жаба 1/1'); }
   { const { r } = rd('sc_fire', [dummy(0, 90)], { with: [m('ce_crow', { atk: 0 })] }); eq(ev(r, 'read').length, 2, 'Боевой маг: свиток читается ещё раз'); }
   { const b = m('ce_bramble', { atk: 0 }), { r } = rd('sc_fire', [dummy(0, 90)], { with: [b] }); eq(r.perm[0][b.u], { a: 1, h: 1 }, 'Терновый дух: навсегда +1/+1 за прочитанный свиток'); }
@@ -482,7 +489,7 @@ console.log('Вещи и комплекты:');
 {
   const { G, P } = soloT(4306); const reset = () => { P.board = []; P.hand = []; P.shop = []; P.perks = []; };
   const wear = (x, id) => { const it = E.recruitCtx(G, P, null).forge(id); return act(G, 0, { t: 'play', u: it.u, tg: x.u }); };
-  reset(); const x = put(G, P, 't_guard', 0), a0 = x.atk, h0 = x.hp; wear(x, 'it_sword'); eq([x.atk - a0, E.eqN(x)], [3, 1], 'Меч: +3 к атаке');
+  reset(); const x = put(G, P, 't_guard', 0), a0 = x.atk, h0 = x.hp; wear(x, 'it_sword'); eq([x.atk - a0, E.eqN(x)], [3, 1], 'Меч: +2 и ещё +1 за уровень таверны');
   wear(x, 'it_sword'); ok(x.atk - a0 === 6 + E.FINE && x.hp - h0 === E.FINE && x.eq.length === 1 && x.eq[0].lv === 1 && E.eqN(x) === 2, 'Две одинаковые вещи сливаются в отличную: ещё +3/+3');
   wear(x, 'it_mail'); eq(E.setsOf(x).length, 0, 'Два из трёх — ещё не комплект'); wear(x, 'it_banner'); eq(E.setsOf(x).map((s) => s.id), ['knight'], 'Меч, Кольчуга и Знамя — Рыцарский комплект');
   { const k = dummy(5, 90, { eq: ['it_sword', 'it_mail', 'it_banner'].map((id) => ({ id })) }), r = runCombat(sd([k]), sd([dummy(0, 9), dummy(0, 9, { kw: kwm('taunt') }), dummy(0, 9)]), 1), i = r.log.findIndex((e) => e.e === 'att'), j = r.log.findIndex((e, z) => z > i && e.e === 'att'); eq(r.log.slice(i, j).filter((e) => e.e === 'hit' && e.d === 5).length, 3, 'Рыцарский комплект: бьёт и соседей цели'); }
@@ -496,6 +503,23 @@ console.log('Вещи и комплекты:');
   { reset(); const three = [0, 1, 2].map(() => put(G, P, 't_guard', 0, P.hand)); void three; E.checkTriple(G, P); ok(P.hand.some((q) => q.g), 'Тройка собралась'); }
   { // тройка сохраняет вещи и сливает одинаковые
     reset(); const a = put(G, P, 't_bun', 0), b = put(G, P, 't_bun', 0); wear(a, 'it_sword'); wear(b, 'it_sword'); put(G, P, 't_bun', 0, P.hand); E.checkTriple(G, P); const g = P.hand.concat(P.board).find((q) => q.g); ok(g && g.eq.length === 1 && g.eq[0].lv === 1, 'Тройка: вещи переходят, одинаковые сливаются в отличную'); }
+}
+{ // «Версия 45»: простые вещи растут с таверной, у новых — свои приёмы
+  const { G, P } = soloT(4545); const reset = () => { P.board = []; P.hand = []; P.shop = []; P.perks = []; }, wear = (x, id) => { E.equipItem(G, P, x, id, null); return x; };
+  reset(); P.tier = 5; { const x = put(G, P, 't_guard', 0), a = x.atk, h = x.hp; wear(x, 'it_sword'); wear(x, 'it_mail'); wear(x, 'it_banner'); eq([x.atk - a, x.hp - h], [8, 14], 'Меч, Кольчуга и Знамя на 5-й таверне: +7, +8, +1/+6'); }
+  { reset(); const g0 = P.gold, l = [0, 1, 2].map(() => wear(put(G, P, 't_guard', 0), 'it_purse')); void l; P.fxl = []; E.purseGold(G, P); eq([P.gold - g0, P.fxl.filter((x) => x.k === 'gold').length], [2, 2], 'Кошель: 1 золотой в начале хода, со всех — не больше 2'); }
+  const it = (...l) => ({ eq: l.map((id) => ({ id })) });
+  { const x = dummy(6, 90, Object.assign(it('it_cloak'), { kw: kwm('stealth') })), r = runCombat(sd([x]), sd([dummy(0, 90)]), 1); eq(ev(r, 'hit').slice(0, 2).map((e) => e.d), [12, 6], 'Плащ: удар из Скрытности вдвое сильнее, дальше — обычный'); }
+  { const x = dummy(6, 90, it('it_hammer')), t = dummy(0, 90, { kw: kwm('shield') }), r = runCombat(sd([x]), sd([t]), 1); eq([ev(r, 'kw')[0].v, ev(r, 'hit')[0].d], [0, 6], 'Осадный молот: Щит снят, и урон нанесён'); const p = runCombat(sd([dummy(0, 90)]), sd([dummy(6, 90, it('it_hammer'))]), 1); ok(ev(p, 'hit')[0].d === 6, 'Осадный молот: без Щита бьёт один раз'); }
+  { const x = dummy(1, 1, { eq: [{ id: 'it_ring', a: 1, h: 2 }, { id: 'it_sword', a: 7, h: 0 }, { id: 'it_amulet', a: 0, h: 1 }], kw: kwm('taunt') }), y = dummy(3, 90), r = runCombat(sd([x, y, dummy(0, 5)]), sd([dummy(5, 200)]), 3), h = ev(r, 'heir'); ok(h.length === 1 && h[0].t === y.u && h[0].l.map((e) => e.id).join() === 'it_sword,it_amulet' && ev(r, 'buf').some((e) => e.u === y.u && e.atk === 10) && ev(r, 'kw').some((e) => e.u === y.u && e.k === 'shield' && e.v), 'Перстень: вещи погибшего — самому сильному, сам перстень пропадает'); }
+  { const x = dummy(50, 900, it('it_hammer', 'it_purse')), r = runCombat(sd([x]), sd([1, 2, 3, 4, 5].map(() => dummy(1, 5))), 1); eq([r.loot[0], E.setsOf(x).map((s) => s.id)], [3, ['toll']], 'Комплект сборщика: золото за убитых, не больше 3'); }
+  { const t = dummy(20, 90, { eq: [{ id: 'it_sword', a: 9, h: 0, lv: 0 }] }), a = m('rb_lookout'), r = runCombat(sd([dummy(0, 1)], { hand: [a] }), sd([t]), 1); ok(ev(r, 'steal').length === 1 && ev(r, 'buf').some((e) => e.u === t.u && e.atk === 11), 'Кража: у вещи забирают столько, сколько она дала'); }
+}
+{ // журнал таверны — только то, что случилось: по нему экран меняет числа (fxHold)
+  const { G, P } = soloT(4546); P.board = []; P.hand = []; P.shop = []; P.perks = []; P.fxl = []; const x = put(G, P, 't_guard', 0), R = E.recruitCtx(G, P, 'hero');
+  R.buff(x, 0, 0); x.kw.shield = 1; R.give(x, 'shield'); eq(P.fxl.length, 0, 'Пустое усиление и свойство, которое уже есть, в журнал не пишутся');
+  P.hp = 30; R.heal(2); R.heal(2); eq(P.fxl.map((e) => e.k), ['full'], 'Здоровье полное — одна запись «full»');
+  P.hp = 20; P.fxl = []; const w = put(G, P, 'dd_bloodwitch', 0); for (let i = 0; i < 4; i++) { const v = put(G, P, 't_guard', 0); R.sacrifice(v); } eq([P.hp, P.fxl.filter((e) => e.k === 'hheal').length, P.fxl.filter((e) => e.k === 'cap' && e.t === w.u).length], [22, 2, 1], 'Кровавая ведьма: +1 дважды за ход, потом — «предел»');
 }
 console.log('Поглощение и дыхание:');
 {

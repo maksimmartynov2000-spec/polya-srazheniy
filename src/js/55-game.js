@@ -510,7 +510,7 @@ function spellPick(u, from) {
   const sp = CARD[m.id];
   const ok = me.board.filter((x) => sp.tg(me, x));
   if (!ok.length) { toast(sp.tgWhy || 'Нет подходящего существа'); return; }
-  const s = openSheet(`<h2>${esc(sp.name)}: ${sp.item ? 'на кого надеть' : sp.scroll || sp.potion ? 'кому дать' : 'на кого'}?</h2><p class="muted">${sp.item ? esc(ITEM[sp.id].text) : cardFullText(m)}</p>`
+  const s = openSheet(`<h2>${esc(sp.name)}: ${sp.item ? 'на кого надеть' : sp.scroll || sp.potion ? 'кому дать' : 'на кого'}?</h2><p class="muted">${sp.item ? esc(ITEM[sp.id].text) + (ITEM[sp.id].ta || ITEM[sp.id].th ? ` Сейчас: +${itemAH(sp.id, me.tier).join('/+')}.` : '') : cardFullText(m)}</p>`
     + `<div class="mini merge-pick sp-pick" style="--cw:min(96px,22vw)">${ok.map((x) => cardHTML(x)).join('')}</div>`
     + '<div class="acts"><button class="btn sec" data-close>Отмена</button></div>');
   for (const el of $$('.sp-pick .card', s.el)) el.onclick = () => { s.close(); c.act(from === 'shop' ? { t: 'buy', u, cast: true, tg: +el.dataset.u } : { t: 'play', u, tg: +el.dataset.u }); };

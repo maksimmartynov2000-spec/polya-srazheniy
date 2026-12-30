@@ -157,7 +157,7 @@ function infoHTML(m) {
     const X = ITEM[c.id];
     return `<div class="info">${cardHTML(m)}<div>`
       + `<h3>${esc(c.name)}</h3><div class="sub">Вещь Гильдии · надевается на существо</div>`
-      + `<p class="txt">${esc(X.text)}</p>`
+      + `<p class="txt">${esc(X.text)}${X.ta || X.th ? ` Сейчас: <b>+${itemAH(c.id, tierNow()).join('/+')}</b>.` : ''}</p>`
       + (X.kw ? `<p class="kwx"><b>${KW[X.kw].name}</b> — ${KW[X.kw].text}</p>` : '')
       + SETS.filter((x) => x.items.includes(c.id)).map((x) => `<p class="kwx"><b>${esc(x.name)}</b> (${x.items.map((i) => esc(ITEM[i].name)).join(', ')}) — ${esc(x.text)}.</p>`).join('')
       + `<p class="kwx"><b>Отличная вещь</b> — наденьте вторую такую же на то же существо: ещё +${FINE}/+${FINE}.</p>`
