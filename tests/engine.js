@@ -1412,7 +1412,7 @@ BOTS.then((R) => {
   const pct = (o) => Object.keys(o).sort((x, y) => o[y] - o[x]).map((k) => `${k} ${Math.round((100 * o[k]) / N)}%`).join(', '), P = R.plain, by = (o, f) => pct(Object.fromEntries(Object.entries(o).map(([k, v]) => [f(k), v])));
   console.log(`  ходов в партии: в среднем ${(P.rounds / N).toFixed(1)}, самое большее ${P.maxR}`);
   console.log('  победы по уровню бота: ' + by(P.won, (k) => E.BOT_LEVELS[k]));
-  console.log('  победы по фракции: ' + by(P.tribes, (k) => E.TRIBES[k].name));
+  console.log('  победы по фракции: ' + by(P.tribes, (k) => (E.TRIBES[k] || { name: 'последние двое погибли в ничьей' }).name));
   console.log('  победы по герою: ' + by(P.heroes, (k) => HERO[k].name));
   console.log(fails ? `\nНе прошли: ${fails} (прошли ${passed})` : `\nВсё прошло: ${passed} проверок`);
   process.exit(fails ? 1 : 0);
