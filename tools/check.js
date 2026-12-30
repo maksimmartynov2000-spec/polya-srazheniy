@@ -1518,12 +1518,15 @@ async function gear() {
       closeSheet(); const G = App.ctrl.G; G.round = 9;
       for (const q of G.players) {
         q.choice = null; q.disc = null; q.discQ = []; q.tier = 3; q.hand = []; q.grave = [];
-        q.board = ['ne_kraken', 'mg_fighter', 'dw_wall', 'va_fencer', 'ce_kelpie', 'iw_dire'].map((id) => mkMinion(G, id, 0));
+        q.board = ['ne_kraken', 'mg_fighter', 'dw_wall', 'va_fencer', 'ce_kelpie', 'ce_hillgiant'].map((id) => mkMinion(G, id, 0));
         const [a, b, c, d, e, f] = q.board; const it = (m, ...l) => { m.eq = l.map((id) => ({ id, a: 2, h: 2 })); for (const id of l) if (ITEM[id].kw) m.kw[ITEM[id].kw] = 1; };
         it(a, 'it_ring', 'it_sword', 'it_amulet'); a.kw.taunt = 1; a.kw.shield = 0; a.atk = 9; a.hp = 1; it(b, 'it_cloak'); b.hp = 40; it(c, 'it_hammer', 'it_purse'); c.hp = 30; c.atk = 9;
         a.sc = ['sc_void']; b.sc = ['sc_rage', 'sc_dash']; c.sc = ['sc_flip', 'sc_dash']; d.sc = ['sc_star']; d.hp = 25; e.sc = ['sc_storm', 'sc_ice']; e.hp = 25; f.sc = ['sc_life', 'sc_ward']; f.hp = 22;
-        if (q !== G.players[0]) { q.bot = 0; q.ready = true; for (const m of q.board) m.kw.shield = 1; } else { e.sc = ['sc_ice']; a.sc = null; } // у врага Щиты — Молоту есть что пробить
+        if (q !== G.players[0]) { q.bot = 0; q.ready = true; for (const m of q.board) m.kw.shield = 1; e.sc = ['sc_storm']; } else { e.sc = ['sc_ice']; a.sc = null; b.sc = ['sc_rage']; } // у врага Щиты — Молоту есть что пробить
       }
+      // бой, в котором видны сразу все приёмы: примеряем зёрна на копии партии (кого и когда атаковать — дело случая)
+      const all = (l) => l && l.some((e) => e.t === 'Удар из тени ×2') && l.some((e) => e.t === 'Пробивает Щит') && l.some((e) => e.e === 'heir');
+      for (let i = 1; i < 60; i++) { const c = JSON.parse(JSON.stringify(G)); c.rs = i * 7919; c.players[0].ready = true; act(c, 0, { t: 'ready' }); if (c.phase !== 'fight') resolveRound(c); const f = viewFor(c, 0).fight; if (all(f && f.log)) { G.rs = i * 7919; break; } }
       SET.speed = 3; App.update(); App.ctrl.act({ t: 'ready' });
     });
     ok(await until(page, () => App.screen === 'fight', null, 14000), `${L}: бой начался`);
@@ -1646,7 +1649,7 @@ async function sync() {
     await page.evaluate(() => { window.L = rec(); App.ctrl.act({ t: 'sell', u: App.ctrl.G.players[0].board[1].u }); }); await until(page, () => !HOLD, null, 9000); await sleep(200);
     l = await page.evaluate(() => { window.recOn = false; return L; }); ok(l.some((x) => /Предел за ход/.test(x.fx)) && l.every((x) => x.hp === 12), `${nm}: третий раз за ход — «Предел за ход», здоровье 12`);
     // вещь: атака растёт, когда надели; Раскопки открываются после показа
-    l = await run(page, { board: ['mg_tailor', 'mg_fighter'], hand: ['it_sword'] }, '({ t: "play", u: P.hand[0].u, tg: P.board[1].u })'); const a0 = l[0].atk[1], a1 = l[l.length - 1].atk[1]; i = l.findIndex((x) => x.atk[1] > a0); j = l.findIndex((x) => /\+3\/\+0/.test(x.fx));
+    l = await run(page, { board: ['mg_tailor', 'mg_fighter'], hand: ['it_sword'] }, '({ t: "play", u: P.hand[0].u, tg: P.board[1].u })'); const a0 = l[0].atk[1], a1 = l[l.length - 1].atk[1]; i = l.findIndex((x) => x.atk[1] > a0); const sw = `+${await page.evaluate(() => itemAH('it_sword', App.ctrl.G.players[0].tier)[0])}/+0`; j = l.findIndex((x) => x.fx.includes(sw)); // Меч даёт по уровню таверны
     ok(a1 >= a0 + 8 && j > 0 && Math.abs(l[i].t - l[j].t) <= 60 && new Set(l.map((x) => x.atk[1])).size >= 3, `${nm}: атака растёт по шагам — вещь, мастера (${[...new Set(l.map((x) => x.atk[1]))]})`);
     l = await run(page, { board: ['ce_sprite'], hand: ['mg_bladesmith'] }, '({ t: "play", u: P.hand[0].u, at: 1 })', 500); i = l.findIndex((x) => x.sheet); ok(i > 0 && !l[i].hold && !l[i].fly && l.some((x) => x.fly), `${nm}: Раскопки — после показа Клича (${i > 0 && l[i].t} мс)`);
     await page.evaluate(() => { closeSheet(); });

@@ -186,7 +186,7 @@ function runCombat(sideA, sideB, seed, quiet) {
       if (k === 'were' && moon[m.s]) q.push(() => C.turn(m));
     },
     // Свиток натиска: атаковать вне очереди и без ответа
-    dash(m) { m.free = 1; rush.push(m); },
+    dash(m) { m.free++; rush.push(m); },
     // смыть все свойства
     strip(m) { for (const k of kwList(m)) if (!KW_BODY.includes(k)) C.take(m, k); },
     take(m, k) { if (!m.kw[k]) return; m.kw[k] = 0; log.push({ e: 'kw', u: m.u, k, v: 0 }); },
@@ -550,7 +550,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     const s = a.s;
     const en = C.alive(1 - s);
     if (!en.length || !live(a)) return;
-    if (a.stun) { a.stun = 0; log.push({ e: 'stun', u: a.u, v: 0 }); return; } // заморожен свитком: первая атака пропущена
+    if (a.stun) { a.stun = 0; if (a.free) a.free--; log.push({ e: 'stun', u: a.u, v: 0 }); return; } // заморожен свитком: первая атака пропущена
     // Скрытность: таких не атакуют (если других нет — можно)
     const seen = en.filter((x) => !x.kw.stealth), pool = seen.length ? seen : en;
     const taunts = pool.filter((x) => x.kw.taunt);
@@ -563,8 +563,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (nth(1 - s, 'moat', 2 * pw(1 - s, 'brigitta2'))) { log.push({ e: 'hero', s: 1 - s }); log.push({ e: 'miss', u: a.u, t: t.u }); settle(s); return; }
     if (has(a, 'att')) { C.trig(a); fx(a, 'att', t); }
     // Дар «Право первого удара»: первая атака — без ответа
-    const safe = free1[s] || a.free;
-    free1[s] = false; a.free = 0;
+    const safe = a.free || free1[s];
+    if (a.free) a.free--; else free1[s] = false;
     const rec = a.rec, da = blow(a) * dark, dt = safe ? 0 : blow(t);
     // бьёт и обоих соседей цели: рубака с Отдачей, Проклятый рыцарь зверем, Рыцарский комплект
     const wide = (rec && flag(a, 'recCleave')) || (a.beast && flag(a, 'beastCleave')) || a.set & 1;
