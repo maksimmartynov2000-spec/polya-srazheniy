@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-30·39af3327">
+<meta name="app-build" content="2026-12-30·236faf23">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -2542,8 +2542,8 @@ const PERK_LIST = [
   // Дары фракций — один из четырёх вариантов, если на столе 3 существа этой фракции и больше
   // (жетоны не в счёт). fx — когда срабатывают в таверне (perkFx): R — от имени героя, n — сколько таких Даров у игрока
   { id: 'f_no1', lv: 1, cost: 2, tr: 'no', name: 'Клятва мести', text: 'В начале боя два крайних левых ваших существа без Последнего удара получают его.' },
-  { id: 'f_jp1', lv: 1, cost: 2, tr: 'jp', name: 'Могильный холод', text: 'В конце хода призывает Скелета 2/2, а если места нет — случайное ваше существо Нежити получает +2/+2.',
-    fx: { eot(R, n) { for (let j = 0; j < n; j++) { const t = R.summon('tk_hito', 0); if (t) R.buff(t, 1, 1); else R.buff(R.rand(R.P.board.filter((x) => isTribe(x, 'jp'))), 2, 2); } } } },
+  { id: 'f_jp1', lv: 1, cost: 2, tr: 'jp', name: 'Могильный холод', text: 'В конце хода два случайных ваших существа Нежити получают +2/+2.',
+    fx: { eot(R, n) { const l = R.P.board.filter((x) => isTribe(x, 'jp')); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.buff(t, 2 * n, 2 * n); } } } },
   { id: 'f_az1', lv: 1, cost: 1, tr: 'az', name: 'Кровавая метка', text: 'После вашей жертвы (и продажи) случайное ваше существо Ковена получает +2/+2.',
     fx: { sacr(R, n) { R.buff(R.rand(R.P.board.filter((x) => isTribe(x, 'az'))), 2 * n, 2 * n); } } },
   { id: 'f_ce1', lv: 1, cost: 2, tr: 'ce', name: 'Перо летописца', text: 'В начале хода кладёт в вашу руку случайный боевой свиток.',
@@ -2561,8 +2561,8 @@ const PERK_LIST = [
     fx: { sot(R, n) { for (let j = 0; j < n; j++) { const l = R.P.board.filter((x) => isTribe(x, 'in')); const t = R.rand(l.filter((x) => !x.kw.were)); if (t) R.give(t, 'were'); else R.buff(R.rand(l), 1, 1); } } } },
   { id: 'f2_me1', lv: 1, cost: 2, tr: 'me', name: 'Подмастерье', text: 'В начале чётного хода выковывает в вашу руку случайную вещь.',
     fx: { sot(R, n) { if (R.G.round % 2) return; for (let j = 0; j < n; j++) R.forgeRand(); } } },
-  { id: 'f2_cn1', lv: 1, cost: 3, tr: 'cn', name: 'Рунный резец', text: 'В конце хода случайное ваше существо без Каменной кожи получает Каменную кожу.',
-    fx: { eot(R, n) { for (let j = 0; j < n; j++) R.give(R.rand(R.P.board.filter((x) => !x.kw.stone)), 'stone'); } } },
+  { id: 'f2_cn1', lv: 1, cost: 3, tr: 'cn', name: 'Рунный резец', text: 'В конце хода случайное ваше существо без Каменной кожи получает её и +1/+2.',
+    fx: { eot(R, n) { for (let j = 0; j < n; j++) { const t = R.rand(R.P.board.filter((x) => !x.kw.stone)); if (t) { R.give(t, 'stone'); R.buff(t, 1, 2); } }; } } },
   { id: 'f2_in2', lv: 2, cost: 4, tr: 'in', name: 'Лунная кровь', text: 'Обратившись в бою, ваши существа получают ещё +5/+5.' },
   { id: 'f2_me2', lv: 2, cost: 3, tr: 'me', name: 'Клеймо гильдии', text: 'Существо, на которое вы надеваете вещь, получает ещё +2/+2.' },
   { id: 'f2_cn2', lv: 2, cost: 3, tr: 'cn', name: 'Недра', text: 'Ваши существа с Каменной кожей копят вдвое больше Отдачи.' },
