@@ -17,7 +17,7 @@ const snap = (m) => {
   for (const k in m.kw) if (m.kw[k]) kw[k] = m.kw[k];
   const o = { u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw, dr: (m.dr || []).slice() };
   if (m.rel && m.rel.length) o.rel = m.rel.map((x) => ({ id: x.id, lv: x.lv }));
-  if (m.eq && m.eq.length) o.eq = m.eq.map((x) => ({ id: x.id, lv: x.lv || 0 }));
+  if (m.eq && m.eq.length) o.eq = m.eq.map((x) => Object.assign({}, x, { lv: x.lv || 0 })); // с числами: копия существа носит настоящие вещи
   if (m.sc && m.sc.length) o.sc = m.sc.slice();
   for (const k of ['nofx', 'rec', 'beast', 'und', 'fed']) if (m[k]) o[k] = m[k];
   return o;
@@ -47,7 +47,7 @@ const fighter = (m, s, ou) => ({
   u: m.u, id: m.id, atk: m.atk, hp: m.hp, a0: m.atk, g: m.g || 0, kw: kwAll(m.kw), dr: m.dr ? m.dr.slice() : [],
   rel: m.rel && m.rel.length ? m.rel.map((x) => ({ id: x.id, lv: x.lv })) : undefined, eq: m.eq && m.eq.length ? m.eq.map((x) => ({ id: x.id, lv: x.lv || 0, a: x.a, h: x.h })) : undefined,
   sc: m.sc && m.sc.length ? m.sc.slice() : undefined, nofx: m.nofx ? 1 : 0, fed: m.fed ? 1 : 0,
-  s, att: false, mhp: m.hp, ou, dead: false, left: 0, killer: null, stun: 0, rec: 0, beast: 0, und: 0,
+  s, att: false, mhp: m.hp, ou, dead: false, left: 0, killer: null, stun: 0, rec: 0, sav: 0, beast: 0, und: 0,
   cnt: 0, kc: 0, mir: 0, vh: 0, over: 0, refl: 0, refN: 0, set: setsMask(m), sg: 0, its: itsMask(m), free: 0, once: 0,
 });
 
@@ -76,6 +76,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   const sumFlag = (s, k) => (on[k] ? sum(C.alive(s), (f) => (flag(f, k) ? +CARD[f.id][k] * (f.g ? 2 : 1) : 0)) : 0);
   const anyFlag = (s, k) => !!on[k] && C.alive(s).some((f) => flag(f, k));
   const goldFlag = (s, k) => !!on[k] && C.alive(s).some((f) => f.g && flag(f, k)); // то, что умеет только золотой
+  const nf = (s, k) => (sides[s].nf && sides[s].nf[k]) || 0; // заклинания «в этом бою»: Тризна, Обвал, Запах крови, Ночная трапеза
   const pk = (s, k) => (sides[s].perk && sides[s].perk[k]) || 0;
   const cnt = [{}, {}], nth = (s, k, max) => { const c = cnt[s][k] || 0; if (c >= max) return false; cnt[s][k] = c + 1; return true; };
   // Кладбище, полнолуние, Вальгалла (кто в ней, открывалась ли) — у каждой стороны свои
@@ -130,6 +131,7 @@ function runCombat(sideA, sideB, seed, quiet) {
       const s = t.s;
       const first = ex > 0 && !t.over; // впервые за бой — сверх полного
       t.over += ex;
+      if (over && nf(s, 'thirst') && isTribe(t, 'va')) C.healHero(s, nf(s, 'thirst'), t);
       if (!still) tell(s, 'healed', { t, n: h, over: ex, first });
     },
     // живые соседи существа на его стороне
@@ -297,7 +299,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   };
 
   // сколько числами дала вещь e (в пробных боях чисел может не быть) и какие приёмы теперь у существа
-  const eqAH = (e, s) => { if (e.a != null) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
+  const eqAH = (e, s) => { if (Number.isFinite(e.a) && Number.isFinite(e.h)) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
   const remask = (m) => { m.set = setsMask(m); m.its = itsMask(m); };
   // Фамильный перстень: вещи погибшего d (кроме самого перстня) — самому сильному из своих
   function inherit(d) {
@@ -355,7 +357,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     const b = valhB[s], l = valh[s];
     valh[s] = [];
     for (const d of l) {
-      const t = C.summonFor(s, null, d.id, d.g, 1, true, (x) => { x.atk = d.atk + b; x.hp = 1 + b; x.mhp = x.hp; x.kw = kwAll(Object.assign({}, valhS[s] ? { shield: 1 } : {}, valhN[s] ? { last: 1 } : {})); x.nofx = 1; x.valh = 1; x.beast = d.beast; })[0];
+      const t = C.summonFor(s, null, d.id, d.g, 1, true, (x) => { x.atk = d.atk + b; x.hp = (nf(s, 'valh') ? Math.max(1, d.atk * nf(s, 'valh')) : 1) + b; x.mhp = x.hp; x.kw = kwAll(Object.assign({}, valhS[s] ? { shield: 1 } : {}, valhN[s] ? { last: 1 } : {})); x.nofx = 1; x.valh = 1; x.beast = d.beast; })[0];
       if (t) rush.push(t);
     }
     return true;
@@ -421,7 +423,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     }
     // Каменная кожа: вдвое меньше урона, с округлением вверх; задержанное копится как Отдача
     let saved = 0;
-    if (t.kw.stone) { const a2 = Math.ceil(amt / 2); saved = amt - a2; amt = a2; }
+    if (t.kw.stone) { const a2 = Math.ceil(amt / 2); saved = amt - a2; amt = a2; t.sav += saved; }
     t.hp -= amt;
     log.push(saved ? { e: 'hit', u: t.u, d: amt, hp: t.hp, st: 1 } : { e: 'hit', u: t.u, d: amt, hp: t.hp });
     if (src && src.kw && src.kw.poison) {
@@ -442,7 +444,7 @@ function runCombat(sideA, sideB, seed, quiet) {
       q.push(() => { if (live(src)) C.heal(src, n, true); });
     }
     if (t.hp > 0) {
-      if (t.kw.were && !t.beast) q.push(() => C.turn(t));
+      if (t.kw.were && !t.beast) q.push(() => { const was = t.beast; C.turn(t); if (!was && t.beast && isTribe(t, 'in')) for (let j = nf(t.s, 'scent'); j > 0; j--) rush.push(t); });
       if (has(t, 'hurt')) q.push(() => { if (live(t)) { C.trig(t); fx(t, 'hurt'); } });
     }
   }
@@ -523,6 +525,8 @@ function runCombat(sideA, sideB, seed, quiet) {
       for (const d of dead) credit(d);
       for (const d of dead) if (!d.left) heroDeath(d);
       for (const d of dead) if (d.kw.last) lastBlow(d);
+      // «Обвал»: всё, что задержала Каменная кожа погибшего Гнома, — случайному врагу
+      for (const d of dead) if (d.sav > 0 && !d.left && nf(d.s, 'fall') && isTribe(d, 'cn')) for (let j = nf(d.s, 'fall'); j > 0; j--) { const t = r.pick(C.alive(1 - d.s)); if (t) { log.push({ e: 'zap', f: d.u, s: d.s, t: t.u, k: 'fall' }); hit(t, d.sav, null, d); } }
       for (const d of dead) {
         const s = d.s, more = moreDr(s);
         if (d.left) continue;
@@ -642,6 +646,8 @@ function runCombat(sideA, sideB, seed, quiet) {
   let turn = f0 !== f1 ? (f0 ? 0 : 1) : n0 > n1 ? 0 : n1 > n0 ? 1 : r.int(2);
   if (!quiet) log.push({ e: 'init', b: [B[0].map(snap), B[1].map(snap)], first: turn, moon: moon.map(Number), max: sides.map((S) => S.max || RULES.maxBoard) });
 
+  // заклинания «в этом бою» — видно обоим
+  for (const s of [turn, 1 - turn]) if (sides[s].nf) log.push({ e: 'nf', s, l: Object.keys(sides[s].nf) });
   // сокровище «Плащ первого удара»: первая атака каждого существа — без ответа
   for (const s of [0, 1]) if (pk(s, 'firstA')) for (const m of B[s]) m.free = 1;
   // ---- начало боя: сначала герои, потом существа (сторона, что ходит первой, — раньше) ----

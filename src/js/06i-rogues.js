@@ -47,4 +47,6 @@ SPELL_LIST.push(
     can: (P) => (handRb(P).length ? '' : 'В руке нет Разбойника'), cast(R) { const l = handRb(R.P), t = R.rand(l.filter((x) => !isAmb(x))) || R.rand(l); if (t) { R.give(t, 'amb'); R.buff(t, 3, 3); } } },
   { id: 'sp_highway', name: 'Лихие люди', tr: 'rb', tier: 3, cost: 3, text: 'Кладёт в вашу руку двух Головорезов 3/2 с <b>Засадой.</b>',
     can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.toHand('tk_thug'); R.toHand('tk_thug'); } },
+  { id: 'sp_retreat', name: 'Отход в тень', tr: 'rb', tier: 3, cost: 1, noMirror: true, text: 'Выбранный Разбойник возвращается со стола в вашу руку со всем накопленным и получает <b>Засаду.</b>',
+    can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), tg: (P, m) => isTribe(m, 'rb'), tgWhy: 'Нужен Разбойник на столе', cast(R, t) { R.recall(t); R.give(t, 'amb'); } },
 );

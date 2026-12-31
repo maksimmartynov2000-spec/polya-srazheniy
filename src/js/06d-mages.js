@@ -77,4 +77,6 @@ SPELL_LIST.push(
     can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.giveScroll(); R.giveScroll(); } },
   { id: 'sp_beltane', name: 'Звездопад', tr: 'ce', tier: 5, cost: 4, noRand: 1, text: 'Применяет два случайных заклинания таверны (уровня вашей таверны и ниже).',
     cast(R) { R.castRandom(); R.castRandom(); } },
+  { id: 'sp_library', name: 'Раздача свитков', tr: 'ce', tier: 4, cost: 3, text: 'Каждый ваш Маг без <b>боевого свитка</b> получает случайный.',
+    can: (P) => (P.board.some((m) => isTribe(m, 'ce') && !(m.sc || []).length) ? '' : 'Нет Мага без свитка'), cast(R) { for (const t of R.P.board) if (isTribe(t, 'ce') && !(t.sc || []).length) R.scroll(t); } },
 );

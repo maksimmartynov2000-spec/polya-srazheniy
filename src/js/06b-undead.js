@@ -63,4 +63,6 @@ SPELL_LIST.push(
   { id: 'sp_parade', name: 'Пляска смерти', tr: 'jp', tier: 5, cost: 3, text: 'Ваша Нежить получает +1/+1 за каждые три существа на вашем Кладбище.',
     can: (P) => (!P.board.some(isTr('jp')) ? 'Нет существ Нежити' : (P.grave || []).length >= 3 ? '' : 'На Кладбище меньше трёх существ'),
     cast(R) { const k = Math.floor((R.P.grave || []).length / 3); for (const t of R.P.board.filter(isTr('jp'))) R.buff(t, k, k); } },
+  { id: 'sp_exhume', name: 'Раскопанная могила', tr: 'jp', tier: 3, cost: 2, text: 'Раскопки: существо с вашего <b>Кладбища.</b> Выбранное уходит оттуда в вашу руку.',
+    can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : (P.grave || []).length ? '' : 'Кладбище пусто'), cast(R) { R.discover({ grave: 1 }); } },
 );

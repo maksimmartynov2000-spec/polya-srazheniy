@@ -60,9 +60,42 @@ function play(E, seed, who, without) {
   return out;
 }
 
+// «Жадный игрок»: одно и то же заклинание шесть раз подряд — вещи снова надеты, карты из руки снова выставлены.
+// Случайный стол такого не играет, а человек — первым делом. Ответ — сколько приносит одно заклинание: доля суммы стола
+const CASTS = 6;
+function greedy(E, id, seed) {
+  const { CARD, SPELL, RULES } = E, sp = SPELL[id], r = E.rngFrom({ s: seed * 104729 + 7 }, 's');
+  const t = sp.tr || r.pick(E.TRIBE_IDS), t2 = r.pick(E.TRIBE_IDS.filter((x) => x !== t));
+  const G = E.newGame({ seed, players: Array.from({ length: 8 }, (_, k) => ({ name: 'Стол ' + (k + 1) })), tribes: E.TRIBE_IDS.slice() }), P = G.players[0];
+  for (const p of G.players) E.act(G, p.pid, { t: 'hero', id: p.heroOpts[0] });
+  const mine = r.shuffle(E.POOL_IDS.filter((x) => !CARD[x].merge && E.tribesOf(CARD[x]).includes(t))), any = r.shuffle(E.POOL_IDS.filter((x) => !CARD[x].merge && E.tribesOf(CARD[x]).some((y) => y === t2 || y === 'ne')));
+  const ids = r.shuffle(mine.slice(0, 5).concat(any.slice(0, 1))); // шестеро: одному место, чтобы выставлять из руки
+  Object.assign(P, { hero: 'gretta', pw: 1, perks: [], tier: 6, hand: [], shop: [], hp: 10, armor: 0, gold: 900, buys: 0, grave: mine.slice(5, 10), board: ids.map((x) => E.mkMinion(G, x, 1)) });
+  const drain = () => { for (let k = 0; k < 12 && (P.disc || P.choice); k++) { if (P.disc) E.act(G, 0, { t: 'pick', u: P.disc[0].u }); else E.act(G, 0, { t: 'choose', i: 0 }); } };
+  const big = (f) => P.board.filter(f || (() => 1)).sort((a, b) => b.atk + b.hp - a.atk - a.hp)[0];
+  const sum = () => P.board.concat(P.hand).reduce((a, m) => a + (m.sp ? 0 : m.atk + m.hp), 0);
+  const all = () => { // всё из руки — на стол
+    for (let k = 0; k < 40; k++) {
+      drain(); const it = P.hand.find((x) => x.sp && x.id !== id && !x.no) || P.hand.find((x) => !x.sp && !x.no && E.hasRoom(P)); if (!it) return;
+      const s = SPELL[it.id], g = it.sp ? big((x) => !s.tg || s.item || s.tg(P, x)) : null;
+      if (!E.act(G, 0, { t: 'play', u: it.u, tg: g ? g.u : undefined, at: P.board.length }).ok) it.no = 1;
+    }
+  };
+  for (let k = 0; k < 6; k++) E.equipItem(G, P, big((x) => E.isTribe(x, t)) || P.board[0], r.pick(E.ITEM_RAND), null);
+  all(); const s0 = sum(), out = [];
+  for (let k = 0; k < CASTS; k++) {
+    P.gold = 900; P.buys = 0; if (P.hand.length > RULES.maxHand - 3) P.hand.length = RULES.maxHand - 3;
+    const a = sum(), g = sp.tg ? big((x) => sp.tg(P, x)) : null; if ((sp.tg && !g) || (sp.can && sp.can(P))) break;
+    const it = { u: G.uid++, id, sp: 1 }; P.hand.push(it);
+    if (!E.act(G, 0, { t: 'play', u: it.u, tg: g ? g.u : undefined }).ok) break;
+    all(); out.push((sum() - a) / s0);
+  }
+  return { id, seed, s0, ids, out };
+}
+
 if (!isMainThread) {
-  const E = load(['rngFrom', 'tribesOf']);
-  parentPort.on('message', (x) => { try { parentPort.postMessage(play(E, x.seed, x.who, x.without)); } catch (e) { parentPort.postMessage({ err: `${x.seed}: ${e.stack}` }); } });
+  const E = load(['rngFrom', 'tribesOf', 'hasRoom', 'isTribe']);
+  parentPort.on('message', (x) => { try { parentPort.postMessage(x.greedy ? greedy(E, x.greedy, x.seed) : play(E, x.seed, x.who, x.without)); } catch (e) { parentPort.postMessage({ err: `${x.seed}: ${e.stack}` }); } });
 } else {
   const n = +(process.argv.slice(2).find((a) => /^\d+$/.test(a)) || 960), seed = +((process.argv.find((a) => a.startsWith('--seed=')) || '').slice(7) || 1);
   const ws = Array.from({ length: Math.min(4, os.cpus().length) }, () => new Worker(__filename, { workerData }));
@@ -94,6 +127,14 @@ if (!isMainThread) {
         console.log(`  ${f(o) < 20 ? +f(o).toFixed(2) : Math.round(f(o))} — ход за ходом ${o.sum.filter((_, k) => k % 3 === 2).join(' → ')}\n    держится на: ${drop.map((x) => `${x[0]} (без неё −${Math.round(100 * x[1])} %)`).join(', ') || 'ни на одной карте отдельно'}\n    стол: ${names(o)}`);
       }
     }
+    // жадный игрок: каждое заклинание — на двадцати четырёх столах; среднее за шесть раз подряд
+    const sp = E.SPELL_LIST.filter((x) => !x.hid && !x.item && !x.scroll), gj = [].concat(...sp.map((x) => Array.from({ length: 24 }, (_, k) => ({ greedy: x.id, seed: seed * 1000 + k })))), gr = await run(gj), ge = gr.filter((x) => x.err);
+    for (const b of ge.slice(0, 3)) console.log(b.err);
+    const per = sp.map((x) => { const v = gr.filter((o) => o.id === x.id && o.out.length > 2).map((o) => ({ o, m: o.out.reduce((a, b) => a + b, 0) / o.out.length })).sort((a, b) => a.m - b.m); return { x, n: v.length, mid: v.length ? v[v.length >> 1].m : 0, top: v.length ? v[v.length - 1] : null }; }).filter((p) => p.n).map((p) => Object.assign(p, { per: p.mid / Math.max(1, p.x.cost) })).sort((a, b) => b.per - a.per);
+    console.log(`\nЖадный игрок: одно заклинание ${CASTS} раз подряд, сколько каждое прибавляет к столу (доля от начальной суммы):`);
+    for (const p of per.slice(0, 10)) console.log(`  ${p.x.name}: обычно ${Math.round(100 * p.mid)} % (за золотой — ${(100 * p.per).toFixed(1)} %), больше всего ${Math.round(100 * p.top.m)} %, стол ${p.top.o.s0}, раз за разом +${p.top.o.out.map((x) => Math.round(x * p.top.o.s0)).join(', +')} (${p.top.o.ids.map((id) => E.CARD[id].name).join(', ')})`);
+    const greed = per.filter((p) => p.per > 0.2).map((p) => p.x.name); // граница найдена на «Переоснащении» до поправки: 21–26 % за золотой, остальные — не больше 18
+    console.log(ge.length || greed.length ? '✗ Жадный игрок: ' + (ge.length ? 'ошибки в партиях ' : '') + greed.join(', ') : '✓ Жадный игрок: ни одно заклинание не прибавляет больше 20 % стола за золотой'); if (ge.length || greed.length) process.exitCode = 1;
     for (const w of ws) w.terminate();
   })();
 }

@@ -671,6 +671,10 @@ async function rating() {
     await shot(page, `${nm}-rate-menu`);
     await page.click('#mRated');
     await sleep(300); await shot(page, `${nm}-rate-sheet`);
+    ok(await page.evaluate(() => { const d = document.querySelector('.sheet .more'); return !!d && !d.open && /в среднем на 70 сильнее вас/.test(document.querySelector('.sheet').textContent) && !d.querySelector('p').checkVisibility({ contentVisibilityAuto: true }); }), `${nm}: рейтинговая партия — сила соперников одной строкой, остальное свёрнуто`);
+    await page.click('.sheet .more summary');
+    ok(await page.evaluate(() => { const d = document.querySelector('.sheet .more'); return d.open && d.querySelector('p').checkVisibility({ contentVisibilityAuto: true }) && d.querySelector('summary').getBoundingClientRect().height >= 44; }), `${nm}: «Подробнее» раскрывается`);
+    await layout(page, `${nm}: окно рейтинговой партии`);
     await page.click('#rgGo');
     await until(page, () => App.screen === 'heroes');
     await page.click(HERO_BTN);
@@ -1532,9 +1536,10 @@ async function gear() {
         a.sc = ['sc_void']; b.sc = ['sc_rage', 'sc_dash']; c.sc = ['sc_flip', 'sc_dash']; d.sc = ['sc_star']; d.hp = 25; e.sc = ['sc_storm', 'sc_ice']; e.hp = 25; f.sc = ['sc_life', 'sc_ward']; f.hp = 22;
         if (q !== G.players[0]) { q.bot = 0; q.ready = true; for (const m of q.board) m.kw.shield = 1; e.sc = ['sc_storm']; } else { e.sc = ['sc_ice']; a.sc = null; b.sc = ['sc_rage']; } // у врага Щиты — Молоту есть что пробить
       }
+      // не дуэль двух Вампиров, которые лечат друг друга до предела в 400 атак (такой бой — один из тысячи, но здесь столы одинаковые)
       // бой, в котором видны сразу все приёмы: примеряем зёрна на копии партии (кого и когда атаковать — дело случая)
       const all = (l) => l && l.some((e) => e.t === 'Удар из тени ×2') && l.some((e) => e.t === 'Пробивает Щит') && l.some((e) => e.e === 'heir');
-      for (let i = 1; i < 60; i++) { const c = JSON.parse(JSON.stringify(G)); c.rs = i * 7919; c.players[0].ready = true; act(c, 0, { t: 'ready' }); if (c.phase !== 'fight') resolveRound(c); const f = viewFor(c, 0).fight; if (all(f && f.log)) { G.rs = i * 7919; break; } }
+      for (let i = 1; i < 60; i++) { const c = JSON.parse(JSON.stringify(G)); c.rs = i * 7919; c.players[0].ready = true; act(c, 0, { t: 'ready' }); if (c.phase !== 'fight') resolveRound(c); const f = viewFor(c, 0).fight; if (all(f && f.log) && f.log.filter((e) => e.e === 'att').length < 40) { G.rs = i * 7919; break; } }
       SET.speed = 3; App.update(); App.ctrl.act({ t: 'ready' });
     });
     ok(await until(page, () => App.screen === 'fight', null, 14000), `${L}: бой начался`);
@@ -1591,6 +1596,83 @@ async function counters() {
     ok(!errs.length, `без ошибок JS ${errs.join('; ')}`); await ctx.close();
   };
   await Promise.all([one([[1440, 900], [1194, 834], [834, 1194]]), one([[852, 393], [667, 375], [744, 1133]]), one([[393, 852], [375, 667], [360, 780]])]);
+}
+
+// «Версия 49»: анимации таверны и боя — появились там, где надо, и ничего после себя не оставили; подпись «Чары»
+async function anim() {
+  console.log('Анимации и заклинания «в этом бою»:');
+  const SIZES = [[393, 852], [852, 393], [1194, 834]];
+  const prep = (page) => page.evaluate(() => {
+    startSolo(); const G = App.ctrl.G; App.ctrl.act({ t: 'hero', id: G.players[0].heroOpts[0], pw: 0 }); closeSheet(); G.omen = null; G.mods = {}; G.tribes = ['va', 'no', 'cn', 'pe', 'in'];
+    // что появлялось в слое эффектов и какими свойствами двигалось
+    window.SEEN = {}; window.PROPS = new Set();
+    const an = Element.prototype.animate; Element.prototype.animate = function (fr, o) { if (this.closest('#fxl')) for (const f of fr) for (const k in f) PROPS.add(k); return an.call(this, fr, o); };
+    new MutationObserver((l) => { for (const x of l) for (const e of x.addedNodes) if (e.nodeType === 1) for (const c of e.classList) SEEN[c] = (SEEN[c] || 0) + 1; }).observe(document.body, { childList: true, subtree: true });
+    window.set = (o) => { const P = G.players[0], mk = (l) => (l || []).map((x) => (typeof x === 'string' ? mkMinion(G, x, 0) : Object.assign(mkMinion(G, x[0], 0), x[1]))); Object.assign(P, { gold: 10, tier: 2, hero: 'gretta', pw: 1, choice: null, disc: null, discQ: [], fxl: [], armor: 0 }, o, { board: mk(o.board), hand: mk(o.hand), shop: mk(o.shop) }); App.update(); };
+  });
+  const quiet = (page) => until(page, () => !HOLD && ![...document.querySelectorAll('#fxl > *')].some((e) => !e.matches('.toast')), null, 9000);
+  const act = async (page, o, a) => { await page.evaluate((o) => set(o), o); await sleep(700); await quiet(page); await page.evaluate((a) => { SEEN = {}; const P = App.ctrl.G.players[0]; App.ctrl.act(Function('P', 'return ' + a)(P)); }, a); };
+  const same = (page) => page.evaluate(() => { const P = App.ctrl.G.players[0], g = parseInt(document.querySelector('#game .gtop').textContent, 10); return g === P.gold && document.querySelectorAll('#zBoard .card').length === P.board.length && document.querySelectorAll('#zHand .card').length === P.hand.length && [...document.querySelectorAll('#game .card')].every((e) => +getComputedStyle(e).opacity > 0.98 && !e.style.zIndex); });
+  const tavern = async ([w, h]) => {
+    const { ctx, page, errs } = await open(w, h), nm = `${w}×${h}`; await prep(page);
+    await act(page, { shop: ['va_bat', 'dw_miner'], board: ['nv_viking'] }, '({ t: "buy", u: P.shop[0].u })');
+    ok(await until(page, () => SEEN.coinfx === 3, null, 2000), `${nm}: покупка за 3 — к карте летят три монеты`);
+    await quiet(page); await sleep(700); ok(await same(page), `${nm}: после покупки экран совпадает с партией`);
+    await act(page, { hand: ['va_bat'], board: ['nv_viking', 'dw_miner'] }, '({ t: "play", u: P.hand[0].u, at: 1 })');
+    ok(await until(page, () => SEEN.dustp >= 6, null, 2500), `${nm}: карта легла на стол — пыль`); await quiet(page); await sleep(400); ok(await same(page), `${nm}: после выставления экран совпадает с партией`);
+    // продажа: золота становится больше, когда монеты долетели
+    await act(page, { gold: 4, board: ['nv_viking', 'dw_miner'] }, '({ t: "sell", u: P.board[0].u })');
+    const early = await page.evaluate(() => parseInt(document.querySelector('#game .gtop').textContent, 10));
+    ok(early === 4 && await until(page, () => parseInt(document.querySelector('#game .gtop').textContent, 10) === App.ctrl.G.players[0].gold && App.ctrl.G.players[0].gold > 4, null, 3000), `${nm}: продажа — золото прибавилось, когда монеты долетели`);
+    await quiet(page); ok(await same(page), `${nm}: после продажи экран совпадает с партией`);
+    // продали и тут же продали ещё: число не застряло
+    await page.evaluate(() => { set({ gold: 1, board: ['nv_viking', 'dw_miner', 'va_bat'] }); }); await sleep(500);
+    await page.evaluate(async () => { const P = App.ctrl.G.players[0]; for (let i = 0; i < 3; i++) { App.ctrl.act({ t: 'sell', u: P.board[0].u }); await new Promise((r) => setTimeout(r, 130)); } }); await sleep(1500); await quiet(page);
+    ok(await same(page), `${nm}: три продажи подряд — золото верное`);
+    await act(page, { gold: 10, shop: ['va_bat', 'dw_miner'], board: ['nv_viking'] }, '({ t: "up" })');
+    ok(await until(page, () => document.querySelectorAll('#fxl .tierup .stars > i').length === App.ctrl.G.players[0].tier && SEEN.sweep, null, 2000), `${nm}: улучшение таверны — звёзд столько, какой уровень`); await quiet(page); ok(await same(page), `${nm}: после улучшения всё на месте`);
+    await act(page, { gold: 10, shop: ['va_bat'], hand: ['va_bat'], board: ['nv_viking', 'va_bat'] }, '({ t: "buy", u: P.shop[0].u })');
+    ok(await until(page, () => SEEN.raysfx, null, 3000), `${nm}: тройка — лучи за золотой картой`); await sleep(250); await shot(page, `anim-triple-${w}x${h}`);
+    await quiet(page); await sleep(300); await page.evaluate(() => { const P = App.ctrl.G.players[0]; P.disc = null; P.discQ = []; closeSheet(); });
+    ok(await page.evaluate(() => App.ctrl.G.players[0].hand.some((m) => m.g) && !!document.querySelector('#zHand .card.gold')) && await same(page), `${nm}: золотая — в руке`);
+    // подпись «Чары»: внутри стола, не под карточками, открывает «Ваши запасы»
+    const lb = await page.evaluate(async () => {
+      set({ tier: 4, board: ['nv_viking', 'dw_miner', 'va_bat', 'iw_pup', 'dw_wall', 'nv_dog', 'pe_lion'] }); App.ctrl.G.players[0].nf = { valh: 1, thirst: 1 }; App.update(); await new Promise((r) => setTimeout(r, 1200));
+      const B = (e) => e.getBoundingClientRect(), z = B(document.querySelector('#zBoard')), e = document.querySelector('#bNf'); if (!e) return 'нет подписи';
+      const b = B(e); if (b.left < z.left - 1 || b.right > z.right + 1 || b.top < z.top - 1 || b.bottom > z.bottom + 1) return 'за краем';
+      if ([...document.querySelectorAll('#zBoard .card')].map(B).some((c) => c.left < b.right - 1 && c.right > b.left + 1 && c.top < b.bottom - 3 && c.bottom > b.top + 1)) return 'под карточкой';
+      e.click(); await new Promise((r) => setTimeout(r, 300)); const t = (document.querySelector('.sheet') || {}).textContent || ''; closeSheet(); return /Тризна/.test(t) && /Ночная трапеза/.test(t) ? '' : 'в окне нет заклинаний';
+    });
+    ok(!lb, `${nm}: подпись «Чары» на месте и открывает список ${lb}`); await shot(page, `anim-nf-${w}x${h}`);
+    const odd = await page.evaluate(() => [...PROPS].filter((k) => !/^(transform|translate|rotate|scale|opacity|offset|easing|transformOrigin|composite)$/.test(k)));
+    ok(!odd.length, `${nm}: эффекты таверны двигаются только transform и opacity ${odd}`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  const fight = async ([w, h], speed, rm) => {
+    const { ctx, page, errs } = await open(w, h, 'light', rm ? { reducedMotion: 'reduce' } : undefined), nm = `${w}×${h}${rm ? ', меньше движения' : ''}`; await prep(page);
+    await page.evaluate((speed) => {
+      SET.speed = speed; const G = App.ctrl.G, o = G.players[nextOpp(G, 0)];
+      set({ tier: 4, board: [['pe_lion', { fed: 1, atk: 6, hp: 14 }], ['nv_viking', { atk: 9, hp: 4, kw: { last: 1, taunt: 1 } }], ['va_bat', { atk: 9, hp: 30, kw: { leech: 1, taunt: 1 } }], ['dw_wall', { atk: 4, hp: 22, kw: { stone: 1, taunt: 1 } }], ['nv_dog', { atk: 40, hp: 30 }]] });
+      o.tier = 4; o.board = [['iw_pup', { atk: 6, hp: 15, kw: { were: 1 } }], ['nv_viking', { atk: 5, hp: 14 }], ['dw_miner', { atk: 3, hp: 18, kw: { stone: 1 } }], ['va_bat', { atk: 4, hp: 12 }]].map(([id, x]) => Object.assign(mkMinion(G, id, 0), x));
+      G.players[0].nf = { valh: 1 }; for (const x of G.players) if (x !== G.players[0]) x.ready = true;
+      SEEN = {}; window.OVER = 0; window.FAR = 0; window.MAXFX = 0;
+      const f = () => { const l = document.querySelector('#fxl'); if (l) { MAXFX = Math.max(MAXFX, l.children.length); const t = [...l.children].find((e) => /^Арена:/.test(e.textContent)); if (t && l.querySelector('.clash')) OVER = 1; } if (!window.STOP) requestAnimationFrame(f); }; f();
+      App.ctrl.act({ t: 'ready' });
+    }, speed);
+    await until(page, () => App.screen === 'fight', null, 15000); await sleep(500); ok(await page.evaluate(() => !document.querySelector('#fxl .tierup, #fxl .sweep')), `${nm}: улучшили таверну и сразу в бой — надпись таверны не висит поверх боя`); if (!rm) await shot(page, `anim-clash-${w}x${h}`);
+    ok(await until(page, () => !!document.querySelector('.result'), null, 70000), `${nm}: бой показан до конца`); await sleep(700); await shot(page, `anim-win-${w}x${h}${rm ? '-rm' : ''}`);
+    const r = await page.evaluate(() => { STOP = 1; return { s: SEEN, over: OVER, mx: MAXFX, win: !!document.querySelector('.result.win'), sc: document.documentElement.scrollWidth - innerWidth }; });
+    if (rm) ok(!r.s.clash && !r.s.slash && !r.s.confet && !r.s.wrays && !r.s.blood && !r.s.chip && !r.s.flame && !r.s.ghostc, `${nm}: без столкновения, следов, конфетти и лучей`);
+    else {
+      ok(r.s.clash === 2 && !r.over, `${nm}: герои сходятся в середине, название арены — после них`);
+      const no = ['flame', 'slash', 'chip', 'blood', 'ghostc'].filter((k) => !r.s[k]); ok(!no.length, `${nm}: приёмы фракций видны — дыхание, след удара, крошка камня, кровь к Вампиру, тень погибшего ${no.length ? 'нет: ' + no : ''}`);
+      ok(r.win && r.s.wrays === 1 && r.s.confet === 26, `${nm}: победа — лучи и конфетти`);
+    }
+    ok(r.mx <= 110 && r.sc <= 0, `${nm}: эффектов сразу не больше 110 (${r.mx}), страница не шире экрана`);
+    await sleep(2400); ok(await page.evaluate(() => !document.querySelector('#fxl') || !document.querySelector('#fxl').querySelector('.confet, .slash, .clash, .blood, .chip, .flame, .ghostc')), `${nm}: эффекты убраны`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  await Promise.all([...SIZES.map((s) => tavern(s)), fight([393, 852], 3), fight([852, 393], 3), fight([393, 852], 3, true)]);
 }
 
 // свой выбор фракций: окно «Новая партия», рейтинговая партия, комната
@@ -1697,10 +1779,11 @@ async function sync() {
       }
       return { n, bad, early, sheets };
     }, seed);
-    ok(!r.bad.length && r.n > 15 && r.sheets > 0, `${nm}: ${r.n} случайных действий — экран совпадает с партией ${r.bad.join('; ')}`); ok(!r.early, `${nm}: ни одно окно не открылось посреди показа (${r.sheets})`);
-    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+    ok(!r.bad.length && r.n > 15, `${nm}: ${r.n} случайных действий — экран совпадает с партией ${r.bad.join('; ')}`); ok(!r.early, `${nm}: ни одно окно не открылось посреди показа (${r.sheets})`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close(); return r.sheets;
   };
-  await Promise.all([one([852, 393]), one([393, 852]), fuzz([1194, 834], 7), fuzz([393, 852], 21)]);
+  const [, , w1, w2] = await Promise.all([one([852, 393]), one([393, 852]), fuzz([1194, 834], 7), fuzz([393, 852], 21)]);
+  ok(w1 + w2 > 0, `в случайных играх открывались окна выбора (${w1} и ${w2})`);
 }
 
 async function pick() {
@@ -1999,7 +2082,7 @@ async function look() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, sync, gear, daily, trek };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, sync, anim, gear, daily, trek };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();

@@ -45,4 +45,7 @@ SPELL_LIST.push(
     tg: (P, m) => isTribe(m, 'no'), tgWhy: 'Нужен Северянин на столе', cast(R, t) { if (!t.kw.last) R.give(t, 'last'); R.buff(t, 2, 1); } },
   { id: 'sp_valhalla', name: 'Рог ярла', tr: 'no', tier: 4, cost: 3, text: 'Ваши существа с <b>Последним ударом</b> получают +2/+2.',
     can: (P) => (P.board.some((m) => m.kw.last) ? '' : 'Нет существ с Последним ударом'), cast(R) { for (const t of R.P.board) if (t.kw.last) R.buff(t, 2, 2); } },
+  // R.fight(k) — «в этом бою»: действует один бой (P.nf), повтор заклинания — ещё раз столько же
+  { id: 'sp_wake', name: 'Тризна', tr: 'no', tier: 4, cost: 2, text: 'В этом бою ваши существа возвращаются из <b>Вальгаллы</b> со здоровьем, равным их атаке.',
+    can: (P) => (P.board.some((m) => m.kw.last) ? '' : 'Нет существ с Последним ударом'), cast(R) { R.fight('valh'); } },
 );

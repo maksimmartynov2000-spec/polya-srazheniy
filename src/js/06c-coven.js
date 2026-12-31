@@ -61,4 +61,6 @@ SPELL_LIST.push(
     can: (P) => (potOn(P) ? '' : 'Котёл кипит, только пока на столе есть Ковен'), tg: () => true, cast(R, t) { R.pot(t); } },
   { id: 'sp_altar', noMirror: true, name: 'Чёрный алтарь', tr: 'az', tier: 5, cost: 2, text: 'Принесите выбранное существо в жертву. Остальные ваши существа получают +1/+1, а существа Ковена — +2/+2.',
     tg: () => true, cast(R, t) { if (!R.sacrifice(t)) return; for (const x of R.P.board.slice()) { const k = isTr('az')(x) ? 2 : 1; R.buff(x, k, k); } } },
+  { id: 'sp_double', name: 'Двойная порция', tr: 'az', tier: 4, cost: 2, text: 'Когда ваш <b>Котёл</b> сварит следующее зелье, вы получите ещё одно такое же.',
+    can: (P) => (potOn(P) ? '' : 'Котёл кипит, только пока на столе есть Ковен'), cast(R) { R.P.brewX = (R.P.brewX || 0) + 1; fxLog(R.P, { s: null, k: 'pot', n: (R.P.pot || []).length, need: potNeed(R.P), d: 0 }); } },
 );

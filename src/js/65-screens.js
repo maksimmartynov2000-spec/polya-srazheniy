@@ -378,7 +378,7 @@ function showCatalog(back, tab) {
       if (list.length) body += `<div class="tierh">Уровень ${t}</div><div class="catgrid">${list.map((c, i) => cardHTML({ u: 950000 + i + t * 100, id: c.id, sp: 1 })).join('')}</div>`;
     }
     // заклинания фракций — бывают, только если фракция есть в партии
-    body += '<h3 class="serif" style="margin-top:18px">Заклинания фракций</h3><p class="muted">По два у каждой фракции. Бывают в витрине, только если фракция есть в партии.</p>';
+    body += '<h3 class="serif" style="margin-top:18px">Заклинания фракций</h3><p class="muted">По три у каждой фракции. Бывают в витрине, только если фракция есть в партии.</p>';
     TRIBE_IDS.forEach((tr, k) => {
       const list = SPELL_LIST.filter((c) => c.tr === tr);
       if (list.length) body += `<div class="tierh">${esc(TRIBES[tr].name)}</div><div class="catgrid">${list.map((c, i) => cardHTML({ u: 960000 + i + k * 10, id: c.id, sp: 1 })).join('')}</div>`;

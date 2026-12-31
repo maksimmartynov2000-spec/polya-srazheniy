@@ -19,6 +19,7 @@ function look(G, err) {
   for (const p of G.players) {
     if (p.gold < 0 || p.board.length > E.boardMax(p) || p.hand.length > RULES.maxHand) err(`золото/места/рука: ${p.gold} ${p.board.length} ${p.hand.length}`);
     if (p.hp > RULES.hp || (p.alive && p.hp < 1)) err('здоровье ' + p.hp);
+    for (const x of p.board.concat(p.hand)) if (!x.sp && (!Number.isFinite(x.atk) || !Number.isFinite(x.hp) || (x.eq || []).some((e) => !Number.isFinite(e.a) || !Number.isFinite(e.h)))) err('не числа: ' + JSON.stringify(x));
     if (p.alive && p.board.some((x) => x.hp <= 0)) err('на столе мёртвые: ' + p.board.filter((x) => x.hp <= 0).map((x) => x.id));
     const max = RULES.shopSize[p.tier] + (E.pwN(p, 'hermes') ? 1 : 0) + (E.omenOn(G, 'o_wide') ? 1 : 0);
     if (p.alive && (p.shop.length > (G.mods ? 9 : 8) || (!['scheherazade', 'gretta', 'lukan'].includes(p.hero) && p.shop.filter((x) => !x.sp).length > max))) err(`витрина ${p.hero} ${p.shop.map((x) => x.id)}`);
