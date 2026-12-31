@@ -1536,9 +1536,10 @@ async function gear() {
         a.sc = ['sc_void']; b.sc = ['sc_rage', 'sc_dash']; c.sc = ['sc_flip', 'sc_dash']; d.sc = ['sc_star']; d.hp = 25; e.sc = ['sc_storm', 'sc_ice']; e.hp = 25; f.sc = ['sc_life', 'sc_ward']; f.hp = 22;
         if (q !== G.players[0]) { q.bot = 0; q.ready = true; for (const m of q.board) m.kw.shield = 1; e.sc = ['sc_storm']; } else { e.sc = ['sc_ice']; a.sc = null; b.sc = ['sc_rage']; } // у врага Щиты — Молоту есть что пробить
       }
+      // не дуэль двух Вампиров, которые лечат друг друга до предела в 400 атак (такой бой — один из тысячи, но здесь столы одинаковые)
       // бой, в котором видны сразу все приёмы: примеряем зёрна на копии партии (кого и когда атаковать — дело случая)
       const all = (l) => l && l.some((e) => e.t === 'Удар из тени ×2') && l.some((e) => e.t === 'Пробивает Щит') && l.some((e) => e.e === 'heir');
-      for (let i = 1; i < 60; i++) { const c = JSON.parse(JSON.stringify(G)); c.rs = i * 7919; c.players[0].ready = true; act(c, 0, { t: 'ready' }); if (c.phase !== 'fight') resolveRound(c); const f = viewFor(c, 0).fight; if (all(f && f.log)) { G.rs = i * 7919; break; } }
+      for (let i = 1; i < 60; i++) { const c = JSON.parse(JSON.stringify(G)); c.rs = i * 7919; c.players[0].ready = true; act(c, 0, { t: 'ready' }); if (c.phase !== 'fight') resolveRound(c); const f = viewFor(c, 0).fight; if (all(f && f.log) && f.log.filter((e) => e.e === 'att').length < 40) { G.rs = i * 7919; break; } }
       SET.speed = 3; App.update(); App.ctrl.act({ t: 'ready' });
     });
     ok(await until(page, () => App.screen === 'fight', null, 14000), `${L}: бой начался`);
