@@ -245,7 +245,9 @@ function bornFx(el) {
 
 // замедление показа боя: 1 — самый быстрый показ; ×2 и ×3 ускоряют вдвое и втрое; «Уменьшение движения» — короче
 const FSLOW = 2.6;
-const fms = (ms) => ms * FSLOW * (RM() ? 0.6 : 1) / (SET.speed || 1);
+// долго никто не гибнет (два Вампира лечат себя) — показ сам ускоряется, до первой гибели
+const CALM_X = 6;
+const fms = (ms) => ms * FSLOW * (RM() ? 0.6 : 1) / (FX && FX.calm >= RULES.tireAt ? CALM_X : SET.speed || 1);
 const W8 = (ms) => (FX.skip ? Promise.resolve() : sleep(fms(ms)));
 
 function floatText(el, text, cls) {
@@ -405,6 +407,7 @@ async function stepFight(e) {
   const at = (u) => findM(u);
   switch (e.e) {
     case 'att': {
+      FX.calm = (FX.calm || 0) + 1;
       FX.src = null; FX.read = null;
       if (FX.lastAtt === e.u) await windFx(e.u); // Ярость: тот же атакует ещё раз
       FX.lastAtt = e.u;
@@ -496,6 +499,7 @@ async function stepFight(e) {
       break;
     }
     case 'die': {
+      FX.calm = 0;
       const x = at(e.u);
       if (!x) break;
       const el = cardEl(e.u);
@@ -870,6 +874,15 @@ async function stepFight(e) {
       const p = portEl(e.s);
       if (p && !FX.skip) heroFx(hero, p, FX.sec[e.s] ? HERO[hero].name : (powerOf(hero, FX.pws[e.s]) || {}).name || '');
       await W8(260);
+      break;
+    }
+    case 'tired': {
+      // усталость: с этого удара Вампиризм лечит слабее, потом — не лечит
+      if (!FX.skip) {
+        const o = $('#fOpp').getBoundingClientRect(), n = $('#fMine').getBoundingClientRect();
+        const a = fxFloat(innerWidth / 2, (o.bottom + n.top) / 2, e.n > 1 ? 'Вампиризм иссяк' : 'Вампиризм слабеет', 'hero', 1900);
+        if (a) a.effect.target.style.setProperty('--c', '#FF9AA8');
+      }
       break;
     }
     default: break;
