@@ -155,7 +155,8 @@ function fxChips(x, y, w, ms) {
 }
 // Вампиризм: кровь струйкой течёт от того, кого ранили, к Вампиру
 function fxDrain(u, to) {
-  const f = FX.lastHit && FX.lastHit.u !== u && FX.lastHit;
+  // раненый — последний, кого ударили с другой стороны: в схватке ранен и сам Вампир
+  const x = findM(u), f = x && FX.lastHit && FX.lastHit[1 - x.side];
   if (RM() || !f) return;
   const dx = to.x - f.x, dy = to.y - f.y, n = Math.hypot(dx, dy) || 1;
   for (let i = 0; i < 5; i++) {
@@ -426,7 +427,7 @@ async function stepFight(e) {
       }
       x.m.hp = e.hp;
       syncRow(x.side);
-      if (el && !FX.skip && e.d > 0) FX.lastHit = Object.assign({ u: e.u }, ctr(el)); // отсюда потечёт кровь к Вампиру
+      if (el && !FX.skip && e.d > 0) (FX.lastHit = FX.lastHit || [])[x.side] = ctr(el); // отсюда потечёт кровь к Вампиру
       if (!FX.skip) sfx(e.poison ? 'poison' : 'hit');
       if (e.poison) floatText(el, 'Яд', 'poison');
       else if (e.d > 0) { floatText(el, '−' + e.d, e.hp <= 0 && e.d > 9 ? 'heavy' : ''); popStat(e.u, 'hp', 'rgba(255,90,70,.8)'); }

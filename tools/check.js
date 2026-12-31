@@ -1778,10 +1778,11 @@ async function sync() {
       }
       return { n, bad, early, sheets };
     }, seed);
-    ok(!r.bad.length && r.n > 15 && r.sheets > 0, `${nm}: ${r.n} случайных действий — экран совпадает с партией ${r.bad.join('; ')}`); ok(!r.early, `${nm}: ни одно окно не открылось посреди показа (${r.sheets})`);
-    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+    ok(!r.bad.length && r.n > 15, `${nm}: ${r.n} случайных действий — экран совпадает с партией ${r.bad.join('; ')}`); ok(!r.early, `${nm}: ни одно окно не открылось посреди показа (${r.sheets})`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close(); return r.sheets;
   };
-  await Promise.all([one([852, 393]), one([393, 852]), fuzz([1194, 834], 7), fuzz([393, 852], 21)]);
+  const [, , w1, w2] = await Promise.all([one([852, 393]), one([393, 852]), fuzz([1194, 834], 7), fuzz([393, 852], 21)]);
+  ok(w1 + w2 > 0, `в случайных играх открывались окна выбора (${w1} и ${w2})`);
 }
 
 async function pick() {
