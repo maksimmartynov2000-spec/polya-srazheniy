@@ -30,7 +30,7 @@ const SMART_BIAS = {
   rb_fence: 2.4, rb_keeper: 2, rb_king: 2.6, rb_lookout: -3.4, rb_nimble: -0.9, rb_poison: -0.7, rb_purse: 5, rb_robber: -2.5, rb_singer: 1.1,
   rb_trapper: -4.5, rp_arena: -1.8, rp_book: -3.8, rp_builder: -4.2, rp_copyist: 5, rp_envoy: -1.3, rp_ferry: -2.2, rp_hoard: -0.4, rp_mason: -1.4,
   rp_picky: 0.3, rp_polish: -0.4, rp_scout: -1.8, rp_shewolf: -2.2, rp_soulmaw: -1.5, rp_spark: -0.8, rp_wallgnome: 2.6, rp_wizcat: 1.7, sc_dash: 0.7,
-  sc_fire: -1, sc_flip: 0.8, sc_frog: -0.8, sc_ice: -1.4, sc_life: 0.5, sc_storm: -1.1, sc_void: -1.8, sc_ward: -3, sp_altar: 1.5, sp_amulet: -2.9,
+  sc_fire: -1, sc_flip: 0.8, sc_ice: -1.4, sc_life: 0.5, sc_storm: -1.1, sc_void: -1.8, sc_ward: -3, sp_altar: 1.5, sp_amulet: -2.9,
   sp_ball: -2.7, sp_battue: -2.8, sp_beltane: -2.9, sp_bless: -5, sp_bloodmoon: 2.3, sp_coin: 1.7, sp_cranes: 0.5, sp_cup: -1.3, sp_feast: -0.8,
   sp_hideout: -1.6, sp_highway: 1.2, sp_horn: 1.3, sp_jamshid: -3.8, sp_knife: 5.6, sp_lamp: -1.3, sp_mistletoe: 2.3, sp_omen: 3.4, sp_order: -2.1,
   sp_parade: 3.6, sp_plan: -2.3, sp_potion: -0.3, sp_rank: -2.2, sp_relic: 1, sp_rune: 1.4, sp_stonerune: -1.5, sp_temper: 5.2, sp_valhalla: 0.8,

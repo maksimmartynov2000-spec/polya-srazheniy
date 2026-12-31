@@ -1,11 +1,13 @@
 // Турнир рейтингового пула: все сто ботов играют между собой, рейтинги считаются по местам — как Эло, но сразу по всем партиям.
 // Запуск: node tools/ladder.js [партий=1200] [--seed=1] [--put]   (около 0,25 с на партию на четырёх ядрах)
 //   Партия — восемь ботов, близких по прошлой оценке, и двое издалека: так шкала связана и сверху донизу, и по соседству.
-//   Середина шкалы — 1200, самые слабые выходят примерно на 500, самые сильные — выше 2000: сколько именно, решают партии.
+//   Турнир считает в обычных очках Эло (середина — 1200). В игру рейтинги пишутся растянутыми на 500…2300 (LOW, TOP), порядок и
+//   соотношение расстояний те же; во столько же раз больше и делитель в формуле Эло (ELO_D) — ожидания остаются честными.
 //   --put — записать рейтинги в src/js/31-rating.js (POOL_R). После этого поднять там POOL_V.
 const fs = require('fs'), os = require('os'), path = require('path');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { load } = require('../tests/load');
+const LOW = 500, TOP = 2300;
 const FILE = path.join(__dirname, '..', 'src', 'js', '31-rating.js');
 
 if (!isMainThread) {
@@ -53,9 +55,10 @@ if (!isMainThread) {
     const st = {}; pool.forEach((b, i) => { const x = (st[b.st] = st[b.st] || [0, 0]); x[0]++; x[1] += R[i] - (R.reduce((s, v, j) => (Math.abs(j - i) < 8 ? [s[0] + v, s[1] + 1] : s), [0, 0]).reduce((x1, y1) => x1 / y1)); });
     console.log('стиль против соседей по умению: ' + Object.entries(st).map(([k, [c, v]]) => `${k} ${Math.round(v / c)}`).join(', '));
     if (a.includes('--put')) {
-      const l = R.map((v) => Math.round(v)), rows = []; for (let i = 0; i < N; i += 20) rows.push('  ' + l.slice(i, i + 20).join(', ') + ',');
+      const lo = Math.min(...R), k = (TOP - LOW) / (Math.max(...R) - lo), l = R.map((v) => Math.round(LOW + (v - lo) * k)), rows = []; // порядок и расстояния — из турнира, шкала — игры for (let i = 0; i < N; i += 20) rows.push('  ' + l.slice(i, i + 20).join(', ') + ',');
       const s = fs.readFileSync(FILE, 'utf8'), t = s.replace(/const POOL_R = \[[^\]]*\];/, `const POOL_R = [\n${rows.join('\n')}\n];`);
-      if (t === s && !s.includes(rows[0])) throw new Error('не нашёл POOL_R'); fs.writeFileSync(FILE, t); console.log('записано в 31-rating.js — не забудьте поднять POOL_V');
+      if (!/const ELO_D = \d+;/.test(t) || (t === s && !s.includes(rows[0]))) throw new Error('не нашёл POOL_R или ELO_D');
+      fs.writeFileSync(FILE, t.replace(/const ELO_D = \d+;/, `const ELO_D = ${Math.round(400 * k)};`).replace(/разошлись на \d+ очков/, `разошлись на ${Math.round(Math.max(...R) - lo)} очков`)); console.log('записано в 31-rating.js — не забудьте поднять POOL_V');
     }
   })();
 }
