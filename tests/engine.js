@@ -1394,6 +1394,11 @@ console.log('Версия 49: заклинания «в этом бою» и н�
   // копия существа (Зеркало короля, Кукла-двойник) носит вещи с числами; у копий из прежних партий чисел не было — вещь снимается как новая
   T(4915, ['t_guard'], (G, P, [a], cast) => { const h = [a.atk, a.hp]; E.equipItem(G, P, a, 'it_sword', null); const x = E.snap(a); eq([x.eq[0].a, x.eq[0].h], [a.eq[0].a, a.eq[0].h], 'Копия существа: у вещи те же числа');
     a.eq = [{ id: 'it_sword', lv: 0 }]; ok(cast('sp_melt', a.u).ok && a.atk === h[0] && a.hp === h[1], `Переоснащение: вещь без записанных чисел (${[a.atk, a.hp]})`); });
+  // снятая вещь: надетая снова не копируется соседям, Портной и Дар на неё не действуют; закалённая (Перековщица) — одна, а не две
+  T(4916, ['mg_tailor', 't_guard', 'mg_great'], (G, P, [tl, a, gr], cast) => { const S = () => P.board.reduce((x, m) => x + m.atk + m.hp, 0); P.perks.push('f2_me2'); E.equipItem(G, P, a, 'it_sword', null); E.equipItem(G, P, a, 'it_mail', null); const s0 = S(), seen = [];
+    for (let k = 0; k < 4; k++) { cast('sp_melt', a.u); for (const it of P.hand.filter((x) => E.ITEM[x.id])) E.act(G, 0, { t: 'play', u: it.u, tg: a.u }); seen.push(S()); }
+    ok(seen.every((x) => x === s0) && a.eq.length === 2, `Переоснащение по кругу: стол не растёт (${s0} → ${seen})`); });
+  T(4917, ['t_guard'], (G, P, [a], cast) => { const h = [a.atk, a.hp]; E.equipItem(G, P, a, 'it_sword', null); E.recruitCtx(G, P, null).refine(a); cast('sp_melt', a.u); eq([a.atk, a.hp, P.hand.filter((x) => x.id === 'it_sword').length], [h[0], h[1], 1], 'Переоснащение: закалённая вещь — одна, а не две'); });
   // Драконий жар
   T(4907, ['pe_lion', 't_guard'], (G, P, [a, b], cast) => { cast('sp_stoke'); ok(a.fed && !b.fed && !cast('sp_stoke').ok, 'Драконий жар: сыты только Драконы; второй раз незачем'); });
   // Отход в тень: в руку со всем накопленным

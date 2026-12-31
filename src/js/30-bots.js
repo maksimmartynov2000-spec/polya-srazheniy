@@ -559,7 +559,7 @@ function meltGain(P, t) {
   const l = (t.eq || []).filter((e) => !e.c), room = RULES.maxHand - P.hand.length;
   if (!l.length || l.length + 1 > room) return 0;
   const weak = P.board.length > 4 && t === P.board.reduce((b, x) => (x.atk + x.hp < b.atk + b.hp ? x : b));
-  return sum(l, (x) => { const e = eqOwn(Object.assign({}, x), P.tier), [a, h] = itemAH(e.id, P.tier); return Math.max(0, a - e.a / (e.lv ? 2 : 1)) + Math.max(0, h - e.h / (e.lv ? 2 : 1)); }) + (weak ? 2 * l.length : 0);
+  return sum(l, (x) => { const e = eqOwn(Object.assign({}, x), P.tier), [a, h] = itemAH(e.id, P.tier); return Math.max(0, a - e.a / eqParts(e)) + Math.max(0, h - e.h / eqParts(e)); }) + (weak ? 2 * l.length : 0);
 }
 // Отход в тень: стол полон, а в руке мало тех, кто выйдет из Засады
 function retreatGain(G, P, t) {

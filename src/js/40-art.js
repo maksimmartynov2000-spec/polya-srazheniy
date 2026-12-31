@@ -163,6 +163,7 @@ function cardFullText(m) {
   let t = kws.length ? kws.join('. ') + '.' : '';
   const body = cardText(m.id, m.g);
   if (body) t += (t ? ' ' : '') + body;
+  if (m.worn) t += ' <b>Снятая вещь:</b> даёт только своё — не копируется, и «когда вы надеваете вещь» не действует.';
   for (const x of m.dr || []) if (EXTRA_DR[x]) t += (t ? ' ' : '') + `<b>Посмертие:</b> ${EXTRA_DR[x].text}.`;
   for (const x of m.rel || []) if (RELIC[x.id]) t += (t ? ' ' : '') + `<b>Реликвия «${esc(RELIC[x.id].name)}»:</b> ${esc(relicText(x.id, x.lv))}`;
   if (m.eq && m.eq.length) t += (t ? ' ' : '') + `<b>Вещи:</b> ${m.eq.map((x) => { const X = ITEM[x.id] || {}; return esc(X.name || '') + ` (${x.lv ? 'отличная, ' : ''}+${x.a}/+${x.h}${X.kw && KW[X.kw] ? ', ' + KW[X.kw].name : ''})`; }).join(', ')}.`;

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-31·4f891f24">
+<meta name="app-build" content="2026-12-31·94c91c5c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -1881,6 +1881,8 @@ const itemAH = (id, tier) => { const X = ITEM[id]; return [X.a + (X.ta || 0) * t
 const ITS = { it_cloak: 1, it_hammer: 2, it_ring: 4 };
 // числа вещи: у копий существ из прежних партий они могли потеряться — тогда как у новой
 const eqOwn = (e, tier) => { if (!Number.isFinite(e.a) || !Number.isFinite(e.h)) { const [a, h] = itemAH(e.id, tier), x = e.lv ? FINE : 0; e.a = a + x; e.h = h + x; } return e; };
+// сколько вещей в руку даст снятая: слитая из двух — две, закалённая (Перековщица: e.one) — одна
+const eqParts = (e) => (e.lv && !e.one ? 2 : 1);
 const itsMask = (m) => { let k = 0; if (m.eq) for (const e of m.eq) k |= ITS[e.id] || 0; return k; };
 // золото от кошелей в начале хода: отличный — за два
 function purseGold(G, P) { for (const m of P.board) { const n = sum((m.eq || []).filter((e) => e.id === 'it_purse'), (e) => (e.lv ? 2 : 1)); if (n) recruitCtx(G, P, m.u).gold(n); } }
@@ -1941,8 +1943,8 @@ SPELL_LIST.push(
     can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.forgeRand(); R.forgeRand(); } },
   { id: 'sp_temper', name: 'Закалка клинков', tr: 'me', tier: 4, cost: 2, text: 'Каждое ваше существо с вещами получает +1/+1 за каждую вещь на нём.',
     can: (P) => (P.board.some((m) => eqN(m)) ? '' : 'Нет существ с вещами'), cast(R) { for (const t of R.P.board) if (eqN(t)) R.buff(t, eqN(t), eqN(t)); } },
-  { id: 'sp_melt', name: 'Переоснащение', tr: 'me', tier: 3, cost: 1, text: 'Выбранное существо отдаёт свои <b>вещи</b> вам в руку вместе с тем, что они дали. Отличная вещь — это две обычные.',
-    can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), tg: (P, m) => (m.eq || []).some((e) => !e.c && P.hand.length + (e.lv ? 2 : 1) <= RULES.maxHand), tgWhy: 'Нужно существо с вещами и место в руке', noMirror: true, cast(R, t) { R.unequip(t); } },
+  { id: 'sp_melt', name: 'Переоснащение', tr: 'me', tier: 3, cost: 1, text: 'Выбранное существо отдаёт свои <b>вещи</b> вам в руку вместе с тем, что они дали. Слитая из двух — снова две. Снятые вещи больше не копируются, и эффекты «когда вы надеваете вещь» на них не действуют.',
+    can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), tg: (P, m) => (m.eq || []).some((e) => !e.c && P.hand.length + eqParts(e) <= RULES.maxHand), tgWhy: 'Нужно существо с вещами и место в руке', noMirror: true, cast(R, t) { R.unequip(t); } },
 );
 
 /* ===== js/06g-dragons.js ===== */
@@ -4379,7 +4381,7 @@ function recruitCtx(G, P, src) {
     refine(t) {
       const e = t && (t.eq || []).find((x) => !x.lv);
       if (!e) return;
-      eqOwn(e, P.tier).lv = 1; e.a += FINE; e.h += FINE;
+      eqOwn(e, P.tier).lv = 1; e.one = 1; e.a += FINE; e.h += FINE;
       L({ t: t.u, k: 'fine', id: e.id });
       R.buff(t, FINE, FINE);
     },
@@ -4493,13 +4495,14 @@ function recruitCtx(G, P, src) {
     unequip(t) {
       const own = (k) => cardKw(t.id, t.g).includes(k) || t.eq.some((e) => ITEM[e.id].kw === k) || (t.rel || []).some((e) => RELIC[e.id].kw === k);
       for (const e of (t.eq || []).filter((x) => !x.c)) {
-        if (P.hand.length + (e.lv ? 2 : 1) > RULES.maxHand) { R.noRoom(); continue; }
+        if (P.hand.length + eqParts(e) > RULES.maxHand) { R.noRoom(); continue; }
         t.eq.splice(t.eq.indexOf(eqOwn(e, P.tier)), 1);
         const a = Math.min(e.a, t.atk), h = Math.min(e.h, t.hp - 1), k = ITEM[e.id].kw;
         t.atk -= a; t.hp -= h;
         L({ s: t.u, t: t.u, k: 'off', id: e.id, a: -a, h: -h });
         if (k && t.kw[k] && !own(k)) delete t.kw[k];
-        for (let j = e.lv ? 2 : 1; j > 0; j--) R.forge(e.id);
+        // снятая вещь помнит, что её уже носили (worn): второй раз даёт только своё — иначе за 1 золотой удваивался бы весь стол
+        for (let j = eqParts(e); j > 0; j--) R.forge(e.id).worn = 1;
       }
       if (!P.flash.includes(t.u)) P.flash.push(t.u);
     },
@@ -4559,7 +4562,7 @@ function recruitCtx(G, P, src) {
 }
 // надеть вещь: прибавка и свойство вещи, «когда вы надеваете вещь» (Портной, Носильщик…), Конрад,
 // Дар «Клеймо гильдии», Подвиг; Великий мастер — ещё и соседям (копией; копии дальше не копируются)
-function equipItem(G, P, t, id, src, copy) {
+function equipItem(G, P, t, id, src, copy, worn) {
   if (!t || !P.board.includes(t) || !ITEM[id]) return;
   const X = ITEM[id], [xa, xh] = itemAH(id, P.tier), R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
   // вторая такая же — сливается с первой в отличную; собрался комплект — экран скажет (k: 'set')
@@ -4570,6 +4573,7 @@ function equipItem(G, P, t, id, src, copy) {
   if (X.kw) R.give(t, X.kw);
   R.buff(t, xa + x3, xh + x3);
   if (setsMask(t) !== was) fxLog(P, { s: t.u, t: t.u, k: 'set', id: SETS.findIndex((x, i) => (setsMask(t) & ~was) & (1 << i)) });
+  if (worn) return;
   { const k = relLv(t, 'r_anvil'); if (k) R.buff(t, 2 * k, 2 * k); } // реликвия «Ремень оружейника»
   const pe = perkN(P, 'f2_me2');
   if (pe) H.buff(t, 2 * pe, 2 * pe);
@@ -5317,7 +5321,7 @@ function act0(G, pid, a) {
         if (a.tg != null && !t) return no('Нет такого существа на столе');
         if (!t) t = P.board.reduce((b, x) => (x.atk + x.hp > b.atk + b.hp ? x : b));
         P.hand.splice(i, 1);
-        equipItem(G, P, t, m0.id, m0.u);
+        equipItem(G, P, t, m0.id, m0.u, false, m0.worn);
         return { ok: true };
       }
       if (m0.sp && SPELL[m0.id].potion) {
@@ -6587,7 +6591,7 @@ function meltGain(P, t) {
   const l = (t.eq || []).filter((e) => !e.c), room = RULES.maxHand - P.hand.length;
   if (!l.length || l.length + 1 > room) return 0;
   const weak = P.board.length > 4 && t === P.board.reduce((b, x) => (x.atk + x.hp < b.atk + b.hp ? x : b));
-  return sum(l, (x) => { const e = eqOwn(Object.assign({}, x), P.tier), [a, h] = itemAH(e.id, P.tier); return Math.max(0, a - e.a / (e.lv ? 2 : 1)) + Math.max(0, h - e.h / (e.lv ? 2 : 1)); }) + (weak ? 2 * l.length : 0);
+  return sum(l, (x) => { const e = eqOwn(Object.assign({}, x), P.tier), [a, h] = itemAH(e.id, P.tier); return Math.max(0, a - e.a / eqParts(e)) + Math.max(0, h - e.h / eqParts(e)); }) + (weak ? 2 * l.length : 0);
 }
 // Отход в тень: стол полон, а в руке мало тех, кто выйдет из Засады
 function retreatGain(G, P, t) {
@@ -7632,6 +7636,7 @@ function cardFullText(m) {
   let t = kws.length ? kws.join('. ') + '.' : '';
   const body = cardText(m.id, m.g);
   if (body) t += (t ? ' ' : '') + body;
+  if (m.worn) t += ' <b>Снятая вещь:</b> даёт только своё — не копируется, и «когда вы надеваете вещь» не действует.';
   for (const x of m.dr || []) if (EXTRA_DR[x]) t += (t ? ' ' : '') + `<b>Посмертие:</b> ${EXTRA_DR[x].text}.`;
   for (const x of m.rel || []) if (RELIC[x.id]) t += (t ? ' ' : '') + `<b>Реликвия «${esc(RELIC[x.id].name)}»:</b> ${esc(relicText(x.id, x.lv))}`;
   if (m.eq && m.eq.length) t += (t ? ' ' : '') + `<b>Вещи:</b> ${m.eq.map((x) => { const X = ITEM[x.id] || {}; return esc(X.name || '') + ` (${x.lv ? 'отличная, ' : ''}+${x.a}/+${x.h}${X.kw && KW[X.kw] ? ', ' + KW[X.kw].name : ''})`; }).join(', ')}.`;

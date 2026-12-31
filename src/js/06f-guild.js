@@ -31,6 +31,8 @@ const itemAH = (id, tier) => { const X = ITEM[id]; return [X.a + (X.ta || 0) * t
 const ITS = { it_cloak: 1, it_hammer: 2, it_ring: 4 };
 // числа вещи: у копий существ из прежних партий они могли потеряться — тогда как у новой
 const eqOwn = (e, tier) => { if (!Number.isFinite(e.a) || !Number.isFinite(e.h)) { const [a, h] = itemAH(e.id, tier), x = e.lv ? FINE : 0; e.a = a + x; e.h = h + x; } return e; };
+// сколько вещей в руку даст снятая: слитая из двух — две, закалённая (Перековщица: e.one) — одна
+const eqParts = (e) => (e.lv && !e.one ? 2 : 1);
 const itsMask = (m) => { let k = 0; if (m.eq) for (const e of m.eq) k |= ITS[e.id] || 0; return k; };
 // золото от кошелей в начале хода: отличный — за два
 function purseGold(G, P) { for (const m of P.board) { const n = sum((m.eq || []).filter((e) => e.id === 'it_purse'), (e) => (e.lv ? 2 : 1)); if (n) recruitCtx(G, P, m.u).gold(n); } }
@@ -91,6 +93,6 @@ SPELL_LIST.push(
     can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.forgeRand(); R.forgeRand(); } },
   { id: 'sp_temper', name: 'Закалка клинков', tr: 'me', tier: 4, cost: 2, text: 'Каждое ваше существо с вещами получает +1/+1 за каждую вещь на нём.',
     can: (P) => (P.board.some((m) => eqN(m)) ? '' : 'Нет существ с вещами'), cast(R) { for (const t of R.P.board) if (eqN(t)) R.buff(t, eqN(t), eqN(t)); } },
-  { id: 'sp_melt', name: 'Переоснащение', tr: 'me', tier: 3, cost: 1, text: 'Выбранное существо отдаёт свои <b>вещи</b> вам в руку вместе с тем, что они дали. Отличная вещь — это две обычные.',
-    can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), tg: (P, m) => (m.eq || []).some((e) => !e.c && P.hand.length + (e.lv ? 2 : 1) <= RULES.maxHand), tgWhy: 'Нужно существо с вещами и место в руке', noMirror: true, cast(R, t) { R.unequip(t); } },
+  { id: 'sp_melt', name: 'Переоснащение', tr: 'me', tier: 3, cost: 1, text: 'Выбранное существо отдаёт свои <b>вещи</b> вам в руку вместе с тем, что они дали. Слитая из двух — снова две. Снятые вещи больше не копируются, и эффекты «когда вы надеваете вещь» на них не действуют.',
+    can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), tg: (P, m) => (m.eq || []).some((e) => !e.c && P.hand.length + eqParts(e) <= RULES.maxHand), tgWhy: 'Нужно существо с вещами и место в руке', noMirror: true, cast(R, t) { R.unequip(t); } },
 );

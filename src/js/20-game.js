@@ -312,7 +312,7 @@ function recruitCtx(G, P, src) {
     refine(t) {
       const e = t && (t.eq || []).find((x) => !x.lv);
       if (!e) return;
-      eqOwn(e, P.tier).lv = 1; e.a += FINE; e.h += FINE;
+      eqOwn(e, P.tier).lv = 1; e.one = 1; e.a += FINE; e.h += FINE;
       L({ t: t.u, k: 'fine', id: e.id });
       R.buff(t, FINE, FINE);
     },
@@ -426,13 +426,14 @@ function recruitCtx(G, P, src) {
     unequip(t) {
       const own = (k) => cardKw(t.id, t.g).includes(k) || t.eq.some((e) => ITEM[e.id].kw === k) || (t.rel || []).some((e) => RELIC[e.id].kw === k);
       for (const e of (t.eq || []).filter((x) => !x.c)) {
-        if (P.hand.length + (e.lv ? 2 : 1) > RULES.maxHand) { R.noRoom(); continue; }
+        if (P.hand.length + eqParts(e) > RULES.maxHand) { R.noRoom(); continue; }
         t.eq.splice(t.eq.indexOf(eqOwn(e, P.tier)), 1);
         const a = Math.min(e.a, t.atk), h = Math.min(e.h, t.hp - 1), k = ITEM[e.id].kw;
         t.atk -= a; t.hp -= h;
         L({ s: t.u, t: t.u, k: 'off', id: e.id, a: -a, h: -h });
         if (k && t.kw[k] && !own(k)) delete t.kw[k];
-        for (let j = e.lv ? 2 : 1; j > 0; j--) R.forge(e.id);
+        // снятая вещь помнит, что её уже носили (worn): второй раз даёт только своё — иначе за 1 золотой удваивался бы весь стол
+        for (let j = eqParts(e); j > 0; j--) R.forge(e.id).worn = 1;
       }
       if (!P.flash.includes(t.u)) P.flash.push(t.u);
     },
@@ -492,7 +493,7 @@ function recruitCtx(G, P, src) {
 }
 // надеть вещь: прибавка и свойство вещи, «когда вы надеваете вещь» (Портной, Носильщик…), Конрад,
 // Дар «Клеймо гильдии», Подвиг; Великий мастер — ещё и соседям (копией; копии дальше не копируются)
-function equipItem(G, P, t, id, src, copy) {
+function equipItem(G, P, t, id, src, copy, worn) {
   if (!t || !P.board.includes(t) || !ITEM[id]) return;
   const X = ITEM[id], [xa, xh] = itemAH(id, P.tier), R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
   // вторая такая же — сливается с первой в отличную; собрался комплект — экран скажет (k: 'set')
@@ -503,6 +504,7 @@ function equipItem(G, P, t, id, src, copy) {
   if (X.kw) R.give(t, X.kw);
   R.buff(t, xa + x3, xh + x3);
   if (setsMask(t) !== was) fxLog(P, { s: t.u, t: t.u, k: 'set', id: SETS.findIndex((x, i) => (setsMask(t) & ~was) & (1 << i)) });
+  if (worn) return;
   { const k = relLv(t, 'r_anvil'); if (k) R.buff(t, 2 * k, 2 * k); } // реликвия «Ремень оружейника»
   const pe = perkN(P, 'f2_me2');
   if (pe) H.buff(t, 2 * pe, 2 * pe);
@@ -1250,7 +1252,7 @@ function act0(G, pid, a) {
         if (a.tg != null && !t) return no('Нет такого существа на столе');
         if (!t) t = P.board.reduce((b, x) => (x.atk + x.hp > b.atk + b.hp ? x : b));
         P.hand.splice(i, 1);
-        equipItem(G, P, t, m0.id, m0.u);
+        equipItem(G, P, t, m0.id, m0.u, false, m0.worn);
         return { ok: true };
       }
       if (m0.sp && SPELL[m0.id].potion) {
