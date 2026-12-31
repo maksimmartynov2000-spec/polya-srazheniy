@@ -8,7 +8,7 @@
 
 // сила врагов по ходам — медиана столов сильного бота в самом Походе (atk + hp всех существ): наград тут больше, чем в обычной партии.
 // Чуть-чуть враги подстраиваются под вас: сила = ход^0,65 × ваш стол^0,35 — иначе удачная сборка давила бы всех, а неудачная не имела бы шансов
-const TREK_POW = [5, 6, 13, 27, 50, 88, 140, 225, 350, 490, 680, 920, 1210, 1570, 2000, 2500, 3080, 3750, 4500];
+const TREK_POW = [5, 6, 12, 24, 43, 74, 118, 178, 260, 350, 455, 570, 700, 840, 990, 1150, 1320, 1500, 1690];
 const TREK_TIE = 0.35;
 const trekPow = (r, mine) => {
   const x = r < TREK_POW.length ? TREK_POW[r] : TREK_POW[TREK_POW.length - 1] * Math.pow(1.09, r - TREK_POW.length + 1);
@@ -18,7 +18,7 @@ const TREK_SIZE = [1, 1, 2, 3, 4, 5, 6, 6, 7]; // сколько существ 
 const TREK_TIER = [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6]; // уровень таверны врага
 const TREK_MUL = { fight: 1, elite: 1.25, boss: 1.3 };
 // поправки боссов: у кого правило сильнее, тому меньше чисел (подобрано партиями, tools/trek.js)
-const BOSS_MUL = { b_thief: 0.72, b_hag: 0.7, b_lady: 0.64, b_twin: 0.75, b_cauldron: 0.86, b_jarl: 0.88, b_wolf: 0.92, b_tax: 0.92, b_lich: 0.88, b_count: 0.95, b_golem: 1.15, b_shadow: 1.18, b_archmage: 1.15, b_champ: 1.1, b_moon: 1.1, b_king: 1.1, b_queen: 1.06, b_echo: 1.1 };
+const BOSS_MUL = { b_thief: 0.72, b_hag: 0.7, b_lady: 0.58, b_mountain: 0.88, b_twin: 0.75, b_cauldron: 0.86, b_jarl: 0.84, b_wolf: 0.92, b_tax: 0.92, b_lich: 0.88, b_count: 0.95, b_golem: 1.15, b_shadow: 1.24, b_archmage: 1.15, b_champ: 1.1, b_moon: 1.1, b_king: 1.1, b_queen: 1.06, b_echo: 1.1 };
 const TREK_COIN = { fight: 3, elite: 6, boss: 8 };
 const at = (l, i) => l[Math.min(i, l.length - 1)];
 
