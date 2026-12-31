@@ -526,6 +526,16 @@ function spellValue0(G, P, sp) {
     case 'sp_cranes': return t && (P.grave || []).length ? 4 + P.tier + 2 * fans('sum') : 0;
     case 'sp_parade': return 2 * Math.floor((P.grave || []).length / 3) * cntB(P, (x) => isTribe(x, 'jp'));
     case 'sp_knife': return t ? potWorth(P, t) * 1.1 : 0;
+    case 'sp_wake': return 0.5 * sum(P.board, (x) => (x.kw.last ? x.atk : 0));
+    case 'sp_exhume': return (P.grave || []).length ? 8 + 1.6 * Math.max(...P.grave.map((id) => CARD[id].tier)) + (P.board.concat(P.hand).some((x) => !x.sp && !x.g && P.grave.includes(x.id)) ? 3 : 0) : 0;
+    case 'sp_double': return (P.pot || []).length + 1 >= potNeed(P) ? 5 + 2 * P.tier : 2 + P.tier;
+    case 'sp_library': return (3 + P.tier * 0.8 + 1.5 * fans('read')) * cntB(P, (x) => isTribe(x, 'ce') && !(x.sc || []).length);
+    case 'sp_collapse': return 0.45 * sum(P.board, (x) => (x.kw.stone && isTribe(x, 'cn') ? x.hp * 0.5 : 0));
+    case 'sp_melt': return t ? meltGain(P, t) : 0;
+    case 'sp_stoke': return 1.5 * breathOf(P.tier) * cntB(P, (x) => isTribe(x, 'pe') && !x.fed) + 2 * fans('breathed');
+    case 'sp_scent': return P.moon ? 0 : 0.5 * sum(P.board, (x) => (x.kw.were && isTribe(x, 'in') ? x.atk : 0));
+    case 'sp_retreat': return t ? retreatGain(G, P, t) : 0;
+    case 'sp_thirst': return Math.min(RULES.hp - P.hp, 2.5 * cntB(P, (x) => x.kw.leech && isTribe(x, 'va'))) * (P.hp < 12 ? 1.2 : 0.6);
     case 'sp_altar': return t ? P.board.filter((x) => x !== t).reduce((a, x) => a + (isTribe(x, 'az') ? 4 : 2), 0) + goneValue(P, t) + sacPayoff(P, t) - botValue(G, P, t) * 0.8 : 0;
     case 'sp_mistletoe': return 6 + 2 * fans('read');
     case 'sp_beltane': return 6 + 2 * P.tier;
@@ -544,6 +554,17 @@ function spellValue0(G, P, sp) {
   }
   return n ? 2 + 2 * sp.tier : 0;
 }
+// Переоснащение: вещи, надетые на низкой таверне, наденут снова — уже по нынешнему уровню; и с ненужного — на нужное
+function meltGain(P, t) {
+  const l = (t.eq || []).filter((e) => !e.c), room = RULES.maxHand - P.hand.length;
+  if (!l.length || l.length + 1 > room) return 0;
+  const weak = P.board.length > 4 && t === P.board.reduce((b, x) => (x.atk + x.hp < b.atk + b.hp ? x : b));
+  return sum(l, (e) => { const [a, h] = itemAH(e.id, P.tier); return Math.max(0, a - e.a / (e.lv ? 2 : 1)) + Math.max(0, h - e.h / (e.lv ? 2 : 1)); }) + (weak ? 2 * l.length : 0);
+}
+// Отход в тень: стол полон, а в руке мало тех, кто выйдет из Засады
+function retreatGain(G, P, t) {
+  return P.hand.length < RULES.maxHand - 1 && P.board.length >= boardMax(P) && P.hand.filter(isAmb).length < AMB_MAX ? 3 + 0.25 * (t.atk + t.hp) : 0;
+}
 // цель заклинания на существо: усиления — на самое крупное жертва — на самое ненужное
 function spellTarget(G, P, sp) {
   if (sp.potion) return potionTarget(G, P);
@@ -561,6 +582,8 @@ function spellTarget(G, P, sp) {
     case 'sc_life': return top((x) => big(x) - (x.kw.reborn ? 20 : 0));
     case 'sp_rune': return top((x) => (x.kw.last ? -20 : 0) + x.atk + (x.kw.taunt ? 2 : 0));
     case 'sp_knife': return top((x) => potWorth(P, x));
+    case 'sp_melt': return top((x) => meltGain(P, x));
+    case 'sp_retreat': return top((x) => retreatGain(G, P, x));
     case 'sp_lamp': return top((x) => (isTribe(x, 'pe') && !x.fed ? 30 : 0) + big(x));
     case 'sp_altar': return top((x) => -(botValue(G, P, x) - goneValue(P, x) - (CARD[x.id].token ? 4 : 0)));
   }

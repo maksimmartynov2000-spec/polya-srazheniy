@@ -14,6 +14,8 @@ function stateChips(v) {
   if (t.includes('jp') || grave.length) out.push(`<b class="lbx gr" title="На вашем Кладбище: ${grave.length}">Кладбище ${grave.length}</b>`);
   return out;
 }
+// подпись стола: заклинания «в этом бою», если есть
+const nfLabel = (me) => { const l = Object.keys(me.nf || {}), t = 'В этом бою: ' + l.map((k) => SPELL[NF_SPELL[k]].name).join(', '); return l.length ? `<span class="lbl tap" id="bNf" role="button" tabindex="0" aria-label="${esc(t)}" title="${esc(t)}"><span class="lbw">Стол</span><b class="lbx nf">Чары${l.length > 1 ? ' ' + l.length : ''}</b></span>` : '<span class="lbl"><span class="lbw">Стол</span></span>'; };
 // карта сама по себе — без усилений
 const plainCard = (id) => { const c = CARD[id]; return { u: 0, id, atk: c.atk, hp: c.hp, kw: Object.fromEntries(c.kw.map((k) => [k, 1])) }; };
 const moonText = (v) => { const n = moonIn(v.round, v.me.moonEvery); return v.me.moon ? 'Сегодня полнолуние' : `До полнолуния ${n} ${plural(n, 'ход', 'хода', 'ходов')}`; };
@@ -21,12 +23,13 @@ const moonText = (v) => { const n = moonIn(v.round, v.me.moonEvery); return v.me
 function stateSheet(v) {
   const me = v.me, t = v.tribes || [], grave = me.grave || [], pot = me.pot || [];
   let h = '<h2>Ваши запасы</h2>';
+  for (const k of Object.keys(me.nf || {})) h += `<h3>${glyph('t_sp')} ${esc(SPELL[NF_SPELL[k]].name)}${me.nf[k] > 1 ? ' ×' + me.nf[k] : ''}</h3><p class="muted">${SPELL[NF_SPELL[k]].text}</p>`;
   if (t.includes('in') || me.moon || me.board.some((m) => m.kw.were)) h += `<h3>${glyph('i_moon')} ${moonText(v)}</h3><p class="muted">Полнолуние — каждый ${me.moonEvery || MOON_EVERY}-й ход. В такой ход ваши существа с Обращением начинают бой зверями.</p>`;
   if (t.includes('az') || me.potNeed) {
     const need = me.potNeed || POT_NEED, a = Math.ceil(sum(pot, (x) => x.a) / POT_PART), hp = Math.ceil(sum(pot, (x) => x.h) / POT_PART);
     const br = [...new Set([].concat(...pot.map((x) => tribesOf(CARD[x.id]))))].map((f) => BREW[f].s), kx = [...new Set([].concat(...pot.map(potKws)))].map((k) => KW[k].name);
     h += `<h3>${glyph('i_pot')} Котёл: ${pot.length} из ${need}</h3><p class="muted">${potOn(me) ? 'Продавайте существ или приносите их в жертву — они идут в Котёл.' : 'Котёл закипит, когда на вашем столе появится существо Ковена.'}`
-      + `${pot.length ? ` Сейчас в зелье: +${a}/+${hp}${br.length || kx.length ? ', ' + esc(kx.concat(br).join(', ')) : ''}.` : ''}</p>`
+      + `${pot.length ? ` Сейчас в зелье: +${a}/+${hp}${br.length || kx.length ? ', ' + esc(kx.concat(br).join(', ')) : ''}.` : ''}${me.brewX ? ` Следующее зелье — и ещё ${me.brewX} ${plural(me.brewX, 'такое', 'таких', 'таких')} же.` : ''}</p>`
       + (pot.length ? `<div class="mini">${pot.map((x) => cardHTML({ u: 0, id: x.id, atk: x.a, hp: x.h, kw: {} })).join('')}</div>` : '');
   }
   if (t.includes('jp') || grave.length) h += `<h3>${glyph('i_grave')} Кладбище: ${grave.length}</h3><p class="muted">${grave.length ? 'Первым поднимается самое сильное — с числами карты, без ваших усилений.' : 'Здесь окажутся ваши существа, погибшие в бою.'}</p>`
@@ -97,7 +100,7 @@ function showGame(v) {
         <button type="button" class="tb go${netWait ? ' wait' : ''}${pickBtn ? ' pick' : ''}" id="bGo">${netWait ? 'Ждём…' : pickBtn ? 'К выбору' : 'В бой'}</button>
       </div>
       <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}${chips.length > 2 ? ' l3' : ''}" id="zShop" data-zone="shop"><span class="lbl${chips.length ? ' tap' : ''}"${chips.length ? ' id="bState" role="button" tabindex="0" aria-label="Ваши запасы"' : ''}><span class="lbw">Таверна</span>${chips.map((x) => ' ' + x).join('')}</span>${me.shop.map((m) => cardHTML(m, m.sp ? { cost: me.spCost ? me.spCost[m.u] : null } : bloodOf(m, me) ? { blood: bloodOf(m, me) } : priceOf(me, m) === RULES.buy ? null : { cost: priceOf(me, m) })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
-      <div class="zone board" id="zBoard" data-zone="board"><span class="lbl"><span class="lbw">Стол</span></span>${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
+      <div class="zone board" id="zBoard" data-zone="board">${nfLabel(me)}${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
       <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl"><span class="lbw">Рука</span></span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
     </div>
@@ -122,6 +125,7 @@ function showGame(v) {
     c.act({ t: 'ready' });
   };
   $$('#lb .lbi').forEach((b) => b.addEventListener('click', () => playerInfo(+b.dataset.pl)));
+  if ($('#bNf')) $('#bNf').onclick = () => stateSheet(v);
   if ($('#bState')) $('#bState').onclick = () => stateSheet(v);
   bindCards();
   $('#tav').addEventListener('click', (e) => { if (App.sotWait && !drag && !e.target.closest('button, .card, [role="button"]')) { App.sotWait = 0; gameSheets(App.view); } });

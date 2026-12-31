@@ -118,7 +118,9 @@ function fxKind(x) {
     case 'sum': return { c: '#B48BFF', icon: 'k_fx' };
     case 'eat': return { c: '#5B8DFF', icon: 't_pe' };
     case 'merge': return { c: '#4FCB6E', icon: 'k_merge' };
-    case 'spell': return { c: '#E07CC4', icon: 't_sp' };
+    case 'spell': case 'nf': return { c: '#E07CC4', icon: 't_sp' };
+    case 'fed': return { c: '#FF9A4A', icon: 't_pe' };
+    case 'off': return { c: '#D9934A', icon: 'i_item' };
     case 'relic': return { c: '#F2B92E', icon: 'i_relic' };
     case 'pot': case 'brew': case 'drink': return { c: '#A46BE0', icon: 'i_pot' };
     case 'scroll': return { c: '#6FA8FF', icon: 'i_scroll' };
@@ -716,6 +718,22 @@ function fxlHit(x, el, opt) {
     fxMoon(c.x, c.y + 26, 96, 1300);
     fxFloat(c.x, c.y + 20, 'Полнолуние', 'hero', 1600);
     sfx('howl');
+  } else if (x.k === 'nf' && c) {
+    // заклинание «в этом бою»: стол запомнил его до конца боя
+    fxRing(c.x, c.y, 80, 'rgba(224,124,196,.95)', 700, 5);
+    fxGlow($('#zBoard'), 'rgba(224,124,196,.9)', 1000);
+    fxFloat(innerWidth / 2, ctr($('#zBoard')).y, 'В этом бою', 'hero', 1500);
+    sfx('spell');
+  } else if (x.k === 'fed' && c) {
+    fxBadge(c.x, c.y, 't_pe', '#FF9A4A', 800);
+    fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(255,138,46,.95)', 650, 5);
+    fxGlow(el, 'rgba(255,154,74,.95)', 800);
+    fxFloat(c.x, c.y - c.r.height * 0.3, 'Сыт', 'hero', 1200);
+    sfx('fire');
+  } else if (x.k === 'off' && c) {
+    fxRing(c.x, c.y, c.r.width * 1.4, 'rgba(217,147,74,.95)', 600, 4);
+    fxFloat(c.x, c.y - c.r.height * 0.3, 'Снято: ' + (SHORT_NAME[x.id] || ITEM[x.id].name), 'hero', 1400);
+    sfx('forge');
   } else if (x.k === 'turn' && c) {
     fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(200,162,255,.95)', 750, 6);
     fxBurst(c.x, c.y, '#D9C2FF', 16, c.r.width, 750);
@@ -834,6 +852,7 @@ function fxlTarget(x) {
   if (x.k === 'find' || x.k === 'lost') return $('#zHand');
   if (x.k === 'pot') return $('#zShop .lbx.pt') || $('#zShop .lbl');
   if (x.k === 'bury') return $('#zShop .lbx.gr') || $('#zShop .lbl');
+  if (x.k === 'nf') return $('#bNf') || $('#zBoard > .lbl');
   if (x.k === 'moon') return $('#zShop .lbx.mn') || $('#zShop .lbl');
   if (x.k === 'bleed' || x.k === 'hheal' || x.k === 'full') return $('#game .hpb');
   if (x.k === 'grow2') return $('#bPow');
@@ -853,8 +872,9 @@ function holdCard(h, m) {
   const o = clone(m), cut = (f, n) => { if (n && o[f]) o[f] = o[f].slice(0, Math.max(0, o[f].length - n)); };
   const n = { equip: 0, scroll: 0, dr: 0, relic: 0 };
   for (const x of l) {
-    if (x.k === 'buff' || x.k === 'eat' || x.k === 'merge' || x.k === 'turn') { o.atk -= x.a || 0; o.hp -= x.h || 0; }
+    if (x.k === 'buff' || x.k === 'eat' || x.k === 'merge' || x.k === 'turn' || x.k === 'off') { o.atk -= x.a || 0; o.hp -= x.h || 0; }
     if (x.k === 'give') delete o.kw[x.kw];
+    if (x.k === 'fed') o.fed = 0;
     if (x.k === 'fine' && o.eq) { const e = o.eq.find((y) => y.id === x.id && y.lv); if (e) e.lv = 0; }
     if (n[x.k] != null) n[x.k]++;
   }

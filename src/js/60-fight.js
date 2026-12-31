@@ -246,7 +246,7 @@ const SRC_FX = {
   az_xolotl: ['dark', '#8A4A3A', 'sac'], az_tezcat: ['dark', '#40405A', 'sac'], ne_kraken: ['dark', '#4FA3D9', 'rock'],
 };
 // снаряд боевого свитка — пока его читают (FX.read)
-const ZAP_FX = { mirror: ['ray', '#CFEFFF', 'shield'], spill: ['dark', '#D8304A', 'leech'] }; // отражённый урон и излишек Вампиризма
+const ZAP_FX = { fall: ['rock', '#C9A070', 'rock'], mirror: ['ray', '#CFEFFF', 'shield'], spill: ['dark', '#D8304A', 'leech'] }; // отражённый урон и излишек Вампиризма
 const READ_FX = { sc_fire: ['fire', '#FF8A2E', 'fire'], sc_ice: ['ray', '#BFE6FF', 'freeze'], sc_ward: ['orb', '#FFD66B', 'kw'], sc_storm: ['lightning', '#9FD8FF', 'thunder'], sc_void: ['dark', '#8A6BE0', 'dark'], sc_flip: ['dark', '#E08A4A', 'leech'], sc_star: ['orb', '#FFE9A0', 'kw'], sc_mirror: ['ray', '#CFEFFF', 'kw'] };
 const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
 function srcPoint(src) {
@@ -571,6 +571,18 @@ async function stepFight(e) {
       }
       if (num && !Number.isNaN(+num.textContent)) num.textContent = Math.min(RULES.hp, +num.textContent + e.n);
       await W8(110);
+      break;
+    }
+    case 'nf': {
+      // заклинания «в этом бою» — под героем, который их применил
+      const p = portEl(e.s);
+      if (p && !FX.skip) {
+        const c = ctr(p);
+        fxRing(c.x, c.y, c.r.width * 1.5, 'rgba(224,124,196,.95)', fms(300), 5);
+        e.l.forEach((k, i) => fxFloat(c.x, c.y + c.r.height * (0.4 + 0.45 * i), SPELL[NF_SPELL[k]].name, 'hero', fms(620)));
+        sfx('spell');
+      }
+      await W8(230);
       break;
     }
     case 'moon': {

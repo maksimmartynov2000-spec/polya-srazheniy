@@ -51,4 +51,7 @@ SPELL_LIST.push(
     can: spShop, tg: (P, m) => isTribe(m, 'pe'), tgWhy: 'Нужен Дракон на столе', cast(R, t) { R.consume(t); } },
   { id: 'sp_jamshid', name: 'Пиршество драконов', tr: 'pe', tier: 6, cost: 4, text: 'Каждое ваше существо Драконов <b>поглощает</b> случайное существо из витрины.',
     can: (P) => spShop(P) || spHas('pe', 'Нет существ Драконов')(P), cast(R) { for (const t of R.P.board.filter(isTr('pe'))) R.consume(t); } },
+  { id: 'sp_stoke', name: 'Драконий жар', tr: 'pe', tier: 4, cost: 2, text: 'Все ваши Драконы <b>сыты:</b> в этом бою каждый начнёт с дыхания.',
+    can: (P) => (!P.board.some(isTr('pe')) ? 'Нет существ Драконов' : P.board.some((m) => isTribe(m, 'pe') && !m.fed) ? '' : 'Все Драконы уже сыты'),
+    cast(R) { for (const t of R.P.board) if (isTribe(t, 'pe') && !t.fed) { t.fed = 1; if (!R.P.flash.includes(t.u)) R.P.flash.push(t.u); fxLog(R.P, { s: null, t: t.u, k: 'fed' }); } } },
 );

@@ -1035,6 +1035,7 @@ textarea.codein { width: 100%; min-height: 70px; border-radius: 12px; border: 1p
 .lbl .lbx.mn.full { color: #fff; text-shadow: 0 0 8px #AFC4FF, 0 0 3px #AFC4FF; }
 .lbl .lbx.pt { color: #D9B4FA; }
 .lbl .lbx.gr { color: #A9E0C2; }
+.lbl .lbx.nf { color: #FFC2EA; }
 .sheet h3 > .gl { width: 24px; height: 24px; vertical-align: -5px; margin-right: 4px; color: var(--gold); }
 /* номер хода на кнопке меню (19.12.2026) */
 .tb.mnb { flex-direction: column; justify-content: center; gap: 0; padding: 2px 8px; }

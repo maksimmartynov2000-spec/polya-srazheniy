@@ -55,6 +55,7 @@ const SHORT_NAME = {
   dd_forgedrake: 'Кузнец', dd_fence: 'Беглец', dd_bloodwolf: 'Кроволак', dd_ambwolf: 'Волк чащи',
   sp_cranes: 'Подъём', sp_parade: 'Пляска', sp_knife: 'Нож', sp_altar: 'Алтарь', sc_fire: 'Пламя', sc_ward: 'Защита', sc_ice: 'Стужа', sc_void: 'Похищение', sc_flip: 'Иссушение', sc_mirror: 'Отражатель',
   sc_storm: 'Буря', sc_life: 'Жизнь', sc_dash: 'Натиск', sc_rage: 'Гнев', sc_star: 'Звёзды',
+  sp_wake: 'Тризна', sp_exhume: 'Раскоп', sp_double: 'Порция', sp_library: 'Раздача', sp_collapse: 'Обвал', sp_melt: 'Оснастка', sp_stoke: 'Жар', sp_scent: 'Запах', sp_retreat: 'Отход', sp_thirst: 'Трапеза',
   sp_mistletoe: 'Связка', sp_stonerune: 'Руна', sp_rank: 'Строй',
   it_dagger: 'Кинжал', it_spiked: 'Латы', it_hammer: 'Молот', it_ring: 'Перстень', it_purse: 'Кошель',
   sp_order: 'Заказ', sp_temper: 'Закалка', sp_lamp: 'Голод', sp_jamshid: 'Пиршество', sp_bloodmoon: 'Луна', sp_battue: 'Укус', sp_hideout: 'Укрытие', sp_highway: 'Лиходеи', sp_cup: 'Кубок',

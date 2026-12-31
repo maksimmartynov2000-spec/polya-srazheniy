@@ -44,4 +44,6 @@ SPELL_LIST.push(
     tg: (P, m) => isTribe(m, 'cn'), tgWhy: 'Нужен Гном на столе', cast(R, t) { if (!t) return; R.give(t, 'stone'); R.buff(t, 1, 2); } },
   { id: 'sp_rank', name: 'Каменный строй', tr: 'cn', tier: 5, cost: 2, text: 'Ваши существа с Каменной кожей получают +2/+3.',
     can: (P) => (P.board.some((m) => m.kw.stone) ? '' : 'Нет существ с Каменной кожей'), cast(R) { for (const t of R.P.board) if (t.kw.stone) R.buff(t, 2, 3); } },
+  { id: 'sp_collapse', name: 'Обвал', tr: 'cn', tier: 4, cost: 2, text: 'В этом бою ваш Гном, погибая, возвращает случайному врагу весь урон, который задержала его <b>Каменная кожа.</b>',
+    can: (P) => (P.board.some((m) => isTribe(m, 'cn') && m.kw.stone) ? '' : 'Нет Гномов с Каменной кожей'), cast(R) { R.fight('fall'); } },
 );

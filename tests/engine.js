@@ -603,7 +603,7 @@ console.log('Двойные и Наёмники:');
   }
   eq(bad, 0, 'Каждое существо (и золотое): Клич, Слияние, бой, продажа — без ошибок, пул сходится');
   bad = 0;
-  const rich = (G, P) => { for (const x of P.board) { x.kw.last = 1; x.kw.stone = 1; x.kw.were = 1; x.eq = [{ id: 'it_mail', a: 0, h: 4 }]; } put(G, P, 'jp_tanuki', 0); put(G, P, 'dw_miner', 0); put(G, P, 't_rb', 0, P.hand); P.tier = 5; P.grave = ['nv_giant', 'nv_queen', 'dw_miner']; }; // стол, на котором есть всё, что нужно заклинанию
+  const rich = (G, P) => { for (const x of P.board) { x.kw.last = 1; x.kw.stone = 1; x.kw.were = 1; x.eq = [{ id: 'it_mail', a: 0, h: 4 }]; } P.hp = 20; put(G, P, 't_rb', 0); for (const x of P.board) if (E.isTribe(x, 'va')) x.kw.leech = 1; put(G, P, 'jp_tanuki', 0); put(G, P, 'dw_miner', 0); put(G, P, 't_rb', 0, P.hand); P.tier = 5; P.grave = ['nv_giant', 'nv_queen', 'dw_miner']; }; // стол, на котором есть всё, что нужно заклинанию
   for (const s of E.SPELL_LIST) { try { const { G, P } = soloT(2600); P.board = []; P.hand = []; P.tier = 6; P.grave = ['nv_giant']; for (const id of ['az_eagle', 't_guard', 'va_fledgling', 'pe_lion', 't_ce', 't_in']) put(G, P, id, 0); put(G, P, 't_bun', 0, P.hand); const it = { u: G.uid++, id: s.id, sp: 1 }; if (s.potion) Object.assign(it, { a: 2, h: 2, br: E.TRIBE_IDS.slice(), kx: ['shield'] }); P.hand.push(it); const go = () => act(G, 0, { t: 'play', u: it.u, tg: s.tg ? (P.board.find((x) => s.tg(P, x)) || P.board[1]).u : undefined }); let r = go(); if (!r.ok) { rich(G, P); r = go(); } if (!r.ok) { bad++; console.log('  не применить', s.id, r.err); } while (P.disc) act(G, 0, { t: 'pick', u: P.disc[0].u }); if (poolTotal(G) !== pool0(G)) { bad++; console.log('  пул после', s.id); } resolveRound(G); } catch (err) { bad++; console.log(s.id, err); } }
   eq(bad, 0, 'Каждое заклинание, вещь, свиток и зелье из десяти фракций: применяется без ошибок');
 }
@@ -1413,6 +1413,44 @@ unfix();
   const pool = (r) => [{ id: 0, r, n: 1 }];
   eq(mergeProgress({ rating: a, rbots: pool(1) }, { rating: play(b, 10), rbots: pool(2) }).rbots[0].r, 2, 'Пул ботов — от рейтинга, где больше партий');
 }
+console.log('Версия 49: заклинания «в этом бою» и новые заклинания фракций:');
+{
+  const T = (seed, ids, f) => { const { G, P } = soloT(seed, 'odin'); P.board = []; P.hand = []; P.perks = []; P.pw = 0; P.disc = null; P.discQ = []; P.pot = []; P.grave = []; P.tier = 5; P.gold = 20;
+    const l = ids.map((id) => put(G, P, id, 0)), cast = (id, tg) => { const it = { u: G.uid++, id, sp: 1 }; P.hand.push(it); return act(G, 0, { t: 'play', u: it.u, tg }); };
+    f(G, P, l, cast); };
+  const M = (id, o) => { const x = E.mkMinion({ uid: 1, seed: 1 }, id, (o && o.g) || 0); return Object.assign(x, o, { u: 0 }); };
+  const side = (l, o) => Object.assign({ board: l.map((x, i) => Object.assign(x, { u: (o && o.b ? 200 : 100) + i })), tier: 3, hero: null }, o);
+  const zaps = (r, k) => r.log.filter((e) => e.e === 'zap' && e.k === k);
+  // Тризна: из Вальгаллы — со здоровьем, равным атаке
+  { const f = (nf) => runCombat(side([M('nv_viking', { atk: 30, hp: 1, kw: { last: 1 } })], { nf }), side([M('t_guard', { atk: 5, hp: 50, kw: {} }), M('t_guard', { atk: 0, hp: 90, kw: { stealth: 1 } })], { b: 1 }), 5).log.find((e) => e.e === 'sum');
+    const a = f(null), b = f({ valh: 1 }), c = f({ valh: 2 }); eq([a.m.hp, b.m.hp, c.m.hp, b.m.atk], [1, 30, 60, 30], 'Тризна: вернулся из Вальгаллы со здоровьем, равным атаке; дважды — вдвое больше'); }
+  // Обвал: задержанное Каменной кожей погибшего Гнома — случайному врагу; чужому — нет
+  { const f = (nf, id) => zaps(runCombat(side([M(id, { atk: 0, hp: 9, kw: { stone: 1, taunt: 1 } }), M('t_guard', { atk: 0, hp: 1, kw: { stealth: 1 } })], { nf }), side([M('t_guard', { atk: 5, hp: 90, kw: {} })], { b: 1 }), 3), 'fall').length;
+    eq([f(null, 'dw_wall'), f({ fall: 1 }, 'dw_wall'), f({ fall: 2 }, 'dw_wall'), f({ fall: 1 }, 't_guard')], [0, 1, 2, 0], 'Обвал: погибший Гном возвращает врагу задержанный урон'); }
+  // Запах крови: обращённый раной сразу атакует
+  { const f = (nf, moon) => { const l = runCombat(side([M('t_guard', { atk: 0, hp: 60, kw: { stealth: 1 } }), M('iw_nightmare', { id: 'iw_pup' in E.CARD ? 'iw_pup' : 'iw_nightmare', atk: 3, hp: 40, kw: { were: 1, taunt: 1 } })], { nf, moon }), side([M('t_guard', { atk: 2, hp: 200, kw: {} }), M('t_guard', { atk: 0, hp: 200, kw: {} }), M('t_guard', { atk: 0, hp: 200, kw: {} })], { b: 1 }), 4).log; const i = l.findIndex((e) => e.e === 'beast'); return l.slice(i).filter((e) => e.e === 'att').slice(0, 3).map((e) => (e.u < 200 ? 'm' : 'o')).join(''); };
+    const a = f(null), b = f({ scent: 2 }); ok(b.startsWith('mm') && !a.startsWith('mm'), `Запах крови: обращённый раной сразу атакует (${a} → ${b})`); }
+  // Ночная трапеза: герой лечится, но не выше полного
+  { const f = (nf, miss, id) => runCombat(side([M(id, { atk: 5, hp: 40, kw: { leech: 1 } })], { nf, miss }), side([M('t_guard', { atk: 3, hp: 30, kw: {} })], { b: 1 }), 6).heal[0];
+    ok(!f(null, 20, 'va_bat') && f({ thirst: 1 }, 20, 'va_bat') > 1 && f({ thirst: 1 }, 1, 'va_bat') === 1, 'Ночная трапеза: каждое лечение Вампиризмом — герою 1 здоровье, не выше полного'); }
+  // «в этом бою» — один бой; видно в журнале и в виде игрока
+  T(4901, ['nv_viking'], (G, P, [a], cast) => { a.kw.last = 1; ok(cast('sp_wake').ok && E.viewFor(G, 0).me.nf.valh === 1, 'Заклинание «в этом бою» видно игроку'); for (const p of G.players) p.ready = true; resolveRound(G); const f = G.fights.find((x) => x.a === 0 || x.b === 0); ok(!P.nf && f.log.some((e) => e.e === 'nf' && e.l[0] === 'valh'), 'Действует один бой, соперник его видит'); });
+  // Раскопанная могила: выбранное уходит с Кладбища, остальные остаются, пул сходится
+  T(4902, ['jp_kodama'], (G, P, l, cast) => { P.grave = ['nv_giant', 'dw_miner', 'va_bat', 'nv_dog']; cast('sp_exhume'); const d = P.disc.map((x) => x.id); act(G, 0, { t: 'pick', u: P.disc[0].u });
+    ok(d.length === 3 && new Set(d).size === 3 && P.grave.length === 3 && !P.grave.includes(d[0]) && P.hand[0].id === d[0] && !P.hand[0].gv && poolTotal(G) === pool0(G), 'Раскопанная могила: одно из трёх с Кладбища — в руку, остальные остаются'); });
+  // Двойная порция
+  T(4903, ['az_eagle'], (G, P, l, cast) => { cast('sp_double'); P.pot = [0, 1, 2].map(() => ({ id: 't_guard', a: 4, h: 4 })); E.brewAll(G, P); const z = P.hand.filter((x) => x.id === 'sp_potion'); ok(z.length === 2 && z[0].a === z[1].a && !P.brewX, 'Двойная порция: два одинаковых зелья, один раз'); });
+  // Раздача свитков
+  T(4904, ['t_ce', 't_ce', 't_guard'], (G, P, [a, b, c], cast) => { a.sc = ['sc_fire']; cast('sp_library'); eq([a.sc.length, b.sc.length, (c.sc || []).length], [1, 1, 0], 'Раздача свитков: только Магам без свитка'); });
+  // Переоснащение: числа и свойство уходят с вещью, отличная — две обычные, копия остаётся
+  T(4905, ['t_guard'], (G, P, [a], cast) => { const h = [a.atk, a.hp]; for (const id of ['it_sword', 'it_sword', 'it_amulet']) E.equipItem(G, P, a, id, null); a.eq.push({ id: 'it_mail', a: 0, h: 2, c: 1 }); a.hp += 2; ok(cast('sp_melt', a.u).ok, 'Переоснащение применяется'); ok(a.atk === h[0] && a.hp === h[1] + 2 && !a.kw.shield && a.eq.length === 1 && P.hand.filter((x) => x.id === 'it_sword').length === 2 && P.hand.some((x) => x.id === 'it_amulet'), `Переоснащение: вещи в руке, числа прежние (${[a.atk, a.hp, a.eq.length, P.hand.map((x) => x.id)]})`); });
+  T(4906, ['t_guard'], (G, P, [a], cast) => { E.equipItem(G, P, a, 'it_sword', null); E.equipItem(G, P, a, 'it_sword', null); while (P.hand.length < RULES.maxHand - 1) put(G, P, 't_guard', 0, P.hand); ok(!cast('sp_melt', a.u).ok && a.eq.length === 1, 'Переоснащение: двум вещам нет места в руке — заклинание не тратится'); });
+  // Драконий жар
+  T(4907, ['pe_lion', 't_guard'], (G, P, [a, b], cast) => { cast('sp_stoke'); ok(a.fed && !b.fed && !cast('sp_stoke').ok, 'Драконий жар: сыты только Драконы; второй раз незачем'); });
+  // Отход в тень: в руку со всем накопленным
+  T(4908, ['t_rb', 't_guard'], (G, P, [a, b], cast) => { a.atk += 20; ok(cast('sp_retreat', a.u).ok && P.hand.includes(a) && P.board.length === 1 && a.kw.amb && a.atk >= 20 && !cast('sp_retreat', b.u).ok, 'Отход в тень: Разбойник в руке, с Засадой и усилениями'); });
+}
+
 console.log('Испытание дня:');
 {
   const J = JSON.stringify, D = '2026-12-26', a = E.dailyGame(D, 'Аня'), b = E.dailyGame(D, 'Боря');

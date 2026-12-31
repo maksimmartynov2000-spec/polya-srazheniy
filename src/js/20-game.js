@@ -160,7 +160,8 @@ function brewAll(G, P, now) {
     const z = { a: Math.ceil(sum(l, (x) => x.a) / POT_PART), h: Math.ceil(sum(l, (x) => x.h) / POT_PART) };
     for (const x of P.board.slice()) if (P.board.includes(x)) runFx(G, P, x, 'brew', z);
     const x2 = 1 + perkN(P, 'f_az2');
-    for (let j = 1 + moreFrom(G, P.board, 'az_mictlan'); j > 0 && P.hand.length < RULES.maxHand; j--) {
+    const twice = P.brewX || 0; P.brewX = 0; // заклинание «Двойная порция»
+    for (let j = 1 + twice + moreFrom(G, P.board, 'az_mictlan'); j > 0 && P.hand.length < RULES.maxHand; j--) {
       const it = { u: G.uid++, id: 'sp_potion', sp: 1, a: z.a * x2, h: z.h * x2, br: br.slice(), kx: kx.slice() };
       P.hand.push(it); P.flash.push(it.u); last = it;
       fxLog(P, { s: null, t: it.u, k: 'brew' });
@@ -238,6 +239,14 @@ function discover(G, P, spec) {
   if (spec.sp) {
     P.disc = gameRng(G).shuffle([...new Set(DISC_SP[spec.sp].ids(G, P))]).slice(0, 3).map((id) => ({ u: G.uid++, id, sp: 1 }));
     P.discT = DISC_SP[spec.sp].name;
+    return;
+  }
+  // с Кладбища (Раскопанная могила): три разных; выбранное уйдёт с Кладбища в руку
+  if (spec.grave) {
+    const l = gameRng(G).shuffle((P.grave || []).slice()).slice(0, 3);
+    if (!l.length) return;
+    P.disc = l.map((id) => { if (inPool(id)) G.pool[id] = (G.pool[id] || 0) - 1; return Object.assign(mkMinion(G, id, 0), { gv: 1 }); });
+    P.discT = 'существо с Кладбища';
     return;
   }
   const list = discDraw(G, P, spec);
@@ -412,6 +421,29 @@ function recruitCtx(G, P, src) {
     },
     forgeRand() { return R.forge(r.pick(ITEM_RAND)); },
     equip(t, id, copy) { equipItem(G, P, t, id, src, copy); },
+    // снять вещи: числа и свойство вещи уходят с ней, отличная — это две обычные; копии (Великий мастер) не снимаются
+    unequip(t) {
+      const own = (k) => cardKw(t.id, t.g).includes(k) || t.eq.some((e) => ITEM[e.id].kw === k) || (t.rel || []).some((e) => RELIC[e.id].kw === k);
+      for (const e of (t.eq || []).filter((x) => !x.c)) {
+        if (P.hand.length + (e.lv ? 2 : 1) > RULES.maxHand) { R.noRoom(); continue; }
+        t.eq.splice(t.eq.indexOf(e), 1);
+        const a = Math.min(e.a, t.atk), h = Math.min(e.h, t.hp - 1), k = ITEM[e.id].kw;
+        t.atk -= a; t.hp -= h;
+        L({ s: t.u, t: t.u, k: 'off', id: e.id, a: -a, h: -h });
+        if (k && t.kw[k] && !own(k)) delete t.kw[k];
+        for (let j = e.lv ? 2 : 1; j > 0; j--) R.forge(e.id);
+      }
+      if (!P.flash.includes(t.u)) P.flash.push(t.u);
+    },
+    // со стола обратно в руку — со всем накопленным
+    recall(t) {
+      const i = P.board.indexOf(t);
+      if (i < 0 || P.hand.length >= RULES.maxHand) return;
+      P.board.splice(i, 1); P.hand.push(t);
+      if (!P.flash.includes(t.u)) P.flash.push(t.u);
+    },
+    // «в этом бою»: действует один бой (NF_LIST в 05-data, в бою — nf(s, k))
+    fight(k) { P.nf = P.nf || {}; P.nf[k] = (P.nf[k] || 0) + 1; L({ s: 'hero', k: 'nf', id: k }); },
     // поглотить существо из витрины: случайное или самое сильное ('best'); умеют только Драконы
     consume(m, mode) {
       if (!m || !P.board.includes(m) || !isTribe(m, 'pe')) return null;
@@ -942,7 +974,7 @@ function ambHand(G, P) {
   return P.hand.filter((m) => !m.sp && (isAmb(m) || (all && isTribe(m, 'rb'))));
 }
 // сторона игрока для боя (она же — для пробных боёв ботов и для призрака)
-const fightSide = (G, P) => ({ board: P.board, hand: ambHand(G, P), grave: P.grave || [], moon: isMoon(G, P), tier: P.tier, hero: P.hero, pws: pwsOf(P), perk: perkSide(G, P), casts: P.casts || 0,
+const fightSide = (G, P) => ({ board: P.board, hand: ambHand(G, P), grave: P.grave || [], moon: isMoon(G, P), tier: P.tier, hero: P.hero, pws: pwsOf(P), perk: perkSide(G, P), casts: P.casts || 0, nf: P.nf,
   miss: Math.max(0, RULES.hp - P.hp), max: boardMax(P), res: perkN(P, 'p_res') ? strongest(P.hand.filter((m) => !ambHand(G, P).includes(m))) : null });
 // знамения, которые действуют в бою (у обеих сторон одинаковые)
 const omenFight = (G) => (G && (G.omen || G.omen2) ? [G.omen, G.omen2].filter((id) => id && OMEN[id] && OMEN[id].fight ) : []);
@@ -993,6 +1025,7 @@ function startRound(G) {
     P.maxGold = RULES.goldAt(G.round) + perkN(P, 'p_gold') + 2 * perkN(P, 'g_gold') + 5 * perkN(P, 'l_mint');
     P.gold = P.maxGold;
     if (G.round > 1) P.upDisc += omenOn(G, 'o_builders') ? 2 : 1;
+    P.nf = null; // заклинания «в этом бою» — только на один бой
     P.used = false; P.usedN = 0; P.sold = 0; P.ready = false; P.flash = [];
     P.fxl = (P.fxl || []).filter((x) => x.k === 'quest' || x.k === 'perk'); // Подвиг, выполненный в бою: покажем в начале хода
     P.pot2 = omenOn(G, 'o_cauldron') ? 1 : 0; P.ownB = [];
@@ -1075,6 +1108,7 @@ function nextOpp(G, pid) {
 function takeDisc(G, P, m) {
   for (const x of P.disc) if (x !== m) poolReturn(G, x);
   P.disc = null; P.discT = null;
+  if (m.gv) { delete m.gv; const i = (P.grave || []).indexOf(m.id); if (i >= 0) P.grave.splice(i, 1); }
   if (typeof __bal !== 'undefined' && !m.sp) __bal.buy(G, P, m.id, 1);
   if (P.hand.length < RULES.maxHand) { P.hand.push(m); P.flash.push(m.u); checkTriple(G, P); } else poolReturn(G, m);
   while (!P.disc && P.discQ && P.discQ.length) discover(G, P, P.discQ.shift());
@@ -1575,7 +1609,7 @@ function viewFor(G, pid) {
     // гость таверны: у каждого предложения — почему его сейчас нельзя принять ('' — можно)
     choice: P.choice && P.choice.k === 'guest' ? Object.assign({}, P.choice, { why: P.choice.opts.map((o, i) => dealWhy(G, P, P.choice.id, i)) }) : P.choice || null, relq: P.relq || [],
     // Котёл (жертвы и сколько нужно), Кладбище, полнолуние
-    pot: P.pot || [], potNeed: potOn(P) || (P.pot || []).length ? potNeed(P) : 0, grave: P.grave || [], moon: P.moon || 0,
+    pot: P.pot || [], potNeed: potOn(P) || (P.pot || []).length ? potNeed(P) : 0, grave: P.grave || [], brewX: P.brewX || 0, nf: P.nf || null, moon: P.moon || 0,
     grow: P.grow || null, bled: P.bled || 0, bn: P.bn || 0,
     minCost: Object.fromEntries(P.shop.filter((m) => !m.sp).map((m) => [m.u, buyCost(P, m, G)])), // цена каждого существа
     egg: P.egg || null, // Драконье яйцо

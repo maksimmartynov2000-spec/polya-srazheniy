@@ -49,4 +49,6 @@ SPELL_LIST.push(
     tg: () => true, tgWhy: 'Нужно существо на столе', can: (P) => (P.hp <= 2 ? 'Здоровья слишком мало' : P.board.length ? '' : 'Нужно существо на столе'), cast(R, t) { if (R.bleed(2)) R.buff(t, 2, 2); } },
   { id: 'sp_ball', name: 'Бал вампиров', tr: 'va', tier: 4, cost: 3, text: 'Случайный ваш Вампир без <b>Вампиризма</b> получает его, а все ваши Вампиры — +2/+2.',
     can: spHas('va', 'Нет Вампиров'), cast(R) { R.give(R.rand(R.P.board.filter((x) => isTribe(x, 'va') && !x.kw.leech)), 'leech'); for (const x of R.P.board) if (isTribe(x, 'va')) R.buff(x, 2, 2); } },
+  { id: 'sp_thirst', name: 'Ночная трапеза', tr: 'va', tier: 3, cost: 1, text: 'В этом бою каждый раз, когда ваш Вампир лечится <b>Вампиризмом,</b> ваш герой восстанавливает 1 здоровье.',
+    can: (P) => (!P.board.some((m) => isTribe(m, 'va') && m.kw.leech) ? 'Нет Вампиров с Вампиризмом' : P.hp < RULES.hp ? '' : 'Здоровье полное'), cast(R) { R.fight('thirst'); } },
 );

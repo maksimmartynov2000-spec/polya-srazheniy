@@ -51,4 +51,6 @@ SPELL_LIST.push(
     can: (P) => (P.moon ? 'Полнолуние уже наступило' : P.board.some(isWere) ? '' : 'Нет существ с Обращением'), cast(R) { R.moon(); } },
   { id: 'sp_battue', name: 'Укус оборотня', tr: 'in', tier: 2, cost: 2, text: 'Выбранный Оборотень получает <b>Обращение</b> и +2/+2.',
     tg: (P, m) => isTribe(m, 'in'), tgWhy: 'Нужен Оборотень на столе', cast(R, t) { R.give(t, 'were'); R.buff(t, 2, 2); } },
+  { id: 'sp_scent', name: 'Запах крови', tr: 'in', tier: 4, cost: 2, text: 'В этом бою ваш Оборотень, которого <b>обратила</b> рана, сразу атакует.',
+    can: (P) => (P.board.some((m) => isTribe(m, 'in') && m.kw.were) ? (P.moon ? 'В полнолуние все обращаются без ран' : '') : 'Нет Оборотней с Обращением'), cast(R) { R.fight('scent'); } },
 );
