@@ -24,7 +24,7 @@ const snap = (m) => {
 };
 
 // признаки, ради которых бой каждый раз просматривает стол: если ни у кого в бою их нет, просмотр пропускается
-const FIGHT_FLAGS = ['fallen', 'lastX', 'rush', 'lastStand', 'ambX', 'ambRushAll', 'leechX', 'allLeech', 'keepOver', 'recShare', 'recKeep', 'valhBuff', 'valhAll', 'read2', 'socX', 'keepAll', 'keepOwn', 'moonAll', 'guarded'];
+const FIGHT_FLAGS = ['fallen', 'lastX', 'rush', 'lastStand', 'ambX', 'ambRushAll', 'leechX', 'allLeech', 'keepOver', 'recShare', 'recKeep', 'valhBuff', 'valhAll', 'read2', 'readNear', 'socX', 'keepAll', 'keepOwn', 'moonAll', 'guarded', 'spill', 'robX', 'breathAll', 'valhX'];
 
 // что карта приносит в бой: обработчики и признаки (запоминается — карты не меняются)
 const NOTES = new Map();
@@ -44,15 +44,15 @@ const kwAll = (kw) => Object.assign({}, KW_NONE, kw);
 const kwList = (m) => Object.keys(m.kw).filter((k) => m.kw[k]);
 // боец: у всех один и тот же набор полей — так бой идёт заметно быстрее (на телефоне боты ходят вдвое меньше времени)
 const fighter = (m, s, ou) => ({
-  u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw: kwAll(m.kw), dr: m.dr ? m.dr.slice() : [],
+  u: m.u, id: m.id, atk: m.atk, hp: m.hp, a0: m.atk, g: m.g || 0, kw: kwAll(m.kw), dr: m.dr ? m.dr.slice() : [],
   rel: m.rel && m.rel.length ? m.rel.map((x) => ({ id: x.id, lv: x.lv })) : undefined, eq: m.eq && m.eq.length ? m.eq.map((x) => ({ id: x.id, lv: x.lv || 0, a: x.a, h: x.h })) : undefined,
   sc: m.sc && m.sc.length ? m.sc.slice() : undefined, nofx: m.nofx ? 1 : 0, fed: m.fed ? 1 : 0,
   s, att: false, mhp: m.hp, ou, dead: false, left: 0, killer: null, stun: 0, rec: 0, beast: 0, und: 0,
-  cnt: 0, kc: 0, mir: 0, vh: 0, over: 0, set: setsMask(m), sg: 0, its: itsMask(m), free: 0, once: 0,
+  cnt: 0, kc: 0, mir: 0, vh: 0, over: 0, refl: 0, refN: 0, set: setsMask(m), sg: 0, its: itsMask(m), free: 0, once: 0,
 });
 
 // все ключи, о которых спрашивает бой: заранее в одном объекте — так быстрее
-const FIGHT_ON = Object.fromEntries(FIGHT_FLAGS.concat(['norns', 'rel', 'healed', 'hheal', 'sum', 'raised', 'turned', 'read', 'stole', 'ambF', 'shieldLost', 'foeDie', 'fkill', 'struck', 'friendDie', 'reborned', 'soc']).map((k) => [k, 0]));
+const FIGHT_ON = Object.fromEntries(FIGHT_FLAGS.concat(['norns', 'rel', 'healed', 'hheal', 'sum', 'raised', 'turned', 'read', 'stole', 'ambF', 'shieldLost', 'foeDie', 'fkill', 'struck', 'friendDie', 'reborned', 'breathed', 'soc']).map((k) => [k, 0]));
 const VALH_MAX = 7; // сколько героев вмещает Вальгалла за бой
 // quiet — без журнала (пробные бои ботов): итог тот же
 function runCombat(sideA, sideB, seed, quiet) {
@@ -92,8 +92,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     }
   });
   const gain = (m, a, h) => { const x = got[m.s][m.ou] || (got[m.s][m.ou] = { a: 0, h: 0 }); x.a += a; x.h += h; };
-  const valh = [[], []], opened = [0, 0], valhB = [0, 1].map((s) => start(s, 'valhBuff')), valhA = [0, 1].map((s) => start(s, 'valhAll')), valhS = [0, 1].map((s) => B[s].some((m) => m.g && flag(m, 'valhAll')));
-  const lead = sides.map((S, s) => B[s].slice(0, 2)); // кто стоял первым и вторым в начале боя
+  const valh = [[], []], opened = [0, 0], valhB = [0, 1].map((s) => start(s, 'valhBuff')), valhA = [0, 1].map((s) => start(s, 'valhAll')), valhS = [0, 1].map((s) => B[s].some((m) => m.g && flag(m, 'valhAll'))), valhN = [0, 1].map((s) => start(s, 'valhX')); // valhN — сколько раз ещё откроется (Валькирия)
+  const lead = sides.map((S, s) => B[s].slice(0, 2)), wolf = B.map((l) => l.find((m) => isTribe(m, 'in'))); // кто стоял первым и вторым в начале боя; крайний левый Оборотень
   const deadLog = [[], []]; // кто погиб, по порядку (для Гретты)
   const log = quiet ? { push() {} } : [];
   // on — какие обработчики и признаки вообще есть в этом бою
@@ -114,24 +114,23 @@ function runCombat(sideA, sideB, seed, quiet) {
     rand: r.pick,
     alive(s) { const l = B[s], a = []; for (let i = 0; i < l.length; i++) { const m = l[i]; if (!m.dead && m.hp > 0) a.push(m); } return a; },
     trig(m) { log.push({ e: 'trig', u: m.u }); },
-    buff(m, a, h) { if (!m) return; if (keeping && m.ou != null) gain(m, a, h); m.atk = Math.max(0, m.atk + a); m.hp += h; if (h > 0 && m.mhp != null) m.mhp += h; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
-    // восстановить здоровье: не выше mhp, а Вампиризм (over) — и сверх полного; «Когда ваше существо восстанавливает здоровье» — после
-    heal(t, n, over) {
+    // tmp — чужие числа и удвоения: такое усиление навсегда не остаётся (иначе оно удваивалось бы от боя к бою)
+    buff(m, a, h, tmp) { if (!m) return; if (keeping && !tmp && m.ou != null) gain(m, a, h); m.atk = Math.max(0, m.atk + a); m.hp += h; if (h > 0 && m.mhp != null) m.mhp += h; log.push({ e: 'buf', u: m.u, atk: m.atk, hp: m.hp }); },
+    // восстановить здоровье: не выше mhp, а Вампиризм (over) — и сверх полного, но не больше ещё одного такого же запаса
+    // (t.over — сколько уже набрано сверх); «Когда ваше существо восстанавливает здоровье» — после; still — без этого (Ночной граф)
+    heal(t, n, over, still) {
       if (!t || !live(t) || !(n > 0)) return;
-      const room = Math.max(0, t.mhp - t.hp), ex = over ? Math.max(0, n - room) : 0, h = Math.min(n, room) + ex;
+      const room = Math.max(0, t.mhp - t.hp), ex = over ? Math.min(Math.max(0, n - room), Math.max(0, t.mhp - 2 * t.over)) : 0, h = Math.min(n, room) + ex;
+      // Прародитель: чему уже некуда деться, то достаётся случайному врагу
+      if (over && n > h && anyFlag(t.s, 'spill')) { const e = r.pick(C.alive(1 - t.s)), w = Math.ceil((n - h) * (goldFlag(t.s, 'spill') ? 1 : 0.5)); if (e) { log.push({ e: 'zap', f: t.u, s: t.s, t: e.u, k: 'spill' }); hit(e, w, null, t); } }
       if (h <= 0) return;
       t.hp += h;
       if (ex) t.mhp = t.hp;
       log.push({ e: 'heal', u: t.u, n: h, hp: t.hp, lc: over ? 1 : 0, ov: ex });
       const s = t.s;
-      // Хозяйка бала: лишнее здоровье остаётся навсегда — половина, у золотой всё (в бою оно и так уже есть)
-      if (ex && on.keepOver && t.ou != null) {
-        const k = Math.ceil(ex * Math.min(1, sumFlag(s, 'keepOver')));
-        if (k > 0) { const p = perm[s][t.ou] || (perm[s][t.ou] = { a: 0, h: 0 }); p.h += k; log.push({ e: 'perm', u: t.u, a: 0, h: k }); }
-      }
       const first = ex > 0 && !t.over; // впервые за бой — сверх полного
-      if (ex) t.over = 1;
-      tell(s, 'healed', { t, n: h, over: ex, first });
+      t.over += ex;
+      if (!still) tell(s, 'healed', { t, n: h, over: ex, first });
     },
     // живые соседи существа на его стороне
     near(m) { const a = C.alive(m.s); const i = a.indexOf(m); return i < 0 ? [] : [a[i - 1], a[i + 1]].filter(Boolean); },
@@ -182,8 +181,9 @@ function runCombat(sideA, sideB, seed, quiet) {
       note(m);
       if (!quiet) log.push({ e: 'xf', u: m.u, m: snap(m) });
     },
-    give(m, k) {
-      if (!m || m.kw[k]) return;
+    // force — боссы и сокровища Похода: дают и чужую механику
+    give(m, k, force) {
+      if (!m || m.kw[k] || (!force && !kwOk(m, k))) return;
       m.kw[k] = 1;
       log.push({ e: 'kw', u: m.u, k, v: 1 });
       if (k === 'were' && moon[m.s]) q.push(() => C.turn(m));
@@ -215,7 +215,7 @@ function runCombat(sideA, sideB, seed, quiet) {
       t.beast = 1;
       t.atk = t.atk * 2 + b; t.hp = Math.max(t.hp, t.mhp) + b; t.mhp = t.hp;
       log.push({ e: 'beast', u: t.u, m: quiet ? null : snap(t) });
-      if (!t.kw.shield && ((t.g && flag(t, 'beastCleave')) || goldFlag(t.s, 'moonAll'))) C.give(t, 'shield');
+      if (!t.kw.shield && ((t.g && flag(t, 'beastCleave')) || goldFlag(t.s, 'moonAll') || (on.rel && relLv(t, 'r_fur')))) C.give(t, 'shield');
       if (flag(t, 'beastRush')) { rush.push(t); if (t.g) rush.push(t); }
       tell(t.s, 'turned', t);
     },
@@ -223,6 +223,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     recoil(t, n) { if (!t || !live(t) || !(n > 0)) return; t.rec += n; log.push({ e: 'rec', u: t.u, n: t.rec }); },
     // ---- Нежить: Кладбище ----
     grave: (s) => grave[s],
+    // Жнец душ: погибший враг — на ваше Кладбище
+    bury(s, id) { if (CARD[id].token || grave[s].includes(id)) return; buryIn(grave[s], id); },
     // поднять n самых сильных с Кладбища (id — именно это существо, например погибшего врага); пусто — Скелет
     raise(s, m, n = 1, prep = null, id = null) {
       const out = [];
@@ -243,15 +245,15 @@ function runCombat(sideA, sideB, seed, quiet) {
       if (!m || !t || !live(m) || !live(t)) return;
       log.push({ e: 'zap', f: m.u, s: m.s, t: t.u, k: 'steal' });
       const e = (t.eq || []).length ? t.eq.pop() : null;
-      const kws = kwList(t).filter((k) => !KW_BODY.includes(k) && !m.kw[k]);
+      const kws = kwList(t).filter((k) => !KW_BODY.includes(k) && !m.kw[k] && kwOk(m, k));
       let what = 'atk';
       if (e) {
         const it = ITEM[e.id], [ea, eh] = eqAH(e, t.s);
         what = e.id;
         (m.eq || (m.eq = [])).push(e);
         const a = Math.min(ea, t.atk), h = Math.min(eh, t.hp - 1);
-        C.buff(t, -a, -h); t.mhp = Math.max(1, t.mhp - h);
-        C.buff(m, ea, eh);
+        C.buff(t, -a, -h, 1); t.mhp = Math.max(1, t.mhp - h);
+        C.buff(m, ea, eh, 1);
         if (it.kw) { C.take(t, it.kw); C.give(m, it.kw); }
         remask(t); remask(m);
       } else if (kws.length) {
@@ -303,7 +305,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (!t) return;
     d.eq = undefined;
     log.push({ e: 'heir', u: d.u, t: t.u, l: l.map((e) => ({ id: e.id, lv: e.lv || 0 })) });
-    for (const e of l) { const [a, h] = eqAH(e, d.s); (t.eq || (t.eq = [])).push(e); C.buff(t, a, h); if (ITEM[e.id].kw) C.give(t, ITEM[e.id].kw); }
+    for (const e of l) { const [a, h] = eqAH(e, d.s); (t.eq || (t.eq = [])).push(e); C.buff(t, a, h, 1); if (ITEM[e.id].kw) C.give(t, ITEM[e.id].kw); }
     remask(t);
   }
 
@@ -335,7 +337,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     const pb = pk(s, 'ambB');
     if (pb) C.buff(t, 6 * pb, 6 * pb);
     if (moon[s] && t.kw.were) q.push(() => C.turn(t));
-    q.push(() => { const e = r.pick(C.alive(1 - s)); if (e) C.rob(t, e); });
+    // Ловкач: крадут ещё раз
+    for (let j = 1 + sumFlag(s, 'robX'); j > 0; j--) q.push(() => { const e = r.pick(C.alive(1 - s)); if (e) C.rob(t, e); });
     if (has(t, 'amb')) q.push(() => { if (live(t)) { C.trig(t); fx(t, 'amb', d); } });
     if (pw(s, 'reynar')) { log.push({ e: 'hero', s }); C.buff(t, 3, 3); }
     if (on.ambF) q.push(() => { for (const f of C.alive(s)) if (f !== t && live(t) && has(f, 'ambF')) { C.trig(f); fx(f, 'ambF', t); } });
@@ -346,12 +349,13 @@ function runCombat(sideA, sideB, seed, quiet) {
   }
   // Вальгалла: стол опустел — кто убил врага Последним ударом, возвращается с 1 здоровьем и сразу атакует (раз за бой)
   function valhalla(s) {
-    if (opened[s] || !valh[s].length || C.alive(s).length) return false;
-    opened[s] = 1;
+    if (opened[s] > valhN[s] || !valh[s].length || C.alive(s).length) return false;
+    opened[s]++;
     log.push({ e: 'valh', s, n: valh[s].length });
-    const b = valhB[s];
-    for (const d of valh[s]) {
-      const t = C.summonFor(s, null, d.id, d.g, 1, true, (x) => { x.atk = d.atk + b; x.hp = 1 + b; x.mhp = x.hp; x.kw = kwAll(valhS[s] ? { shield: 1 } : {}); x.nofx = 1; x.beast = d.beast; })[0];
+    const b = valhB[s], l = valh[s];
+    valh[s] = [];
+    for (const d of l) {
+      const t = C.summonFor(s, null, d.id, d.g, 1, true, (x) => { x.atk = d.atk + b; x.hp = 1 + b; x.mhp = x.hp; x.kw = kwAll(Object.assign({}, valhS[s] ? { shield: 1 } : {}, valhN[s] ? { last: 1 } : {})); x.nofx = 1; x.valh = 1; x.beast = d.beast; })[0];
       if (t) rush.push(t);
     }
     return true;
@@ -397,6 +401,15 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (amt <= 0 || !live(t)) return;
     // Король на престоле: пока жива стража, урона не получает
     if (on.guarded && flag(t, 'guarded') && C.alive(t.s).length > 1) { log.push({ e: 'note', u: t.u, t: 'Под защитой стражи' }); return; }
+    // Свиток отражения: первый урон от врага получает сам этот враг
+    // — просто урон: без Яда, Вампиризма и второго отражения (src у него нет); боссу — не больше четверти полного здоровья
+    if (t.refl && src && src.s !== t.s && live(src)) {
+      t.refl--;
+      log.push({ e: 'note', u: t.u, t: 'Отражено' });
+      log.push({ e: 'zap', f: t.u, s: t.s, t: src.u, k: 'mirror' });
+      hit(src, CARD[src.id].boss ? Math.min(amt, Math.ceil(src.mhp / 4)) : amt, null, t);
+      return;
+    }
     if (t.kw.shield) {
       if (pierce) q.push(() => { if (live(t)) hit(t, amt, src, by); }); // Осадный молот: Щит снят, а удар всё равно прошёл
       t.kw.shield = 0;
@@ -419,13 +432,13 @@ function runCombat(sideA, sideB, seed, quiet) {
     const k = by || src;
     if (t.hp <= 0 && !t.killer && k && k.s !== t.s) t.killer = k;
     if (saved && t.hp > 0) {
-      const n = saved * (1 + (flag(t, 'recX') ? (t.g ? 2 : 1) : 0) + (goldFlag(t.s, 'recKeep') ? 1 : 0) + pk(t.s, 'rec'));
+      const n = saved * (1 + (flag(t, 'recX') ? (t.g ? 2 : 1) : 0) + (goldFlag(t.s, 'recKeep') ? 1 : 0) + pk(t.s, 'rec') + (on.rel && relLv(t, 'r_heart') ? 1 : 0));
       C.recoil(t, n);
       if (on.recShare && flag(t, 'recShare')) for (const x of t.g ? C.alive(t.s) : C.near(t)) if (x !== t) C.recoil(x, n);
     }
     // Вампиризм: столько же здоровья тому, кто нанёс урон, — если он выжил
     if (src && src.kw && src.s !== t.s && (src.kw.leech || (on.allLeech && anyFlag(src.s, 'allLeech')))) {
-      const n = amt * (1 + sumFlag(src.s, 'leechX') + (goldFlag(src.s, 'allLeech') ? 1 : 0) + pk(src.s, 'leech'));
+      const n = amt * (1 + sumFlag(src.s, 'leechX') + pk(src.s, 'leech') + (on.rel && relLv(src, 'r_chalice') ? 1 : 0));
       q.push(() => { if (live(src)) C.heal(src, n, true); });
     }
     if (t.hp > 0) {
@@ -443,7 +456,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (!k || k.s === s) return;
     const ks = k.s;
     // Ранульф: вожак убил — сосед справа атакует; Вальдрик: первый убитый поднимается на вашей стороне
-    if (pw(ks, 'ranulf2') && k === lead[ks][0] && live(k)) { const a = C.alive(ks), i = a.indexOf(k), l = [a[i + 1], pw(ks, 'ranulf2') > 1 ? a[i - 1] : null].filter((x) => x && x.atk + x.rec > 0); if (l.length) { log.push({ e: 'hero', s: ks }); rush.push(...l); } }
+    if (pw(ks, 'ranulf2') && k === wolf[ks] && live(k)) { const a = C.alive(ks), i = a.indexOf(k), l = [a[i + 1], pw(ks, 'ranulf2') > 1 ? a[i - 1] : null].filter((x) => x && x.atk + x.rec > 0); if (l.length) { log.push({ e: 'hero', s: ks }); rush.push(...l); } }
     if (pw(ks, 'susanoo') && nth(ks, 'rise', pw(ks, 'susanoo'))) q.push(() => { log.push({ e: 'hero', s: ks }); if (!C.raise(ks, live(k) ? k : null, 1, null, d.id).length) cnt[ks].rise--; });
     // Марика: первые убийства за бой
     if (kills[ks] < pw(ks, 'marika2')) { log.push({ e: 'hero', s: ks }); C.loot(ks, 1, k); }
@@ -464,17 +477,20 @@ function runCombat(sideA, sideB, seed, quiet) {
   function lastBlow(d) {
     const s = d.s;
     if (d.left || !(d.atk > 0)) return;
-    if (!d.kw.last) { if (!nth(s, 'word', 2 * pw(s, 'hel2'))) return; log.push({ e: 'hero', s }); }
-    const x = 1 + pk(s, 'lastX') + (flag(d, 'last2') ? (d.g ? 2 : 1) : 0) + (d.g && flag(d, 'lastAll') ? 1 : 0) + sumFlag(s, 'lastX');
+    if (!d.kw.last) return;
+    // Сигрун: Последний удар первых погибших — ещё раз; Клятва мести — сильнее
+    const word = pw(s, 'hel2') && nth(s, 'word', 2 * pw(s, 'hel2')) ? 1 : 0, dmg = d.atk + pk(s, 'lastP') * (sides[s].tier || 1);
+    if (word) log.push({ e: 'hero', s });
+    const x = 1 + word + (on.rel && relLv(d, 'r_axe') ? 1 : 0) + pk(s, 'lastX') + (flag(d, 'last2') ? (d.g ? 2 : 1) : 0) + (d.g && flag(d, 'lastAll') ? 1 : 0) + sumFlag(s, 'lastX');
     for (let i = 0; i < x; i++) {
       const en = C.alive(1 - s);
       if (!en.length) break;
       const k = d.killer, l = flag(d, 'lastAll') ? en : [k && k.s !== s && live(k) ? k : r.pick(en)];
-      l.forEach((t, j) => { log.push({ e: 'zap', f: d.u, s, t: t.u, k: j ? 'lasts' : 'last' }); hit(t, d.atk, null, d); if (t.hp <= 0) d.vh = 1; });
+      l.forEach((t, j) => { log.push({ e: 'zap', f: d.u, s, t: t.u, k: j ? 'lasts' : 'last' }); hit(t, dmg, null, d); if (t.hp <= 0) d.vh = 1; });
       if (valhA[s]) d.vh = 1;
       if (on.struck) for (const f of C.alive(s)) if (has(f, 'struck')) { C.trig(f); fx(f, 'struck', d); }
     }
-    if (d.vh && !opened[s] && !d.nofx && valh[s].length < VALH_MAX) valh[s].push({ id: d.id, g: d.g, atk: d.atk, beast: d.beast });
+    if (d.vh && opened[s] <= valhN[s] && (!d.nofx || d.valh) && valh[s].length < VALH_MAX) valh[s].push({ id: d.id, g: d.g, atk: d.atk, beast: d.beast });
   }
 
   // что делает сила героя, когда погибло его существо d (по порядку гибели)
@@ -506,7 +522,7 @@ function runCombat(sideA, sideB, seed, quiet) {
       }
       for (const d of dead) credit(d);
       for (const d of dead) if (!d.left) heroDeath(d);
-      for (const d of dead) if (d.kw.last || pw(d.s, 'hel2')) lastBlow(d);
+      for (const d of dead) if (d.kw.last) lastBlow(d);
       for (const d of dead) {
         const s = d.s, more = moreDr(s);
         if (d.left) continue;
@@ -519,7 +535,6 @@ function runCombat(sideA, sideB, seed, quiet) {
         // реликвия «Череп предка»
         if (on.rel) for (const g of C.alive(s)) { const k = relLv(g, 'r_skull'); if (k) { C.trig(g); C.perm(g, k, k); } }
         // силы героев: Изабо, Астрид, Вивиана
-        if ((sides[s].om || []).includes('o_risen') && hasRoom(onBoard(s), sides[s].max) && nth(s, 'risen', 1)) { log.push({ e: 'perk', s, t: 'omen' }); C.raise(s, d); }
         if (pw(s, 'izanami') && hasRoom(onBoard(s), sides[s].max) && nth(s, 'iz', pw(s, 'izanami'))) { log.push({ e: 'hero', s }); C.raise(s, d); }
         if (pw(s, 'freya2') && nth(s, 'fr', 2 * pw(s, 'freya2'))) { const t = r.pick(C.alive(s).filter((x) => !x.kw.shield)); if (t) { log.push({ e: 'hero', s }); C.give(t, 'shield'); } }
         if (pw(s, 'morrigan2')) { const t = r.pick(C.alive(1 - s)); if (t) { log.push({ e: 'hero', s }); C.dmg(null, t, pw(s, 'morrigan2'), s); } }
@@ -641,19 +656,20 @@ function runCombat(sideA, sideB, seed, quiet) {
     for (let j = pw(s, 'thor'); j > 0; j--) { const t = r.pick(en()); if (!t) break; h1(); C.dmg(null, t, 3, s); settle(s); }
     edge('athena2', 'shield');
     if (pw(s, 'thor2')) { const t = top(my(), (x) => x.atk), n = pw(s, 'thor2') > 1 ? 5 : 2; if (t) { h1(); C.buff(t, n, n); C.give(t, 'wind'); } }
-    edge('grimbold', 'stone');
+    // Гримбольд: у крайних левых Гномов уже накоплена Отдача
+    if (pw(s, 'grimbold')) firsts('grimbold', my().filter((x) => isTribe(x, 'cn')), (t) => { C.give(t, 'stone'); C.recoil(t, 3 * lv); });
     if (pw(s, 'grimbold2') && my().some((x) => x.kw.stone)) { h1(); for (const t of my()) if (t.kw.stone) C.recoil(t, lv * pw(s, 'grimbold2')); }
     if (pw(s, 'rowena2')) { const l = my().filter((x) => !x.kw.stealth).sort((a, b) => a.hp - b.hp).slice(0, 2 * pw(s, 'rowena2')); if (l.length) { h1(); for (const t of l) C.give(t, 'stealth'); } }
     if (pw(s, 'darina2')) { firsts('darina2', en(), (t) => C.dmg(null, t, 2 * lv, s)); settle(s); }
     if (pw(s, 'jadwiga2')) firsts('jadwiga2', en().sort((a, b) => b.hp - a.hp), (t) => C.buff(t, -Math.min(lv, t.atk), -Math.min(lv, t.hp - 1)));
-    if (pw(s, 'ranulf2')) { const t = my()[0]; if (t && !t.kw.were) { h1(); C.give(t, 'were'); } }
-    if (pw(s, 'ranulf')) firsts('ranulf', my().filter((x) => !x.kw.were).sort((a, b) => b.atk - a.atk), (t) => C.give(t, 'were'));
+    if (pw(s, 'ranulf')) { firsts('ranulf', my().filter((x) => isTribe(x, 'in') && !x.beast).sort((a, b) => b.atk - a.atk), (t) => { C.give(t, 'were'); C.turn(t); }); settle(s); }
     if (pw(s, 'tlaloc2')) firsts('tlaloc2', r.shuffle(en().filter((x) => kwList(x).some((k) => !KW_BODY.includes(k)))), (t) => C.strip(t));
     if (pw(s, 'veles2') && hasRoom(onBoard(s), sides[s].max)) { const n = 2 * lv * pw(s, 'veles2'); h1(); C.summonFor(s, null, 'tk_beast', 0, 1, false, (t) => { t.atk = n; t.hp = n; t.mhp = n; }); }
     if (pw(s, 'brigitta') && hasRoom(onBoard(s), sides[s].max)) { const n = 5 * lv * pw(s, 'brigitta'); h1(); C.summonFor(s, 'first', 'tk_wall', 0, 1, false, (t) => { t.hp = n; t.mhp = n; }); }
     if (pw(s, 'severin2') && my().length && en().length) { const t = top(en(), (x) => x.hp), m = top(my(), (x) => -x.hp), n = Math.min(lv * pw(s, 'severin2'), t.hp - 1); if (n > 0) { h1(); C.point(m, t); C.buff(t, 0, -n); C.buff(m, 0, n); } }
     if (pw(s, 'maui2') && my().length) { const t = top(en(), (x) => x.atk), n = t ? Math.min(lv * pw(s, 'maui2'), t.atk) : 0; if (n > 0) { h1(); C.point(my()[0], t); C.buff(t, -n, 0); C.buff(my()[0], n, 0); } }
-    edge('kazimir2', 'leech');
+    // Казимир: крайние левые Вампиры — Щит и здоровье
+    if (pw(s, 'kazimir2')) firsts('kazimir2', my().filter((x) => isTribe(x, 'va')), (t) => { C.give(t, 'leech'); C.give(t, 'shield'); });
   }
   // знамения боя (у обеих сторон одни и те же)
   for (const s of [turn, 1 - turn]) {
@@ -665,26 +681,21 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (om.includes('o_storm')) { const t = r.pick(my().filter((x) => !x.kw.wind)); if (t) C.give(t, 'wind'); }
     if (om.includes('o_ghosts')) { const l = my().filter((x) => !x.kw.reborn); if (l.length) C.give(l[l.length - 1], 'reborn'); }
     if (om.includes('o_venom')) { const t = r.pick(my().filter((x) => !x.kw.poison)); if (t) C.give(t, 'poison'); }
-    // знамения фракций: Каменный век, Жажда крови, Ночь зверей (в журнал — вместе с полнолунием)
-    if (om.includes('o_stone')) { const t = my().find((x) => !x.kw.stone); if (t) C.give(t, 'stone'); }
-    if (om.includes('o_thirst')) { const t = my().find((x) => !x.kw.leech); if (t) C.give(t, 'leech'); }
-    if (om.includes('o_beasts')) for (const t of my()) t.kw.were = 1;
     if (om.includes('o_hunt') && my().length) { const t = my().reduce((b, x) => (b.atk >= x.atk ? b : x)); const n = sides[s].tier || 1; C.buff(t, n, n); }
   }
-  // Дары игрока (модуль): Щит крайним левым, прибавка всем, Клятва мести
+  // Дары игрока (модуль): Щит крайним левым, прибавка всем
   for (const s of [turn, 1 - turn]) {
     const p = sides[s].perk;
-    if (!p || !(p.sh || p.a || p.h || p.lastL || p.trek) || !C.alive(s).length) continue;
+    if (!p || !(p.sh || p.a || p.h || p.trek) || !C.alive(s).length) continue;
     log.push({ e: 'perk', s });
     // сокровища Похода: Двойник полководца, Меч королей, Кровавая клятва, Венец луны, Гнев небес
     if (p.twin) { const m = C.alive(s)[0]; C.summonFor(s, m, m.id, m.g, 1, false, (t) => { t.atk = m.atk; t.hp = m.hp; t.mhp = m.hp; t.kw = Object.assign({}, m.kw); t.dr = m.dr.slice(); }); }
-    if (p.king) { const [m, x] = C.alive(s); if (x) { C.point(x, m); C.buff(m, x.atk, x.hp); } }
-    if (p.blood) for (const m of C.alive(s)) C.give(m, 'leech');
+    if (p.king) { const [m, x] = C.alive(s); if (x) { C.point(x, m); C.buff(m, x.atk, x.hp, 1); } }
+    if (p.blood) for (const m of C.alive(s)) C.give(m, 'leech', 1);
     if (p.moonA) for (const m of C.alive(s)) m.kw.were = 1;
     if (p.storm) { for (const t of C.alive(1 - s)) C.dmg(null, t, 3 * (sides[s].tier || 1), s); settle(s); }
     C.alive(s).slice(0, p.sh).forEach((m) => C.give(m, 'shield'));
     if (p.a || p.h) for (const m of C.alive(s)) C.buff(m, p.a, p.h);
-    if (p.lastL) for (const m of C.alive(s).filter((x) => !x.kw.last).slice(0, p.lastL)) C.give(m, 'last');
   }
   // реликвии в начале боя: «Цепь побратимов», «Перчатка вора», «Воровской крюк», «Корона полководца»
   if (on.rel) for (const s of [turn, 1 - turn]) {
@@ -703,7 +714,7 @@ function runCombat(sideA, sideB, seed, quiet) {
         C.trig(m);
         log.push({ e: 'zap', f: m.u, s, t: t.u });
         C.setAtk(t, t.atk - x);
-        C.buff(m, x, 0);
+        C.buff(m, x, 0, 1);
       }
     }
     for (const m of C.alive(s)) for (let k = relLv(m, 'r_hook'); k > 0; k--) { const t = r.pick(C.alive(1 - s)); if (t && live(m)) { C.trig(m); C.rob(m, t); } }
@@ -719,15 +730,14 @@ function runCombat(sideA, sideB, seed, quiet) {
     settle(s);
   }
   // боевые свитки: кто получил — читает
+  const reads = (s, m, id) => { C.trig(m); log.push({ e: 'read', u: m.u, id }); SCROLL[id].read(C, s, m); tell(s, 'read', m); settle(s); };
   for (const s of [turn, 1 - turn]) for (const m of B[s].slice()) {
     if (!m.sc) continue;
     for (const id of m.sc) for (let j = 0, k = 1 + sumFlag(s, 'read2'); j < k; j++) {
       if (!live(m) || !C.alive(1 - s).length) break;
-      C.trig(m);
-      log.push({ e: 'read', u: m.u, id });
-      SCROLL[id].read(C, s, m);
-      tell(s, 'read', m);
-      settle(s);
+      reads(s, m, id);
+      // Чтец-эхо: то, что прочёл соседний Маг (у золотого — любой ваш), читает и он
+      if (on.readNear) for (const x of C.alive(s)) if (x !== m && live(x) && flag(x, 'readNear') && (x.g || C.near(x).includes(m)) && C.alive(1 - s).length) reads(s, x, id);
     }
     m.sc = undefined;
   }
@@ -735,11 +745,12 @@ function runCombat(sideA, sideB, seed, quiet) {
   for (const s of [turn, 1 - turn]) for (const m of B[s].slice()) {
     if (!m.fed || !isTribe(m, 'pe')) continue;
     for (let j = 0, k = 1 + (flag(m, 'breath2') ? (m.g ? 2 : 1) : 0); j < k; j++) {
-      const l = r.shuffle(C.alive(1 - s)).slice(0, BREATH_N);
+      const l = r.shuffle(C.alive(1 - s)).slice(0, anyFlag(s, 'breathAll') ? 99 : BREATH_N);
       if (!live(m) || !l.length) break;
       C.trig(m);
       log.push({ e: 'breath', u: m.u, t: l.map((x) => x.u) });
-      for (const t of l) hit(t, breathOf(sides[s].tier), m);
+      for (const t of l) hit(t, breathOf(sides[s].tier) * (goldFlag(s, 'breathAll') ? 2 : 1), m);
+      tell(s, 'breathed', m);
       settle(s);
     }
     m.fed = 0;

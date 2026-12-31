@@ -27,7 +27,9 @@ CARD_LIST.push(
     fx: { friendDie(C, s, m, n, d) { if (m.cnt < (m.g ? 2 : 1) && C.raise(s, d).length) m.cnt++; } }, bv: (x) => 1.5 + 0.9 * x.P.tier },
   { id: 'jp_nekomata', name: 'Раздутый мертвец', tribe: 'jp', tier: 3, atk: 5, hp: 4, text: '<b>Посмертие:</b> поднимает существо с Кладбища, оно получает +{2}/+{2} и Провокацию.',
     fx: { dr(C, s, m, n) { for (const t of C.raise(s, m)) { C.buff(t, 2 * n, 2 * n); C.give(t, 'taunt'); } } }, bv: (x) => 2 + 0.8 * x.P.tier },
-  { id: 'jp_tsukumo', name: 'Груда костей', tribe: 'jp', tier: 3, atk: 2, hp: 2, merge: true, mdr: 'raise', text: '<b>Слияние.</b> <b>Посмертие:</b> поднимает существо с Кладбища.',
+  { id: 'jp_reaper', name: 'Жнец душ', tribe: 'jp', tier: 3, atk: 5, hp: 5, text: 'Враги, которых он убил, попадают на ваше Кладбище.', gtext: 'Враги, которых убили любые ваши существа, попадают на ваше Кладбище.',
+    fx: { foeDie(C, s, m, n, d) { const k = d.killer; if (k && k.s === s && (m.g || k === m)) C.bury(s, d.id); } }, bv: (x) => 1 + 0.9 * Math.min(4, RAISER(x)) },
+  { id: 'jp_tsukumo', name: 'Груда костей', tribe: 'jp', tier: 3, atk: 2, hp: 2, merge: true, mdr: 'raise', text: '<b>Слияние</b> с Нежитью. <b>Посмертие:</b> поднимает существо с Кладбища.',
     fx: { dr(C, s, m) { C.raise(s, m); } }, bv: (x) => 3 + x.P.tier },
   { id: 'jp_raiju', name: 'Банши', tribe: 'jp', tier: 4, atk: 5, hp: 7, text: 'Когда в бою вы призываете другое существо, наносит {4} урона случайному существу противника.',
     fx: { sum(C, s, m, n) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, 4 * n); } } },
@@ -56,8 +58,8 @@ const RAISERS = { jp_zashiki: 1, jp_tengu: 1, jp_nekomata: 1, jp_tsukumo: 1, jp_
 const RAISER = (x) => sum(x.mates, (m) => (RAISERS[m.id] || 0) * (m.g ? 2 : 1) + (m.dr || []).filter((d) => d === 'raise').length);
 
 SPELL_LIST.push(
-  { id: 'sp_cranes', name: 'Подъём мертвецов', tr: 'jp', tier: 2, cost: 2, text: 'Выбранное существо получает «<b>Посмертие:</b> поднимает существо с Кладбища».',
-    tg: () => true, cast(R, t) { R.addDr(t, 'raise'); } },
+  { id: 'sp_cranes', name: 'Подъём мертвецов', tr: 'jp', tier: 2, cost: 2, text: 'Выбранная Нежить получает «<b>Посмертие:</b> поднимает существо с Кладбища».',
+    tg: (P, m) => isTribe(m, 'jp'), tgWhy: 'Нужна Нежить на столе', cast(R, t) { R.addDr(t, 'raise'); } },
   { id: 'sp_parade', name: 'Пляска смерти', tr: 'jp', tier: 5, cost: 3, text: 'Ваша Нежить получает +1/+1 за каждые три существа на вашем Кладбище.',
     can: (P) => (!P.board.some(isTr('jp')) ? 'Нет существ Нежити' : (P.grave || []).length >= 3 ? '' : 'На Кладбище меньше трёх существ'),
     cast(R) { const k = Math.floor((R.P.grave || []).length / 3); for (const t of R.P.board.filter(isTr('jp'))) R.buff(t, k, k); } },

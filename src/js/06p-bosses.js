@@ -10,7 +10,7 @@ const BOSS_LIST = [
   { id: 'b_frost', name: 'Морозная мать', tribe: 'no', atk: 8, hp: 40, text: '<b>В начале боя:</b> замораживает всех врагов — каждый пропускает свою первую атаку.',
     fx: { soc(C, s, m) { for (const t of C.alive(1 - s)) if (!t.stun) C.freeze(m, t); } } },
   { id: 'b_jarl', name: 'Ярл последней битвы', tribe: 'no', atk: 12, hp: 30, text: '<b>В начале боя:</b> все его существа получают Последний удар. Когда погибает его существо, ярл забирает себе его атаку.',
-    fx: { soc(C, s) { for (const t of C.alive(s)) C.give(t, 'last'); }, friendDie(C, s, m, n, d) { C.buff(m, d.atk, 0); } } },
+    fx: { soc(C, s) { for (const t of C.alive(s)) C.give(t, 'last', 1); }, friendDie(C, s, m, n, d) { C.buff(m, d.atk, 0); } } },
   // ---- Нежить ----
   { id: 'b_lich', name: 'Владыка могил', tribe: 'jp', atk: 8, hp: 36, text: 'Когда погибает враг, поднимает его на своей стороне — с половиной атаки и здоровья, без эффектов.',
     fx: { foeDie(C, s, m, n, d) { bossDup(C, s, m, d, 0.5, { full: 1, set: { nofx: 1, und: 1 } }); } } },
@@ -31,7 +31,7 @@ const BOSS_LIST = [
   { id: 'b_mountain', name: 'Сердце горы', tribe: 'cn', atk: 8, hp: 34, kw: ['stone'], text: 'Получив урон, бросает камень в случайного врага: урон — половина своей атаки.',
     fx: { hurt(C, s, m) { const t = C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, half(m.atk)); } } },
   { id: 'b_forge', name: 'Железный король', tribe: 'cn', atk: 10, hp: 32, text: '<b>В начале боя:</b> остальные его существа получают Каменную кожу и Провокацию. Когда погибает его существо, король получает Щит.',
-    fx: { soc(C, s, m) { for (const t of C.alive(s)) if (t !== m) { C.give(t, 'stone'); C.give(t, 'taunt'); } }, friendDie(C, s, m) { C.give(m, 'shield'); } } },
+    fx: { soc(C, s, m) { for (const t of C.alive(s)) if (t !== m) { C.give(t, 'stone', 1); C.give(t, 'taunt'); } }, friendDie(C, s, m) { C.give(m, 'shield'); } } },
   // ---- Гильдия ----
   { id: 'b_tax', name: 'Барон-мытарь', tribe: 'me', atk: 8, hp: 32, text: '<b>В начале боя:</b> забирает себе половину атаки и здоровья самого сильного врага.',
     fx: { soc(C, s, m) { const t = C.top(1 - s, (x) => x.atk + x.hp); if (!t) return; const a = Math.floor(t.atk / 2), h = Math.floor(t.hp / 2); C.point(m, t); C.buff(t, -a, -h); t.mhp = Math.max(1, t.mhp - h); C.buff(m, a, h); } } },
@@ -43,9 +43,9 @@ const BOSS_LIST = [
     fx: { dr(C, s, m) { const g = m.once || 0; if (g < 2) C.summonFor(s, m, 'b_twin', 0, 2, false, (t) => { t.atk = half(m.atk); t.hp = half(m.mhp); t.mhp = t.hp; t.once = g + 1; }); } } },
   // ---- Оборотни ----
   { id: 'b_wolf', name: 'Праматерь стаи', tribe: 'in', atk: 10, hp: 30, kw: ['were'], text: 'Обратившись, обращает в зверей и всех своих существ — даже тех, у кого нет Обращения.',
-    fx: { turned(C, s, m, n, t) { if (t !== m) return; for (const x of C.alive(s)) { C.give(x, 'were'); C.turn(x); } } } },
+    fx: { turned(C, s, m, n, t) { if (t !== m) return; for (const x of C.alive(s)) { C.give(x, 'were', 1); C.turn(x); } } } },
   { id: 'b_moon', name: 'Луноликий', tribe: 'in', atk: 10, hp: 34, text: '<b>В начале боя:</b> обращает в зверей всех на поле — и своих, и врагов.',
-    fx: { soc(C) { for (const s of [0, 1]) for (const x of C.alive(s)) { C.give(x, 'were'); C.turn(x); } } } },
+    fx: { soc(C) { for (const s of [0, 1]) for (const x of C.alive(s)) { C.give(x, 'were', 1); C.turn(x); } } } },
   // ---- Разбойники ----
   { id: 'b_shadow', name: 'Король-невидимка', tribe: 'rb', atk: 12, hp: 28, kw: ['stealth'], text: 'После каждой своей атаки снова уходит в Скрытность.',
     fx: { afterAtt(C, s, m) { C.give(m, 'stealth'); } } },

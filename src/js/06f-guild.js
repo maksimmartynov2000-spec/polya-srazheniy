@@ -40,7 +40,8 @@ const SETS = [
   { id: 'guard', name: 'Комплект стража', items: ['it_amulet', 'it_spiked'], text: 'потеряв Щит, раз за бой получает новый' },
   { id: 'toll', name: 'Комплект сборщика', items: ['it_hammer', 'it_purse'], text: 'за каждого убитого врага — 1 золотой в следующем ходу' },
 ];
-const setsMask = (m) => { if (!m.eq || m.eq.length < 2) return 0; let k = 0; SETS.forEach((x, i) => { if (x.items.every((id) => m.eq.some((e) => e.id === id))) k |= 1 << i; }); return k; };
+// комплекты собирает только Гильдия, а вещи носят все (решение владельца от 31.12.2026)
+const setsMask = (m) => { if (!m.eq || m.eq.length < 2 || !isTribe(m, 'me')) return 0; let k = 0; SETS.forEach((x, i) => { if (x.items.every((id) => m.eq.some((e) => e.id === id))) k |= 1 << i; }); return k; };
 const setsOf = (m) => { const k = setsMask(m); return SETS.filter((x, i) => k & (1 << i)); };
 
 CARD_LIST.push(
@@ -62,6 +63,8 @@ CARD_LIST.push(
     fx: { equip(R, m, n, t) { if (t === m) R.buff(m, 3 * n, 3 * n); } } },
   { id: 'mg_appraiser', name: 'Оценщик', tribe: 'me', tier: 3, atk: 3, hp: 5, text: '<b>В конце хода:</b> ваше существо с наибольшим числом вещей получает +{1}/+{1} за каждую вещь на нём.',
     fx: { eot(R, m, n) { const t = R.P.board.reduce((b, x) => (eqN(x) > eqN(b) ? x : b), R.P.board[0]); if (t && eqN(t)) R.buff(t, eqN(t) * n, eqN(t) * n); } } },
+  { id: 'mg_ragman', name: 'Старьёвщик', tribe: 'me', tier: 3, atk: 4, hp: 5, text: 'Когда вы продаёте существо с вещами, они возвращаются в вашу руку.', gtext: 'Когда вы продаёте существо с вещами, они возвращаются в вашу руку, и к ним — ещё одна случайная.',
+    fx: { sacr(R, m, n, t) { if (m.again || !R.P.selling || !(t.eq || []).length) return; for (const e of t.eq) for (let j = e.lv ? 2 : 1; j > 0; j--) R.forge(e.id); if (m.g) { R.forgeRand(); m.again = 1; } } }, bv: (x) => 1 + 0.8 * Math.min(4, sum(x.mates, eqN)) },
   { id: 'mg_quarter', name: 'Интендант', tribe: 'me', tier: 4, atk: 3, hp: 4, text: '<b>В начале боя:</b> ваши существа с вещами получают +{1}/+{1} за каждую вещь на них.',
     fx: { soc(C, s, m, n) { const l = C.alive(s).filter((x) => eqN(x)); if (!l.length) return; C.trig(m); for (const t of l) C.buff(t, eqN(t) * n, eqN(t) * n); } } },
   { id: 'mg_dealer', name: 'Продавец доспехов', tribe: 'me', tier: 4, atk: 5, hp: 7, text: 'Когда вы надеваете вещь, вы получаете 1 золотой.',

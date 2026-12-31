@@ -198,7 +198,8 @@ function trekZ(G) {
   const once = (l) => { const x = r.pick(l.filter((y) => !used.includes(y))) || r.pick(l); used.push(x); return x; };
   return {
     r, k: 1 + Math.floor(G.round / 3),
-    item: () => once(ITEM_RAND), scroll: () => once(SCROLL_LIST.filter((x) => x.tier <= Math.max(2, P.tier)).map((x) => x.id)),
+    item: () => once(ITEM_RAND), // свитки читают только Маги: нет ни одного — вместо свитка заклинание
+    scroll: () => once(P.board.concat(P.hand).some((m) => !m.sp && isTribe(m, 'ce')) ? SCROLL_LIST.filter((x) => x.tier <= Math.max(2, P.tier)).map((x) => x.id) : spellPool(G, P).map((x) => x.id)),
     spell: () => once(spellPool(G, P).map((x) => x.id)),
     unit(dt, tribe) {
       const t = Math.max(1, Math.min(6, P.tier + (dt || 0))), f = (x) => (id) => G.pool[id] > 0 && CARD[id].tier === x && (!tribe || cardIs(CARD[id], tribe));
@@ -206,7 +207,7 @@ function trekZ(G) {
       return once(POOL_IDS.filter((id) => CARD[id].tier === t && G.pool[id] > 0));
     },
     perk: (lv) => once(perkPool(G, P, lv).filter((p) => !TREK_NOPERK.includes(p.id)).map((p) => p.id)),
-    relic: () => once(RELIC_LIST.filter((x) => (!x.ok || x.ok(G, P)) && (!x.tr || G.tribes.includes(x.tr))).map((x) => x.id)),
+    relic: () => once(RELIC_LIST.filter((x) => relicOk(G, P, x) && (!x.tr || G.tribes.includes(x.tr))).map((x) => x.id)),
   };
 }
 // в Походе эти Дары не нужны: 7-й уровень там открывается и так — с 10-го хода
@@ -250,7 +251,7 @@ function trekGive(G, x) {
     case 'relic': (P.relq = P.relq || []).push({ id: x.id, lv: x.lv || 1 }); break;
     case 'gild': { const m = strongest(P.board.filter((y) => !y.g && inPool(y.id))) || strongest(P.hand.filter((y) => !y.g && inPool(y.id))); if (m) gild(G, P, m); else G.trek.coins += 5; break; }
     case 'copy': { const m = big(); if (m) oweCard(G, P, snap(m), 1); else G.trek.coins += 5; break; }
-    case 'kw': { const m = P.board.find((y) => !y.kw[x.kw]); if (m) m.kw[x.kw] = 1; else G.trek.coins += 5; break; }
+    case 'kw': { const m = P.board.find((y) => !y.kw[x.kw] && kwOk(y, x.kw)); if (m) m.kw[x.kw] = 1; else G.trek.coins += 5; break; }
     case 'tier': if (P.tier < 6) { P.tier++; P.upDisc = 0; } else P.bank = (P.bank || 0) + 8; break;
     case 'disc': P.upDisc += x.n; break;
     default: break;
@@ -260,7 +261,7 @@ function trekGive(G, x) {
 function giftWhy(P, x) {
   if (x.k === 'gild' && !P.board.concat(P.hand).some((m) => !m.sp && !m.g && inPool(m.id))) return 'обычных существ нет — вместо этого 5 трофеев';
   if (x.k === 'copy' && !P.board.concat(P.hand).some((m) => !m.sp)) return 'существ нет — вместо этого 5 трофеев';
-  if (x.k === 'kw' && !P.board.some((m) => !m.kw[x.kw])) return 'дать некому — вместо этого 5 трофеев';
+  if (x.k === 'kw' && !P.board.some((m) => !m.kw[x.kw] && kwOk(m, x.kw))) return `дать некому${KW_TR[x.kw] ? ` — это умеют только существа ${TRIBES[KW_TR[x.kw]].of}` : ''}, вместо этого 5 трофеев`;
   if (x.k === 'tier' && P.tier >= 6) return 'таверна уже 6-го уровня — вместо этого 8 золотых';
   if ((x.k === 'all' || x.k === 'lead') && !P.board.length) return 'на столе никого нет';
   return '';

@@ -18,8 +18,8 @@ CARD_LIST.push(
     fx: { play(R, m) { const t = R.left(m); if (t && R.sacrifice(t)) { R.castRandom(); R.castRandom(); } } } },
   { id: 'dd_bloodwitch', name: 'Кровавая ведьма', tribe: 'va', tribe2: 'az', tier: 3, atk: 3, hp: 5, text: 'После вашей жертвы ваш герой восстанавливает {1} здоровье.', gtext: 'После вашей жертвы ваш герой восстанавливает 2 здоровья.',
     fx: { sacr(R, m, n) { R.heal(n); } } },
-  { id: 'dd_minewitch', name: 'Рудничная ведьма', tribe: 'cn', tribe2: 'az', tier: 3, atk: 3, hp: 5, kw: ['stone'], text: '<b>Жертва:</b> два случайных ваших существа без Каменной кожи получают её.',
-    fx: { gone(R, m) { for (const t of someOf(R, R.others(m, noStone), 2)) R.give(t, 'stone'); } } },
+  { id: 'dd_minewitch', name: 'Рудничная ведьма', tribe: 'cn', tribe2: 'az', tier: 3, atk: 3, hp: 5, kw: ['stone'], text: '<b>Жертва:</b> ваши Гномы получают +{1}/+{2}.',
+    fx: { gone(R, m, n) { for (const t of R.others(m, isTr('cn'))) R.buff(t, n, 2 * n); } } },
   { id: 'dd_wolfwitch', name: 'Ведьма-волчица', tribe: 'in', tribe2: 'az', tier: 3, atk: 3, hp: 4, kw: ['were'], text: 'После вашей жертвы получает +{1}/+{1}.',
     fx: { sacr(R, m, n) { R.buff(m, n, n); } } },
   // Маги
@@ -35,8 +35,8 @@ CARD_LIST.push(
   { id: 'dd_stonedrake', name: 'Каменный дракон', tribe: 'pe', tribe2: 'cn', tier: 5, atk: 5, hp: 8, kw: ['stone'], text: '<b>В конце хода:</b> поглощает случайное существо из витрины.',
     fx: { eot(R, m) { R.consume(m); } } },
   // Гильдия
-  { id: 'dd_silver', name: 'Кровавый ювелир', tribe: 'me', tribe2: 'va', tier: 5, atk: 6, hp: 7, text: '<b>В начале боя:</b> ваши существа с вещами получают Вампиризм.', gtext: '<b>В начале боя:</b> ваши существа с вещами получают Вампиризм и Щит.',
-    fx: { soc(C, s, m) { const l = C.alive(s).filter((x) => eqN(x) && (noLeech(x) || (m.g && !x.kw.shield))); if (!l.length) return; C.trig(m); for (const t of l) { if (noLeech(t)) C.give(t, 'leech'); if (m.g && !t.kw.shield) C.give(t, 'shield'); } } }, bv: (x) => 5 * x.mates.filter((y) => eqN(y) && noLeech(y)).length },
+  { id: 'dd_silver', name: 'Кровавый ювелир', tribe: 'me', tribe2: 'va', tier: 5, atk: 6, hp: 7, text: 'Когда вы надеваете вещь на Вампира, он получает Вампиризм и ещё +{3}/+{3}.',
+    fx: { equip(R, m, n, t) { if (!isTribe(t, 'va')) return; R.give(t, 'leech'); R.buff(t, 3 * n, 3 * n); } }, bv: (x) => 0.7 * x.k * Math.min(5, x.left) * Math.min(3, 1 + x.tr('va')) * 0.6 },
   { id: 'dd_forgedrake', name: 'Дракон-кузнец', tribe: 'me', tribe2: 'pe', tier: 4, atk: 5, hp: 6, text: 'Когда ваше существо что-то поглотило, куёт случайную вещь.', gtext: 'Когда ваше существо что-то поглотило, куёт две случайные вещи.',
     fx: { ate(R, m, n) { for (let i = 0; i < n; i++) R.forgeRand(); } }, bv: (x) => Math.min(6, x.left) * (x.tr('pe') ? 1 : 0.2) },
   { id: 'dd_fence', name: 'Беглый подмастерье', tribe: 'me', tribe2: 'rb', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> куёт Плащ (Скрытность, +1/+1, удар из Скрытности — вдвое сильнее).',

@@ -2,13 +2,15 @@
 // Погибая, бьёт того, кто его убил, своей атакой; обработчик struck — «ваше существо нанесло Последний удар».
 // Убил им врага — попадает в Вальгаллу (valhalla в 10-combat): стол опустел — все из неё возвращаются с 1 здоровьем и сразу атакуют.
 // Признаки: valhBuff — вернувшиеся крепче, valhAll — туда попадает каждый, кто нанёс Последний удар, last2 — его удар бьёт ещё раз, lastX — у всех ваших ещё раз, lastAll — достаётся всем, fallen, lastStand.
-BREW.no = { s: 'Последний удар', kw: 'last' };
-const noLast = (x) => !x.kw.last;
+// valhX — Вальгалла откроется ещё раз, а вернувшиеся снова умеют бить напоследок.
+BREW.no = { s: '+1 к атаке за уровень таверны', run(R, t) { R.buff(t, R.P.tier, 0); } };
+// дать механику фракции t случайному своему из списка l, у кого её нет, а если она есть у всех — числа (a/h) любому из них
+const giveOr = (R, l, k, a, h) => { const t = R.rand(l.filter((x) => !x.kw[k])); if (t) R.give(t, k); else if (l.length) R.buff(R.rand(l), a, h); };
 
 CARD_LIST.push(
   { id: 'nv_viking', name: 'Юный налётчик', tribe: 'no', tier: 1, atk: 3, hp: 2, kw: ['last'], gkw: ['shield'], text: '' },
-  { id: 'nv_raven', name: 'Ворон войны', tribe: 'no', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> другое случайное ваше существо без Последнего удара получает его.',
-    fx: { play(R, m) { R.give(R.rand(R.others(m, noLast)), 'last'); } } },
+  { id: 'nv_raven', name: 'Ворон войны', tribe: 'no', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> другой случайный ваш Северянин без Последнего удара получает его, а если он есть у всех — +{2}/+{1}.',
+    fx: { play(R, m, n) { giveOr(R, R.others(m, isTr('no')), 'last', 2 * n, n); } } },
   { id: 'nv_dog', name: 'Ездовой пёс', tribe: 'no', tier: 1, atk: 2, hp: 3, text: 'Когда другое ваше существо наносит Последний удар, этот пёс навсегда получает +{1}/+{1}.',
     fx: { struck(C, s, m, n) { C.perm(m, n, n); } } },
   { id: 'nv_maid', name: 'Дева щита', tribe: 'no', tier: 2, atk: 2, hp: 5, kw: ['taunt', 'last'], gkw: ['shield'], text: '' },
@@ -16,8 +18,8 @@ CARD_LIST.push(
     fx: { soc(C, s, m, n) { const k = C.alive(s).filter((x) => x.kw.last).length, t = C.rand(C.alive(1 - s)); if (k && t) C.dmg(m, t, k * n); } } },
   { id: 'nv_mourner', name: 'Плакальщица', tribe: 'no', tier: 2, atk: 2, hp: 5, text: 'Когда ваше существо наносит Последний удар, ваши существа получают +{2} к атаке до конца боя.',
     fx: { struck(C, s, m, n) { for (const x of C.alive(s)) C.buff(x, 2 * n, 0); } } },
-  { id: 'nv_jarl', name: 'Северный ярл', tribe: 'no', tier: 3, atk: 3, hp: 4, kw: ['last'], text: '<b>Клич:</b> соседние существа получают Последний удар.', gtext: '<b>Клич:</b> все ваши существа получают Последний удар.',
-    fx: { play(R, m) { for (const t of m.g ? R.others(m) : R.neighbors(m)) if (!t.kw.last) R.give(t, 'last'); } } },
+  { id: 'nv_jarl', name: 'Северный ярл', tribe: 'no', tier: 3, atk: 3, hp: 4, kw: ['last'], text: '<b>Клич:</b> соседние Северяне получают Последний удар и +1/+1.', gtext: '<b>Клич:</b> все ваши Северяне получают Последний удар и дважды +1/+1.',
+    fx: { play(R, m) { for (const t of (m.g ? R.others(m) : R.neighbors(m)).filter(isTr('no'))) { R.give(t, 'last'); R.buff(t, 1, 1); } } } },
   { id: 'nv_berserk', name: 'Берсерк', tribe: 'no', tier: 3, atk: 5, hp: 7, kw: ['last'], text: 'Получив урон и выжив, получает +{3} к атаке до конца боя.',
     fx: { hurt(C, s, m, n) { C.buff(m, 3 * n, 0); } } },
   { id: 'nv_smith', name: 'Кузнец секир', tribe: 'no', tier: 3, atk: 3, hp: 5, text: '<b>В конце хода:</b> ваши существа с Последним ударом получают +{1} к атаке.',
@@ -29,8 +31,9 @@ CARD_LIST.push(
   { id: 'nv_oath', name: 'Хранительница клятв', tribe: 'no', tier: 5, atk: 5, hp: 7, lastX: 1, text: 'Последний удар ваших существ бьёт ещё раз.', gtext: 'Последний удар ваших существ бьёт ещё 2 раза.' },
   { id: 'nv_chief', name: 'Вождь клана', tribe: 'no', tier: 5, atk: 8, hp: 8, kw: ['last'], valhAll: 1, text: 'В Вальгаллу попадают все ваши существа, которые нанесли Последний удар, — даже если никого не убили.', gtext: 'В Вальгаллу попадают все ваши существа, которые нанесли Последний удар, — даже если никого не убили. Вернувшиеся оттуда получают Щит.', bv: (x) => 1.5 * Math.min(5, x.kw('last')) },
   { id: 'nv_giant', name: 'Исполин вьюги', tribe: 'no', tier: 6, atk: 5, hp: 9, kw: ['taunt', 'last'], lastAll: 1, text: 'Его Последний удар достаётся всем существам противника.', gtext: 'Его Последний удар достаётся всем существам противника — дважды.' },
-  { id: 'nv_queen', name: 'Королева севера', tribe: 'no', tier: 6, atk: 5, hp: 8, text: '<b>В начале боя:</b> ваши существа получают Последний удар, а у кого он уже есть — +{2} к атаке.',
-    fx: { soc(C, s, m, n) { for (const x of C.alive(s)) if (x.kw.last) C.buff(x, 2 * n, 0); else C.give(x, 'last'); } } },
+  { id: 'nv_valkyrie', name: 'Валькирия', tribe: 'no', tier: 6, atk: 7, hp: 8, valhX: 1, text: 'Вальгалла открывается за бой ещё раз, а вернувшиеся из неё снова умеют наносить Последний удар.', gtext: 'Вальгалла открывается за бой ещё два раза, а вернувшиеся из неё снова умеют наносить Последний удар.', bv: (x) => 2.4 * x.k * Math.min(5, x.kw('last')) },
+  { id: 'nv_queen', name: 'Королева севера', tribe: 'no', tier: 6, atk: 5, hp: 8, text: '<b>В начале боя:</b> ваши Северяне получают Последний удар, а у кого он уже есть — +{4} к атаке.',
+    fx: { soc(C, s, m, n) { for (const x of C.alive(s).filter(isTr('no'))) if (x.kw.last) C.buff(x, 4 * n, 0); else C.give(x, 'last'); } } },
   { id: 'no_fallenchief', name: 'Вождь павших', tribe: 'no', tier: 7, atk: 8, hp: 10, text: 'Каждый раз, когда ваше существо погибает в бою, оно навсегда получает +{2}/+{2} (прибавка — после боя).', fallen: 2 },
   { id: 'no_last', name: 'Последний берсерк', tribe: 'no', tier: 7, atk: 8, hp: 8, text: 'Когда он остаётся у вас один на столе, получает +{8}/+{8} и Ярость (раз за бой).', lastStand: 8 },
   { id: 'tk_shade', name: 'Тень', tribe: 'no', tier: 1, atk: 1, hp: 1, token: true, text: '' },
@@ -38,8 +41,8 @@ CARD_LIST.push(
 );
 
 SPELL_LIST.push(
-  { id: 'sp_rune', name: 'Руна мести', tr: 'no', tier: 2, cost: 1, text: 'Выбранное существо получает <b>Последний удар</b> и +1/+1.',
-    tg: () => true, cast(R, t) { if (!t.kw.last) R.give(t, 'last'); R.buff(t, 1, 1); } },
+  { id: 'sp_rune', name: 'Руна мести', tr: 'no', tier: 2, cost: 1, text: 'Выбранный Северянин получает <b>Последний удар</b> и +2/+1.',
+    tg: (P, m) => isTribe(m, 'no'), tgWhy: 'Нужен Северянин на столе', cast(R, t) { if (!t.kw.last) R.give(t, 'last'); R.buff(t, 2, 1); } },
   { id: 'sp_valhalla', name: 'Рог ярла', tr: 'no', tier: 4, cost: 3, text: 'Ваши существа с <b>Последним ударом</b> получают +2/+2.',
     can: (P) => (P.board.some((m) => m.kw.last) ? '' : 'Нет существ с Последним ударом'), cast(R) { for (const t of R.P.board) if (t.kw.last) R.buff(t, 2, 2); } },
 );
