@@ -350,8 +350,8 @@ async function wholeGame() {
     ok(Math.abs(w1 - w0) < 2 && Math.abs(moved - Math.round(b2.x)) < 2, `перетаскивание: стол не сжимается и не сдвигается (${Math.round(w0)} → ${Math.round(w1)} px)`);
     ok(await page.evaluate((u) => App.view.me.board[2] && App.view.me.board[2].u === u, hu), 'из руки между вторым и третьим — встало третьим');
   }
-  // Слияние: Призрак-хранитель из руки — на середину существа на столе
-  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = ['dw_miner', 'dw_brewer'].map((id) => mkMinion(G, id, 0)); P.hand = [mkMinion(G, 'jp_tsukumo', 0)]; App.update(); });
+  // Слияние (только со своей фракцией): Груда костей из руки — на середину существа на столе
+  await page.evaluate(() => { const G = App.ctrl.G, P = G.players[0]; P.board = ['dw_miner', 'jp_raiju'].map((id) => mkMinion(G, id, 0)); P.hand = [mkMinion(G, 'jp_tsukumo', 0)]; App.update(); });
   await sleep(600);
   {
     const [x0, y0] = await center('#zHand .card');
@@ -363,7 +363,7 @@ async function wholeGame() {
     await shot(page, 'flow-merge');
     await page.mouse.up();
     await sleep(250);
-    const r = await page.evaluate(() => { const me = App.view.me; return { n: me.board.length, h: me.hand.length, atk: me.board[1].atk, mg: (me.board[1].mg || []).length, want: CARD.dw_brewer.atk + CARD.jp_tsukumo.atk }; });
+    const r = await page.evaluate(() => { const me = App.view.me; return { n: me.board.length, h: me.hand.length, atk: me.board[1].atk, mg: (me.board[1].mg || []).length, want: CARD.jp_raiju.atk + CARD.jp_tsukumo.atk }; });
     ok(lit && r.n === 2 && r.h === 0 && r.atk === r.want && r.mg === 1, `Слияние перетаскиванием: цель подсвечена, существо слито, место не занято (${JSON.stringify(r)})`);
   }
   // заклинание: из витрины на стол — сработало, золото списано
@@ -676,7 +676,7 @@ async function rating() {
     await page.click(HERO_BTN);
     await until(page, () => App.screen === 'game');
     ok(await page.evaluate(() => App.ctrl.G.rated && App.view.players.filter((p) => p.rating != null).length === 8), `${nm}: рейтинговая партия, у всех рейтинг`);
-    ok(await page.evaluate(() => { const r = App.view.players.slice(1).map((p) => p.rating); return r.filter((x) => Math.abs(x - 1000) <= 150).length >= 5; }), `${nm}: соперники рядом с 1000`);
+    ok(await page.evaluate(() => { const r = App.view.players.slice(1).map((p) => p.rating); return r.filter((x) => Math.abs(x - 1070) <= 150).length >= 5; }), `${nm}: соперники рядом с 1070: рейтинг и сдвиг`);
     // доиграть за вас ботом и показать итог
     await page.evaluate(() => { const G = App.ctrl.G; G.players[0].bot = 3; finishGame(G); G.players[0].bot = 0; store.set('seen', { [App.ctrl.gid]: 999 }); App.ctrl.save(); App.update(); });
     ok(await until(page, () => App.screen === 'end' && !!document.querySelector('.rres'), null, 6000), `${nm}: итог — новый рейтинг и изменение`);
@@ -696,7 +696,7 @@ async function rating() {
     ok(await page.evaluate(() => { const s = store.get('rating', {}); return s.n === 2 && s.hist[1].place === 8 && s.hist[1].d < 0; }), `${nm}: брошенная партия — 8-е место, рейтинг ниже`);
     await page.evaluate(() => { App.ctrl.leave(); showRating(showMenu); });
     await until(page, () => App.screen === 'rating');
-    ok(await page.evaluate(() => document.querySelectorAll('.rtab .rt').length === 49 && !!document.querySelector('.rchart') && document.querySelectorAll('.rhist .rh').length === 2), `${nm}: экран «Рейтинг» — график, история, таблица из 49`);
+    ok(await page.evaluate(() => document.querySelectorAll('.rtab .rt').length === 101 && !!document.querySelector('.rchart') && document.querySelectorAll('.rhist .rh').length === 2), `${nm}: экран «Рейтинг» — график, история, таблица из 101`);
     await layout(page, `${nm}: экран «Рейтинг»`);
     await shot(page, `${nm}-rate-screen`);
     ok(!errs.length, `${nm}: без ошибок JS ${errs.slice(0, 2).join(' / ')}`);
@@ -1791,7 +1791,7 @@ async function daily() {
     await until(page, () => App.screen === 'heroes');
     await page.click(HERO_BTN);
     await until(page, () => App.screen === 'game');
-    await page.evaluate(() => { App.ctrl.leave(); showMenu(); });
+    await page.evaluate(() => { closeSheet(); App.ctrl.leave(); showMenu(); }); // в испытании со знамением его окно уже открыто
     ok(await page.evaluate(() => /ход 1/.test(document.querySelector('#mDay').textContent) && /испытание дня/.test(document.querySelector('#mCont').textContent)), `${L}: в меню — «Продолжить испытание дня»`);
     await page.click('#mDay'); await page.click('#dyGo');
     await until(page, () => App.screen === 'game');
