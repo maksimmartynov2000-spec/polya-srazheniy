@@ -55,6 +55,7 @@ function showFight(v) {
     b.setAttribute('aria-label', 'Скорость боя: ×' + SET.speed);
   };
   $('#fSkip').onclick = () => { if (FX) FX.skip = true; };
+  fxLayer().replaceChildren(); // улучшили таверну и сразу в бой: эффекты таверны не остаются поверх боя
   App.fightBusy = true;
   // название арены — когда портреты героев уже разошлись
   if (f.round === 1) setTimeout(() => { if (!$('#fight') || !FX || FX.skip) return; const a = fxFloat(innerWidth / 2, innerHeight / 2, 'Арена: ' + ar.name, 'hero', 2400); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }, RM() ? 0 : 1250);

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-31·b5896444">
+<meta name="app-build" content="2026-12-31·16c81931">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -849,7 +849,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 #fxl > .dustline { height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 205, .85), transparent); }
 #fxl > .raysfx { border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--c) 62%, transparent) 0 9deg, transparent 9deg 30deg); -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 96%); mask: radial-gradient(closest-side, #000 15%, transparent 96%); }
 #fxl > .sweep { overflow: hidden; }
-#fxl > .sweep > i { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 224, 140, .34) 45%, rgba(255, 246, 214, .5) 52%, transparent); }
+#fxl > .sweep > i { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255, 224, 140, .34) 45%, rgba(255, 246, 214, .5) 52%, transparent); }
 #fxl > .tierup .stars { font-size: 26px; letter-spacing: 4px; color: #FFD66B; text-shadow: 0 0 10px rgba(255, 210, 90, .9); }
 /* заморозка: по витрине проходит иней */
 .zone.shop.freezing::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; background: linear-gradient(100deg, transparent 30%, rgba(200, 235, 255, .75) 48%, rgba(255, 255, 255, .9) 50%, rgba(200, 235, 255, .75) 52%, transparent 70%); background-size: 260% 100%; animation: frost .85s ease-out forwards; }
@@ -10714,7 +10714,7 @@ function fxTierUp(tier, rm) {
   g.style.width = t.width + 'px'; g.style.height = t.height + 'px';
   const l = document.createElement('i');
   g.appendChild(l);
-  l.animate([{ transform: 'translateX(-60%)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { transform: 'translateX(220%)', opacity: 0 }], { duration: 900, delay: 120, easing: 'ease-in-out', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
+  l.animate([{ transform: 'translateX(-90%) skewX(-10deg)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { transform: 'translateX(240%) skewX(-10deg)', opacity: 0 }], { duration: 900, delay: 120, easing: 'ease-in-out', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
   $$('#zShop .card').forEach((el, i) => el.animate([{ translate: '0 0' }, { translate: '0 -9px', offset: 0.4 }, { translate: '0 0' }], { duration: 340, delay: 180 + i * 70, easing: 'ease-out' }));
 }
 
@@ -12291,6 +12291,7 @@ function showFight(v) {
     b.setAttribute('aria-label', 'Скорость боя: ×' + SET.speed);
   };
   $('#fSkip').onclick = () => { if (FX) FX.skip = true; };
+  fxLayer().replaceChildren(); // улучшили таверну и сразу в бой: эффекты таверны не остаются поверх боя
   App.fightBusy = true;
   // название арены — когда портреты героев уже разошлись
   if (f.round === 1) setTimeout(() => { if (!$('#fight') || !FX || FX.skip) return; const a = fxFloat(innerWidth / 2, innerHeight / 2, 'Арена: ' + ar.name, 'hero', 2400); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }, RM() ? 0 : 1250);

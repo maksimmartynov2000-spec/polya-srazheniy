@@ -823,7 +823,7 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 #fxl > .dustline { height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 205, .85), transparent); }
 #fxl > .raysfx { border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--c) 62%, transparent) 0 9deg, transparent 9deg 30deg); -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 96%); mask: radial-gradient(closest-side, #000 15%, transparent 96%); }
 #fxl > .sweep { overflow: hidden; }
-#fxl > .sweep > i { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 224, 140, .34) 45%, rgba(255, 246, 214, .5) 52%, transparent); }
+#fxl > .sweep > i { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255, 224, 140, .34) 45%, rgba(255, 246, 214, .5) 52%, transparent); }
 #fxl > .tierup .stars { font-size: 26px; letter-spacing: 4px; color: #FFD66B; text-shadow: 0 0 10px rgba(255, 210, 90, .9); }
 /* заморозка: по витрине проходит иней */
 .zone.shop.freezing::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; background: linear-gradient(100deg, transparent 30%, rgba(200, 235, 255, .75) 48%, rgba(255, 255, 255, .9) 50%, rgba(200, 235, 255, .75) 52%, transparent 70%); background-size: 260% 100%; animation: frost .85s ease-out forwards; }

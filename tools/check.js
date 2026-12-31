@@ -1658,7 +1658,7 @@ async function anim() {
       const f = () => { const l = document.querySelector('#fxl'); if (l) { MAXFX = Math.max(MAXFX, l.children.length); const t = [...l.children].find((e) => /^Арена:/.test(e.textContent)); if (t && l.querySelector('.clash')) OVER = 1; } if (!window.STOP) requestAnimationFrame(f); }; f();
       App.ctrl.act({ t: 'ready' });
     }, speed);
-    await until(page, () => App.screen === 'fight', null, 15000); await sleep(500); if (!rm) await shot(page, `anim-clash-${w}x${h}`);
+    await until(page, () => App.screen === 'fight', null, 15000); await sleep(500); ok(await page.evaluate(() => !document.querySelector('#fxl .tierup, #fxl .sweep')), `${nm}: улучшили таверну и сразу в бой — надпись таверны не висит поверх боя`); if (!rm) await shot(page, `anim-clash-${w}x${h}`);
     ok(await until(page, () => !!document.querySelector('.result'), null, 70000), `${nm}: бой показан до конца`); await sleep(700); await shot(page, `anim-win-${w}x${h}${rm ? '-rm' : ''}`);
     const r = await page.evaluate(() => { STOP = 1; return { s: SEEN, over: OVER, mx: MAXFX, win: !!document.querySelector('.result.win'), sc: document.documentElement.scrollWidth - innerWidth }; });
     if (rm) ok(!r.s.clash && !r.s.slash && !r.s.confet && !r.s.wrays && !r.s.blood && !r.s.chip && !r.s.flame && !r.s.ghostc, `${nm}: без столкновения, следов, конфетти и лучей`);

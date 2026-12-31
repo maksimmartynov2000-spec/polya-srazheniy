@@ -304,7 +304,7 @@ function fxTierUp(tier, rm) {
   g.style.width = t.width + 'px'; g.style.height = t.height + 'px';
   const l = document.createElement('i');
   g.appendChild(l);
-  l.animate([{ transform: 'translateX(-60%)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { transform: 'translateX(220%)', opacity: 0 }], { duration: 900, delay: 120, easing: 'ease-in-out', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
+  l.animate([{ transform: 'translateX(-90%) skewX(-10deg)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { transform: 'translateX(240%) skewX(-10deg)', opacity: 0 }], { duration: 900, delay: 120, easing: 'ease-in-out', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
   $$('#zShop .card').forEach((el, i) => el.animate([{ translate: '0 0' }, { translate: '0 -9px', offset: 0.4 }, { translate: '0 0' }], { duration: 340, delay: 180 + i * 70, easing: 'ease-out' }));
 }
 
