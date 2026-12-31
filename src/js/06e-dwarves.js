@@ -18,7 +18,7 @@ CARD_LIST.push(
   { id: 'dw_runemaster', name: 'Мастер рун', tribe: 'cn', tier: 3, atk: 4, hp: 6, text: '<b>Клич:</b> два других случайных ваших Гнома получают Каменную кожу, а у кого она уже есть — +{2}/+{2}.',
     fx: { play(R, m, n) { for (const t of someOf(R, R.others(m, isTr('cn')), 2)) if (t.kw.stone) R.buff(t, 2 * n, 2 * n); else R.give(t, 'stone'); } } },
   { id: 'dw_wall', name: 'Живая стена', tribe: 'cn', tier: 3, atk: 3, hp: 9, kw: ['stone', 'taunt'], recShare: 1, text: 'Сколько Отдачи копит, столько же копят и соседние существа.', gtext: 'Сколько Отдачи копит, столько же копят и все ваши существа.', bv: (x) => 1.2 * Math.min(2, x.mates.length) + 0.4 * x.P.tier },
-  { id: 'dw_hardened', name: 'Бывалый гном', tribe: 'cn', tier: 3, atk: 4, hp: 5, kw: ['stone'], text: 'Получив урон и выжив, навсегда получает +{1}/+{1}.',
+  { id: 'dw_hardened', name: 'Бывалый гном', tribe: 'cn', tier: 3, atk: 3, hp: 5, kw: ['stone'], text: 'Получив урон и выжив, навсегда получает +{1}/+{1}.',
     fx: { hurt(C, s, m, n) { C.perm(m, n, n); } } },
   { id: 'dw_forge', name: 'Хранитель горна', tribe: 'cn', tier: 4, atk: 5, hp: 9, text: '<b>В конце хода:</b> два случайных ваших существа с Каменной кожей получают +{2}/+{2}.',
     fx: { eot(R, m, n) { for (const t of someOf(R, R.P.board.filter((x) => x.kw.stone), 2)) R.buff(t, 2 * n, 2 * n); } } },

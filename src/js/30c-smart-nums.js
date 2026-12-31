@@ -34,7 +34,8 @@ const SMART_BIAS = {
   sp_ball: -2.7, sp_battue: -2.8, sp_beltane: -2.9, sp_bless: -5, sp_bloodmoon: 2.3, sp_coin: 1.7, sp_cranes: 0.5, sp_cup: -1.3, sp_feast: -0.8,
   sp_hideout: -1.6, sp_highway: 1.2, sp_horn: 1.3, sp_jamshid: -3.8, sp_knife: 5.6, sp_lamp: -1.3, sp_mistletoe: 2.3, sp_omen: 3.4, sp_order: -2.1,
   sp_parade: 3.6, sp_plan: -2.3, sp_potion: -0.3, sp_rank: -2.2, sp_relic: 1, sp_rune: 1.4, sp_stonerune: -1.5, sp_temper: 5.2, sp_valhalla: 0.8,
-  sp_wind: 0.5, 't:ce': -2.8, 't:cn': -1.6, 't:in': -0.5, 't:jp': 4.3, 't:me': 1.1, 't:no': 4, 't:pe': -1.1, 't:rb': 1.9, 't:va': 3.8, va_ancient: 0.5,
-  va_ball: -1.4, va_baron: -2.6, va_bat: -2.2, va_bloodlady: -3.5, va_coffin: -0.4, va_count: -2.1, va_countess: -4.6, va_cup: -1.9, va_fencer: -2.3,
-  va_first: 1.5, va_fledgling: -1.9, va_hound: -1.7, va_knight: 2.3, va_lady: 0.7, va_nurse: 4, va_queen: 1.7, va_servant: 0.5, va_singer: 0.9,
+  sp_wind: 0.5, 't:ce': -2.5, 't:cn': -1.7, 't:in': -1.3, 't:jp': 4.1, 't:me': 1.4, 't:no': 4.4, 't:pe': -0.4, 't:rb': 2.5, 't:va': 3.5,
+  va_ancient: 0.5, va_ball: -1.4, va_baron: -2.6, va_bat: -2.2, va_bloodlady: -3.5, va_coffin: -0.4, va_count: -2.1, va_countess: -4.6, va_cup: -1.9,
+  va_fencer: -2.3, va_first: 1.5, va_fledgling: -1.9, va_hound: -1.7, va_knight: 2.3, va_lady: 0.7, va_nurse: 4, va_queen: 1.7, va_servant: 0.5,
+  va_singer: 0.9,
 };

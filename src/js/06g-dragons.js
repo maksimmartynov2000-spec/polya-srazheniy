@@ -28,7 +28,7 @@ CARD_LIST.push(
     fx: { play(R, m) { const l = R.others(m, (x) => isTribe(x, 'pe')); for (let i = 0; i < 2 && l.length; i++) { const t = R.rand(l); l.splice(l.indexOf(t), 1); R.consume(t); } } } },
   { id: 'pe_ember', name: 'Огнегривый змей', tribe: 'pe', tier: 3, atk: 4, hp: 4, text: 'Когда ваш Дракон дышит огнём, он навсегда получает +{1}/+{1}.',
     fx: { breathed(C, s, m, n, t) { C.perm(t, n, n); } }, bv: (x) => 0.5 * x.k * Math.min(6, x.left) * Math.min(3, x.tr('pe')) * 0.6 },
-  { id: 'pe_serpent', name: 'Линдворм', tribe: 'pe', tier: 4, atk: 6, hp: 8, text: '<b>В начале хода:</b> поглощает случайное существо из витрины.',
+  { id: 'pe_serpent', name: 'Линдворм', tribe: 'pe', tier: 4, atk: 5, hp: 7, text: '<b>В начале хода:</b> поглощает случайное существо из витрины.',
     fx: { sot(R, m) { R.consume(m); } } },
   { id: 'pe_manydiv', name: 'Двуглавый дракон', tribe: 'pe', tier: 4, atk: 5, hp: 6, breath2: 1, text: '<b>Клич:</b> поглощает случайное существо из витрины. Дышит дважды.', gtext: '<b>Клич:</b> поглощает два случайных существа из витрины. Дышит трижды.',
     fx: { play(R, m) { R.consume(m); } }, bv: (x) => 1.5 + (x.shop ? 3 : 0) },

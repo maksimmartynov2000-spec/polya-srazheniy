@@ -658,7 +658,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     if (pw(s, 'thor2')) { const t = top(my(), (x) => x.atk), n = pw(s, 'thor2') > 1 ? 5 : 2; if (t) { h1(); C.buff(t, n, n); C.give(t, 'wind'); } }
     // Гримбольд: у крайних левых Гномов уже накоплена Отдача
     if (pw(s, 'grimbold')) firsts('grimbold', my().filter((x) => isTribe(x, 'cn')), (t) => { C.give(t, 'stone'); C.recoil(t, 3 * lv); });
-    if (pw(s, 'grimbold2') && my().some((x) => x.kw.stone)) { h1(); for (const t of my()) if (t.kw.stone) C.recoil(t, lv * pw(s, 'grimbold2')); }
+    if (pw(s, 'grimbold2') && my().some((x) => x.kw.stone)) { h1(); for (const t of my()) if (t.kw.stone) C.recoil(t, 2 * lv * pw(s, 'grimbold2')); }
     if (pw(s, 'rowena2')) { const l = my().filter((x) => !x.kw.stealth).sort((a, b) => a.hp - b.hp).slice(0, 2 * pw(s, 'rowena2')); if (l.length) { h1(); for (const t of l) C.give(t, 'stealth'); } }
     if (pw(s, 'darina2')) { firsts('darina2', en(), (t) => C.dmg(null, t, 2 * lv, s)); settle(s); }
     if (pw(s, 'jadwiga2')) firsts('jadwiga2', en().sort((a, b) => b.hp - a.hp), (t) => C.buff(t, -Math.min(lv, t.atk), -Math.min(lv, t.hp - 1)));

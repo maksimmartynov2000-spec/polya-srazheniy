@@ -1408,11 +1408,11 @@ function resolveRound(G) {
     for (let guard = 0; P.disc && guard < 20; guard++) takeDisc(G, P, P.disc[0]);
     const rest = P.gold;
     // неистраченное золото — на следующий ход, один раз, сколько бы ни было причин: Хранитель казны, «Глиняная копилка», сундук Торвальда
-    // (золотой Хранитель добавляет ещё 3, усиленный сундук — ещё 2)
+    // (золотой Хранитель добавляет ещё 3, сундук — ещё 1, усиленный — ещё 3)
     { const tr = P.board.filter((m) => m.id === 'mg_treasurer').sort((x, y) => y.g - x.g)[0], chest = pwN(P, 'torvald2');
       const keep = (s, n) => { if (n > 0) { P.bank = (P.bank || 0) + n; fxLog(P, { s, k: 'bank', n }); } };
       if (tr) keep(tr.u, rest + (tr.g ? 3 : 0)); else if (chest || perkN(P, 'p_save')) keep('hero', rest);
-      if (chest > 1) keep('hero', 2); }
+      if (chest) keep('hero', chest > 1 ? 3 : 1); }
     P.eot = P.fxl.length ? { round: G.round, board: before, log: P.fxl } : null;
     P.fxl = [];
   }
@@ -1552,7 +1552,6 @@ function powCount(G, P) {
   if (tonatN(P)) return of((P.sacN || 0) % tonatN(P), tonatN(P));
   if (selinaN(P)) return of((P.casts || 0) % selinaN(P), selinaN(P));
   if (n('lucrezia')) return of(P.saves || 0, n('lucrezia'));
-  if (n('hercules2') === 1) return of(R % 2 || 2, 2);
   if (n('lukan') === 1) return of(R % 2 || 2, 2);
   if (n('hilda2')) return n('hilda2') > 1 ? null : of(P.hb || 0, 2);
   if (n('amaterasu2')) return of((P.mirN || 0) % (4 - n('amaterasu2')), 4 - n('amaterasu2'));
