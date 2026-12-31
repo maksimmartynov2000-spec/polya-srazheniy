@@ -671,6 +671,10 @@ async function rating() {
     await shot(page, `${nm}-rate-menu`);
     await page.click('#mRated');
     await sleep(300); await shot(page, `${nm}-rate-sheet`);
+    ok(await page.evaluate(() => { const d = document.querySelector('.sheet .more'); return !!d && !d.open && /в среднем на 70 сильнее вас/.test(document.querySelector('.sheet').textContent) && d.querySelector('p').getClientRects().length === 0; }), `${nm}: рейтинговая партия — сила соперников одной строкой, остальное свёрнуто`);
+    await page.click('.sheet .more summary');
+    ok(await page.evaluate(() => { const d = document.querySelector('.sheet .more'); return d.open && d.querySelector('p').getClientRects().length > 0 && d.querySelector('summary').getBoundingClientRect().height >= 44; }), `${nm}: «Подробнее» раскрывается`);
+    await layout(page, `${nm}: окно рейтинговой партии`);
     await page.click('#rgGo');
     await until(page, () => App.screen === 'heroes');
     await page.click(HERO_BTN);

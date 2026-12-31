@@ -56,7 +56,8 @@ function showFight(v) {
   };
   $('#fSkip').onclick = () => { if (FX) FX.skip = true; };
   App.fightBusy = true;
-  if (f.round === 1) { const a = fxFloat(innerWidth / 2, innerHeight / 2, 'Арена: ' + ar.name, 'hero', 2600); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }
+  // название арены — когда портреты героев уже разошлись
+  if (f.round === 1) setTimeout(() => { if (!$('#fight') || !FX || FX.skip) return; const a = fxFloat(innerWidth / 2, innerHeight / 2, 'Арена: ' + ar.name, 'hero', 2400); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }, RM() ? 0 : 1250);
   runFight(FX).catch((e) => { console.error(e); finishFight(FX); });
 }
 
@@ -143,6 +144,77 @@ function syncRow(side) {
     if (Math.hypot(dx, dy) > 1) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: fms(200), easing: SPRING });
   }
 }
+// Каменная кожа: крошка отскакивает
+function fxChips(x, y, w, ms) {
+  if (RM()) return;
+  for (let i = 0; i < 6; i++) {
+    const d = fxEl('chip', x, y), a = -Math.PI * (0.12 + 0.152 * i), r = w * (0.62 + 0.09 * (i % 3)), s = 5 + (i % 3) * 3;
+    d.style.width = d.style.height = s + 'px';
+    const tx = Math.cos(a) * r, ty = Math.sin(a) * r;
+    fxRun(d, [{ transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1 }, { transform: `translate(calc(-50% + ${tx * 0.8}px), calc(-50% + ${ty}px)) rotate(${120 + i * 40}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty * 0.45}px)) rotate(${230 + i * 50}deg)`, opacity: 0 }], { duration: ms * 1.4, easing: 'cubic-bezier(.2,.6,.6,1)' });
+  }
+}
+// Вампиризм: кровь струйкой течёт от того, кого ранили, к Вампиру
+function fxDrain(u, to) {
+  const f = FX.lastHit && FX.lastHit.u !== u && FX.lastHit;
+  if (RM() || !f) return;
+  const dx = to.x - f.x, dy = to.y - f.y, n = Math.hypot(dx, dy) || 1;
+  for (let i = 0; i < 5; i++) {
+    const d = fxEl('blood', f.x, f.y), sw = (i - 2) * 9, px = (-dy / n) * sw, py = (dx / n) * sw;
+    fxRun(d, [{ transform: 'translate(-50%, -50%) scale(.5)', opacity: 0.2 }, { transform: `translate(calc(-50% + ${dx * 0.45 + px}px), calc(-50% + ${dy * 0.45 + py}px)) scale(1.15)`, opacity: 1, offset: 0.5 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.6)`, opacity: 0.9 }], { duration: fms(120), delay: i * fms(14), easing: 'cubic-bezier(.5,0,.7,1)', fill: 'both' });
+  }
+}
+// дыхание дракона: язык пламени тянется от него к цели
+function fxFlame(a, b, ms) {
+  if (RM()) return;
+  const len = Math.hypot(b.x - a.x, b.y - a.y), d = fxEl('flame', a.x, a.y), h = Math.max(46, b.r.width * 0.8);
+  d.style.width = len + 'px'; d.style.height = h + 'px';
+  const t = `translate(0, -50%) rotate(${((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI).toFixed(1)}deg)`;
+  fxRun(d, [{ transform: t + ' scale(.05, .3)', opacity: 0.4 }, { transform: t + ' scale(1, 1)', opacity: 1, offset: 0.45 }, { transform: t + ' scale(1, .9)', opacity: 0.95, offset: 0.72 }, { transform: t + ' scale(1.04, .35)', opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.3,.6,.4,1)' });
+}
+// Последний удар: тень погибшего сама бросается на врага
+async function fxGhost(u, p, to, ms) {
+  const m = FX.gone && FX.gone[u];
+  if (!m || RM()) return fxBeam(p, to, { style: 'icon', color: '#FF6A4A', icon: 'k_last', ms });
+  const c = cardClone(m, p.r), dx = to.x - p.x, dy = to.y - p.y, s = dx > 0 ? 1 : -1;
+  c.classList.add('ghostc');
+  await fxRun(c, [
+    { transform: 'none', opacity: 0 },
+    { transform: `translate(${-dx * 0.06}px, ${-dy * 0.06 - 8}px) scale(1.08) rotate(${-s * 5}deg)`, opacity: 0.85, offset: 0.4, easing: 'cubic-bezier(.6,0,.9,.6)' },
+    { transform: `translate(${dx * 0.86}px, ${dy * 0.86}px) scale(1.05) rotate(${s * 4}deg)`, opacity: 0.9, offset: 0.9 },
+    { transform: `translate(${dx * 0.9}px, ${dy * 0.9}px) scale(1.15)`, opacity: 0 },
+  ], { duration: ms * 1.45, easing: 'ease-out' }).finished.catch(() => {});
+  fxBurst(to.x, to.y, '#FF9A7A', 14, to.r.width * 0.9, fms(180));
+  fxSlash(to.x, to.y, to.r.width * 1.4, dx, dy, fms(120));
+}
+// начало боя: портреты героев сшибаются в середине поля, пока выходят отряды. Время боя от этого не растёт
+function fxClash(me, opp) {
+  if (RM()) return;
+  const a = portEl(FX.s), b = portEl(1 - FX.s);
+  if (!a || !b) return;
+  const x = innerWidth / 2, y = innerHeight / 2, w = Math.min(120, Math.max(78, innerHeight * 0.13)), ms = Math.min(1150, Math.max(620, fms(400)));
+  for (const [p, s] of [[a, -1], [b, 1]]) {
+    const c = p.cloneNode(true), d = fxEl('clash', x, y);
+    d.style.width = d.style.height = w + 'px';
+    d.appendChild(c);
+    const at = (k, r, z) => `translate(calc(-50% + ${s * w * k}px), -50%) rotate(${s * r}deg) scale(${z})`;
+    fxRun(d, [
+      { transform: at(3.4, 10, 0.8), opacity: 0 },
+      { transform: at(1.25, 6, 1.05), opacity: 1, offset: 0.26, easing: 'cubic-bezier(.7,0,1,.5)' },
+      { transform: at(0.5, -5, 1.12), opacity: 1, offset: 0.42 },
+      { transform: at(0.78, 3, 1.02), opacity: 1, offset: 0.54 },
+      { transform: at(0.76, 0, 1), opacity: 1, offset: 0.78 },
+      { transform: at(1.1, 0, 0.9), opacity: 0 },
+    ], { duration: ms, easing: 'cubic-bezier(.2,.7,.4,1)' });
+  }
+  setTimeout(() => {
+    if (!$('#fight')) return;
+    fxBadge(x, y, 'k_last', '#FFE7A3', ms * 0.55);
+    fxRing(x, y, w * 2.4, 'rgba(255,230,160,.95)', 420, 5);
+    fxBurst(x, y, '#FFE3A0', 16, w * 1.2, 520);
+    sfx('hit');
+  }, ms * 0.42);
+}
 function marchIn(el, dir, i) {
   const rm = RM();
   if (!rm) el.animate([{ transform: `translateY(${dir * 120}px) scale(.86)` }, { transform: 'none' }], { duration: 620, delay: i * 45, easing: SPRING, fill: 'backwards' });
@@ -169,7 +241,8 @@ const W8 = (ms) => (FX.skip ? Promise.resolve() : sleep(fms(ms)));
 
 function floatText(el, text, cls) {
   if (!el || FX.skip) return;
-  const c = ctr(el);
+  // число — над местом карточки в ряду: сама она в этот миг может ещё возвращаться после удара
+  const p = el.offsetParent, r = p && p.getBoundingClientRect(), c = r ? { x: r.left + p.clientLeft + el.offsetLeft + el.offsetWidth / 2, y: r.top + p.clientTop + el.offsetTop + el.offsetHeight / 2 } : ctr(el);
   fxFloat(c.x, c.y, text, cls, fms(400));
 }
 
@@ -197,8 +270,33 @@ async function bolt(fromEl, toEl, color) {
   fxShake(toEl, 5, fms(130));
 }
 
+// сила удара — какую долю здоровья цели он снимает (смотрим на следующий урон этой цели в журнале): ход боя виден без чисел
+function blowOf(e) {
+  const x = findM(e.t), log = FX.f.log;
+  if (!x) return 1;
+  for (let i = FX.i + 1; i < log.length && i < FX.i + 12 && log[i].e !== 'att'; i++) {
+    const h = log[i];
+    if (h.e !== 'hit' || h.u !== e.t) continue;
+    const part = h.d / Math.max(1, x.m.hp);
+    return h.d <= 0 ? 0 : h.hp <= 0 && part > 1.5 ? 3 : part >= 0.6 ? 2 : part >= 0.2 ? 1 : 0;
+  }
+  return 0; // Щит или мимо
+}
+// след клинка поперёк удара
+function fxSlash(x, y, size, dx, dy, ms) {
+  if (RM()) return;
+  const d = fxEl('slash', x, y), a = (Math.atan2(dy, dx) * 180) / Math.PI + 62;
+  d.style.width = size + 'px'; d.style.height = size * 0.16 + 'px';
+  const t = `translate(-50%, -50%) rotate(${a.toFixed(0)}deg)`;
+  fxRun(d, [{ transform: t + ' scaleX(.1)', opacity: 1 }, { transform: t + ' scaleX(1.05)', opacity: 1, offset: 0.4 }, { transform: t + ' scale(1.15, .1)', opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.2,.8,.4,1)' });
+}
+// сокрушительный удар: вздрагивает всё поле
+function fxQuake(ms) {
+  if (RM()) return;
+  for (const r of [$('#fOpp'), $('#fMine')]) if (r) r.animate([{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 -4px' }, { translate: '0 2px' }, { translate: '0 0' }], { duration: ms, easing: 'ease-out' });
+}
 // атака: замах назад, рывок, удар с отдачей, возврат
-async function lunge(u, t) {
+async function lunge(u, t, k = 1) {
   const a = cardEl(u), b = cardEl(t);
   if (!a || !b || FX.skip) return;
   const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
@@ -214,18 +312,20 @@ async function lunge(u, t) {
   const mid = `translate(${dx * 0.42 + sx * dy * -0.06}px, ${dy * 0.42}px) scale(1.12) rotate(${-sx * 2}deg)`;
   const k2 = a.animate([{ transform: wind }, { transform: mid, offset: 0.62 }, { transform: hit }], { duration: fms(82), easing: 'cubic-bezier(.55,0,.9,.6)', fill: 'forwards' });
   await k2.finished.catch(() => {});
-  // удар
+  // удар: k — сила (0 — слабый, 1 — обычный, 2 — сильный, 3 — сокрушительный)
   const c = ctr(b);
   const px = c.x + (ra.left + ra.width / 2 - c.x) * 0.35, py = c.y + (ra.top + ra.height / 2 - c.y) * 0.35;
-  fxBurst(px, py, '#FFE3A0', 12, rb.width * 0.7, fms(180));
-  fxRing(px, py, rb.width * 0.9, 'rgba(255,240,200,.9)', fms(160), 4);
+  fxBurst(px, py, '#FFE3A0', [6, 10, 14, 18][k], rb.width * [0.5, 0.7, 0.9, 1.15][k], fms(180));
+  if (k) fxRing(px, py, rb.width * [0, 0.9, 1.15, 1.6][k], 'rgba(255,240,200,.9)', fms(160), 3 + k);
+  if (k > 1) fxSlash(c.x, c.y, rb.width * (k > 2 ? 1.75 : 1.35), dx, dy, fms(k > 2 ? 150 : 120));
+  if (k > 2) fxQuake(fms(120));
   if (RM()) fxShake(b, 8, fms(140));
   else {
-    const len = Math.hypot(dx, dy) || 1, kx = (dx / len) * rb.width * 0.17, ky = (dy / len) * rb.width * 0.17;
+    const len = Math.hypot(dx, dy) || 1, pw = [0.09, 0.15, 0.23, 0.33][k], kx = (dx / len) * rb.width * pw, ky = (dy / len) * rb.width * pw;
     b.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `${kx}px ${ky}px`, rotate: `${-sx * 5}deg` }], { duration: fms(24), easing: 'ease-out' })
       .finished.then(() => b.animate([{ translate: `${kx}px ${ky}px`, rotate: `${-sx * 5}deg` }, { translate: '0 0', rotate: '0deg' }], { duration: fms(170), easing: SPRING }), () => {});
   }
-  await sleep(fms(18)); // удар «застывает» на пару кадров — так он чувствуется
+  await sleep(fms([10, 16, 24, 38][k])); // чем сильнее «застывает» на пару кадров — так он чувствуется
   const k3 = a.animate([{ transform: hit }, { transform: 'none' }], { duration: fms(200), easing: RM() ? 'ease-out' : SPRING });
   k1.cancel(); k2.cancel();
   k3.finished.then(() => { a.style.zIndex = ''; }, () => { a.style.zIndex = ''; });
@@ -300,7 +400,7 @@ async function stepFight(e) {
       if (FX.lastAtt === e.u) await windFx(e.u); // Ярость: тот же атакует ещё раз
       FX.lastAtt = e.u;
       sfx('whoosh');
-      await lunge(e.u, e.t);
+      await lunge(e.u, e.t, blowOf(e));
       break;
     }
     case 'hit': {
@@ -318,11 +418,12 @@ async function stepFight(e) {
       }
       x.m.hp = e.hp;
       syncRow(x.side);
+      if (el && !FX.skip && e.d > 0) FX.lastHit = Object.assign({ u: e.u }, ctr(el)); // отсюда потечёт кровь к Вампиру
       if (!FX.skip) sfx(e.poison ? 'poison' : 'hit');
       if (e.poison) floatText(el, 'Яд', 'poison');
-      else if (e.d > 0) { floatText(el, '−' + e.d); popStat(e.u, 'hp', 'rgba(255,90,70,.8)'); }
+      else if (e.d > 0) { floatText(el, '−' + e.d, e.hp <= 0 && e.d > 9 ? 'heavy' : ''); popStat(e.u, 'hp', 'rgba(255,90,70,.8)'); }
       // Каменная кожа: часть удара ушла в камень — серый знак
-      if (e.st && el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, 'k_stone', '#B8AE9C', fms(220)); fxRing(c.x, c.y, c.r.width * 1.2, 'rgba(184,174,156,.95)', fms(200), 4); }
+      if (e.st && el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, 'k_stone', '#B8AE9C', fms(220)); fxChips(c.x, c.y, c.r.width, fms(210)); }
       await W8(110);
       break;
     }
@@ -389,7 +490,7 @@ async function stepFight(e) {
       const x = at(e.u);
       if (!x) break;
       const el = cardEl(e.u);
-      if (el) FX.pos[e.u] = ctr(el);
+      if (el) { FX.pos[e.u] = ctr(el); if (x.m.kw && x.m.kw.last && !FX.skip) (FX.gone = FX.gone || {})[e.u] = el.cloneNode(true); }
       if (el && !FX.skip) {
         sfx('die');
         fxCrack(el);
@@ -468,7 +569,7 @@ async function stepFight(e) {
       const el = cardEl(e.u);
       if (el && !FX.skip) {
         const c = ctr(el);
-        if (e.lc) { fxBadge(c.x, c.y, 'k_leech', '#E0405A', fms(220)); fxBurst(c.x, c.y, '#E0405A', 9, c.r.width * 0.7, fms(220)); } else fxBurst(c.x, c.y, 'rgba(170,250,190,.95)', 6, c.r.width * 0.6, fms(220));
+        if (e.lc) { fxDrain(e.u, c); fxBadge(c.x, c.y, 'k_leech', '#E0405A', fms(220)); fxBurst(c.x, c.y, '#E0405A', 9, c.r.width * 0.7, fms(220)); } else fxBurst(c.x, c.y, 'rgba(170,250,190,.95)', 6, c.r.width * 0.6, fms(220));
         fxRing(c.x, c.y, c.r.width * 1.25, e.lc ? 'rgba(224,64,90,.9)' : 'rgba(111,224,138,.9)', fms(220), e.ov ? 5 : 3);
         floatText(el, '+' + e.n + (e.ov ? ' сверх' : ''), 'buf');
         popStat(e.u, 'hp', 'rgba(90,210,120,.85)');
@@ -508,7 +609,7 @@ async function stepFight(e) {
       const [style, color, snd] = last ? ['icon', '#FF6A4A', 'whoosh'] : ZAP_FX[e.k] || srcStyle(src);
       if (!to || FX.skip) break;
       sfx(snd);
-      if (style === 'orb' && from) await bolt(from, to); // обычный снаряд
+      if (last && e.f != null) { const p = srcPoint(src); if (p) await fxGhost(e.f, p, ctr(to), fms(150)); fxShake(to, 9, fms(140)); } else if (style === 'orb' && from) await bolt(from, to); // обычный снаряд
       else {
         const a = srcPoint(src);
         if (a) await fxBeam(a, ctr(to), { style, color, icon: 'k_last', ms: fms(style === 'arrow' ? 95 : style === 'lightning' ? 120 : 150) });
@@ -689,6 +790,7 @@ async function stepFight(e) {
         fxFloat(a.x, a.y - a.r.height * 0.35, 'Дыхание', 'hero', fms(500)).effect.target.style.setProperty('--c', '#FFB04A');
         if (!RM()) el.animate([{ transform: 'none' }, { transform: 'scale(1.14)', offset: 0.4 }, { transform: 'none' }], { duration: fms(260), easing: 'ease-out' });
         sfx('fire');
+        e.t.forEach((u) => { const b = cardEl(u); if (b) fxFlame(a, ctr(b), fms(210)); });
         await Promise.all(e.t.map((u, i) => { const b = cardEl(u); return b ? sleep(fms(26) * i).then(() => fxBeam(a, ctr(b), { style: 'fire', color: '#FF8A2E', ms: fms(130) })).then(() => fxShake(b, 8, fms(140))) : null; }));
       }
       if (x && x.m.fed) { x.m.fed = 0; syncRow(x.side); }
@@ -807,6 +909,7 @@ async function heroStrike(F) {
 
 async function runFight(F) {
   if (!F.skip && F.i <= 1) sfx('horn');
+  if (!F.skip && F.i <= 1) fxClash();
   await W8(260);
   const log = F.f.log;
   for (; F.i < log.length; F.i++) {
@@ -820,6 +923,24 @@ async function runFight(F) {
   if (FX !== F) return;
   await W8(120);
   finishFight(F);
+}
+
+// победа: лучи за окном, конфетти, уцелевшие подпрыгивают один за другим
+function fxWin(box, bx) {
+  if (RM()) return;
+  const rays = document.createElement('i');
+  rays.className = 'wrays';
+  box.prepend(rays);
+  $$('#fMine .card').forEach((el, i) => el.animate([{ translate: '0 0' }, { translate: '0 -16px', offset: 0.35 }, { translate: '0 0', offset: 0.7 }, { translate: '0 -5px', offset: 0.85 }, { translate: '0 0' }], { duration: 620, delay: 120 + i * 80, easing: 'ease-out' }));
+  setTimeout(() => {
+    if (!bx.isConnected) return;
+    const c = ctr(bx), cols = ['#FFD66B', '#E0554A', '#5FB8E8', '#7FD07F', '#C99BF0'];
+    for (let i = 0; i < 26; i++) {
+      const s = i % 2 ? 1 : -1, d = fxEl('confet', c.x + s * c.r.width * 0.32, c.r.top + 14), vx = s * (20 + Math.random() * innerWidth * 0.32), up = 70 + Math.random() * 130, dn = 160 + Math.random() * 260, ro = 200 + Math.random() * 500;
+      d.style.background = cols[i % 5];
+      fxRun(d, [{ transform: 'translate(-50%, -50%) scale(.4)', opacity: 1, easing: 'cubic-bezier(.1,.7,.5,1)' }, { transform: `translate(${vx * 0.7}px, ${-up}px) rotate(${ro * 0.5}deg)`, opacity: 1, offset: 0.35, easing: 'cubic-bezier(.4,0,.9,.7)' }, { transform: `translate(${vx}px, ${dn}px) rotate(${ro}deg)`, opacity: 0 }], { duration: 1500 + Math.random() * 700 });
+    }
+  }, 220);
 }
 
 function finishFight(F) {
@@ -844,7 +965,7 @@ function finishFight(F) {
   const bx = $('.box', box);
   bx.animate([{ transform: 'scale(.6) translateY(20px)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: RM() ? 200 : 520, easing: 'cubic-bezier(.2,.8,.3,1)' });
   sfx(win ? 'win' : lose ? 'lose' : 'tick');
-  if (win && !RM()) setTimeout(() => { const c = ctr(bx); fxBurst(c.x, c.y - c.r.height * 0.3, '#FFD66B', 26, c.r.width * 0.7, 1100); }, 250);
+  if (win) fxWin(box, bx); else if (lose) box.classList.add('dusk');
   const next = () => {
     if (FX !== F) return;
     FX = null;

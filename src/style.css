@@ -796,6 +796,34 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
 .crack { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .crack svg { width: 100%; height: 100%; fill: none; stroke: rgba(255, 255, 255, .95); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000); }
 #fxl > .tierup { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 26px; border-radius: 20px; background: rgba(30, 22, 8, .82); color: #FFE7A3; font: 700 24px/1.2 var(--fd); box-shadow: 0 0 40px rgba(255, 200, 80, .55); white-space: nowrap; }
+.more { margin: 0 0 12px; }
+.more > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 700; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::before { content: '›'; font-size: 22px; line-height: 1; transition: transform .2s; }
+.more[open] > summary::before { transform: rotate(90deg); }
+#fxl > .slash { border-radius: 50%; background: linear-gradient(90deg, transparent, #FFF 22%, #FFF3C4 60%, transparent); box-shadow: 0 0 12px 2px rgba(255, 226, 150, .75); }
+#fxl > .chip { border-radius: 28% 40% 30% 45%; background: linear-gradient(135deg, #DAD2C2, #8B8272); border: 1px solid #4C463B; box-sizing: border-box; }
+#fxl > .blood { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #FF9AA6, #D01F3C 55%, #7C0A20); }
+#fxl > .flame { transform-origin: 0 50%; clip-path: polygon(0 42%, 30% 22%, 66% 4%, 90% 0, 100% 22%, 97% 50%, 100% 78%, 90% 100%, 66% 96%, 30% 78%, 0 58%); background: linear-gradient(90deg, #FFF6C8, #FFC04A 30%, rgba(255, 122, 36, .92) 68%, rgba(214, 50, 16, .55)); }
+#fxl > .clash > * { width: 100% !important; height: 100% !important; }
+#fxl > .clash { border-radius: 50%; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); }
+#fxl > .ghostc { filter: none; box-shadow: 0 0 0 3px #FF6A4A, 0 0 22px 6px rgba(255, 90, 60, .7); }
+#fxl > .ghostc::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(150, 26, 14, .42); }
+#fxl > .confet { width: 8px; height: 13px; border-radius: 2px; }
+#fxl > .dmg.heavy { font-size: 38px; }
+.result > .box { position: relative; }
+.result > .wrays { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; background: repeating-conic-gradient(rgba(255, 214, 107, .26) 0 8deg, transparent 8deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 10%, transparent 72%); mask: radial-gradient(closest-side, #000 10%, transparent 72%); animation: wrays 40s linear infinite; }
+@keyframes wrays { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+.result { overflow: hidden; }
+.result.dusk::before { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 50%, rgba(60, 8, 8, .25), rgba(16, 4, 10, .72)); animation: dusk .7s ease-out both; }
+@keyframes dusk { from { opacity: 0; } }
+#fxl > .tierup .stars > i { display: inline-block; font-style: normal; }
+#fxl > .coinfx { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #FFF6CC, #F2C14E 52%, #A8741A); border: 1px solid #7A5200; box-sizing: border-box; }
+#fxl > .dustp { border-radius: 50%; background: radial-gradient(rgba(236, 216, 178, .8), rgba(214, 188, 142, .35) 55%, transparent 72%); }
+#fxl > .dustline { height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 205, .85), transparent); }
+#fxl > .raysfx { border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--c) 62%, transparent) 0 9deg, transparent 9deg 30deg); -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 96%); mask: radial-gradient(closest-side, #000 15%, transparent 96%); }
+#fxl > .sweep { overflow: hidden; }
+#fxl > .sweep > i { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 224, 140, .34) 45%, rgba(255, 246, 214, .5) 52%, transparent); }
 #fxl > .tierup .stars { font-size: 26px; letter-spacing: 4px; color: #FFD66B; text-shadow: 0 0 10px rgba(255, 210, 90, .9); }
 /* заморозка: по витрине проходит иней */
 .zone.shop.freezing::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; background: linear-gradient(100deg, transparent 30%, rgba(200, 235, 255, .75) 48%, rgba(255, 255, 255, .9) 50%, rgba(200, 235, 255, .75) 52%, transparent 70%); background-size: 260% 100%; animation: frost .85s ease-out forwards; }

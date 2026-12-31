@@ -208,6 +208,106 @@ function fxFly(el, from, to, ms, end) {
   ], { duration: ms, easing: 'cubic-bezier(.4,0,.6,1)' });
 }
 
+// монеты летят из кошелька к покупке (или обратно): n монет дугой, одна за другой
+function fxCoins(a, b, n, ms, end) {
+  if (RM() || !a || !b) { if (end) end(); return; }
+  n = Math.min(6, Math.max(1, n));
+  const dx = b.x - a.x, dy = b.y - a.y, arc = 26 + Math.hypot(dx, dy) * 0.1;
+  for (let i = 0; i < n; i++) {
+    const d = fxEl('coinfx', a.x, a.y), sw = (i % 2 ? 1 : -1) * (6 + i * 3), fr = [];
+    for (let j = 0; j <= 6; j++) { const k = j / 6, up = 4 * k * (1 - k); fr.push({ transform: `translate(calc(-50% + ${(dx * k + sw * up).toFixed(1)}px), calc(-50% + ${(dy * k - arc * up).toFixed(1)}px)) scaleX(${j % 2 ? 0.45 : 1})`, opacity: j ? 1 : 0.4 }); }
+    const an = fxRun(d, fr, { duration: ms || 420, delay: i * 55, easing: 'cubic-bezier(.4,0,.75,1)', fill: 'both' });
+    if (i === n - 1 && end) an.finished.then(end, () => {});
+  }
+}
+// карта легла на стол: пыль в стороны по низу, соседи вздрагивают
+function fxLand(el) {
+  if (RM() || !el.isConnected) return;
+  const c = ctr(el), y = c.y + c.r.height * 0.46, w = c.r.width;
+  const s = fxEl('dustline', c.x, y);
+  s.style.width = w * 1.5 + 'px';
+  fxRun(s, [{ transform: 'translate(-50%, -50%) scaleX(.4)', opacity: 0.9 }, { transform: 'translate(-50%, -50%) scaleX(1.2)', opacity: 0 }], { duration: 420, easing: 'ease-out' });
+  for (let i = 0; i < 6; i++) {
+    const side = i % 2 ? 1 : -1, k = 0.35 + 0.22 * (i >> 1), d = fxEl('dustp', c.x + side * w * 0.38, y);
+    d.style.width = d.style.height = w * (0.16 + 0.05 * (i >> 1)) + 'px';
+    fxRun(d, [{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0.75 }, { transform: `translate(calc(-50% + ${side * w * k}px), calc(-50% - ${6 + i * 3}px)) scale(1.7)`, opacity: 0 }], { duration: 460 + i * 40, easing: 'cubic-bezier(.15,.7,.4,1)' });
+  }
+  for (const [nb, sd] of [[el.previousElementSibling, -1], [el.nextElementSibling, 1]]) {
+    if (nb && nb.classList.contains('card')) nb.animate([{ translate: '0 0' }, { translate: `${sd * 5}px -3px`, offset: 0.35 }, { translate: '0 0' }], { duration: 260, easing: 'ease-out' });
+  }
+}
+// лучи за золотой картой, за победой: медленно поворачиваются
+function fxRays(x, y, size, ms, col) {
+  const d = fxEl('raysfx', x, y);
+  d.style.width = d.style.height = size + 'px';
+  d.style.setProperty('--c', col || '#FFD66B');
+  return fxRun(d, [
+    { transform: 'translate(-50%, -50%) scale(.3) rotate(0deg)', opacity: 0 },
+    { transform: 'translate(-50%, -50%) scale(1) rotate(14deg)', opacity: 0.9, offset: 0.25 },
+    { transform: 'translate(-50%, -50%) scale(1.04) rotate(34deg)', opacity: 0.9, offset: 0.75 },
+    { transform: 'translate(-50%, -50%) scale(1.1) rotate(46deg)', opacity: 0 },
+  ], { duration: ms, easing: 'linear' });
+}
+// тройка: три карты сходятся в середине стола, вспышка, золотая — крупно, потом летит в руку. Всего T3 мс
+const T3 = 1650;
+function fxTriple(parts, el) {
+  const to = ctr(el), tv = $('#tav').getBoundingClientRect(), w = to.r.width, big = Math.min(2, Math.max(1.35, (tv.height * 0.34) / to.r.height));
+  const x = tv.left + tv.width / 2, y = tv.top + tv.height * 0.46;
+  parts.forEach((p, i) => {
+    const c = cardClone(p.el, p.r), dx = x - (p.r.left + p.r.width / 2), dy = y - (p.r.top + p.r.height / 2), n = parts.length, off = (i - (n - 1) / 2);
+    fxRun(c, [
+      { transform: 'none' },
+      { transform: `translate(${dx + off * w * 1.15}px, ${dy}px) scale(1.12) rotate(${off * 8}deg)`, offset: 0.52, easing: 'cubic-bezier(.5,0,.9,.4)' },
+      { transform: `translate(${dx + off * w * 1.3}px, ${dy}px) scale(1.12) rotate(${off * 12}deg)`, offset: 0.68, easing: 'cubic-bezier(.7,0,1,.6)' },
+      { transform: `translate(${dx}px, ${dy}px) scale(1.05) rotate(0deg)`, opacity: 1, offset: 0.98 },
+      { transform: `translate(${dx}px, ${dy}px) scale(1.05)`, opacity: 0 },
+    ], { duration: 640, easing: 'cubic-bezier(.25,.7,.35,1)' });
+  });
+  el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: T3 - 40 });
+  setTimeout(() => {
+    if (!el.isConnected) return;
+    fxRays(x, y, w * big * 3.1, 900);
+    fxRing(x, y, w * big * 2.2, 'rgba(255,234,170,.95)', 700, 6);
+    fxBurst(x, y, '#FFD66B', 24, w * big * 1.5, 900);
+    fxFloat(x, y - to.r.height * big * 0.62, 'Золотое!', 'gold', 1000);
+    const c = cardClone(el, to.r), dx = x - to.x, dy = y - to.y;
+    c.style.zIndex = 3;
+    fxRun(c, [
+      { transform: `translate(${dx}px, ${dy}px) scale(${big * 0.5})`, opacity: 0 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${big * 1.08})`, opacity: 1, offset: 0.18 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${big})`, opacity: 1, offset: 0.28 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${big})`, opacity: 1, offset: 0.62, easing: 'cubic-bezier(.45,0,.7,1)' },
+      { transform: 'none', opacity: 1 },
+    ], { duration: T3 - 600, easing: 'ease-out' });
+  }, 600);
+  setTimeout(() => { if (el.isConnected) { const c = ctr(el); fxRing(c.x, c.y, c.r.width * 1.7, 'rgba(255,214,102,.95)', 600, 4); } }, T3);
+}
+// улучшение таверны: звёзды зажигаются по одной, по сукну проходит свет, витрина подпрыгивает
+function fxTierUp(tier, rm) {
+  const b = $('#bUp'), z = $('#zShop');
+  if (b) { const c = ctr(b); fxBurst(c.x, c.y, '#FFD66B', 12, 60, 800); fxGlow(b, 'rgba(255,214,102,.9)', 900); }
+  if (!z) return;
+  const c = ctr(z), d = fxEl('tierup', c.x, c.y, `<span class="stars">${Array(tier).fill('<i>★</i>').join('')}</span><span>Таверна ${tier}-го уровня</span>`);
+  fxRun(d, [
+    { transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 },
+    { transform: 'translate(-50%, -50%) scale(1.06)', opacity: 1, offset: 0.16 },
+    { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.78 },
+    { transform: 'translate(-50%, -60%) scale(1)', opacity: 0 },
+  ], { duration: rm ? 800 : 1450, easing: 'ease-out' });
+  if (rm) return;
+  $$('.stars > i', d).forEach((s, i) => {
+    const last = i === tier - 1, at = last ? 90 + i * 55 + 150 : 90 + i * 55;
+    s.animate([{ transform: `scale(${last ? 3.2 : 0.2}) rotate(${last ? -40 : 0}deg)`, opacity: 0 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: last ? 340 : 200, delay: at, easing: 'ease-in', fill: 'backwards' });
+    if (last) setTimeout(() => { if (!s.isConnected) return; const q = ctr(s); fxRing(q.x, q.y, 90, 'rgba(255,224,130,.95)', 520, 4); fxBurst(q.x, q.y, '#FFE9A0', 14, 60, 650); }, at + 240);
+  });
+  const t = $('#tav').getBoundingClientRect(), g = fxEl('sweep', t.left, t.top);
+  g.style.width = t.width + 'px'; g.style.height = t.height + 'px';
+  const l = document.createElement('i');
+  g.appendChild(l);
+  l.animate([{ transform: 'translateX(-60%)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { transform: 'translateX(220%)', opacity: 0 }], { duration: 900, delay: 120, easing: 'ease-in-out', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
+  $$('#zShop .card').forEach((el, i) => el.animate([{ translate: '0 0' }, { translate: '0 -9px', offset: 0.4 }, { translate: '0 0' }], { duration: 340, delay: 180 + i * 70, easing: 'ease-out' }));
+}
+
 // ---------- таверна ----------
 // Перед перерисовкой запоминаем, где были карточки; после — показываем, что изменилось:
 // куплено/выставлено/переставлено — карточка плавно переезжает; продано — улетает в таверну;
@@ -247,7 +347,7 @@ function animateTable(prev, v) {
   const snd = {};
   const seen = new Set();
   const born = [];
-  let nMove = 0;
+  let nMove = 0, buy = null;
   for (const el of els) {
     const u = el.dataset.u, p = prev.cards.get(u), z = zoneOf(el);
     seen.add(u);
@@ -258,12 +358,35 @@ function animateTable(prev, v) {
       if (Math.hypot(dx, dy) > 2) {
         // соседи расступаются пружиной, каждый чуть позже предыдущего; отпущенная карточка садится на место
         const dropped = drop && String(drop.u) === u;
-        el.animate([
+        const bought = p.zone === 'shop' && z !== 'shop', played = z === 'board' && p.zone !== 'board';
+        if (!rm && played) {
+          // на стол карта падает: приподнята, потом стук, пыль и вздрогнувшие соседи
+          const far = Math.min(1, Math.hypot(dx, dy) / 260), ms = dropped ? 250 : 300 + 120 * far;
+          el.style.zIndex = 4;
+          el.animate([
+            { transform: `translate(${dx}px, ${dy}px) scale(1.1)` },
+            { transform: 'translate(0, -16px) scale(1.17)', offset: 0.62, easing: 'cubic-bezier(.6,0,1,.7)' },
+            { transform: 'none' },
+          ], { duration: ms, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'backwards' }).finished.then(() => {
+            el.style.zIndex = '';
+            fxLand(el);
+            el.animate([{ transform: 'scale(1.05, .93)', transformOrigin: '50% 100%' }, { transform: 'scale(.985, 1.03)', transformOrigin: '50% 100%', offset: 0.5 }, { transform: 'none', transformOrigin: '50% 100%' }], { duration: 230, easing: 'ease-out' });
+          }, () => { el.style.zIndex = ''; });
+        } else if (!rm && bought && !dropped) {
+          // купленная карта летит в руку дугой
+          const up = 24 + Math.abs(dy) * 0.12;
+          el.animate([
+            { transform: `translate(${dx}px, ${dy}px) scale(1)` },
+            { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - up}px) scale(1.14) rotate(${dx > 0 ? -4 : 4}deg)`, offset: 0.45 },
+            { transform: 'translate(0, 5px) scale(1.03)', offset: 0.86 },
+            { transform: 'none' },
+          ], { duration: 520, easing: 'cubic-bezier(.4,.1,.4,1)', fill: 'backwards' });
+        } else el.animate([
           { transform: `translate(${dx}px, ${dy}px) scale(${dropped ? 1.1 : 1})` },
           { transform: 'none' },
         ], { duration: rm ? 200 : dropped ? 460 : 560, delay: rm || dropped ? 0 : Math.min(90, (nMove++) * 14), easing: rm ? 'ease-out' : SPRING, fill: 'backwards' });
         if (z === 'board' && p.zone !== 'board') snd.play = 1;
-        if (p.zone === 'shop' && z === 'board' && !rm) setTimeout(() => { const c = ctr(el); fxRing(c.x, c.y + c.r.height * 0.3, c.r.width * 1.1, 'rgba(255,215,120,.85)', 520); }, 380);
+        if (bought) buy = { x: from.left + from.width / 2, y: from.top + from.height / 2 };
       }
       const atk = stOf(el, 'atk'), hp = stOf(el, 'hp');
       if (p.id === el.dataset.id && (atk > p.atk || hp > p.hp) && !tgt.has(u) && !same) {
@@ -284,15 +407,16 @@ function animateTable(prev, v) {
     const parts = gone.filter((p) => !p.g && p.id === el.dataset.id && !p.used);
     if (!parts.length) continue;
     const to = ctr(el);
-    parts.forEach((p) => { p.used = true; fxFly(p.el, p.r, to, rm ? 250 : 650, 0.9); });
-    el.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 0, transform: 'scale(.4)', offset: 0.55 }, { opacity: 1, transform: 'scale(1.25)', offset: 0.8 }, { opacity: 1, transform: 'none' }], { duration: rm ? 350 : 1100, easing: 'ease-out' });
+    parts.forEach((p) => { p.used = true; if (rm) fxFly(p.el, p.r, to, 250, 0.9); });
+    el.dataset.done = '1';
+    snd.golden = 1;
+    if (!rm) { fxTriple(parts, el); continue; }
+    el.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 0, transform: 'scale(.4)', offset: 0.55 }, { opacity: 1, transform: 'scale(1.25)', offset: 0.8 }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
     setTimeout(() => {
       fxRing(to.x, to.y, to.r.width * 2.4, 'rgba(255,214,102,.95)', 900, 5);
       fxBurst(to.x, to.y, '#FFD66B', 22, to.r.width * 1.6, 1000);
       fxFloat(to.x, to.y - to.r.height * 0.3, 'Золотое!', 'gold', 1500);
-    }, rm ? 200 : 650);
-    el.dataset.done = '1';
-    snd.golden = 1;
+    }, 200);
   }
   // остальные новые: витрина — выкладывается, в руке — появляется со вспышкой
   let k = 0;
@@ -308,6 +432,7 @@ function animateTable(prev, v) {
     }
   }
   // проданные улетают в таверну, старая витрина уходит вниз
+  let sold = false;
   const fresh = FXL_RUN !== r1;
   const sacd = new Set((me.fxl || []).filter((x) => x.k === 'sac').map((x) => String(x.t)));
   const spells = new Set((me.fxl || []).filter((x) => x.k === 'spell').map((x) => String(x.s)));
@@ -323,7 +448,7 @@ function animateTable(prev, v) {
     if (p.zone === 'board' && prev.shopC) {
       snd.sell = 1;
       fxFly(p.el, p.r, prev.shopC, rm ? 250 : 600, 0.35);
-      if (!rm) setTimeout(() => fxBurst(prev.shopC.x, prev.shopC.y, 'rgba(255,214,102,.9)', 10, 50, 600), 550);
+      sold = true;
     } else if (p.zone === 'shop') {
       const c = cardClone(p.el, p.r);
       fxRun(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(26px) scale(.85)', opacity: 0 }], { duration: rm ? 150 : 300, easing: 'ease-in' });
@@ -332,26 +457,21 @@ function animateTable(prev, v) {
   // золото
   const dg = me.gold - (HOLD ? holdSum(HOLD, 'gold') : 0) - prev.gold, gb = $('#game .goldb');
   if (dg && gb) {
-    const c = ctr(gb);
-    fxFloat(c.x, c.y + 6, (dg > 0 ? '+' : '−') + Math.abs(dg), dg > 0 ? 'coin' : 'spend', 1000);
-    gb.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
-    if (dg > 0) fxBurst(c.x - 12, c.y, '#F2C14E', 8, 36, 550);
-  }
-  // улучшение таверны
-  if (me.tier > prev.tier) {
-    const b = $('#bUp'), z = $('#zShop');
-    if (b) { const c = ctr(b); fxBurst(c.x, c.y, '#FFD66B', 16, 70, 900); fxRing(c.x, c.y, 120, 'rgba(255,214,102,.9)', 800, 4); fxGlow(b, 'rgba(255,214,102,.9)', 900); }
-    if (z) {
-      const c = ctr(z);
-      fxEl('tierup', c.x, c.y, `<span class="stars">${'★'.repeat(me.tier)}</span><span>Таверна ${me.tier}-го уровня</span>`);
-      fxRun(fxLayer().lastChild, [
-        { transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 },
-        { transform: 'translate(-50%, -50%) scale(1.08)', opacity: 1, offset: 0.2 },
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.75 },
-        { transform: 'translate(-50%, -60%) scale(1)', opacity: 0 },
-      ], { duration: rm ? 800 : 1300, easing: 'ease-out' });
+    const c = ctr(gb), purse = { x: c.x - 12, y: c.y }, gt = $('.gtop', gb), wait = dg > 0 && sold && !rm;
+    const show = () => {
+      fxFloat(c.x, c.y + 6, (dg > 0 ? '+' : '−') + Math.abs(dg), dg > 0 ? 'coin' : 'spend', 1000);
+      gb.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+      if (dg > 0) fxBurst(purse.x, purse.y, '#F2C14E', 8, 36, 550);
+    };
+    // за покупку монеты улетают к карте; за продажу — прилетают в кошелёк, и только тогда золота становится больше
+    if (dg < 0 && buy) fxCoins(purse, buy, -dg, 340);
+    if (!wait) show(); else {
+      if (gt) gt.innerHTML = goldHTML(Object.assign({}, me, { gold: prev.gold }));
+      setTimeout(() => { if (gb.isConnected) fxCoins(prev.shopC, purse, dg + 1, 320, () => { if (!gb.isConnected) return; if (HOLD) holdDraw(HOLD); else if (gt) gt.innerHTML = goldHTML(App.view.me); show(); }); }, 300);
     }
   }
+  // улучшение таверны
+  if (me.tier > prev.tier) fxTierUp(me.tier, rm);
   // заморозка
   if (me.frozen && !prev.frozen) {
     const z = $('#zShop');
@@ -361,7 +481,7 @@ function animateTable(prev, v) {
   if (prev.pcan && me.power && me.power.active && !me.power.can && !(me.fxl || []).some((x) => x.s === 'hero')) heroFx(me.hero, $('#bPow .hp-port') || $('#bPow'));
   // окна ждут: сколько длится само действие (переезд карточки, золотая тройка, улучшение таверны) и показ эффектов
   if (!same) {
-    const busy = rm ? (born.length || gone.length ? 250 : 0) : snd.golden ? 1500 : me.tier > prev.tier ? 1100 : snd.deal > 1 ? 750 : born.length || gone.length || nMove ? 520 : 0;
+    const busy = rm ? (born.length || gone.length ? 250 : 0) : snd.golden ? T3 + 150 : me.tier > prev.tier ? 1300 : snd.deal > 1 ? 750 : born.length || gone.length || nMove ? 520 : 0;
     if (busy || fresh) { end = sheetsWait(busy, rm ? 3500 : 7000); if (!fresh) end(); }
   }
   // звук: самое заметное из случившегося
