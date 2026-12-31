@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-31·21cb1bdd">
+<meta name="app-build" content="2026-12-31·10d64fbb">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -1400,6 +1400,7 @@ const RULES = {
   hp: 30,              // здоровье героя (до 15.12.2026 — 40, без брони); броня — у каждого героя своя (armor)
   cap: (round) => (round <= 3 ? 5 : round <= 7 ? 10 : 15), // больше этого урона за бой не получить, пока живых больше capTop
   capTop: 4, drawFrom: 20, drawDmg: 5,
+  tireAt: 40, tireEnd: 20, // усталость: столько атак подряд никто не погиб — Вампиризм вдвое слабее, ещё через столько — не лечит
   maxBoard: 7,
   maxHand: 10,
   buy: 3, sell: 1, refresh: 1,
@@ -1451,7 +1452,7 @@ const KW = {
   last: { name: 'Последний удар', text: 'Погибая, наносит урон, равный своей атаке, тому, кто его убил. Если убийца уже погиб — случайному существу противника. Убило врага так — попадает в Вальгаллу.' },
   amb: { name: 'Засада', text: 'Пока это существо лежит в вашей руке, в бою оно выходит на место погибшего вашего существа. Выйдя, крадёт у случайного врага вещь или свойство, а если их нет — по 1 атаке за каждый уровень вашей таверны. За бой выходит не больше двух, по порядку в руке слева направо.' },
   were: { name: 'Обращение', text: 'Впервые за бой получив рану и выжив, становится зверем: здоровье полное, атака вдвое больше. В полнолуние (каждый третий ход) начинает бой зверем. После боя снова прежнее.' },
-  leech: { name: 'Вампиризм', text: 'Нанеся урон и выжив в схватке, восстанавливает себе столько же здоровья. Лишнее остаётся сверх полного до конца боя, но не больше ещё одного полного запаса: у кого было 30, станет до 60.' },
+  leech: { name: 'Вампиризм', text: 'Нанеся урон и выжив в схватке, восстанавливает себе столько же здоровья. Лишнее остаётся сверх полного до конца боя, но не больше ещё одного полного запаса: у кого было 30, станет до 60. Если 40 атак подряд никто не погиб, начинается усталость: лечит вдвое слабее, а ещё через 20 атак — не лечит до конца боя.' },
 };
 const KW_IDS = Object.keys(KW);
 // механики фракций: такое свойство бывает только у существ своей фракции (и у двойных) — решение владельца от 31.12.2026.
@@ -3348,6 +3349,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   const gain = (m, a, h) => { const x = got[m.s][m.ou] || (got[m.s][m.ou] = { a: 0, h: 0 }); x.a += a; x.h += h; };
   const valh = [[], []], opened = [0, 0], valhB = [0, 1].map((s) => start(s, 'valhBuff')), valhA = [0, 1].map((s) => start(s, 'valhAll')), valhS = [0, 1].map((s) => B[s].some((m) => m.g && flag(m, 'valhAll'))), valhN = [0, 1].map((s) => start(s, 'valhX')); // valhN — сколько раз ещё откроется (Валькирия)
   const lead = sides.map((S, s) => B[s].slice(0, 2)), wolf = B.map((l) => l.find((m) => isTribe(m, 'in'))); // кто стоял первым и вторым в начале боя; крайний левый Оборотень
+  let calm = 0, tired = 0; // атак подряд без гибели; ступень усталости (1 — Вампиризм вдвое слабее, 2 — не лечит)
   const deadLog = [[], []]; // кто погиб, по порядку (для Гретты)
   const log = quiet ? { push() {} } : [];
   // on — какие обработчики и признаки вообще есть в этом бою
@@ -3694,7 +3696,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     // Вампиризм: столько же здоровья тому, кто нанёс урон, — если он выжил
     if (src && src.kw && src.s !== t.s && (src.kw.leech || (on.allLeech && anyFlag(src.s, 'allLeech')))) {
       const n = amt * (1 + sumFlag(src.s, 'leechX') + pk(src.s, 'leech') + (on.rel && relLv(src, 'r_chalice') ? 1 : 0));
-      q.push(() => { if (live(src)) C.heal(src, n, true); });
+      q.push(() => { if (live(src)) C.heal(src, tired ? (tired > 1 ? 0 : Math.floor(n / 2)) : n, true); });
     }
     if (t.hp > 0) {
       if (t.kw.were && !t.beast) q.push(() => { const was = t.beast; C.turn(t); if (!was && t.beast && isTribe(t, 'in')) for (let j = nf(t.s, 'scent'); j > 0; j--) rush.push(t); });
@@ -3773,6 +3775,7 @@ function runCombat(sideA, sideB, seed, quiet) {
         if (d.left) continue;
         deadLog[d.s].push(d.id);
         if (pk(d.s, 'phx') && !risen[d.s]) ash[d.s].push(d);
+        if (!tired) calm = 0;
         log.push({ e: 'die', u: d.u, dust: d.und });
       }
       for (const d of dead) credit(d);
@@ -4031,7 +4034,15 @@ function runCombat(sideA, sideB, seed, quiet) {
   loneStand(); // вышел на бой один — усиление сразу, до первой атаки
 
   // ---- атаки по очереди ----
-  let attacks = doRush();
+  let attacks = 0;
+  // усталость: началась — уже не проходит, иначе две стороны, которые лечат себя, бились бы до предела в 400 атак
+  const did = (n) => {
+    attacks += n; calm += n;
+    if (tired > 1 || calm < (tired ? RULES.tireEnd : RULES.tireAt)) return;
+    tired++; calm = 0;
+    if (B.some((l) => l.some((m) => live(m) && (m.kw.leech || (on.allLeech && anyFlag(m.s, 'allLeech')))))) log.push({ e: 'tired', n: tired });
+  };
+  did(doRush());
   while (attacks < 400) {
     if (!B[0].some(live) || !B[1].some(live)) break;
     let a = nextAttacker(turn);
@@ -4042,8 +4053,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     }
     a.att = true;
     const times = a.kw.wind ? 2 : 1;
-    for (let i = 0; i < times; i++) { if (live(a) && C.alive(1 - turn).length) { attack(a); attacks++; } }
-    attacks += doRush();
+    for (let i = 0; i < times; i++) { if (live(a) && C.alive(1 - turn).length) { attack(a); did(1); } }
+    did(doRush());
     turn = 1 - turn;
   }
 
@@ -9241,7 +9252,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 49;
+const APP_VER = 50;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -12486,7 +12497,9 @@ function bornFx(el) {
 
 // замедление показа боя: 1 — самый быстрый показ; ×2 и ×3 ускоряют вдвое и втрое; «Уменьшение движения» — короче
 const FSLOW = 2.6;
-const fms = (ms) => ms * FSLOW * (RM() ? 0.6 : 1) / (SET.speed || 1);
+// долго никто не гибнет (два Вампира лечат себя) — показ сам ускоряется, до первой гибели
+const CALM_X = 6;
+const fms = (ms) => ms * FSLOW * (RM() ? 0.6 : 1) / (FX && FX.calm >= RULES.tireAt ? CALM_X : SET.speed || 1);
 const W8 = (ms) => (FX.skip ? Promise.resolve() : sleep(fms(ms)));
 
 function floatText(el, text, cls) {
@@ -12646,6 +12659,7 @@ async function stepFight(e) {
   const at = (u) => findM(u);
   switch (e.e) {
     case 'att': {
+      FX.calm = (FX.calm || 0) + 1;
       FX.src = null; FX.read = null;
       if (FX.lastAtt === e.u) await windFx(e.u); // Ярость: тот же атакует ещё раз
       FX.lastAtt = e.u;
@@ -12737,6 +12751,7 @@ async function stepFight(e) {
       break;
     }
     case 'die': {
+      FX.calm = 0;
       const x = at(e.u);
       if (!x) break;
       const el = cardEl(e.u);
@@ -13111,6 +13126,15 @@ async function stepFight(e) {
       const p = portEl(e.s);
       if (p && !FX.skip) heroFx(hero, p, FX.sec[e.s] ? HERO[hero].name : (powerOf(hero, FX.pws[e.s]) || {}).name || '');
       await W8(260);
+      break;
+    }
+    case 'tired': {
+      // усталость: с этого удара Вампиризм лечит слабее, потом — не лечит
+      if (!FX.skip) {
+        const o = $('#fOpp').getBoundingClientRect(), n = $('#fMine').getBoundingClientRect();
+        const a = fxFloat(innerWidth / 2, (o.bottom + n.top) / 2, e.n > 1 ? 'Вампиризм иссяк' : 'Вампиризм слабеет', 'hero', 1900);
+        if (a) a.effect.target.style.setProperty('--c', '#FF9AA8');
+      }
       break;
     }
     default: break;
@@ -13494,7 +13518,7 @@ const TRIBE_RULE = {
   pe: `<b>Поглощение</b> — дракон забирает существо из витрины и получает половину его атаки и здоровья. Кто поел, тот <b>сыт</b>: в начале следующего боя он <b>дышит пламенем</b> на двух случайных врагов — по 1 урону за каждый уровень вашей таверны.`,
   in: `<b>Обращение</b> — впервые за бой получив рану, существо становится <b>зверем</b>: здоровье полное, атака вдвое больше. Каждый ${MOON_EVERY}-й ход — <b>полнолуние</b>: все с Обращением начинают бой зверями. Сколько до него, видно у витрины.`,
   rb: `<b>Засада</b> — такое существо держат в руке: в бою оно само выходит на место погибшего. За бой — не больше ${AMB_MAX}, по порядку в руке слева направо. Каждый вышедший <b>крадёт</b> у случайного врага вещь, нет вещей — свойство, нет и свойств — часть атаки.`,
-  va: '<b>Вампиризм</b> — нанеся урон и выжив, вампир восстанавливает себе столько же здоровья. Лишнее остаётся сверх полного до конца боя, но не больше второго такого же запаса: у вампира со здоровьем 30 — до 60. Самых сильных покупают за <b>здоровье героя</b>, а не за золото (цена красная, с сердечком).',
+  va: '<b>Вампиризм</b> — нанеся урон и выжив, вампир восстанавливает себе столько же здоровья. Лишнее остаётся сверх полного до конца боя, но не больше второго такого же запаса: у вампира со здоровьем 30 — до 60. Если 40 атак подряд никто не погиб, начинается <b>усталость</b>: Вампиризм лечит вдвое слабее, а ещё через 20 атак — не лечит до конца боя. Самых сильных покупают за <b>здоровье героя</b>, а не за золото (цена красная, с сердечком).',
   ne: 'Есть в каждой партии и подходят всем: золото, Раскопки, карты «сработает ещё раз».',
 };
 

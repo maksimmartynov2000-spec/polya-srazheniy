@@ -1672,7 +1672,24 @@ async function anim() {
     await sleep(2400); ok(await page.evaluate(() => !document.querySelector('#fxl') || !document.querySelector('#fxl').querySelector('.confet, .slash, .clash, .blood, .chip, .flame, .ghostc')), `${nm}: эффекты убраны`);
     ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
   };
+  // дуэль двух Вампиров, которые лечат друг друга: усталость объявлена, показ после 40 атак сам ускоряется
+  const duel = async ([w, h]) => {
+    const { ctx, page, errs } = await open(w, h), nm = `${w}×${h}: дуэль Вампиров`; await prep(page);
+    await page.evaluate(() => {
+      SET.speed = 3; const G = App.ctrl.G, o = G.players[nextOpp(G, 0)], one = () => [Object.assign(mkMinion(G, 'va_fencer', 0), { atk: 4, hp: 60 })]; set({ tier: 4, board: [['va_fencer', { atk: 4, hp: 60 }]] }); o.board = one();
+      for (const x of G.players) { x.hand = []; if (x !== G.players[0]) x.ready = true; }
+      window.DU = { t: [], x: [] }; let last = 0; const f = () => { if (FX && FX.calm !== last) { last = FX.calm; if (last) DU.t[last] = performance.now(); } const l = document.querySelector('#fxl'); for (const e of l ? l.children : []) if (/Вампиризм/.test(e.textContent) && !DU.x.includes(e.textContent)) { DU.x.push(e.textContent); const b = e.getBoundingClientRect(); if (b.left < 0 || b.right > innerWidth) DU.out = [b.left, b.right]; } if (!window.STOP) requestAnimationFrame(f); }; f();
+      App.ctrl.act({ t: 'ready' });
+    });
+    const seen = await until(page, () => DU.x.length, null, 70000); if (seen) await sleep(150); await shot(page, `anim-duel-${w}x${h}`);
+    ok(await until(page, () => !!document.querySelector('.result'), null, 45000), `${nm}: бой показан до конца`);
+    const r = await page.evaluate(() => { STOP = 1; const g = (a, b) => (DU.t[b] - DU.t[a]) / (b - a); return { x: DU.x, out: DU.out, slow: Math.round(g(10, 38)), fast: Math.round(g(42, 58)), n: DU.t.length - 1 }; });
+    ok(r.x.length === 2 && !r.out, `${nm}: обе ступени усталости объявлены и помещаются ${JSON.stringify(r)}`);
+    ok(r.fast < 0.7 * r.slow, `${nm}: после 40 атак без гибели показ быстрее (${r.slow} → ${r.fast} мс на атаку)`);
+    ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
   await Promise.all([...SIZES.map((s) => tavern(s)), fight([393, 852], 3), fight([852, 393], 3), fight([393, 852], 3, true)]);
+  await Promise.all([duel([393, 852]), duel([852, 393])]);
 }
 
 // свой выбор фракций: окно «Новая партия», рейтинговая партия, комната
@@ -1775,6 +1792,7 @@ async function sync() {
         if (rnd.int(4) === 0) { await wait(rnd.int(500)); continue; } // следующий ход прямо посреди показа
         for (let i = 0; i < 90 && (HOLD || App.sotWait); i++) await wait(80);
         if (HOLD) bad.push(a.t + ': показ не закончился'); await wait(700);
+        for (let i = 0; i < 20 && document.querySelectorAll('#fxl > .fxcard').length; i++) await wait(100); // проданная карта летит 600 мс, на загруженной машине — чуть дольше; застрявшая так и останется
         if (P.disc && !sheetOpen() && !App.discMin) bad.push(a.t + ': Раскопки не открылись'); cmp(a.t + (res.ok ? '' : ' (нет)'));
       }
       return { n, bad, early, sheets };

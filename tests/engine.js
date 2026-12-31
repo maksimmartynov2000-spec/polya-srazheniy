@@ -395,6 +395,15 @@ console.log('Обращение и полнолуние:');
 }
 console.log('Вампиризм:');
 {
+  // усталость: 40 атак подряд никто не погиб — лечит вдвое слабее, ещё через 20 — не лечит; бой решает сила, а не предел в 400 атак
+  { const v = () => m('va_fencer', { atk: 4, hp: 60, kw: kwm('leech') }), a = v(), b = v(), r = runCombat(sd([a]), sd([b]), 1), l = r.log, n = (x) => l.slice(0, x).filter((e) => e.e === 'att').length, t1 = l.findIndex((e) => e.e === 'tired' && e.n === 1), t2 = l.findIndex((e) => e.e === 'tired' && e.n === 2);
+    const hs = (x, y) => l.slice(x, y).filter((e) => e.e === 'heal' && e.lc).map((e) => e.n);
+    eq([n(t1), n(t2)], [40, 60], 'Усталость: первая ступень — после 40 атак без гибели, вторая — ещё через 20');
+    ok(hs(0, t1).some((x) => x === 4) && hs(t1, t2).length && hs(t1, t2).every((x) => x <= 2) && !hs(t2).length, 'Усталость: Вампиризм сначала вдвое слабее, потом не лечит');
+    ok(n(l.length) < 100 && l.some((e) => e.e === 'die'), `Усталость: дуэль двух Вампиров кончается гибелью (атак: ${n(l.length)})`);
+    eq([runCombat(sd([v()]), sd([v()]), 5).w, runCombat(sd([v()]), sd([v()]), 5, true).w].every((x, _, z) => x === z[0]), true, 'Усталость: без журнала бой идёт так же'); }
+  // гибель сбрасывает счёт, но начавшаяся усталость не проходит
+  { const r = runCombat(sd([dummy(1, 900)]), sd([dummy(1, 30), dummy(0, 900)]), 1); ok(!ev(r, 'tired').length, 'Усталость без Вампиров на поле не объявляется'); }
   const v = m('va_fledgling', { atk: 6, hp: 20 }), r = runCombat(sd([v]), sd([dummy(1, 300)]), 1), h = ev(r, 'heal').filter((e) => e.u === v.u);
   ok(h.length > 1 && h[0].n === 6 && h[0].lc === 1 && h[0].hp === 25 && h[0].ov === 5, 'Вампиризм: нанёс 6 — восстановил 6, лишнее сверх полного до конца боя');
   ok(!r.perm[0][v.u], 'Излишек после боя не остаётся');

@@ -95,6 +95,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   const gain = (m, a, h) => { const x = got[m.s][m.ou] || (got[m.s][m.ou] = { a: 0, h: 0 }); x.a += a; x.h += h; };
   const valh = [[], []], opened = [0, 0], valhB = [0, 1].map((s) => start(s, 'valhBuff')), valhA = [0, 1].map((s) => start(s, 'valhAll')), valhS = [0, 1].map((s) => B[s].some((m) => m.g && flag(m, 'valhAll'))), valhN = [0, 1].map((s) => start(s, 'valhX')); // valhN — сколько раз ещё откроется (Валькирия)
   const lead = sides.map((S, s) => B[s].slice(0, 2)), wolf = B.map((l) => l.find((m) => isTribe(m, 'in'))); // кто стоял первым и вторым в начале боя; крайний левый Оборотень
+  let calm = 0, tired = 0; // атак подряд без гибели; ступень усталости (1 — Вампиризм вдвое слабее, 2 — не лечит)
   const deadLog = [[], []]; // кто погиб, по порядку (для Гретты)
   const log = quiet ? { push() {} } : [];
   // on — какие обработчики и признаки вообще есть в этом бою
@@ -441,7 +442,7 @@ function runCombat(sideA, sideB, seed, quiet) {
     // Вампиризм: столько же здоровья тому, кто нанёс урон, — если он выжил
     if (src && src.kw && src.s !== t.s && (src.kw.leech || (on.allLeech && anyFlag(src.s, 'allLeech')))) {
       const n = amt * (1 + sumFlag(src.s, 'leechX') + pk(src.s, 'leech') + (on.rel && relLv(src, 'r_chalice') ? 1 : 0));
-      q.push(() => { if (live(src)) C.heal(src, n, true); });
+      q.push(() => { if (live(src)) C.heal(src, tired ? (tired > 1 ? 0 : Math.floor(n / 2)) : n, true); });
     }
     if (t.hp > 0) {
       if (t.kw.were && !t.beast) q.push(() => { const was = t.beast; C.turn(t); if (!was && t.beast && isTribe(t, 'in')) for (let j = nf(t.s, 'scent'); j > 0; j--) rush.push(t); });
@@ -520,6 +521,7 @@ function runCombat(sideA, sideB, seed, quiet) {
         if (d.left) continue;
         deadLog[d.s].push(d.id);
         if (pk(d.s, 'phx') && !risen[d.s]) ash[d.s].push(d);
+        if (!tired) calm = 0;
         log.push({ e: 'die', u: d.u, dust: d.und });
       }
       for (const d of dead) credit(d);
@@ -778,7 +780,15 @@ function runCombat(sideA, sideB, seed, quiet) {
   loneStand(); // вышел на бой один — усиление сразу, до первой атаки
 
   // ---- атаки по очереди ----
-  let attacks = doRush();
+  let attacks = 0;
+  // усталость: началась — уже не проходит, иначе две стороны, которые лечат себя, бились бы до предела в 400 атак
+  const did = (n) => {
+    attacks += n; calm += n;
+    if (tired > 1 || calm < (tired ? RULES.tireEnd : RULES.tireAt)) return;
+    tired++; calm = 0;
+    if (B.some((l) => l.some((m) => live(m) && (m.kw.leech || (on.allLeech && anyFlag(m.s, 'allLeech')))))) log.push({ e: 'tired', n: tired });
+  };
+  did(doRush());
   while (attacks < 400) {
     if (!B[0].some(live) || !B[1].some(live)) break;
     let a = nextAttacker(turn);
@@ -789,8 +799,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     }
     a.att = true;
     const times = a.kw.wind ? 2 : 1;
-    for (let i = 0; i < times; i++) { if (live(a) && C.alive(1 - turn).length) { attack(a); attacks++; } }
-    attacks += doRush();
+    for (let i = 0; i < times; i++) { if (live(a) && C.alive(1 - turn).length) { attack(a); did(1); } }
+    did(doRush());
     turn = 1 - turn;
   }
 
