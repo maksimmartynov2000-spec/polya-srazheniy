@@ -60,13 +60,17 @@ function startSolo() {
 }
 
 // незаконченные партии по правилам до версии 12 не продолжаются (решение владельца от 22.12.2026):
-// убираем при запуске молча, рейтинг за них не меняется
+// убираем при запуске, рейтинг за них не меняется; в меню — одна строка, почему партии больше нет
 function dropOldGames() {
   const old = (G) => !!G && (G.v || 1) < GAME_V;
-  if (old(store.get('trek', null))) store.del('trek');
-  if (old(store.get('solo', null))) store.del('solo');
+  const was = [];
+  if (old(store.get('trek', null))) { store.del('trek'); was.push('Поход'); }
+  const s = store.get('solo', null);
+  if (old(s)) { store.del('solo'); if (s.phase !== 'over') was.push(s.rated ? 'рейтинговая партия' : 'партия'); }
   const net = store.get('net', null);
   if (net && (old(net.G) || old(net.v))) store.del('net');
+  // одной строкой — почему партии больше нет (рейтинг и открытое в Походе не тронуты)
+  if (was.length) { const l = was.join(' и '); store.set('note', `${upFirst(l)} ${was.length > 1 ? 'закрыты' : was[0] === 'Поход' ? 'закрыт' : 'закрыта'}: в игре новые правила. Рейтинг не изменился${was.includes('Поход') ? ', открытое в Походе осталось' : ''}.`); }
 }
 
 function resumeSolo() {

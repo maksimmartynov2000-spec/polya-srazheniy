@@ -3,7 +3,8 @@
 // Запись — JSON:
 //   v: 1
 //   r: рейтинг, как в pan:rating (последние 100 партий с номерами — по ним две цепочки складываются в одну)
-//   b: рейтинги пула ботов [[рейтинг, партий], …] по номеру бота — от того же рейтинга, что взят за основу
+//   q: пул ботов { v: версия пула, r: [[рейтинг, партий], …] по номеру бота } — от того же рейтинга, что взят за основу
+//      (до версии 48 — поле b без версии: там прежние 48 ботов, его больше не читаем)
 //   s: незаконченная партия с ботами, mt — время последнего хода; имя игрока вычищено (soloStrip)
 //   w: [показанный бой, знамение, второе знамение] — что из партии s уже показывали
 //   e: [[номер, время], …] партии, которые доиграли или бросили
@@ -28,7 +29,7 @@ function clParse(text) {
   if (d.v > CL_V) return 'new';
   const num = Number.isFinite;
   if (clObj(d.r) && num(d.r.r) && num(d.r.n)) d.r = Object.assign({}, d.r, { hist: (Array.isArray(d.r.hist) ? d.r.hist : []).filter((h) => clObj(h) && num(h.t) && num(h.d)) }); else d.r = null;
-  if (!Array.isArray(d.b) || !d.b.every((x) => Array.isArray(x) && num(x[0]) && num(x[1]))) d.b = null;
+  if (!clObj(d.q) || !num(d.q.v) || !Array.isArray(d.q.r) || !d.q.r.every((x) => Array.isArray(x) && num(x[0]) && num(x[1]))) d.q = null;
   if (!clObj(d.s) || !num(d.s.seed) || !num(d.s.round) || !Array.isArray(d.s.players) || !d.s.players.some(isMe)) d.s = null;
   d.w = Array.isArray(d.w) ? [0, 1, 2].map((i) => +d.w[i] || 0) : [0, 0, 0];
   d.e = (Array.isArray(d.e) ? d.e : []).filter((x) => Array.isArray(x) && num(x[0]) && num(x[1]));
@@ -40,11 +41,11 @@ function clParse(text) {
 }
 
 const clPool = (b) => (b ? makeBotPool().map((p, i) => (b[i] ? Object.assign(p, { r: b[i][0], n: b[i][1] }) : p)) : null);
-const clRead = (d) => ({ rating: d ? d.r : null, rbots: d ? d.b : null, solo: d ? d.s : null, done: d ? d.e : [] });
+const clRead = (d) => ({ rating: d ? d.r : null, rbots: d && d.q && d.q.v === POOL_V ? d.q.r : null, solo: d ? d.s : null, done: d ? d.e : [] });
 function clLocal() {
   const r = store.get('rating', null), b = store.get('rbots', null), G = store.get('solo', null), has = !!r && (r.n > 0 || r.z > 0);
   return {
-    rating: has ? r : null, rbots: has && r.n && Array.isArray(b) ? b.map((x) => [x.r, x.n || 0]) : null,
+    rating: has ? r : null, rbots: has && r.n && Array.isArray(b) && b.length && b[0].v === POOL_V ? b.map((x) => [x.r, x.n || 0]) : null,
     solo: gameOk(G) && clLive(G) ? soloStrip(G) : null, done: store.get('done', []),
   };
 }
@@ -66,7 +67,8 @@ function clJoin(was) {
   // игрок ещё не выбрал — партия в облаке остаётся на месте
   const s = clPend && clPend.k === 'ask' && l.solo && c.solo && !m.done.some((x) => x[0] === c.solo.seed) ? c.solo : m.solo;
   d.r = m.rating.n || m.rating.z ? m.rating : null;
-  d.b = d.r ? m.rbots : null;
+  delete d.b;
+  if (!d.q || d.q.v <= POOL_V) d.q = d.r && m.rbots ? { v: POOL_V, r: m.rbots } : null;
   d.s = s;
   d.w = [0, 0, 0];
   if (s) {

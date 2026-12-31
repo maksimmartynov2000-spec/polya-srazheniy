@@ -242,11 +242,12 @@ function popStat(u, which, color) {
 // снаряды существ «В начале боя» и «Посмертие»: [вид, цвет, звук]
 const SRC_FX = {
   nv_archer: ['arrow', '#D8ECFF', 'arrow'], rb_archer: ['arrow', '#D9E8A8', 'arrow'],
-  ce_firemage: ['fire', '#FF7A2E', 'fire'], jp_raiju: ['dark', '#9FD8C0', 'dark'], pe_black: ['dark', '#6A4A7A', 'merge'],
+  ce_firemage: ['fire', '#FF7A2E', 'fire'], jp_raiju: ['dark', '#9FD8C0', 'dark'], pe_ash: ['fire', '#FF9A4A', 'fire'], dw_thrower: ['rock', '#B8AE9C', 'rock'], va_first: ['dark', '#D8304A', 'leech'],
   az_xolotl: ['dark', '#8A4A3A', 'sac'], az_tezcat: ['dark', '#40405A', 'sac'], ne_kraken: ['dark', '#4FA3D9', 'rock'],
 };
 // снаряд боевого свитка — пока его читают (FX.read)
-const READ_FX = { sc_fire: ['fire', '#FF8A2E', 'fire'], sc_ice: ['ray', '#BFE6FF', 'freeze'], sc_ward: ['orb', '#FFD66B', 'kw'], sc_storm: ['lightning', '#9FD8FF', 'thunder'], sc_void: ['dark', '#8A6BE0', 'dark'], sc_flip: ['dark', '#E08A4A', 'leech'], sc_star: ['orb', '#FFE9A0', 'kw'], sc_frog: ['orb', '#8FD36A', 'venom'] };
+const ZAP_FX = { mirror: ['ray', '#CFEFFF', 'shield'], spill: ['dark', '#D8304A', 'leech'] }; // отражённый урон и излишек Вампиризма
+const READ_FX = { sc_fire: ['fire', '#FF8A2E', 'fire'], sc_ice: ['ray', '#BFE6FF', 'freeze'], sc_ward: ['orb', '#FFD66B', 'kw'], sc_storm: ['lightning', '#9FD8FF', 'thunder'], sc_void: ['dark', '#8A6BE0', 'dark'], sc_flip: ['dark', '#E08A4A', 'leech'], sc_star: ['orb', '#FFE9A0', 'kw'], sc_mirror: ['ray', '#CFEFFF', 'kw'] };
 const portEl = (side) => $(side === FX.s ? '#fhMe .hp-port' : '#fhOpp .hp-port');
 function srcPoint(src) {
   if (!src) return null;
@@ -504,7 +505,7 @@ async function stepFight(e) {
         await W8(120);
       }
       const to = cardEl(e.t), from = e.f != null ? cardEl(e.f) : null;
-      const [style, color, snd] = last ? ['icon', '#FF6A4A', 'whoosh'] : srcStyle(src);
+      const [style, color, snd] = last ? ['icon', '#FF6A4A', 'whoosh'] : ZAP_FX[e.k] || srcStyle(src);
       if (!to || FX.skip) break;
       sfx(snd);
       if (style === 'orb' && from) await bolt(from, to); // обычный снаряд
@@ -695,7 +696,7 @@ async function stepFight(e) {
     case 'note': {
       // приём вещи: «Удар из тени ×2», «Пробивает Щит»
       const el = cardEl(e.u);
-      if (el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, CARD[FX.ids[e.u]] && CARD[FX.ids[e.u]].boss ? 'i_tboss' : 'i_item', '#D9934A', fms(220)); fxFloat(c.x, c.y - c.r.height * 0.42, e.t, 'gold', fms(420)); sfx('kw'); }
+      if (el && !FX.skip) { const c = ctr(el); fxBadge(c.x, c.y, e.t === 'Отражено' ? 'rl_mirror' : CARD[FX.ids[e.u]] && CARD[FX.ids[e.u]].boss ? 'i_tboss' : 'i_item', '#D9934A', fms(220)); fxFloat(c.x, c.y - c.r.height * 0.42, e.t, 'gold', fms(420)); sfx('kw'); }
       await W8(110);
       break;
     }

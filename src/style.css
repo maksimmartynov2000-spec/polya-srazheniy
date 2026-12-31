@@ -175,6 +175,7 @@ input { -webkit-user-select: text; user-select: text; }
 .ver { text-align: center; color: var(--muted); font-size: 13px; margin-top: 16px; }
 .ver .btn.ghost { font-size: 14px; min-height: 44px; }
 /* рейтинг: плашка в меню, лиги, экран «Рейтинг», итог партии */
+.mnote { margin: 0 0 2px; padding: 9px 14px; border-radius: 12px; font-size: 14px; line-height: 1.35; text-align: center; background: rgba(0,0,0,.28); color: var(--text); }
 .rplq { display: inline-flex; align-items: center; gap: 8px; margin: 10px auto 0; min-height: 44px; padding: 4px 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 .rplq .rnum { font-size: 22px; font-weight: 700; }
 .rplq .rsub { font-size: 13px; color: var(--muted); }

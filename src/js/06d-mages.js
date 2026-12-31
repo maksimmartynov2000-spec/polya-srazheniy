@@ -3,7 +3,8 @@
 // Боевой свиток — заклинание, которое дают существу (m.sc — не больше SCROLL_MAX): в начале боя оно его читает (read в SCROLL),
 // и свиток сгорает (у Хранителя свитков — keepScroll — остаётся). В витрине свитков нет: их кладут в руку маги (R.giveScroll).
 // read(C, s, m, n, t) — ваше существо t прочло свиток; read2 — свитки читаются ещё раз.
-BREW.ce = { s: 'боевой свиток', run(R, t) { R.scroll(t); } };
+// readNear — читает и то, что прочёл соседний Маг. Свитки читают только Маги (решение владельца от 31.12.2026).
+BREW.ce = { s: 'Щит', kw: 'shield' };
 const SCROLL_MAX = 2;
 // Свиток читает тот, кому его дали, поэтому важно, кому дать: соседям, самому сильному, тому, кто ударит первым (решение от 30.12.2026)
 const SCROLL_LIST = [
@@ -12,20 +13,20 @@ const SCROLL_LIST = [
   { id: 'sc_ward', name: 'Свиток щита', tier: 1, text: 'даёт Щит себе и своему соседу справа', read(C, s, m) { const a = C.alive(s), t = a[a.indexOf(m) + 1]; C.give(m, 'shield'); if (t) { C.point(m, t); C.give(t, 'shield'); } } },
   { id: 'sc_ice', name: 'Свиток стужи', tier: 2, text: 'замораживает двух врагов с наибольшей атакой: они пропускают свою первую атаку', read(C, s, m) { for (const t of C.alive(1 - s).filter((x) => !x.stun).sort((x, y) => y.atk - x.atk).slice(0, 2)) C.freeze(m, t); } },
   { id: 'sc_storm', name: 'Свиток бури', tier: 2, text: 'наносит каждому врагу урон, равный уровню вашей таверны', read(C, s, m) { C.zapAll(m, 1 - s, C.tier(s)); } },
-  { id: 'sc_void', name: 'Свиток похищения', tier: 3, text: 'забирает себе все свойства врага, у которого их больше всего (свойств ни у кого нет — получает Щит)',
-    read(C, s, m) { const own = (x) => kwList(x).filter((k) => !KW_BODY.includes(k)), t = C.top(1 - s, (x) => own(x).length), l = own(t); if (!l.length) { C.give(m, 'shield'); return; } C.point(m, t); for (const k of l) { C.take(t, k); C.give(m, k); } } },
+  { id: 'sc_void', name: 'Свиток похищения', tier: 3, text: 'забирает себе все свойства врага, у которого их больше всего (механики чужих фракций не в счёт; забрать нечего — получает Щит)',
+    read(C, s, m) { const own = (x) => kwList(x).filter((k) => !KW_BODY.includes(k) && kwOk(m, k)), t = C.top(1 - s, (x) => own(x).length), l = own(t); if (!l.length) { C.give(m, 'shield'); return; } C.point(m, t); for (const k of l) { C.take(t, k); C.give(m, k); } } },
   { id: 'sc_life', name: 'Свиток второй жизни', tier: 3, text: 'получает Возрождение, а если оно уже есть — Щит', read(C, s, m) { C.give(m, m.kw.reborn ? 'shield' : 'reborn'); } },
-  { id: 'sc_flip', name: 'Свиток иссушения', tier: 4, text: 'забирает себе половину здоровья врага, у которого его больше всего', read(C, s, m) { const t = C.top(1 - s, (x) => x.hp), n = Math.floor(t.hp / 2); if (!n) return; C.point(m, t); C.buff(t, 0, -n); t.mhp = Math.max(1, t.mhp - n); C.buff(m, 0, n); } },
+  { id: 'sc_flip', name: 'Свиток иссушения', tier: 4, text: 'забирает себе половину здоровья врага, у которого его больше всего (только на этот бой)', read(C, s, m) { const t = C.top(1 - s, (x) => x.hp), n = Math.floor(t.hp / 2); if (!n) return; C.point(m, t); C.buff(t, 0, -n, 1); t.mhp = Math.max(1, t.mhp - n); C.buff(m, 0, n, 1); } },
   { id: 'sc_dash', name: 'Свиток натиска', tier: 4, text: 'сразу атакует, не дожидаясь своей очереди, и в этой атаке не получает урона в ответ', read(C, s, m) { C.dash(m); } },
-  { id: 'sc_frog', name: 'Свиток жабы', tier: 5, text: 'превращает самого сильного врага в Жабу 1/1 до конца боя', read(C, s, m) { C.turnInto(m, C.top(1 - s, (x) => x.atk + x.hp), 'tk_frog'); } },
-  { id: 'sc_rage', name: 'Свиток гнева', tier: 5, text: 'удваивает свою атаку до конца боя', read(C, s, m) { C.buff(m, m.atk, 0); } },
+  { id: 'sc_mirror', name: 'Свиток отражения', tier: 5, text: 'получает зеркальный щит: первый урон, который нанесёт ему враг, получит сам этот враг (не больше двух раз за бой)', read(C, s, m) { if (m.refN < 2) { m.refN++; m.refl++; C.trig(m); } } },
+  { id: 'sc_rage', name: 'Свиток гнева', tier: 5, text: 'прибавляет себе ещё столько же атаки, сколько имел до боя (только на этот бой)', read(C, s, m) { C.buff(m, m.a0, 0, 1); } },
   { id: 'sc_star', name: 'Свиток звёздных щитов', tier: 6, text: 'даёт Щит всем вашим существам', read(C, s, m) { for (const t of C.alive(s)) { if (t !== m && !t.kw.shield) C.point(m, t); C.give(t, 'shield'); } } },
 ];
 const SCROLL = {};
 for (const x of SCROLL_LIST) {
   SCROLL[x.id] = x;
-  SPELL_LIST.push({ id: x.id, name: x.name, tier: x.tier, cost: 0, hid: true, scroll: true, text: `<b>Боевой свиток:</b> в начале боя тот, кому вы его дали, ${x.text}.`,
-    tg: (P, m) => (m.sc || []).length < SCROLL_MAX, tgWhy: 'Нужно существо, у которого меньше двух свитков', cast(R, t) { if (t) (t.sc || (t.sc = [])).push(x.id); } });
+  SPELL_LIST.push({ id: x.id, name: x.name, tier: x.tier, cost: 0, hid: true, scroll: true, text: `<b>Боевой свиток:</b> в начале боя Маг, которому вы его дали, ${x.text}.`,
+    tg: (P, m) => isTribe(m, 'ce') && (m.sc || []).length < SCROLL_MAX, tgWhy: 'Нужен Маг, у которого меньше двух свитков', cast(R, t) { if (t) (t.sc || (t.sc = [])).push(x.id); } });
 }
 
 CARD_LIST.push(
@@ -36,7 +37,7 @@ CARD_LIST.push(
   { id: 'rp_wizcat', name: 'Кот чародея', tribe: 'ce', tier: 1, atk: 2, hp: 2, text: 'Когда вы продаёте это существо, применяет случайное заклинание.',
     fx: { sell(R) { R.castRandom(); } } },
   { id: 'ce_bard', name: 'Странствующий бард', tribe: 'ce', tier: 2, atk: 2, hp: 4, text: 'Заклинания в витрине стоят на 1 золотой меньше (не дешевле 1).', gtext: 'Заклинания в витрине стоят на 2 золотых меньше (не дешевле 1).' },
-  { id: 'ce_selkie', name: 'Совёнок мага', tribe: 'ce', tier: 2, atk: 3, hp: 3, text: 'После того как вы применили заклинание, другое случайное ваше существо Магов получает +{2}/+{2}.',
+  { id: 'ce_selkie', name: 'Совёнок мага', tribe: 'ce', tier: 2, atk: 2, hp: 3, text: 'После того как вы применили заклинание, другое случайное ваше существо Магов получает +{2}/+{2}.',
     fx: { cast(R, m, n) { R.buff(R.rand(R.others(m, (x) => isTribe(x, 'ce'))), 2 * n, 2 * n); } } },
   { id: 'ce_shoemaker', name: 'Торговец свитками', tribe: 'ce', tier: 2, atk: 3, hp: 2, text: 'Когда вы продаёте это существо, добавляет в витрину два заклинания (если есть место).',
     fx: { sell(R, m, n) { for (let j = 0; j < 2 * n; j++) R.addSpell(); } } },
@@ -50,15 +51,16 @@ CARD_LIST.push(
     fx: { cast(R, m, n) { R.buff(m, 2 * n, 0); } } },
   { id: 'rp_book', name: 'Живая книга', tribe: 'ce', tier: 3, atk: 3, hp: 3, text: '<b>Клич:</b> Раскопки: заклинание.',
     fx: { play(R) { R.discover({ sp: 'spell' }); } } },
-  { id: 'ce_hillgiant', name: 'Голем чародея', tribe: 'ce', tier: 4, atk: 3, hp: 5, text: '<b>Клич:</b> получает +{1}/+{1} за каждые два заклинания, которые вы применили за эту партию.',
+  { id: 'ce_hillgiant', name: 'Голем чародея', tribe: 'ce', tier: 4, atk: 3, hp: 4, text: '<b>Клич:</b> получает +{1}/+{1} за каждые два заклинания, которые вы применили за эту партию.',
     fx: { play(R, m, n) { const k = Math.floor((R.P.casts || 0) / 2); if (k) R.buff(m, n * k, n * k); } } },
   { id: 'ce_crow', name: 'Боевой маг', tribe: 'ce', tier: 4, atk: 5, hp: 7, read2: 1, text: 'Каждый боевой свиток ваши существа читают ещё раз. <b>Клич:</b> кладёт в вашу руку случайный боевой свиток.', gtext: 'Каждый боевой свиток ваши существа читают ещё два раза. <b>Клич:</b> кладёт в вашу руку два случайных боевых свитка.',
     fx: { play(R) { R.giveScroll(); } }, bv: (x) => 2 + 2.2 * x.k * Math.min(2, SCROLLER(x)) },
   { id: 'ce_archdruid', name: 'Архимаг', tribe: 'ce', tier: 5, atk: 6, hp: 8, text: 'Ваши заклинания срабатывают ещё раз.', gtext: 'Ваши заклинания срабатывают ещё 2 раза.' },
-  { id: 'rp_mirror', name: 'Зеркальный маг', tribe: 'ce', tier: 5, atk: 6, hp: 7, text: 'Заклинание, которое вы применили на другое своё существо, действует и на него (кроме «Чёрного алтаря»).', gtext: 'Заклинание, которое вы применили на другое своё существо, действует и на него, и на его соседей (кроме «Чёрного алтаря»).' },
-  { id: 'ce_cauldron', name: 'Гримуар', tribe: 'ce', tier: 6, atk: 5, hp: 9, text: '<b>В конце хода:</b> применяет случайное заклинание не выше уровня вашей таверны (бесплатно).',
+  { id: 'ce_echo', name: 'Чтица-эхо', tribe: 'ce', tier: 5, atk: 5, hp: 8, readNear: 1, text: 'Боевые свитки, которые читают соседние Маги, читает и она.', gtext: 'Боевые свитки, которые читают любые ваши Маги, читает и она.', bv: (x) => 1.5 + 2.4 * Math.min(3, SCROLLER(x)) },
+  { id: 'rp_mirror', name: 'Зеркальный маг', tribe: 'ce', tier: 5, atk: 6, hp: 7, text: 'Заклинание, которое вы применили на другое своё существо, действует и на него (кроме «Чёрного алтаря»; чужая механика не передаётся).', gtext: 'Заклинание, которое вы применили на другое своё существо, действует и на него, и на его соседей (кроме «Чёрного алтаря»).' },
+  { id: 'ce_cauldron', name: 'Гримуар', tribe: 'ce', tier: 6, atk: 5, hp: 8, text: '<b>В конце хода:</b> применяет случайное заклинание не выше уровня вашей таверны (бесплатно).',
     fx: { eot(R, m, n) { for (let j = 0; j < n; j++) R.castRandom(); } } },
-  { id: 'ce_horned', name: 'Великий волшебник', tribe: 'ce', tier: 6, atk: 8, hp: 8, text: 'После того как вы применили заклинание, ваши существа получают +{1}/+{1}.',
+  { id: 'ce_horned', name: 'Великий волшебник', tribe: 'ce', tier: 6, atk: 7, hp: 7, text: 'После того как вы применили заклинание, ваши существа получают +{1}/+{1}.',
     fx: { cast(R, m, n) { for (const t of R.P.board) R.buff(t, n, n); } } },
   { id: 'ce_scrollkeeper', name: 'Хранитель свитков', tribe: 'ce', tier: 7, atk: 6, hp: 12, keepScroll: 1, text: 'Боевые свитки ваших существ не сгорают. <b>В начале хода:</b> кладёт в вашу руку случайный боевой свиток.', gtext: 'Боевые свитки ваших существ не сгорают. <b>В начале хода:</b> кладёт в вашу руку два случайных боевых свитка.',
     fx: { sot(R) { R.giveScroll(); } }, bv: (x) => 5 + 2 * sum(x.mates, (m) => (m.sc || []).length) },

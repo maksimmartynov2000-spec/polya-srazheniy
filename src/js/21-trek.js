@@ -8,7 +8,7 @@
 
 // сила врагов по ходам — медиана столов сильного бота в самом Походе (atk + hp всех существ): наград тут больше, чем в обычной партии.
 // Чуть-чуть враги подстраиваются под вас: сила = ход^0,65 × ваш стол^0,35 — иначе удачная сборка давила бы всех, а неудачная не имела бы шансов
-const TREK_POW = [5, 6, 13, 27, 50, 88, 140, 225, 350, 490, 680, 920, 1210, 1570, 2000, 2500, 3080, 3750, 4500];
+const TREK_POW = [5, 6, 12, 24, 43, 74, 118, 178, 260, 350, 455, 570, 700, 840, 990, 1150, 1320, 1500, 1690];
 const TREK_TIE = 0.35;
 const trekPow = (r, mine) => {
   const x = r < TREK_POW.length ? TREK_POW[r] : TREK_POW[TREK_POW.length - 1] * Math.pow(1.09, r - TREK_POW.length + 1);
@@ -18,7 +18,7 @@ const TREK_SIZE = [1, 1, 2, 3, 4, 5, 6, 6, 7]; // сколько существ 
 const TREK_TIER = [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6]; // уровень таверны врага
 const TREK_MUL = { fight: 1, elite: 1.25, boss: 1.3 };
 // поправки боссов: у кого правило сильнее, тому меньше чисел (подобрано партиями, tools/trek.js)
-const BOSS_MUL = { b_thief: 0.72, b_hag: 0.7, b_lady: 0.64, b_twin: 0.75, b_cauldron: 0.86, b_jarl: 0.88, b_wolf: 0.92, b_tax: 0.92, b_lich: 0.88, b_count: 0.95, b_golem: 1.15, b_shadow: 1.18, b_archmage: 1.15, b_champ: 1.1, b_moon: 1.1, b_king: 1.1, b_queen: 1.06, b_echo: 1.1 };
+const BOSS_MUL = { b_thief: 0.72, b_hag: 0.7, b_lady: 0.58, b_mountain: 0.88, b_twin: 0.75, b_cauldron: 0.86, b_jarl: 0.84, b_wolf: 0.92, b_tax: 0.92, b_lich: 0.88, b_count: 0.95, b_golem: 1.15, b_shadow: 1.24, b_archmage: 1.15, b_champ: 1.1, b_moon: 1.1, b_king: 1.1, b_queen: 1.06, b_echo: 1.1 };
 const TREK_COIN = { fight: 3, elite: 6, boss: 8 };
 const at = (l, i) => l[Math.min(i, l.length - 1)];
 
@@ -198,7 +198,8 @@ function trekZ(G) {
   const once = (l) => { const x = r.pick(l.filter((y) => !used.includes(y))) || r.pick(l); used.push(x); return x; };
   return {
     r, k: 1 + Math.floor(G.round / 3),
-    item: () => once(ITEM_RAND), scroll: () => once(SCROLL_LIST.filter((x) => x.tier <= Math.max(2, P.tier)).map((x) => x.id)),
+    item: () => once(ITEM_RAND), // свитки читают только Маги: нет ни одного — вместо свитка заклинание
+    scroll: () => once(P.board.concat(P.hand).some((m) => !m.sp && isTribe(m, 'ce')) ? SCROLL_LIST.filter((x) => x.tier <= Math.max(2, P.tier)).map((x) => x.id) : spellPool(G, P).map((x) => x.id)),
     spell: () => once(spellPool(G, P).map((x) => x.id)),
     unit(dt, tribe) {
       const t = Math.max(1, Math.min(6, P.tier + (dt || 0))), f = (x) => (id) => G.pool[id] > 0 && CARD[id].tier === x && (!tribe || cardIs(CARD[id], tribe));
@@ -206,7 +207,7 @@ function trekZ(G) {
       return once(POOL_IDS.filter((id) => CARD[id].tier === t && G.pool[id] > 0));
     },
     perk: (lv) => once(perkPool(G, P, lv).filter((p) => !TREK_NOPERK.includes(p.id)).map((p) => p.id)),
-    relic: () => once(RELIC_LIST.filter((x) => (!x.ok || x.ok(G, P)) && (!x.tr || G.tribes.includes(x.tr))).map((x) => x.id)),
+    relic: () => once(RELIC_LIST.filter((x) => relicOk(G, P, x) && (!x.tr || G.tribes.includes(x.tr))).map((x) => x.id)),
   };
 }
 // в Походе эти Дары не нужны: 7-й уровень там открывается и так — с 10-го хода
@@ -250,7 +251,7 @@ function trekGive(G, x) {
     case 'relic': (P.relq = P.relq || []).push({ id: x.id, lv: x.lv || 1 }); break;
     case 'gild': { const m = strongest(P.board.filter((y) => !y.g && inPool(y.id))) || strongest(P.hand.filter((y) => !y.g && inPool(y.id))); if (m) gild(G, P, m); else G.trek.coins += 5; break; }
     case 'copy': { const m = big(); if (m) oweCard(G, P, snap(m), 1); else G.trek.coins += 5; break; }
-    case 'kw': { const m = P.board.find((y) => !y.kw[x.kw]); if (m) m.kw[x.kw] = 1; else G.trek.coins += 5; break; }
+    case 'kw': { const m = P.board.find((y) => !y.kw[x.kw] && kwOk(y, x.kw)); if (m) m.kw[x.kw] = 1; else G.trek.coins += 5; break; }
     case 'tier': if (P.tier < 6) { P.tier++; P.upDisc = 0; } else P.bank = (P.bank || 0) + 8; break;
     case 'disc': P.upDisc += x.n; break;
     default: break;
@@ -260,7 +261,7 @@ function trekGive(G, x) {
 function giftWhy(P, x) {
   if (x.k === 'gild' && !P.board.concat(P.hand).some((m) => !m.sp && !m.g && inPool(m.id))) return 'обычных существ нет — вместо этого 5 трофеев';
   if (x.k === 'copy' && !P.board.concat(P.hand).some((m) => !m.sp)) return 'существ нет — вместо этого 5 трофеев';
-  if (x.k === 'kw' && !P.board.some((m) => !m.kw[x.kw])) return 'дать некому — вместо этого 5 трофеев';
+  if (x.k === 'kw' && !P.board.some((m) => !m.kw[x.kw] && kwOk(m, x.kw))) return `дать некому${KW_TR[x.kw] ? ` — это умеют только существа ${TRIBES[KW_TR[x.kw]].of}` : ''}, вместо этого 5 трофеев`;
   if (x.k === 'tier' && P.tier >= 6) return 'таверна уже 6-го уровня — вместо этого 8 золотых';
   if ((x.k === 'all' || x.k === 'lead') && !P.board.length) return 'на столе никого нет';
   return '';
