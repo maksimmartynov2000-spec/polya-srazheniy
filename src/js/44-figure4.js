@@ -308,7 +308,7 @@ const FIGS = {
   sp_stoke: 'dhead c=orn:red | @80,80,1.05 fire',
   sp_scent: 'rays c=red | @50,56,0.98 whead c=dbr eye=red m=ang',
   sp_retreat: 'm s=t h=short:blk c=coat:dgr:blk hat=hood:dgr:mos cape=dgr mask=blk l=dagger m=sly back=moon:grn',
-  sp_thirst: 'rays c=red | @50,62,1.9 chalice c=red | @50,34,0.8 bat c=blk',
+  sp_thirst: 'rays c=red | @50,62,1.9 chalice c=red | @50,34,0.8 batb c=blk:crm eye=red',
   sp_mistletoe: 'stars c=sky | @50,56,2.200 scroll c=tea',
   sp_beltane: 'fstars',
   sp_stonerune: '@50,60,2.4 rune c=orn',

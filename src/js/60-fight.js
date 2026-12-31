@@ -57,8 +57,6 @@ function showFight(v) {
   $('#fSkip').onclick = () => { if (FX) FX.skip = true; };
   fxLayer().replaceChildren(); // улучшили таверну и сразу в бой: эффекты таверны не остаются поверх боя
   App.fightBusy = true;
-  // название арены — когда портреты героев уже разошлись; над рядом соперника, если там есть место, иначе между рядами
-  if (f.round === 1) setTimeout(() => { if (!$('#fight') || !FX || FX.skip) return; const o = $('#fOpp').getBoundingClientRect(), n = $('#fMine').getBoundingClientRect(), a = fxFloat(innerWidth / 2, o.top > 100 ? o.top - 24 : (o.bottom + n.top) / 2, 'Арена: ' + ar.name, 'hero', 2400); if (a) a.effect.target.style.setProperty('--c', '#FFE07A'); }, RM() ? 0 : 1250);
   runFight(FX).catch((e) => { console.error(e); finishFight(FX); });
 }
 
@@ -189,24 +187,25 @@ async function fxGhost(u, p, to, ms) {
   fxSlash(to.x, to.y, to.r.width * 1.4, dx, dy, fms(120));
 }
 // начало боя: портреты героев сшибаются в середине поля, пока выходят отряды. Время боя от этого не растёт
-function fxClash(me, opp) {
+async function fxClash() {
   if (RM()) return;
   const a = portEl(FX.s), b = portEl(1 - FX.s);
   if (!a || !b) return;
   const x = innerWidth / 2, y = innerHeight / 2, w = Math.min(120, Math.max(78, innerHeight * 0.13)), ms = Math.min(1150, Math.max(620, fms(400)));
+  const runs = [];
   for (const [p, s] of [[a, -1], [b, 1]]) {
     const c = p.cloneNode(true), d = fxEl('clash', x, y);
     d.style.width = d.style.height = w + 'px';
     d.appendChild(c);
     const at = (k, r, z) => `translate(calc(-50% + ${s * w * k}px), -50%) rotate(${s * r}deg) scale(${z})`;
-    fxRun(d, [
+    runs.push(fxRun(d, [
       { transform: at(3.4, 10, 0.8), opacity: 0 },
       { transform: at(1.25, 6, 1.05), opacity: 1, offset: 0.26, easing: 'cubic-bezier(.7,0,1,.5)' },
       { transform: at(0.5, -5, 1.12), opacity: 1, offset: 0.42 },
       { transform: at(0.78, 3, 1.02), opacity: 1, offset: 0.54 },
       { transform: at(0.76, 0, 1), opacity: 1, offset: 0.78 },
       { transform: at(1.1, 0, 0.9), opacity: 0 },
-    ], { duration: ms, easing: 'cubic-bezier(.2,.7,.4,1)' });
+    ], { duration: ms, easing: 'cubic-bezier(.2,.7,.4,1)' }));
   }
   setTimeout(() => {
     if (!$('#fight')) return;
@@ -215,6 +214,14 @@ function fxClash(me, opp) {
     fxBurst(x, y, '#FFE3A0', 16, w * 1.2, 520);
     sfx('hit');
   }, ms * 0.42);
+  await Promise.all(runs.map((x) => x.finished.catch(() => {})));
+}
+// название арены в первом бою — когда портреты героев уже разошлись; над рядом соперника, если там есть место, иначе между рядами
+function arenaName(F) {
+  if (FX !== F || F.skip || !$('#fight')) return;
+  const o = $('#fOpp').getBoundingClientRect(), n = $('#fMine').getBoundingClientRect();
+  const a = fxFloat(innerWidth / 2, o.top > 100 ? o.top - 24 : (o.bottom + n.top) / 2, 'Арена: ' + arenaOf(F.v).name, 'hero', 2400);
+  if (a) a.effect.target.style.setProperty('--c', '#FFE07A');
 }
 function marchIn(el, dir, i) {
   const rm = RM();
@@ -910,7 +917,7 @@ async function heroStrike(F) {
 
 async function runFight(F) {
   if (!F.skip && F.i <= 1) sfx('horn');
-  if (!F.skip && F.i <= 1) fxClash();
+  if (!F.skip && F.i <= 1) { const c = fxClash(); if (F.f.round === 1) c.then(() => arenaName(F)); }
   await W8(260);
   const log = F.f.log;
   for (; F.i < log.length; F.i++) {
