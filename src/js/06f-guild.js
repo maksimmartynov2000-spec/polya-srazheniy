@@ -29,6 +29,8 @@ const FINE = 3;
 const itemAH = (id, tier) => { const X = ITEM[id]; return [X.a + (X.ta || 0) * tier, X.h + (X.th || 0) * tier]; };
 // приёмы вещей на существе — биты: 1 — Плащ, 2 — Молот, 4 — Перстень
 const ITS = { it_cloak: 1, it_hammer: 2, it_ring: 4 };
+// числа вещи: у копий существ из прежних партий они могли потеряться — тогда как у новой
+const eqOwn = (e, tier) => { if (!Number.isFinite(e.a) || !Number.isFinite(e.h)) { const [a, h] = itemAH(e.id, tier), x = e.lv ? FINE : 0; e.a = a + x; e.h = h + x; } return e; };
 const itsMask = (m) => { let k = 0; if (m.eq) for (const e of m.eq) k |= ITS[e.id] || 0; return k; };
 // золото от кошелей в начале хода: отличный — за два
 function purseGold(G, P) { for (const m of P.board) { const n = sum((m.eq || []).filter((e) => e.id === 'it_purse'), (e) => (e.lv ? 2 : 1)); if (n) recruitCtx(G, P, m.u).gold(n); } }

@@ -1391,6 +1391,9 @@ console.log('Версия 49: заклинания «в этом бою» и н�
   // Переоснащение: числа и свойство уходят с вещью, отличная — две обычные, копия остаётся
   T(4905, ['t_guard'], (G, P, [a], cast) => { const h = [a.atk, a.hp]; for (const id of ['it_sword', 'it_sword', 'it_amulet']) E.equipItem(G, P, a, id, null); a.eq.push({ id: 'it_mail', a: 0, h: 2, c: 1 }); a.hp += 2; ok(cast('sp_melt', a.u).ok, 'Переоснащение применяется'); ok(a.atk === h[0] && a.hp === h[1] + 2 && !a.kw.shield && a.eq.length === 1 && P.hand.filter((x) => x.id === 'it_sword').length === 2 && P.hand.some((x) => x.id === 'it_amulet'), `Переоснащение: вещи в руке, числа прежние (${[a.atk, a.hp, a.eq.length, P.hand.map((x) => x.id)]})`); });
   T(4906, ['t_guard'], (G, P, [a], cast) => { E.equipItem(G, P, a, 'it_sword', null); E.equipItem(G, P, a, 'it_sword', null); while (P.hand.length < RULES.maxHand - 1) put(G, P, 't_guard', 0, P.hand); ok(!cast('sp_melt', a.u).ok && a.eq.length === 1, 'Переоснащение: двум вещам нет места в руке — заклинание не тратится'); });
+  // копия существа (Зеркало короля, Кукла-двойник) носит вещи с числами; у копий из прежних партий чисел не было — вещь снимается как новая
+  T(4915, ['t_guard'], (G, P, [a], cast) => { const h = [a.atk, a.hp]; E.equipItem(G, P, a, 'it_sword', null); const x = E.snap(a); eq([x.eq[0].a, x.eq[0].h], [a.eq[0].a, a.eq[0].h], 'Копия существа: у вещи те же числа');
+    a.eq = [{ id: 'it_sword', lv: 0 }]; ok(cast('sp_melt', a.u).ok && a.atk === h[0] && a.hp === h[1], `Переоснащение: вещь без записанных чисел (${[a.atk, a.hp]})`); });
   // Драконий жар
   T(4907, ['pe_lion', 't_guard'], (G, P, [a, b], cast) => { cast('sp_stoke'); ok(a.fed && !b.fed && !cast('sp_stoke').ok, 'Драконий жар: сыты только Драконы; второй раз незачем'); });
   // Отход в тень: в руку со всем накопленным

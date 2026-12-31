@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-31·7b48bec0">
+<meta name="app-build" content="2026-12-31·b5896444">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -1879,6 +1879,8 @@ const FINE = 3;
 const itemAH = (id, tier) => { const X = ITEM[id]; return [X.a + (X.ta || 0) * tier, X.h + (X.th || 0) * tier]; };
 // приёмы вещей на существе — биты: 1 — Плащ, 2 — Молот, 4 — Перстень
 const ITS = { it_cloak: 1, it_hammer: 2, it_ring: 4 };
+// числа вещи: у копий существ из прежних партий они могли потеряться — тогда как у новой
+const eqOwn = (e, tier) => { if (!Number.isFinite(e.a) || !Number.isFinite(e.h)) { const [a, h] = itemAH(e.id, tier), x = e.lv ? FINE : 0; e.a = a + x; e.h = h + x; } return e; };
 const itsMask = (m) => { let k = 0; if (m.eq) for (const e of m.eq) k |= ITS[e.id] || 0; return k; };
 // золото от кошелей в начале хода: отличный — за два
 function purseGold(G, P) { for (const m of P.board) { const n = sum((m.eq || []).filter((e) => e.id === 'it_purse'), (e) => (e.lv ? 2 : 1)); if (n) recruitCtx(G, P, m.u).gold(n); } }
@@ -3266,7 +3268,7 @@ const snap = (m) => {
   for (const k in m.kw) if (m.kw[k]) kw[k] = m.kw[k];
   const o = { u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw, dr: (m.dr || []).slice() };
   if (m.rel && m.rel.length) o.rel = m.rel.map((x) => ({ id: x.id, lv: x.lv }));
-  if (m.eq && m.eq.length) o.eq = m.eq.map((x) => ({ id: x.id, lv: x.lv || 0 }));
+  if (m.eq && m.eq.length) o.eq = m.eq.map((x) => Object.assign({}, x, { lv: x.lv || 0 })); // с числами: копия существа носит настоящие вещи
   if (m.sc && m.sc.length) o.sc = m.sc.slice();
   for (const k of ['nofx', 'rec', 'beast', 'und', 'fed']) if (m[k]) o[k] = m[k];
   return o;
@@ -3548,7 +3550,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   };
 
   // сколько числами дала вещь e (в пробных боях чисел может не быть) и какие приёмы теперь у существа
-  const eqAH = (e, s) => { if (e.a != null) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
+  const eqAH = (e, s) => { if (Number.isFinite(e.a) && Number.isFinite(e.h)) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
   const remask = (m) => { m.set = setsMask(m); m.its = itsMask(m); };
   // Фамильный перстень: вещи погибшего d (кроме самого перстня) — самому сильному из своих
   function inherit(d) {
@@ -4256,6 +4258,7 @@ function drinkPotion(G, P, z, t) {
 // одинаковые обычные вещи на существе сливаются в отличные (после тройки или Слияния)
 function fuseItems(m) {
   if (!m.eq) return;
+  for (const e of m.eq) eqOwn(e, 1);
   for (const e of m.eq.slice()) {
     if (e.lv || !m.eq.includes(e)) continue;
     const d = m.eq.find((x) => x !== e && x.id === e.id && !x.lv);
@@ -4376,7 +4379,7 @@ function recruitCtx(G, P, src) {
     refine(t) {
       const e = t && (t.eq || []).find((x) => !x.lv);
       if (!e) return;
-      e.lv = 1; e.a += FINE; e.h += FINE;
+      eqOwn(e, P.tier).lv = 1; e.a += FINE; e.h += FINE;
       L({ t: t.u, k: 'fine', id: e.id });
       R.buff(t, FINE, FINE);
     },
@@ -4491,7 +4494,7 @@ function recruitCtx(G, P, src) {
       const own = (k) => cardKw(t.id, t.g).includes(k) || t.eq.some((e) => ITEM[e.id].kw === k) || (t.rel || []).some((e) => RELIC[e.id].kw === k);
       for (const e of (t.eq || []).filter((x) => !x.c)) {
         if (P.hand.length + (e.lv ? 2 : 1) > RULES.maxHand) { R.noRoom(); continue; }
-        t.eq.splice(t.eq.indexOf(e), 1);
+        t.eq.splice(t.eq.indexOf(eqOwn(e, P.tier)), 1);
         const a = Math.min(e.a, t.atk), h = Math.min(e.h, t.hp - 1), k = ITEM[e.id].kw;
         t.atk -= a; t.hp -= h;
         L({ s: t.u, t: t.u, k: 'off', id: e.id, a: -a, h: -h });
@@ -4561,7 +4564,7 @@ function equipItem(G, P, t, id, src, copy) {
   const X = ITEM[id], [xa, xh] = itemAH(id, P.tier), R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
   // вторая такая же — сливается с первой в отличную; собрался комплект — экран скажет (k: 'set')
   const was = setsMask(t), twin = (t.eq = t.eq || []).find((x) => x.id === id && !x.lv), x3 = twin ? FINE : 0;
-  if (twin) { twin.lv = 1; twin.a += xa + FINE; twin.h += xh + FINE; } else t.eq.push(copy ? { id, a: xa, h: xh, c: 1 } : { id, a: xa, h: xh });
+  if (twin) { eqOwn(twin, P.tier).lv = 1; twin.a += xa + FINE; twin.h += xh + FINE; } else t.eq.push(copy ? { id, a: xa, h: xh, c: 1 } : { id, a: xa, h: xh });
   if (!P.flash.includes(t.u)) P.flash.push(t.u);
   fxLog(P, { s: src == null ? null : src, t: t.u, k: twin ? 'fine' : 'equip', id });
   if (X.kw) R.give(t, X.kw);
@@ -6584,7 +6587,7 @@ function meltGain(P, t) {
   const l = (t.eq || []).filter((e) => !e.c), room = RULES.maxHand - P.hand.length;
   if (!l.length || l.length + 1 > room) return 0;
   const weak = P.board.length > 4 && t === P.board.reduce((b, x) => (x.atk + x.hp < b.atk + b.hp ? x : b));
-  return sum(l, (e) => { const [a, h] = itemAH(e.id, P.tier); return Math.max(0, a - e.a / (e.lv ? 2 : 1)) + Math.max(0, h - e.h / (e.lv ? 2 : 1)); }) + (weak ? 2 * l.length : 0);
+  return sum(l, (x) => { const e = eqOwn(Object.assign({}, x), P.tier), [a, h] = itemAH(e.id, P.tier); return Math.max(0, a - e.a / (e.lv ? 2 : 1)) + Math.max(0, h - e.h / (e.lv ? 2 : 1)); }) + (weak ? 2 * l.length : 0);
 }
 // Отход в тень: стол полон, а в руке мало тех, кто выйдет из Засады
 function retreatGain(G, P, t) {
@@ -6944,7 +6947,7 @@ function smartTurn(G, P) {
   const best = (l, f) => { let b = null, bv = -Infinity; for (const x of l) { const v = f(x); if (v > bv) { bv = v; b = x; } } return b ? { m: b, v: bv } : null; };
   const mins = () => P.shop.filter((m) => !m.sp);
   const worst = () => { const w = best(P.board, (m) => -val(m)); return w ? { m: w.m, v: -w.v } : null; };
-  const pickDisc = () => go({ t: 'pick', u: best(P.disc, (m) => (m.sp ? spellValue(G, P, SPELL[m.id]) : val(m, true))).m.u });
+  const pickDisc = () => { const b = best(P.disc, (m) => (m.sp ? spellValue(G, P, SPELL[m.id]) : val(m, true))); go({ t: 'pick', u: (b ? b.m : P.disc[0]).u }); };
   const phase = Math.max(0, Math.min(1, (G.round - 4) / 8));
 
   // насколько мой стол силён рядом с соперниками: 1 — как у всех

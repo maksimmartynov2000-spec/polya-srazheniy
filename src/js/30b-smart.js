@@ -81,7 +81,7 @@ function smartTurn(G, P) {
   const best = (l, f) => { let b = null, bv = -Infinity; for (const x of l) { const v = f(x); if (v > bv) { bv = v; b = x; } } return b ? { m: b, v: bv } : null; };
   const mins = () => P.shop.filter((m) => !m.sp);
   const worst = () => { const w = best(P.board, (m) => -val(m)); return w ? { m: w.m, v: -w.v } : null; };
-  const pickDisc = () => go({ t: 'pick', u: best(P.disc, (m) => (m.sp ? spellValue(G, P, SPELL[m.id]) : val(m, true))).m.u });
+  const pickDisc = () => { const b = best(P.disc, (m) => (m.sp ? spellValue(G, P, SPELL[m.id]) : val(m, true))); go({ t: 'pick', u: (b ? b.m : P.disc[0]).u }); };
   const phase = Math.max(0, Math.min(1, (G.round - 4) / 8));
 
   // насколько мой стол силён рядом с соперниками: 1 — как у всех

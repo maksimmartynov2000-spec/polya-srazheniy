@@ -17,7 +17,7 @@ const snap = (m) => {
   for (const k in m.kw) if (m.kw[k]) kw[k] = m.kw[k];
   const o = { u: m.u, id: m.id, atk: m.atk, hp: m.hp, g: m.g || 0, kw, dr: (m.dr || []).slice() };
   if (m.rel && m.rel.length) o.rel = m.rel.map((x) => ({ id: x.id, lv: x.lv }));
-  if (m.eq && m.eq.length) o.eq = m.eq.map((x) => ({ id: x.id, lv: x.lv || 0 }));
+  if (m.eq && m.eq.length) o.eq = m.eq.map((x) => Object.assign({}, x, { lv: x.lv || 0 })); // с числами: копия существа носит настоящие вещи
   if (m.sc && m.sc.length) o.sc = m.sc.slice();
   for (const k of ['nofx', 'rec', 'beast', 'und', 'fed']) if (m[k]) o[k] = m[k];
   return o;
@@ -299,7 +299,7 @@ function runCombat(sideA, sideB, seed, quiet) {
   };
 
   // сколько числами дала вещь e (в пробных боях чисел может не быть) и какие приёмы теперь у существа
-  const eqAH = (e, s) => { if (e.a != null) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
+  const eqAH = (e, s) => { if (Number.isFinite(e.a) && Number.isFinite(e.h)) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
   const remask = (m) => { m.set = setsMask(m); m.its = itsMask(m); };
   // Фамильный перстень: вещи погибшего d (кроме самого перстня) — самому сильному из своих
   function inherit(d) {

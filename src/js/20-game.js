@@ -191,6 +191,7 @@ function drinkPotion(G, P, z, t) {
 // одинаковые обычные вещи на существе сливаются в отличные (после тройки или Слияния)
 function fuseItems(m) {
   if (!m.eq) return;
+  for (const e of m.eq) eqOwn(e, 1);
   for (const e of m.eq.slice()) {
     if (e.lv || !m.eq.includes(e)) continue;
     const d = m.eq.find((x) => x !== e && x.id === e.id && !x.lv);
@@ -311,7 +312,7 @@ function recruitCtx(G, P, src) {
     refine(t) {
       const e = t && (t.eq || []).find((x) => !x.lv);
       if (!e) return;
-      e.lv = 1; e.a += FINE; e.h += FINE;
+      eqOwn(e, P.tier).lv = 1; e.a += FINE; e.h += FINE;
       L({ t: t.u, k: 'fine', id: e.id });
       R.buff(t, FINE, FINE);
     },
@@ -426,7 +427,7 @@ function recruitCtx(G, P, src) {
       const own = (k) => cardKw(t.id, t.g).includes(k) || t.eq.some((e) => ITEM[e.id].kw === k) || (t.rel || []).some((e) => RELIC[e.id].kw === k);
       for (const e of (t.eq || []).filter((x) => !x.c)) {
         if (P.hand.length + (e.lv ? 2 : 1) > RULES.maxHand) { R.noRoom(); continue; }
-        t.eq.splice(t.eq.indexOf(e), 1);
+        t.eq.splice(t.eq.indexOf(eqOwn(e, P.tier)), 1);
         const a = Math.min(e.a, t.atk), h = Math.min(e.h, t.hp - 1), k = ITEM[e.id].kw;
         t.atk -= a; t.hp -= h;
         L({ s: t.u, t: t.u, k: 'off', id: e.id, a: -a, h: -h });
@@ -496,7 +497,7 @@ function equipItem(G, P, t, id, src, copy) {
   const X = ITEM[id], [xa, xh] = itemAH(id, P.tier), R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
   // вторая такая же — сливается с первой в отличную; собрался комплект — экран скажет (k: 'set')
   const was = setsMask(t), twin = (t.eq = t.eq || []).find((x) => x.id === id && !x.lv), x3 = twin ? FINE : 0;
-  if (twin) { twin.lv = 1; twin.a += xa + FINE; twin.h += xh + FINE; } else t.eq.push(copy ? { id, a: xa, h: xh, c: 1 } : { id, a: xa, h: xh });
+  if (twin) { eqOwn(twin, P.tier).lv = 1; twin.a += xa + FINE; twin.h += xh + FINE; } else t.eq.push(copy ? { id, a: xa, h: xh, c: 1 } : { id, a: xa, h: xh });
   if (!P.flash.includes(t.u)) P.flash.push(t.u);
   fxLog(P, { s: src == null ? null : src, t: t.u, k: twin ? 'fine' : 'equip', id });
   if (X.kw) R.give(t, X.kw);
