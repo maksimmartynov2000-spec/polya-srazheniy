@@ -23,7 +23,7 @@ CARD_LIST.push(
     fx: { amb(C, s, m) { C.summonFor(s, m, 'tk_thug', 0); } } },
   { id: 'rb_trapper', name: 'Мастер ловушек', tribe: 'rb', tier: 3, atk: 5, hp: 6, text: '<b>Клич:</b> случайный Разбойник в вашей руке получает Засаду и +{4}/+{4}.',
     fx: { play(R, m, n) { const l = R.P.hand.filter((x) => !x.sp && isTribe(x, 'rb')), t = R.rand(l.filter((x) => !isAmb(x))) || R.rand(l); if (t) { R.give(t, 'amb'); R.buff(t, 4 * n, 4 * n); } } } },
-  { id: 'rb_avenger', name: 'Лесной мститель', tribe: 'rb', tier: 3, atk: 6, hp: 7, kw: ['amb'], text: 'Выходя из Засады, прибавляет себе атаку погибшего, на место которого вышел.', gtext: 'Выходя из Засады, прибавляет себе атаку и здоровье погибшего, на место которого вышел.',
+  { id: 'rb_avenger', name: 'Лесной мститель', tribe: 'rb', tier: 3, atk: 6, hp: 7, kw: ['amb'], text: 'Выходя из Засады, прибавляет себе атаку погибшего, на место которого вышел (только на этот бой).', gtext: 'Выходя из Засады, прибавляет себе атаку и здоровье погибшего, на место которого вышел (только на этот бой).',
     fx: { amb(C, s, m, n, d) { if (d && !m.cnt) { m.cnt = 1; C.buff(m, d.atk, m.g ? Math.max(0, d.mhp || 0) : 0, 1); } } } },
   { id: 'rb_poison', name: 'Отравитель', tribe: 'rb', tier: 4, atk: 5, hp: 5, kw: ['amb', 'poison'], gkw: ['wind'], text: '' },
   { id: 'rb_chiefess', name: 'Атаманша', tribe: 'rb', tier: 4, atk: 8, hp: 9, text: '<b>В начале хода:</b> кладёт в вашу руку Головореза {3}/{2} с Засадой.',

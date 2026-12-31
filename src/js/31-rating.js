@@ -1,8 +1,9 @@
 // ===================== РЕЙТИНГ (партии с ботами) =====================
-// Внутренний рейтинг игрока на этом устройстве и постоянный пул из 48 ботов со своими рейтингами.
+// Внутренний рейтинг игрока на этом устройстве и постоянный пул из ста ботов со своими рейтингами (их выставил турнир — tools/ladder.js).
 // Здесь только расчёты (их проверяет tests/engine.js); хранение и экраны — в 66-rating.js.
 //   Лиги: Бронза < 900 ≤ Серебро < 1100 ≤ Золото < 1300 ≤ Платина < 1500 ≤ Алмаз < 1700 ≤ Корона.
-//   Подбор: 5 соперников в пределах ±150 от вашего рейтинга, 1 заметно сильнее, 1 заметно слабее.
+//   Подбор: 5 соперников в пределах ±150 от цели, 1 заметно сильнее, 1 заметно слабее. Цель — ваш рейтинг и сдвиг
+//   (matchShift): начинаем с +70, каждые 10 партий: среднее место лучше 3,5 — ещё +40, хуже 5 — −40, в пределах 0…+200.
 //   Пересчёт — Эло для восьми игроков: каждый сравнивается с каждым (выше место — победа);
 //   места 1–4 всегда дают плюс, 5–8 — минус, размер зависит от рейтингов соперников.
 
@@ -11,6 +12,9 @@ const RATING_CALIB = 5;      // первые 5 партий — калибров
 const RATING_K = 80;         // игрок: самое большее ±80 за партию (±160 в калибровке)
 const RATING_K_BOT = 40;     // боты пула меняются медленнее
 const RATING_NEAR = 150;
+const SHIFT = { from: 70, step: 40, min: 0, max: 200, block: 10, good: 3.5, bad: 5 };
+const POOL_N = 100;
+const POOL_V = 2;            // версия пула: другие боты или их рейтинги — поднять, старые рейтинги пула (и в облаке) заменятся
 const LEAGUES = [
   { id: 'bronze', name: 'Бронза', from: 0 },
   { id: 'silver', name: 'Серебро', from: 900 },
@@ -25,12 +29,14 @@ function leagueOf(r) { let L = LEAGUES[0]; for (const x of LEAGUES) if (r >= x.f
 const RB_FIRST = ['Бертольд', 'Матильда', 'Годрик', 'Эльза', 'Тибальд', 'Агнесса', 'Ульрих', 'Ида', 'Гуго', 'Берта', 'Освальд', 'Клотильда',
   'Лотар', 'Аделаида', 'Бодуэн', 'Сибилла', 'Ролан', 'Эрмина', 'Вильгельм', 'Гизела', 'Рено', 'Бланка', 'Эдмунд', 'Розалинда'];
 const RB_EPI = ['Зоркая', 'Седой', 'Тихая', 'Быстрый', 'Мудрая', 'Упрямый', 'Ясная', 'Хитрый', 'Смелая', 'Северный', 'Весёлая', 'Строгий'];
+// рейтинги пула: места в турнире ботов между собой (tools/ladder.js), руками не менять
+const POOL_R = [];
 const RB_STYLES = ['bal', 'tempo', 'eco', 'tribe', 'triple'];
 
-// пул: 48 ботов, сила от 0.05 до 1 ровно по шкале, стиль и любимая фракция — по зерну (у всех одинаковые)
+// пул: сто ботов, сила от 0.05 до 1 ровно по шкале, рейтинг — из турнира (POOL_R), стиль и любимая фракция — по зерну (у всех одинаковые)
 function makeBotPool() {
   const r = rngFrom({ s: 20261216 }, 's');
-  const N = 48, out = [];
+  const N = POOL_N, out = [];
   const firsts = r.shuffle(RB_FIRST.slice());
   for (let i = 0; i < N; i++) {
     const sk = Math.round((0.05 + (0.95 * i) / (N - 1)) * 100) / 100;
@@ -43,9 +49,10 @@ function makeBotPool() {
     const st = RB_STYLES[r.int(RB_STYLES.length)];
     out.push({
       id: i, name: first + ' ' + epi, st, sk, fav: st === 'tribe' ? TRIBE_IDS[r.int(TRIBE_IDS.length)] : null,
-      r: Math.round(500 + sk * 1400 + (r.int(121) - 60)), n: 0,
+      r: POOL_R[i] || Math.round(500 + sk * 1400), n: 0,
     });
   }
+  out[0].v = POOL_V;
   // одинаковых имён в пуле нет: повторившееся прозвище меняем на следующее по списку
   const seen = {};
   for (const b of out) {
@@ -66,6 +73,17 @@ function makeBotPool() {
 
 // уровень бота для старых мест интерфейса (1–3) по его силе
 const skLevel = (sk) => (sk < 0.3 ? 1 : sk < 0.65 ? 2 : 3);
+
+// сдвиг подбора: насколько выше вашего рейтинга искать соперников. В записи партии sh — сдвиг, с которым её играли,
+// sb — какая она по счёту в своём десятке; считается по истории, поэтому на двух устройствах одинаково
+function matchShift(st) {
+  const h = (st && st.hist) || [], last = h[h.length - 1];
+  if (!last || last.sh === undefined) return { sh: SHIFT.from, sb: 1 };
+  if (last.sb < SHIFT.block) return { sh: last.sh, sb: last.sb + 1 };
+  const l = h.slice(-SHIFT.block), avg = l.reduce((a, x) => a + x.place, 0) / l.length;
+  const d = avg < SHIFT.good ? SHIFT.step : avg > SHIFT.bad ? -SHIFT.step : 0;
+  return { sh: Math.max(SHIFT.min, Math.min(SHIFT.max, last.sh + d)), sb: 1 };
+}
 
 // подбор семи соперников под рейтинг R
 function pickOpponents(pool, R, rng) {
@@ -116,7 +134,7 @@ function rateGame(G, st, pool, when) {
     b.n = (b.n || 0) + 1;
   });
   const opp = Math.round(rs.filter((_, i) => i !== me).reduce((a, x) => a + x, 0) / (ps.length - 1));
-  const h = { t: when || 0, place: places[me], d, r: st.r, before, opp, hero: ps[me].hero, calib, g: G.seed };
+  const h = { t: when || 0, place: places[me], ...matchShift(st), d, r: st.r, before, opp, hero: ps[me].hero, calib, g: G.seed };
   st.hist = (st.hist || []).concat([h]).slice(-100);
   return h;
 }

@@ -5,7 +5,7 @@
 function ratingState() { return Object.assign({ r: RATING_START, n: 0, best: RATING_START, hist: [] }, store.get('rating', {})); }
 function ratingPool() {
   let p = store.get('rbots', null);
-  if (!Array.isArray(p) || p.length < 8) { p = makeBotPool(); store.set('rbots', p); }
+  if (!Array.isArray(p) || p.length !== POOL_N || p[0].v !== POOL_V) { p = makeBotPool(); store.set('rbots', p); }
   // имена — из кода, рейтинги и число партий — сохранённые; любимая фракция, которой больше нет, — заменяется
   const fresh = makeBotPool();
   let ch = false;
@@ -39,7 +39,7 @@ function startRated() {
   soloDrop();
   const st = ratingState(), pool = ratingPool();
   const r = rngFrom({ s: newSeed() }, 's');
-  const opps = pickOpponents(pool, st.r, r);
+  const opps = pickOpponents(pool, st.r + matchShift(st).sh, r);
   const players = [{ name: SET.name || 'Вы', bot: 0, rating: st.r }];
   for (const b of opps) players.push({ name: b.name, bot: skLevel(b.sk), botSk: formSk(b, r), botStyle: b.st, botFav: b.fav, rid: b.id, rating: b.r });
   const G = newGame({ players, mods: modsOpt(), rated: true });
@@ -54,7 +54,7 @@ function ratedSheet() {
   const cal = st.n < RATING_CALIB;
   const s = openSheet(`<h2>Рейтинговая партия</h2>
     <p>Ваш рейтинг: <b>${st.r}</b> ${leagueTag(st.r)}${cal ? ` · калибровка ${st.n} из ${RATING_CALIB}` : ''}</p>
-    <p class="muted">7 ботов из постоянного пула: пятеро близко к вашему рейтингу, один заметно сильнее, один слабее. Места 1–4 поднимают рейтинг, 5–8 — опускают; сколько — зависит от рейтингов соперников.${cal ? ' В калибровке изменения вдвое больше.' : ''} Если бросить партию, засчитается худшее из возможных мест. Фракции здесь всегда случайные.</p>
+    <p class="muted">7 ботов из постоянного пула: пятеро близких по силе, один заметно сильнее, один слабее. Сейчас ищем соперников ${matchShift(st).sh ? `на ${matchShift(st).sh} выше вашего рейтинга` : 'вровень с вашим рейтингом'}: играете хорошо — каждые ${SHIFT.block} партий планка поднимается, тяжело — опускается. Места 1–4 поднимают рейтинг, 5–8 — опускают; сколько — зависит от рейтингов соперников.${cal ? ' В калибровке изменения вдвое больше.' : ''} Если бросить партию, засчитается худшее из возможных мест. Фракции здесь всегда случайные.</p>
     <div class="field"><label for="rnIn">Ваше имя</label><input type="text" id="rnIn" maxlength="16" placeholder="Вы" value="${esc(SET.name)}" autocomplete="off"></div>
     <div class="field"><label>Дополнительно</label>${modsHTML('rgMods')}</div>
     <div class="acts stick"><button class="btn sec" data-close>Отмена</button><button class="btn" id="rgGo">Начать</button></div>`);
@@ -106,7 +106,7 @@ function showRating(back) {
     <div class="panel"><h2>Последние партии</h2>${ratingChart(st.hist)}
       ${hist.length ? `<div class="rhist">${hist.map((x) => `<div class="rh"><span class="pl">${x.place}</span><span class="nmx"><b>${x.d >= 0 ? '+' : ''}${x.d} → ${x.r}</b><span>${HERO[x.hero] ? esc(HERO[x.hero].name) + ' · ' : ''}соперники ~${x.opp}${x.calib ? ' · калибровка' : ''}</span></span><span class="muted">${fmtDay(x.t)}</span></div>`).join('')}</div>` : ''}</div>
     <div class="panel"><h2>Лиги</h2><div class="lgs">${LEAGUES.map((x, i) => `<span>${leagueTag(x.from)} ${x.from}${LEAGUES[i + 1] ? '–' + (LEAGUES[i + 1].from - 1) : '+'}</span>`).join('')}</div></div>
-    <div class="panel"><h2>Таблица</h2><p class="muted">48 ботов со своим рейтингом: он меняется в партиях с вами. Стиль — как бот играет.</p>
+    <div class="panel"><h2>Таблица</h2><p class="muted">${POOL_N} ботов со своим рейтингом: начальный им выставил турнир между собой, дальше он меняется в партиях с вами. Стиль — как бот играет.</p>
       <div class="rtab">${rows.map((x, i) => `<div class="rt${x.me ? ' me' : ''}"><span class="pl">${i + 1}</span><span class="nmx"><b>${esc(x.name)}</b><span>${x.me ? 'вы' : esc(BOT_STYLES[x.st] || '') + (x.n ? ' · ' + x.n + ' ' + plural(x.n, 'партия', 'партии', 'партий') + ' с вами' : '')}</span></span><span class="rv">${x.r}</span>${leagueTag(x.r)}</div>`).join('')}</div></div>
     <div class="panel"><button class="btn ghost" id="rtReset">Сбросить рейтинг</button></div>
   </div></div>`);

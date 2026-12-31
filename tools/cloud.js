@@ -218,7 +218,13 @@ const J = JSON.stringify;
     d.v = 2; S.db[A + '/pan'] = { rev: 99, data: zlib.deflateSync(J(d)).toString('base64url') }; await pull(b); ok(await b.evaluate(() => cloud.state.join()) === 'new,bad', 'запись новой версии не трогаем, просим обновить игру');
     await b.evaluate(() => showMenu()); ok(await b.isVisible('#mCloud .clbad'), 'в меню — «!»');
     S.db[A + '/pan'] = { rev: 100, data: 'AAAA' }; await pull(b); ok(await b.evaluate(() => cloud.state[0]) === 'bad' && S.db[A + '/pan'].data === 'AAAA' && (await get(b, 'rating')).n === 1, 'испорченная запись: прогресс на месте');
-    await close(a, b, c);
+    // пул ботов: прежний (поле b) не берём и убираем, свой — с номером версии, более новый не трогаем
+    const e = await dev(S), q = await e.evaluate(() => [POOL_N, POOL_V]); S.db[A + '/pan'] = { rev: 101, data: zlib.deflateSync(J({ v: d.v - 1, r: d.r, e: d.e || [], s: null, b: Array(48).fill([777, 3]) })).toString('base64url') };
+    await login(e, A); await start(e, true); await finish(e); await push(e);
+    ok(rec(S).b === undefined && rec(S).q.v === q[1] && rec(S).q.r.length === q[0] && !rec(S).q.r.some((x) => x[0] === 777), 'пул ботов: прежний из облака не взят, записан нынешний'); 
+    const nq = Object.assign(rec(S), { q: { v: q[1] + 1, r: [[900, 1]] } }); S.db[A + '/pan'] = { rev: 200, data: zlib.deflateSync(J(nq)).toString('base64url') };
+    await pull(e); await start(e, true); await finish(e); await push(e); ok(rec(S).q.v === q[1] + 1 && rec(S).q.r.length === 1 && (await get(e, 'rbots')).length === q[0], 'пул более новой версии в облаке цел, здесь — свой');
+    await close(a, b, c, e);
   });
 
   part('10. Прежние сохранения, заставка, обновление', async () => {

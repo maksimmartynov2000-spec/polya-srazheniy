@@ -20,7 +20,7 @@ const SIG = {
   stat: 0.15, statL: 0.2, atk: 0.15, taunt: 1, shield: 1, poison: 2, poisonL: 3, reborn: 1.5, wind: 1, gold: 3, tier: 0.6, tierL: 0.8, grow: 1.5, growL: 2,
   core: 1.5, three: 3, threeT: 0.8, pair: 1.5, pairL: 1.5,
   up1: 0.8, up2: 0.9, up3: 1, up4: 1.2, up5: 1.2, up6: 1.2, upGold: 0.2, upPow: 1.5, upLow: 1, upRest: 1,
-  rolls: 1.2, rollsL: 1.5, need: 1.5, needL: 2, slot: 0.5, fill: 0.8, spell: 0.7, freeze: 2, freezeR: 2,
+  rolls: 1.2, rollsL: 1.5, need: 1.5, needL: 2, slot: 0.5, fill: 0.8, combo: 0.2, spell: 0.7, freeze: 2, freezeR: 2,
 };
 const SIG_T = 1.2, SIG_F = 0.4, SIG_CARD = 2.2; // фракция, каждое своё существо фракции, карта
 
@@ -96,6 +96,7 @@ async function main() {
   const all = set !== 'tribes', big = all ? 1 : 2.5;
   const only = set.startsWith('ids:') ? new RegExp(set.slice(4)) : null;
   if (set !== 'cards' && !only) for (const t of E.TRIBE_IDS) if (t !== 'ne') { add('t:' + t, SIG_T * big); add('f:' + t, SIG_F * big); }
+  if (only) for (const k in SIG) if (only.test(k)) add(k, SIG[k]);
   if (only) for (const c of E.CARD_LIST.concat(E.SPELL_LIST)) { if (!c.token && !c.item && only.test(c.id)) add(c.id, SIG_CARD); }
   else if (all) {
     for (const k in SIG) add(k, SIG[k]);

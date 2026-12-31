@@ -459,6 +459,13 @@ console.log('Котёл:');
   { reset(); const h = put(G, P, 'az_huitzil', 0); P.hand = [{ u: G.uid++, id: 'sp_potion', sp: 1, a: 1, h: 1, br: [], kx: [] }]; act(G, 0, { t: 'play', u: P.hand[0].u, tg: h.u }); eq([h.atk, h.hp], [CARD.az_huitzil.atk + 1 + 1, CARD.az_huitzil.hp + 1 + 2], 'Ведьма шабаша: после зелья Ковен +1/+2'); }
   { reset(); put(G, P, 'az_eagle', 0); const x = put(G, P, 't_guard', 0); P.gold = 9; P.shop.push({ u: G.uid++, id: 'sp_knife', sp: 1 }); act(G, 0, { t: 'buy', u: last(P.shop).u, cast: true, tg: x.u }); ok(P.pot.length === 1 && P.board.includes(x), 'Ритуальный нож: в Котёл, но остаётся на столе'); }
   { reset(); const w = put(G, P, 't_guard', 0); Object.assign(w, { atk: 7, hp: 9 }); const n = put(G, P, 'az_novice', 0, P.hand); act(G, 0, { t: 'play', u: n.u, at: 1 }); eq([n.atk, n.hp, P.board.length], [CARD.az_novice.atk + 7, CARD.az_novice.hp + 9, 1], 'Ученица ведьмы: забирает атаку и здоровье жертвы'); }
+  {
+    const eqd = (id) => { const x = put(G, P, 't_ne', 0); x.eq = [{ id: 'it_sword', a: 3, h: 0, lv: 1 }, { id: 'it_mail', a: 0, h: 3 }]; act(G, 0, { t: 'sell', u: x.u }); return P.hand.filter((h) => CARD[h.id].item).map((h) => h.id); };
+    reset(); put(G, P, 'mg_ragman', 0); eq(eqd().sort(), ['it_mail', 'it_sword', 'it_sword'], 'Старьёвщик: вещи проданного вернулись в руку (отличная — двумя)');
+    reset(); put(G, P, 'mg_ragman', 0); put(G, P, 'mg_ragman', 0); eq(eqd().length, 3, 'Два Старьёвщика: вещи возвращаются один раз');
+    reset(); put(G, P, 'mg_ragman', 1); eq(eqd().length, 4, 'Золотой Старьёвщик: и ещё одна случайная');
+    reset(); eq([eqd().length, P.selling], [0, undefined], 'Без Старьёвщика вещи пропадают');
+  }
   { reset(); const o = put(G, P, 'az_highpriest', 0), c = put(G, P, 'az_xipe', 0), e = put(G, P, 'az_eagle', 0); sell('ne_merchant'); eq([o, c, e].map((x) => [x.atk - CARD[x.id].atk, x.hp - CARD[x.id].hp]), [[0, 0], [1, 3], [1, 2]], 'Старшая ведьма (другим +1 к здоровью), Болотная карга (+1/+2), Ведьмин ворон (+1/+1)'); }
   { reset(); put(G, P, 'rp_soulmaw', 0); P.brews = 4; for (let i = 0; i < 3; i++) sell('t_ne'); eq(P.hand[0].a, 3 + 4, 'Пожирательница душ: зелье сильнее на 1 за каждое сваренное раньше'); P.brews = 0; }
   { reset(); const w = put(G, P, 't_az', 0); Object.assign(w, { atk: 500, hp: 500 }); put(G, P, 'az_mictlan', 0); for (let i = 0; i < 8; i++) { P.pot = []; P.hand = [1, 2, 3].map(() => ({ u: G.uid++, id: 'sp_knife', sp: 1 })); for (const x of P.hand.slice()) act(G, 0, { t: 'play', u: x.u, tg: w.u }); for (const x of P.hand.slice()) act(G, 0, { t: 'play', u: x.u, tg: w.u }); } ok(w.atk < 620, 'Ковен: Нож и Чернокнижник больше не удваивают большое существо'); }
@@ -549,7 +556,7 @@ console.log('Поглощение и дыхание:');
   { reset(['rb_poison']); const g = put(G, P, 'pe_ghoul', 0); put(G, P, 'pe_whitediv', 0); E.recruitCtx(G, P, g.u).consume(g); ok(g.kw.poison && !g.kw.amb, 'Белый дракон: свойства поглощённого (кроме Засады)'); }
   { reset(['ne_kraken']); P.perks = ['f_pe2']; const g = put(G, P, 'pe_ghoul', 0); E.recruitCtx(G, P, g.u).consume(g); eq(g.atk, CARD.pe_ghoul.atk + CARD.ne_kraken.atk, 'Дар «Драконья кровь»: целиком'); }
   { reset(['ne_kraken', 'ne_merchant', 'ne_seeker', 'ne_bog']); const g = put(G, P, 'pe_mountain', 0, P.hand); act(G, 0, { t: 'play', u: g.u }); eq(P.shop.length, 1, 'Древний дракон: съел трёх'); }
-  { const l = [1, 2, 3, 4].map(() => dummy(0, 90)), d = dt('pe', 0, 9, { fed: 1 }), f = (g) => runCombat(sd([d, m('pe_ash', { atk: 0, hp: 500, g })], { tier: 4 }), sd(l), 1); eq([ev(f(0), 'hit').length >= 4, ev(f(0), 'hit')[0].d, ev(f(1), 'hit')[0].d], [true, 4, 8], 'Пепельный дракон: дыхание — всем врагам, у золотого вдвое сильнее'); }
+  { const l = [1, 2, 3, 4].map(() => dummy(0, 90)), d = dt('pe', 0, 9, { fed: 1 }), f = (g) => runCombat(sd([d, m('pe_ash', { atk: 0, hp: 500, g })], { tier: 4 }), sd(l), 1); eq([ev(f(0), 'hit').length >= 4, ev(f(0), 'hit')[0].d, ev(f(1), 'hit')[0].d], [true, 2, 4], 'Пепельный дракон: дыхание — всем врагам, у золотого вдвое сильнее'); }
   { const d = dt('pe', 0, 9, { fed: 1 }), e = m('pe_ember', { atk: 0, hp: 500 }), r = runCombat(sd([d, e]), sd([dummy(0, 90)]), 1); eq(r.perm[0][d.u], { a: 1, h: 1 }, 'Огнегривый змей: дохнувшему — навсегда +1/+1'); }
 }
 console.log('Засада и кража:');
@@ -808,11 +815,18 @@ console.log('Рейтинг:');
 {
   eq([0, 899, 900, 1100, 1299, 1300, 1500, 1700, 2400].map((r) => E.leagueOf(r).name), ['Бронза', 'Бронза', 'Серебро', 'Золото', 'Золото', 'Платина', 'Алмаз', 'Корона', 'Корона'], 'Лиги по рейтингу');
   const pool = E.makeBotPool();
-  eq(pool.length, 48, 'Пул: 48 ботов');
-  eq(new Set(pool.map((b) => b.name)).size, 48, 'Пул: имена не повторяются');
+  eq(pool.length, 100, 'Пул: сто ботов');
+  eq(new Set(pool.map((b) => b.name)).size, 100, 'Пул: имена не повторяются');
+  eq(E.POOL_R.length, 100, 'Пул: у каждого рейтинг из турнира');
   eq(JSON.stringify(E.makeBotPool()) === JSON.stringify(pool), true, 'Пул одинаковый на всех устройствах');
   ok(pool.every((b) => E.BOT_STYLES[b.st] && b.sk > 0 && b.sk <= 1), 'Пул: у каждого стиль и сила');
-  ok(pool[0].r < 700 && pool[47].r > 1700, 'Пул: от Бронзы до Короны');
+  { const rs = pool.map((b) => b.r); ok(Math.min(...rs) < 800 && Math.max(...rs) > 1700, `Пул: от Бронзы до Короны (${Math.min(...rs)}…${Math.max(...rs)})`); }
+  // сдвиг подбора: +70, каждые 10 партий ±40 по среднему месту, в пределах 0…+200; рейтинг от него не меняется
+  {
+    const st = { r: 1000, n: 0, hist: [] }, go = (place, n) => { for (let i = 0; i < n; i++) st.hist.push({ t: st.hist.length, place, ...E.matchShift(st) }); return E.matchShift(st).sh; };
+    eq([E.matchShift(st).sh, E.matchShift({ r: 1500, n: 40, hist: [{ place: 1 }, { place: 2 }] }).sh], [70, 70], 'Сдвиг подбора начинается с +70 — и у тех, у кого есть история прежних версий');
+    eq([go(1, 9), go(1, 1), go(4, 10), go(2, 10), go(1, 40), go(7, 10), go(8, 60)], [70, 110, 110, 150, 200, 160, 0], 'Сдвиг: лучше 3,5 — +40, хуже 5 — −40, между ними — прежний, границы 0 и 200');
+  }
   const flat = [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000];
   const pl = [1, 2, 3, 4, 5, 6, 7, 8];
   eq(pl.map((_, i) => E.eloDelta(flat, pl, i, 80)), [40, 29, 17, 6, -6, -17, -29, -40], 'Равные рейтинги: 1-е +40 … 8-е −40');

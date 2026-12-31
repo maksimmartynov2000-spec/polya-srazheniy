@@ -749,7 +749,7 @@ function runCombat(sideA, sideB, seed, quiet) {
       if (!live(m) || !l.length) break;
       C.trig(m);
       log.push({ e: 'breath', u: m.u, t: l.map((x) => x.u) });
-      for (const t of l) hit(t, breathOf(sides[s].tier) * (goldFlag(s, 'breathAll') ? 2 : 1), m);
+      for (const t of l) hit(t, anyFlag(s, 'breathAll') && !goldFlag(s, 'breathAll') ? Math.ceil(breathOf(sides[s].tier) / 2) : breathOf(sides[s].tier), m);
       tell(s, 'breathed', m);
       settle(s);
     }

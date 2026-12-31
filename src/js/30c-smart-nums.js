@@ -3,7 +3,7 @@ const SMART = {
   stat: 0.129, statL: -0.272, atk: 0.225, taunt: 0.709, shield: 1.717, poison: 6.948, poisonL: 15.11, reborn: 4.737, wind: -2.371, gold: -7.069,
   tier: 1.255, tierL: 2.697, grow: 2.145, growL: 2.03, core: -6.117, three: 7.838, threeT: 4.547, pair: 2.368, pairL: 6.554, up1: 4.313, up2: 4.564,
   up3: 10.907, up4: 16.654, up5: 13.047, up6: 17.659, upGold: 1.368, upPow: 3.106, upLow: 4.874, upRest: 4.821, rolls: 2.701, rollsL: 5.432,
-  need: 7.142, needL: -2.978, slot: 1.433, spell: -0.753, freeze: 15.829, freezeR: 17.572, sim: 1, fill: 1.855, err: 15,
+  need: 7.142, needL: -2.978, slot: 1.433, spell: -0.753, freeze: 15.829, freezeR: 17.572, sim: 1, fill: 1.855, combo: 0.6, err: 15,
 };
 // Поправки к ценности: существа и заклинания (по id), фракции ('t:'), каждое своё существо той же фракции ('f:')
 const SMART_BIAS = {

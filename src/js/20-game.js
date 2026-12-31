@@ -411,7 +411,7 @@ function recruitCtx(G, P, src) {
       return it;
     },
     forgeRand() { return R.forge(r.pick(ITEM_RAND)); },
-    equip(t, id) { equipItem(G, P, t, id, src); },
+    equip(t, id, copy) { equipItem(G, P, t, id, src, copy); },
     // поглотить существо из витрины: случайное или самое сильное ('best'); умеют только Драконы
     consume(m, mode) {
       if (!m || !P.board.includes(m) || !isTribe(m, 'pe')) return null;
@@ -1189,7 +1189,9 @@ function act0(G, pid, a) {
       questEv(G, P, 'sellT', P.sold);
       P.lastSold = CARD[m.id].token ? P.lastSold : m.id;
       runFx(G, P, m, 'sell');
+      P.selling = {}; // продажа, а не жертва: Старьёвщик возвращает вещи (сами вещи — один раз, сколько бы Старьёвщиков ни было)
       afterGone(G, P, m);
+      delete P.selling;
       // реликвия «Кошель мародёра»
       for (const x of P.board) { const k = relLv(x, 'r_loot'); if (k) { const R = recruitCtx(G, P, x.u); for (const w of Object.keys(m.kw)) if (m.kw[w] && !KW_BODY.includes(w)) R.give(x, w); R.buff(x, k, k); } }
       // Дар «Наследство»: всё, что сверх карты, — крайнему левому

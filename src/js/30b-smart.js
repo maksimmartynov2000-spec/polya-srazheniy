@@ -14,12 +14,30 @@ const SMART_SK = 0.6;
 const sw = (P, k) => (P.eps && P.eps[k] !== undefined ? SMART[k] + P.eps[k] : SMART[k]);
 const sbias = (P, k) => (SMART_BIAS[k] || 0) + (P.eps && P.eps[k] !== undefined ? P.eps[k] : 0);
 
+// Связки: насколько m усиливает тех, кто уже на столе. Их собственная оценка (bv, BV) считается с ним и без него —
+// поэтому кузнец дороже, если на столе Портной, а Последний удар — если рядом Королева севера.
+let comboBase = { k: null, v: null }; // оценки стола без m — одни на всех, кого примеряем к этому столу
+function comboValue(G, P, m) {
+  const mates = P.board.filter((x) => x !== m), fs = [];
+  for (const x of mates) { const f = CARD[x.id].bv || BV[x.id]; if (f) fs.push([f, x]); }
+  if (!fs.length) return 0;
+  let key = G.seed + '.' + G.round + '.' + P.pid + '.' + P.hand.length;
+  for (const x of mates) key += '.' + x.u + ',' + (x.atk + x.hp);
+  const Q = Object.create(P, { board: { value: mates, writable: true } });
+  if (comboBase.k !== key) comboBase = { k: key, v: fs.map(([f, x]) => f(cardCtx(G, Q, x))) };
+  Q.board = mates.concat([m]);
+  let v = 0;
+  for (let i = 0; i < fs.length; i++) v += fs[i][0](cardCtx(G, Q, fs[i][1])) - comboBase.v[i];
+  return Math.max(-20, v);
+}
+
 // поправки к обычной оценке существа (botValue)
 function smartValue(G, P, m, inShop) {
   const c = CARD[m.id], kw = m.kw || {};
   const late = Math.max(0, Math.min(1, (G.round - 4) / 8));
   const st = m.atk + m.hp;
   let v = botValue(G, P, m, inShop) + sbias(P, m.id);
+  if (sw(P, 'combo')) v += sw(P, 'combo') * comboValue(G, P, m);
   v += st * (sw(P, 'stat') + sw(P, 'statL') * late) + m.atk * sw(P, 'atk');
   if (kw.taunt) v += sw(P, 'taunt');
   if (kw.shield) v += sw(P, 'shield') * (1 + m.atk * 0.2);
@@ -99,8 +117,8 @@ function smartTurn(G, P) {
   const playMinion = (m) => {
     const c = CARD[m.id];
     if (c.merge && P.board.length >= 4) {
-      const host = best(P.board, (x) => x.atk + x.hp + (x.kw.wind ? x.atk : 0)).m;
-      if (go({ t: 'play', u: m.u, onto: host.u })) return true;
+      const host = mergeHost(P, m);
+      if (host && go({ t: 'play', u: m.u, onto: host.u })) return true;
     }
     if (!hasRoom(P.board, boardMax(P))) return false;
     return go({ t: 'play', u: m.u, at: playSpot(G, P, m) });
