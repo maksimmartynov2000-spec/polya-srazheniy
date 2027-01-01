@@ -27,16 +27,16 @@ CARD_LIST.push(
     fx: { play(R, m, n) { const l = R.others(m, isTr('cn')); const t = R.rand(l.filter((x) => !x.kw.stone)) || R.rand(l); if (!t) return; R.give(t, 'stone'); R.buff(t, 3 * n, 3 * n); } } },
   { id: 'dw_thrower', name: 'Гном-камнемёт', tribe: 'cn', tier: 4, atk: 4, hp: 9, kw: ['stone'], text: 'Получив урон и выжив, бросает камень в случайного врага: урон — вся его накопленная Отдача (она не тратится).', gtext: 'Получив урон и выжив, бросает два камня в случайных врагов: урон каждого — вся его накопленная Отдача (она не тратится).',
     fx: { hurt(C, s, m) { const t = m.rec > 0 && C.rand(C.alive(1 - s)); if (t) C.dmg(m, t, m.rec); } }, bv: (x) => 1.5 + 0.7 * x.P.tier },
-  { id: 'dw_mountain', name: 'Король под горой', tribe: 'cn', tier: 5, atk: 6, hp: 8, kw: ['stone'], text: '<b>В начале боя:</b> у ваших существ с Каменной кожей уже накоплена Отдача — половина их атаки.', gtext: '<b>В начале боя:</b> у ваших существ с Каменной кожей уже накоплена Отдача, равная их атаке.',
+  { id: 'dw_mountain', name: 'Король под горой', tribe: 'cn', tier: 5, atk: 7, hp: 9, kw: ['stone'], text: '<b>В начале боя:</b> у ваших существ с Каменной кожей уже накоплена Отдача — половина их атаки.', gtext: '<b>В начале боя:</b> у ваших существ с Каменной кожей уже накоплена Отдача, равная их атаке.',
     fx: { soc(C, s, m, n) { C.trig(m); for (const t of C.alive(s)) if (t.kw.stone) C.recoil(t, Math.ceil((t.atk * n) / 2)); } }, bv: (x) => 3.4 * x.k * (1 + x.kw('stone')) },
   { id: 'dw_runeguard', name: 'Хранитель рун', tribe: 'cn', tier: 5, atk: 5, hp: 8, kw: ['stone', 'taunt'], text: '<b>Посмертие:</b> ваши Гномы накапливают по {8} Отдачи.',
     fx: { dr(C, s, m, n) { for (const t of C.alive(s)) if (t.kw.stone) C.recoil(t, 8 * n); } }, bv: (x) => 2.6 * x.k * x.kw('stone') },
-  { id: 'dw_deep', name: 'Великан глубин', tribe: 'cn', tier: 6, atk: 6, hp: 10, kw: ['stone'], text: 'Получив урон и выжив, навсегда получает +{5}/+{5}.',
+  { id: 'dw_deep', name: 'Великан глубин', tribe: 'cn', tier: 6, atk: 9, hp: 12, kw: ['stone'], text: 'Получив урон и выжив, навсегда получает +{5}/+{5}.',
     fx: { hurt(C, s, m, n) { C.perm(m, 5 * n, 5 * n); } } },
-  { id: 'dw_ancestor', name: 'Каменный пращур', tribe: 'cn', tier: 6, atk: 5, hp: 9, kw: ['stone', 'taunt'], text: '<b>Посмертие:</b> ваши Гномы получают +{8}/+{8} и Каменную кожу.',
+  { id: 'dw_ancestor', name: 'Каменный пращур', tribe: 'cn', tier: 6, atk: 7, hp: 11, kw: ['stone', 'taunt'], text: '<b>Посмертие:</b> ваши Гномы получают +{8}/+{8} и Каменную кожу.',
     fx: { dr(C, s, m, n) { for (const t of C.alive(s).filter(isTr('cn'))) { C.give(t, 'stone'); C.buff(t, 8 * n, 8 * n); } } } },
   { id: 'dw_lord', name: 'Хозяин горы', tribe: 'cn', tier: 7, atk: 12, hp: 16, kw: ['stone'], recKeep: 1, text: 'Отдача ваших существ не тратится: накопленное остаётся до конца боя.', gtext: 'Отдача ваших существ не тратится: накопленное остаётся до конца боя — и копится вдвое быстрее.', bv: (x) => 5 * (1 + x.kw('stone')) },
-  { id: 'dw_warden', name: 'Страж Подгорья', tribe: 'cn', tier: 7, atk: 6, hp: 14, kw: ['taunt'], text: 'Пока он у вас на столе, ваш герой получает вдвое меньше урона после проигранного боя (с округлением вверх).', gtext: 'Пока он у вас на столе, ваш герой получает вчетверо меньше урона после проигранного боя (с округлением вверх).', halfHero: 1 },
+  { id: 'dw_warden', name: 'Страж Подгорья', tribe: 'cn', tier: 7, atk: 9, hp: 17, kw: ['taunt'], text: 'Пока он у вас на столе, ваш герой получает вдвое меньше урона после проигранного боя (с округлением вверх).', gtext: 'Пока он у вас на столе, ваш герой получает вчетверо меньше урона после проигранного боя (с округлением вверх).', halfHero: 1 },
 );
 
 SPELL_LIST.push(
