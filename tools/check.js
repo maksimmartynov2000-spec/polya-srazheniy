@@ -1731,7 +1731,7 @@ async function bonus() {
   const key = async ([w, h]) => {
     const { ctx, page, errs } = await open(w, h), nm = `${w}×${h}`;
     await page.evaluate(() => { startSolo(); const G = App.ctrl.G; App.ctrl.act({ t: 'hero', id: G.players[0].heroOpts[0], pw: 0 }); closeSheet();
-      const P = G.players[0]; G.omen = null; G.mods = { q: 0, b: 1, o: 0, r: 0, h: 0, g: 0 }; P.hero = 'gretta'; P.pw = 0; P.disc = null; P.tier = 5; P.upDisc = 0; G.round = 9; P.gold = 1;
+      const P = G.players[0]; G.omen = null; G.mods = { q: 0, b: 1, o: 0, r: 0, h: 0, g: 0 }; P.hero = 'gretta'; P.pw = 0; P.disc = null; P.tier = 5; P.upDisc = 0; G.round = 9; P.gold = 1; P.freeRef = 0; /* у случайного героя обновление могло быть бесплатным */
       P.choice = { k: 'boon', lv: 2, opts: [{ id: 'g_t7', cost: PERK.g_t7.cost }, { id: 'g_roll', cost: 2 }] }; App.choiceMin = null; App.update(); });
     await until(page, () => document.querySelectorAll('#sheet .chopt').length === 2, null, 4000); await sleep(500); await shot(page, `key-pick-${w}x${h}`);
     await page.click('#sheet .chopt'); await page.click('#chTake'); const said = await until(page, () => !document.querySelector('#toast').hidden && /7-й уровень открыт\. Осталось улучшений: 2, сейчас — 6 золотых/.test(document.querySelector('#toast').textContent), null, 5000);
@@ -1745,6 +1745,23 @@ async function bonus() {
     ok(!errs.length, `${nm}: ключ — без ошибок JS ${errs.join('; ')}`); await ctx.close();
   };
   await Promise.all([[393, 852], [667, 375], [1194, 834]].map(key));
+  // рука полна: выбранное в Раскопках не пропадает, а ждёт места — и это видно
+  const wait = async ([w, h]) => {
+    const { ctx, page, errs } = await open(w, h), nm = `${w}×${h}`;
+    await page.evaluate(() => { startSolo(); const G = App.ctrl.G; App.ctrl.act({ t: 'hero', id: G.players[0].heroOpts[0], pw: 0 }); closeSheet();
+      const P = G.players[0]; G.omen = null; G.mods = {}; P.hero = 'gretta'; P.pw = 0; P.choice = null; P.disc = null; P.tier = 4; P.gold = 1; P.board = [];
+      P.hand = ['ne_kraken', 'ne_briar', 'nv_giant', 'dw_wall', 'va_bat', 'ne_veteran', 'ne_trumpet', 'ne_chron', 'nv_dog', 'nv_jarl'].map((id) => mkMinion(G, id, 0)); discover(G, P, { tier: 4 }); App.update(); });
+    await until(page, () => document.querySelectorAll('#sheet .card').length === 3, null, 5000); await sleep(600);
+    const id = await page.evaluate(() => App.ctrl.G.players[0].disc[0].id); await page.click('#sheet .card'); await page.click('#dTake'); const fx = await until(page, () => /Карта ждёт/.test((document.querySelector('#fxl') || {}).textContent || ''), null, 4000); await sleep(400); const fit = await page.evaluate(() => [...document.querySelectorAll('#fxl .dmg')].filter((e) => /Карта ждёт/.test(e.textContent)).every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; })); await shot(page, `wait-${w}x${h}`);
+    const r = await page.evaluate(() => { const b = document.querySelector('#zHand .lbl .lbx'), q = b && b.getBoundingClientRect(); return { t: b && b.textContent, vis: !!q && Math.max(q.width, q.height) > 40 && q.top >= document.querySelector('#zHand').getBoundingClientRect().top - 2 && q.left >= 0 && q.right <= innerWidth && q.bottom <= innerHeight, n: App.ctrl.G.players[0].hand.length }; });
+    ok(r.t === 'ждут: 1' && r.vis && fx && fit && r.n === 10, `${nm}: рука полна — «${r.t}» у руки, надпись об этом`);
+    await page.evaluate(() => { const P = App.ctrl.G.players[0]; App.ctrl.act({ t: 'play', u: P.hand[0].u, at: 0 }); }); await sleep(1200);
+    ok(await page.evaluate((id) => { const P = App.ctrl.G.players[0]; return P.hand.length === 10 && P.hand[9].id === id && !document.querySelector('#zHand .lbl .lbx') && !!document.querySelector(`#zHand .card[data-u="${P.hand[9].u}"]`); }, id), `${nm}: место появилось — карта пришла в руку`);
+    await page.evaluate(() => { const P = App.ctrl.G.players[0]; P.hand.length = 3; P.gold = 0; App.update(); cardTap('shop', P.shop.find((m) => !m.sp).u); }); await sleep(500);
+    ok(await page.evaluate(() => /Не хватает золота: нужно \d+, у вас 0/.test(document.querySelector('#sheet').textContent)), `${nm}: «Купить» не работает — окно говорит почему`);
+    ok(!errs.length, `${nm}: ожидание карт — без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  await Promise.all([[393, 852], [667, 375], [1194, 834]].map(wait));
   // у каждого Дара, реликвии и Подвига есть знак и текст; справочник их показывает
   const { ctx, page, errs } = await open(1194, 834);
   const no = await page.evaluate(() => PERK_LIST.filter((p) => !p.tr && !PERK_GLYPH[p.id]).map((p) => p.id).concat(Object.values(PERK_GLYPH).filter((g) => !GLYPH[g]), RELIC_LIST.filter((x) => !GLYPH['rl_' + x.id.slice(2)]).map((x) => x.id)));

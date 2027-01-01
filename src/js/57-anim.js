@@ -890,7 +890,7 @@ function fxlHit(x, el, opt) {
     fxFloat(c.x, c.y + 14, 'Здоровье полное', '', 1400);
   } else if (x.k === 'lost' && c) {
     // карта не поместилась в руку
-    fxFloat(c.x, c.y, 'Рука полна', '', 1600);
+    fxFloat(c.x, c.y, 'Карта ждёт', '', 1800);
     fxShake(el, 5, 260);
     sfx('sac');
   } else if (x.k === 'grow2' && c) {

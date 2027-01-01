@@ -110,6 +110,7 @@ const FIGS = {
   dw_lord: 'd s=o b=long:wht h=long:wht c=plate:crm:gld hat=crown:gld:tea r=gsword l=gem:orn cape=crm back=rays:yel m=calm',
   dw_warden: 'd s=t b=full:blk c=plate:blk:gld hat=plume:gld:orn l=tower:blk:gld r=halberd cape=orn aura=orn m=ang',
   tk_wall: 'wallk',
+  tk_militia: 'm s=l h=short:brn c=tun:grn:tea r=spear m=ang',
   // ---- Гильдия ----
   mg_helper: 'm s=l h=short:orn c=apron:pnk:lea r=hammer l=bag:lea m=hap',
   mg_armorer: 'm s=o b=full:brn h=ring:brn c=apron:crm:tan r=hammer l=helmet:stl m=calm',

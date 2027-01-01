@@ -200,6 +200,7 @@ HERO_LIST.push(
 // жетоны сил
 CARD_LIST.push(
   { id: 'tk_wall', name: 'Крепостная стена', tribe: 'cn', tier: 1, atk: 0, hp: 5, kw: ['taunt'], token: true, text: '' },
+  { id: 'tk_militia', name: 'Ополченец', tribe: 'ne', tier: 1, atk: 3, hp: 3, token: true, text: '' }, // Дар «Последний резерв»
   { id: 'tk_beast', name: 'Лесной зверь', tribe: 'in', tier: 1, atk: 2, hp: 2, token: true, text: '' },
 );
 

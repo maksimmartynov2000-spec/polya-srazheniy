@@ -48,7 +48,7 @@ const GUEST_LIST = [
     { name: 'Двое новобранцев', cost: 2, text: 'В вашу руку попадают два случайных существа 2-го уровня.', why: needInHand, run(R) { R.drawTo(2); R.drawTo(2); }, bot: (G) => (G.round < 8 ? 3 : 1.6) },
   ] },
   { id: 'minstrel', name: 'Заезжий менестрель', text: 'Настраивает лютню и требует тишины.', deals: [
-    { name: 'Застольная песня', cost: 1, text: 'По одному случайному существу каждой фракции на вашем столе получает +2/+2.', why: needOnBoard, run(R, P) { for (const t of Object.keys(tribeCount(P))) R.buff(R.rand(P.board.filter((m) => isTribe(m, t))), 2, 2); }, bot: (G, P) => 0.75 * Object.keys(tribeCount(P)).length },
+    { name: 'Застольная песня', cost: 1, text: 'По одному случайному существу каждой фракции на вашем столе получает +2/+2.', why: (G, P) => needOnBoard(G, P) || (Object.keys(tribeCount(P)).length ? '' : 'На столе одни Наёмники'), run(R, P) { for (const t of Object.keys(tribeCount(P))) R.buff(R.rand(P.board.filter((m) => isTribe(m, t))), 2, 2); }, bot: (G, P) => 0.75 * Object.keys(tribeCount(P)).length },
     { name: 'Походный марш', cost: 3, text: 'Ваше крайнее левое существо получает Ярость.', why: (G, P) => (P.board.length && !P.board[0].kw.wind ? '' : 'Крайнему левому Ярость не нужна'), run(R, P) { R.give(P.board[0], 'wind'); }, bot: (G, P) => (P.board.length ? Math.min(5, P.board[0].atk / 5) : 0) },
   ] },
   { id: 'brewer', name: 'Странствующий алхимик', text: 'Просит не трясти склянки и не дышать.', deals: [
