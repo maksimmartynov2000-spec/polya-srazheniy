@@ -237,7 +237,7 @@ function runCombat(sideA, sideB, seed, quiet) {
         const t = C.summonFor(s, m, x, 0, 1, false, (y) => { y.und = 1; if (prep) prep(y); })[0];
         if (!t) break;
         const b = pk(s, 'raise');
-        if (b) C.buff(t, 7 * b, 7 * b);
+        if (b) C.buff(t, 5 * b, 5 * b);
         out.push(t);
         tell(s, 'raised', t);
       }
@@ -302,9 +302,9 @@ function runCombat(sideA, sideB, seed, quiet) {
   // сколько числами дала вещь e (в пробных боях чисел может не быть) и какие приёмы теперь у существа
   const eqAH = (e, s) => { if (Number.isFinite(e.a) && Number.isFinite(e.h)) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
   const remask = (m) => { m.set = setsMask(m); m.its = itsMask(m); };
-  // Фамильный перстень: вещи погибшего d (кроме самого перстня) — самому сильному из своих, числа — вполовину
+  // Фамильный перстень: вещи погибшего d (кроме самого перстня) — случайному из своих, числа — вполовину
   function inherit(d) {
-    const l = (d.eq || []).filter((e) => e.id !== 'it_ring'), t = l.length ? C.top(d.s, (x) => x.atk + x.hp) : null;
+    const l = (d.eq || []).filter((e) => e.id !== 'it_ring'), t = l.length ? C.rand(C.alive(d.s).filter((x) => x !== d)) : null;
     if (!t) return;
     d.eq = undefined;
     log.push({ e: 'heir', u: d.u, t: t.u, l: l.map((e) => ({ id: e.id, lv: e.lv || 0 })) });
@@ -615,9 +615,9 @@ function runCombat(sideA, sideB, seed, quiet) {
     const safe = a.free || free1[s];
     if (a.free) a.free--; else free1[s] = false;
     const rec = a.rec, da = Math.ceil(blow(a) * dark), dt = safe ? 0 : blow(t);
-    // бьёт и обоих соседей цели: рубака с Отдачей, Проклятый рыцарь зверем; Рыцарский комплект — соседям треть урона
-    const full = (rec && flag(a, 'recCleave')) || (a.beast && flag(a, 'beastCleave')), wide = full || a.set & 1, dn = full ? da : Math.ceil(da / 3);
-    const nb = rec && a.g && flag(a, 'recCleave') ? C.alive(1 - s).filter((x) => x !== t) : wide ? C.near(t) : []; // золотой рубака с Отдачей — всех
+    // бьёт и обоих соседей цели: рубака с Отдачей, Проклятый рыцарь зверем; Рыцарский комплект — одного соседа вполсилы
+    const full = (rec && flag(a, 'recCleave')) || (a.beast && flag(a, 'beastCleave')), dn = full ? da : Math.ceil(da / 2);
+    const nb = rec && a.g && flag(a, 'recCleave') ? C.alive(1 - s).filter((x) => x !== t) : full ? C.near(t) : a.set & 1 ? [r.pick(C.near(t))].filter(Boolean) : []; // золотой рубака с Отдачей — всех
     a.kc = 0;
     const pr = a.its & 2;
     if (pr && t.kw.shield) log.push({ e: 'note', u: a.u, t: 'Пробивает Щит' });

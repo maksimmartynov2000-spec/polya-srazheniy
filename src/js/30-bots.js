@@ -124,7 +124,7 @@ const BV = {
   // Маги
   ce_sprite: (x) => 0.7 * x.k * last7(x) * x.casts, ce_selkie: (x) => (x.tr('ce') ? 1.2 : 0.1) * x.k * last7(x) * x.casts, ce_kelpie: (x) => 0.7 * x.k * last7(x) * x.casts,
   ce_sidhe: (x) => 0.8 * x.k * last7(x) * x.casts, dd_moonmage: (x) => 0.8 * x.k * last7(x) * x.casts, ce_horned: (x) => 0.45 * x.k * last7(x) * x.casts * (1 + x.tr('ce')),
-  dd_spelldrake: (x) => 0.5 * x.k * last7(x) * x.casts * eatAvg(x) * 0.6 + breathV(x),
+  dd_spelldrake: (x) => 0.35 * x.k * last7(x) * x.casts * eatAvg(x) * 0.6 + breathV(x),
   ce_bard: (x) => 0.7 * last7(x), ce_archdruid: (x) => (0.5 * last7(x)) * (2 + castPay(x.P) * 0.3) * x.k, rp_mirror: (x) => 1.3 * last7(x) * x.casts,
   rp_wizcat: () => 2.5, ce_shoemaker: (x) => 1 + 0.3 * castPay(x.P), rp_book: SHOP((x) => 3 + 0.5 * castPay(x.P)),
   ce_hillgiant: SHOP((x) => x.k * (x.P.casts || 0)), ce_cauldron: (x) => (1.6 + 0.6 * castPay(x.P)) * Math.min(5, x.left) * x.k * 0.7,
@@ -138,9 +138,9 @@ const BV = {
   // Гильдия
   mg_helper: SHOP(() => 3.5), mg_armorer: SHOP(() => 3.5), mg_bladesmith: SHOP((x) => 8 * x.k), dd_dwarfsmith: SHOP(() => 4), dd_fence: SHOP(() => 3.5), rp_tinker: () => 2.5,
   mg_smith: (x) => 2 * x.k * last7(x) * 0.7, mg_client: (x) => 3.6 * x.k * last7(x) * 0.5, mg_hall: (x) => 7 * x.k * last7(x) * 0.4,
-  mg_tailor: (x) => 3.2 * x.k * last7(x) * 0.4 * x.forge, mg_fighter: (x) => 3 * x.k * last7(x) * 0.3 * x.forge, mg_dealer: (x) => 1.6 * last7(x) * 0.6 * x.forge,
+  mg_tailor: (x) => 2.5 * x.k * last7(x) * 0.4 * x.forge, mg_fighter: (x) => 3 * x.k * last7(x) * 0.3 * x.forge, mg_dealer: (x) => 1.6 * last7(x) * 0.6 * x.forge,
   mg_great: (x) => 8 * x.k * Math.min(5, x.left) * 0.4 * x.forge,
-  mg_appraiser: (x) => 1.5 * Math.max(1, x.P.board.filter(eqN).length) * x.k * last7(x) * 0.6, mg_quarter: (x) => 1.7 * x.k * x.items, mg_champion: (x) => 3 * x.k * (x.items + 1),
+  mg_appraiser: (x) => 1.5 * Math.max(1, x.P.board.filter(eqN).length) * x.k * last7(x) * 0.6, mg_quarter: (x) => 1.7 * x.k * x.items, mg_champion: (x) => 1.6 * x.k * (x.items + 1),
   rp_polish: (x) => (x.items ? 4 : 0.5), rp_copyist: SHOP((x) => 4 * Math.min(3, x.topEq)), mg_treasurer: (x) => (x.left > 3 ? 4 : 1),
   // Драконы: сытость — это и дыхание в бою
   pe_light: (x) => 1.2 * x.k * Math.min(3, x.eat) * last7(x) * 0.4, pe_peri: (x) => 1.8 * x.k * Math.min(3, x.eat) * last7(x) * 0.4,
