@@ -132,6 +132,7 @@ function bakeArena(k) {
     const c = document.createElement('canvas'); c.width = Math.round(W * z); c.height = Math.round(H * z);
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
     c.toBlob((b) => {
+      freeCanvas(c);
       if (!b || bakeArena.key !== key) return;
       if (bakeArena.url) URL.revokeObjectURL(bakeArena.url);
       bakeArena.url = URL.createObjectURL(b);

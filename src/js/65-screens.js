@@ -430,6 +430,13 @@ function showCatalog(back, tab) {
   }));
 }
 
+// «игра закрылась сама» за две недели (отметки ставит 95-boot): по ним видно, помогают ли исправления
+function fallsHTML() {
+  const l = store.get('falls', []).filter((x) => Date.now() - x.at < 14 * 864e5), x = l[l.length - 1];
+  if (!x) return '';
+  const where = x.s === 'fight' ? 'в бою' : x.s === 'game' ? 'в таверне' : x.s === 'catalog' ? 'в справочнике' : 'в меню';
+  return `<p class="muted" id="falls">За две недели игра закрылась сама: ${l.length} ${plural(l.length, 'раз', 'раза', 'раз')}. Последний — ${where}${x.r ? `, ход ${x.r}` : ''}, через ${x.m} мин после запуска.</p>`;
+}
 function showSettings(back) {
   const el = show('settings', `<div class="page"><div class="wrap">
     <div class="topbar">${BACK}<h1 class="serif">Настройки</h1></div>
@@ -440,7 +447,7 @@ function showSettings(back) {
       <div class="field"><label>Скорость боя</label>${segHTML('sSpeed', [[1, '×1'], [2, '×2'], [3, '×3']], SET.speed)}</div>
       <div class="field"><label>Звук</label>${segHTML('sSound', [['on', 'Включён'], ['off', 'Выключен']], SET.sound === false ? 'off' : 'on')}<p class="hint">На iPhone звука нет, если включён переключатель «Без звука».</p></div>
     </div>
-    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: северяне и нежить, ведьмы и маги, гномы и гильдия мастеров, драконы и оборотни, разбойники и вампиры. Существа, герои и рисунки — свои. Партия и рейтинг хранятся на этом устройстве, а если ввести личный код («Прогресс в облаке» в меню) — ещё и в облаке.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p></div>
+    <div class="panel"><h2>О приложении</h2><p>«Престол» — карточный автобаттлер в волшебном средневековье: северяне и нежить, ведьмы и маги, гномы и гильдия мастеров, драконы и оборотни, разбойники и вампиры. Существа, герои и рисунки — свои. Партия и рейтинг хранятся на этом устройстве, а если ввести личный код («Прогресс в облаке» в меню) — ещё и в облаке.</p><p class="muted">Версия ${APP_VER} · правила ${GAME_V}</p>${fallsHTML()}</div>
   </div></div>`);
   onBack(el, back);
   $('#sName').addEventListener('input', (e) => { SET.name = e.target.value.trim().slice(0, 16); saveSettings(); });

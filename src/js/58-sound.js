@@ -3,7 +3,7 @@
 // Включаются первым касанием (так требуют браузеры). На iPhone звук подчиняется переключателю «Без звука»
 // (тип сессии «ambient»: не прерывает музыку и подкасты). Выключить — «Настройки → Звук».
 
-const SND = { ctx: null, out: null, noise: null, last: {}, ks: {} };
+const SND = { at: 0, tm: 0, ctx: null, out: null, noise: null, last: {}, ks: {} };
 
 function sndCtx() {
   if (SND.ctx) return SND.ctx;
@@ -31,8 +31,17 @@ function sndCtx() {
 function sndUnlock() {
   if (SET.sound === false) return;
   const ctx = sndCtx();
-  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (ctx && (ctx.state !== 'running' || SND.nap)) { SND.nap = false; ctx.resume().catch(() => {}); }
+  sndNap();
 }
+// Тишина дольше SND_IDLE — звуковой движок засыпает: иначе он работает всё время и греет телефон.
+// Разбудит следующий звук или касание; звуки самой длинной мелодии короче этого времени.
+const SND_IDLE = 8000;
+function sndNap(ms) {
+  clearTimeout(SND.tm);
+  SND.tm = setTimeout(() => { if (SND.ctx && SND.ctx.state === 'running') { SND.nap = true; SND.ctx.suspend().catch(() => {}); } }, ms == null ? SND_IDLE : ms);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) sndNap(0); });
 document.addEventListener('pointerdown', sndUnlock, true);
 document.addEventListener('keydown', sndUnlock, true);
 
@@ -192,9 +201,11 @@ const SFX = {
 function sfx(name) {
   if (SET.sound === false) return;
   const ctx = SND.ctx;
-  if (!ctx || ctx.state !== 'running' || !SFX[name]) return;
+  if (!ctx || (ctx.state !== 'running' && !SND.nap) || !SFX[name]) return;
   const now = performance.now();
   if (now - (SND.last[name] || 0) < 45) return;
   SND.last[name] = now;
+  if (SND.nap) sndUnlock();
+  sndNap();
   try { SFX[name](); } catch (e) { /* звук не главное */ }
 }

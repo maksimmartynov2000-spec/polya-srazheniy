@@ -56,6 +56,49 @@ const shot = (page, name) => page.screenshot({ path: path.join(WORK, name + '.pn
 const screen = (page) => page.evaluate(() => App.screen);
 const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 8000 }).then(() => true, () => false);
 
+// нагрев и память (версия 55): в покое экран неподвижен, рисунки готовятся один раз, звук засыпает, видеопамять не раздувается
+async function heat() {
+  console.log('Нагрев и память:');
+  const { ctx, page, errs } = await open(852, 393, 'light', { deviceScaleFactor: 2 });
+  const endless = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity).length);
+  ok(await endless() === 0, 'меню: вечных анимаций нет');
+  await page.evaluate(() => {
+    startSolo(); App.ctrl.act({ t: 'hero', id: App.view.me.heroOpts[0], pw: 0 });
+    const G = App.ctrl.G, P = G.players[0]; P.disc = null; P.discQ = []; P.choice = null; closeSheet();
+    P.board = ['ne_merchant', 'ne_merchant', 'ne_merchant', 'ne_merchant'].map((id, i) => { const x = mkMinion(G, id, i < 2 ? 1 : 0); x.kw.shield = 1; x.kw.poison = 1; x.kw.reborn = 1; x.hp += 60; return x; }); App.update();
+  });
+  await sleep(1500);
+  ok(await endless() === 0, 'таверна с золотыми и Щитами: вечных анимаций нет');
+  ok(await page.evaluate(() => { cardGlint(); return document.getAnimations().some((a) => a.effect.pseudoElement); }), 'блик пробегает по одной карте и не вечно');
+  ok(await until(page, () => [...ART_URL.values()].filter((u) => u.startsWith('blob:')).length >= 25, null, 40000), 'рисунки партии готовятся в фоне');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#zBoard img[data-art]')].every((i) => i.src.startsWith('blob:'))) || await until(page, () => [...document.querySelectorAll('#zBoard img[data-art]')].every((i) => i.src.startsWith('blob:')), null, 20000), 'показанный рисунок заменился готовым на месте');
+  ok(await page.evaluate(() => [...ART_URL].filter(([, u]) => u.startsWith('blob:')).every(([id]) => bakeNeed(id) < 3 || artTier(id) <= 1)), 'лишние рисунки — не из этой партии — не готовятся');
+  // прошлые партии из памяти уходят, раскодированных — не больше предела
+  ok(await page.evaluate(() => { for (let i = 0; i < 200; i++) artWarm('x' + i, {}); const n = ART_WARM.size; ART_WARM.clear(); return n === ART_WARM_MAX; }), 'раскодированных рисунков держим не больше предела');
+  // молния — размером с себя, луч победы — не во весь экран
+  const z = await page.evaluate(() => { fxLightning({ x: 100, y: 100 }, { x: 300, y: 200 }, '#9DE', 900); const s = document.querySelector('.zz svg').getBoundingClientRect(); return [s.left, s.top, s.width, s.height].map(Math.round).join(); });
+  ok(z === '56,56,288,188', 'молния занимает только своё место: ' + z);
+  await page.screenshot({ path: path.join(WORK, 'heat-lightning.png') });
+  // звук засыпает и просыпается
+  await page.mouse.click(426, 5); await page.evaluate(() => sndNap(0));
+  ok(await until(page, () => SND.ctx && SND.ctx.state === 'suspended', null, 4000), 'в тишине звук засыпает');
+  await page.evaluate(() => { SND.last = {}; sfx('coin'); });
+  ok(await until(page, () => SND.ctx.state === 'running', null, 4000), 'и просыпается от первого звука');
+  // второй запуск: рисунки берутся готовыми, а обрыв прошлого запуска отмечен
+  await page.evaluate(() => { HTMLCanvasElement.prototype.__n = 0; store.set('live', { t: Date.now() - 600000, at: Date.now() - 1000, s: 'fight', r: 9 }); store.del = ((d) => (k) => { if (k !== 'live') d(k); })(store.del.bind(store)); });
+  await page.addInitScript(() => { window.__baked = 0; const f = HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob = function (cb, type, q) { if (type === 'image/png') window.__baked++; return f.call(this, cb, type, q); }; });
+  await page.reload(); await page.waitForFunction(() => typeof App !== 'undefined' && App.screen);
+  ok(await until(page, () => [...ART_URL.values()].filter((u) => u.startsWith('blob:')).length >= 25, null, 15000), 'второй запуск: рисунки на месте');
+  const b = await page.evaluate(() => [window.__baked, [...ART_URL.values()].filter((u) => u.startsWith('blob:')).length]);
+  ok(b[0] <= b[1] * 0.4, `второй запуск: почти всё взято готовым (нарисовано ${b[0]} из ${b[1]})`);
+  await page.evaluate(() => { App.ctrl.leave(); showSettings(); });
+  ok(/закрылась сама: 1 раз\. Последний — в бою, ход 9, через 10 мин/.test(await page.evaluate(() => (document.querySelector('#falls') || {}).textContent || '')), '«О приложении»: видно, что игра закрылась сама');
+  await layout(page, 'настройки со строкой о закрытиях'); await shot(page, 'heat-about');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  ok(errs.length === 0, 'нагрев: без ошибок JS ' + errs.join(' ; '));
+  await ctx.close();
+}
+
 // общие проверки вида: нет прокрутки вбок, нет мелкого текста, кнопки не меньше 44 px
 async function layout(page, label, opts) {
   opts = opts || {};
@@ -2135,7 +2178,7 @@ async function look() {
   browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const t0 = Date.now();
   // только часть проверок: node tools/check.js only=splash,views — так их можно запускать рядом в нескольких окнах
-  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, sync, anim, gear, daily, trek };
+  const PARTS = { splash, views, wholeGame, modules, rating, spellsHand, portraitDrag, network, wifi, oldSaves, selfUpdate, polish, look, blood, mech, counters, pick, bonus, sync, anim, gear, daily, trek, heat };
   for (const x of ONLY) if (!PARTS[x]) throw new Error('нет такой части: ' + x + '. Есть: ' + Object.keys(PARTS).join(', '));
   for (const [k, fn] of Object.entries(PARTS)) if (ONLY.length ? ONLY.includes(k) : !(QUICK && k === 'wifi')) await fn();
   await browser.close();

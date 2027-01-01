@@ -124,6 +124,16 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && App.ctrl && App.ctrl.save) App.ctrl.save(); });
   window.addEventListener('pagehide', () => { if (App.ctrl && App.ctrl.save) App.ctrl.save(); });
 
+  // Закрылась ли игра сама (на iPhone — когда кончилась память): пока она на экране, в хранилище лежит отметка «живу»;
+  // свернули или закрыли — отметку убираем. Нашлась при запуске — прошлый раз оборвался. Видно в «О приложении»; никуда не отправляется.
+  const live = () => { if (document.visibilityState === 'visible') store.set('live', { t: LIVE_AT, at: Date.now(), s: App.screen, r: App.ctrl && App.view ? App.view.round : 0 }); };
+  const LIVE_AT = Date.now(), cut = store.get('live', null);
+  if (cut && cut.at) store.set('falls', store.get('falls', []).concat([{ at: cut.at, s: cut.s, r: cut.r || 0, m: Math.round((cut.at - cut.t) / 60000) }]).slice(-20));
+  store.del('live');
+  setInterval(live, 10000); setTimeout(live, 3000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) store.del('live'); else live(); });
+  window.addEventListener('pagehide', () => store.del('live'));
+
   applyTheme();
   // рисунки карточек — заранее, в фоне (под заставкой, пока меню или первые секунды партии)
   const art = new Promise((ok) => setTimeout(() => { let p = null; try { p = preloadArt(); } catch (e) { /* не страшно */ } ok(p); }, 300)).then((p) => p);
