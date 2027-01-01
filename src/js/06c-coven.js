@@ -45,12 +45,12 @@ CARD_LIST.push(
     fx: { sacr(R, m, n) { R.buff(m, n, 2 * n); } } },
   { id: 'az_huitzil', name: 'Ведьма шабаша', tribe: 'az', tier: 5, atk: 7, hp: 9, text: 'После того как вы дали зелье, ваши существа Ковена получают +{2}/+{3}.',
     fx: { drink(R, m, n) { for (const t of R.P.board) if (isTribe(t, 'az')) R.buff(t, 2 * n, 3 * n); } }, bv: (x) => 0.9 * x.k * (1 + x.tr('az')) * Math.min(4, x.left) * 0.6 },
-  { id: 'az_mictlan', name: 'Чернокнижник', tribe: 'az', tier: 5, atk: 7, hp: 10, potTwice: 1, text: 'Ваш Котёл варит сразу два одинаковых зелья.', gtext: 'Ваш Котёл варит сразу три одинаковых зелья.', bv: (x) => 2.6 * x.k * Math.min(5, x.left) },
-  { id: 'az_coatlicue', name: 'Праматерь ведьм', tribe: 'az', tier: 6, atk: 8, hp: 11, potNear: 1, text: 'Ваше зелье достаётся и соседям того, кто его выпил, — если они из Ковена.', gtext: 'Ваше зелье достаётся всем вашим существам Ковена.', bv: (x) => 2.2 * x.k * Math.min(5, x.left) * Math.min(1, x.tr('az') / 3) },
-  { id: 'az_tezcat', name: 'Чёрное зеркало', tribe: 'az', tier: 6, atk: 7, hp: 9, text: '<b>В начале боя:</b> уничтожает ваше существо слева от себя — ваши существа получают +{4}/+{4}.',
+  { id: 'az_mictlan', name: 'Чернокнижник', tribe: 'az', tier: 5, atk: 8, hp: 11, potTwice: 1, text: 'Ваш Котёл варит сразу два одинаковых зелья.', gtext: 'Ваш Котёл варит сразу три одинаковых зелья.', bv: (x) => 2.6 * x.k * Math.min(5, x.left) },
+  { id: 'az_coatlicue', name: 'Праматерь ведьм', tribe: 'az', tier: 6, atk: 10, hp: 13, potNear: 1, text: 'Ваше зелье достаётся и соседям того, кто его выпил, — если они из Ковена.', gtext: 'Ваше зелье достаётся всем вашим существам Ковена.', bv: (x) => 2.2 * x.k * Math.min(5, x.left) * Math.min(1, x.tr('az') / 3) },
+  { id: 'az_tezcat', name: 'Чёрное зеркало', tribe: 'az', tier: 6, atk: 9, hp: 11, text: '<b>В начале боя:</b> уничтожает ваше существо слева от себя — ваши существа получают +{4}/+{4}.',
     fx: { soc(C, s, m, n) { const t = C.left(m); if (!t) return; C.trig(m); C.kill(m, t); for (const x of C.alive(s)) if (x !== t) C.buff(x, 4 * n, 4 * n); } } },
-  { id: 'az_mistress', name: 'Хозяйка шабаша', tribe: 'az', tier: 7, atk: 8, hp: 9, potNeed2: 1, text: 'Вашему Котлу хватает двух жертв.', gtext: 'Вашему Котлу хватает одной жертвы.', bv: (x) => 3 * Math.min(4, x.left) },
-  { id: 'rp_soulmaw', name: 'Пожирательница душ', tribe: 'az', tier: 7, atk: 7, hp: 8, text: 'Каждое зелье из вашего Котла сильнее предыдущего: дают ещё +{1}/+{1} за каждое зелье, которое вы сварили за эту партию.',
+  { id: 'az_mistress', name: 'Хозяйка шабаша', tribe: 'az', tier: 7, atk: 11, hp: 13, potNeed2: 1, text: 'Вашему Котлу хватает двух жертв.', gtext: 'Вашему Котлу хватает одной жертвы.', bv: (x) => 3 * Math.min(4, x.left) },
+  { id: 'rp_soulmaw', name: 'Пожирательница душ', tribe: 'az', tier: 7, atk: 10, hp: 12, text: 'Каждое зелье из вашего Котла сильнее предыдущего: дают ещё +{1}/+{1} за каждое зелье, которое вы сварили за эту партию.',
     fx: { brew(R, m, n, z) { const k = n * (R.P.brews || 0); z.a += k; z.h += k; } }, bv: (x) => 5 + 0.5 * x.k * (x.P.brews || 0) },
 );
 
