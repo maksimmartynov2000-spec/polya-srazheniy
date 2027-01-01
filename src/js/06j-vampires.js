@@ -34,12 +34,12 @@ CARD_LIST.push(
     gtext: 'Когда другое ваше существо восстанавливает здоровье в бою, восстанавливает себе вдвое больше — и сверх полного тоже.',
     fx: { healed(C, s, m, n, x) { if (x.t !== m) C.heal(m, x.n * n, true, true); } }, bv: (x) => 1.8 * x.kw('leech') },
   { id: 'va_baron', name: 'Разорившийся барон', tribe: 'va', tier: 5, atk: 11, hp: 12, kw: ['leech'], gkw: ['wind'], blood: 5, text: '' },
-  { id: 'va_queen', name: 'Королева ночи', tribe: 'va', tier: 6, atk: 8, hp: 10, leechX: 1, text: 'Вампиризм ваших существ восстанавливает вдвое больше здоровья. <b>В конце хода:</b> ваши Вампиры получают +2/+2.', gtext: 'Вампиризм ваших существ восстанавливает втрое больше здоровья. <b>В конце хода:</b> ваши Вампиры получают +4/+4.',
-    fx: { eot(R, m, n) { for (const t of R.P.board) if (isTribe(t, 'va')) R.buff(t, 2 * n, 2 * n); } }, bv: (x) => 5 * x.kw('leech') + 1.6 * x.k * Math.min(6, x.left) * (1 + x.tr('va')) * 0.5 },
+  { id: 'va_queen', name: 'Королева ночи', tribe: 'va', tier: 6, atk: 8, hp: 10, leechX: 1, text: 'Вампиризм ваших существ восстанавливает вдвое больше здоровья. <b>В конце хода:</b> ваши Вампиры получают +3/+4.', gtext: 'Вампиризм ваших существ восстанавливает втрое больше здоровья. <b>В конце хода:</b> ваши Вампиры получают +6/+8.',
+    fx: { eot(R, m, n) { for (const t of R.P.board) if (isTribe(t, 'va')) R.buff(t, 3 * n, 4 * n); } }, bv: (x) => 5 * x.kw('leech') + 1.6 * x.k * Math.min(6, x.left) * (1 + x.tr('va')) * 0.5 },
   { id: 'va_ancient', name: 'Древний вампир', tribe: 'va', tier: 6, atk: 13, hp: 13, kw: ['leech', 'reborn'], gkw: ['shield'], blood: 6, text: '' },
   { id: 'va_first', name: 'Прародитель', tribe: 'va', tier: 7, atk: 15, hp: 17, kw: ['leech'], spill: 1, text: 'Когда вашим существам уже некуда копить здоровье от Вампиризма, половина лишнего становится уроном случайному врагу.', gtext: 'Когда вашим существам уже некуда копить здоровье от Вампиризма, всё лишнее становится уроном случайному врагу.', bv: (x) => 3 + 2.5 * x.kw('leech') },
-  { id: 'va_ball', name: 'Хозяйка бала', tribe: 'va', tier: 7, atk: 8, hp: 11, text: 'Каждое ваше существо, которое впервые за бой лечится сверх полного здоровья, навсегда получает +{3}/+{5}.',
-    fx: { healed(C, s, m, n, x) { if (x.first) C.perm(x.t, 3 * n, 5 * n); } }, bv: (x) => 1.4 * x.k * x.kw('leech') * Math.min(3, x.left / 2) },
+  { id: 'va_ball', name: 'Хозяйка бала', tribe: 'va', tier: 7, atk: 8, hp: 11, text: 'Каждое ваше существо, которое впервые за бой лечится сверх полного здоровья, навсегда получает +{4}/+{6}.',
+    fx: { healed(C, s, m, n, x) { if (x.first) C.perm(x.t, 4 * n, 6 * n); } }, bv: (x) => 1.4 * x.k * x.kw('leech') * Math.min(3, x.left / 2) },
   { id: 'tk_vamp', name: 'Разбуженный вампир', tribe: 'va', tier: 1, atk: 6, hp: 6, kw: ['leech'], token: true, text: '' },
 );
 for (const c of CARD_LIST) if (c.blood) c.text = `<b>Кровь:</b> стоит ${c.blood} здоровья вашего героя, а не золото.${c.text ? ' ' + c.text : ''}`;

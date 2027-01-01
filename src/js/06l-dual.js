@@ -23,8 +23,8 @@ CARD_LIST.push(
   { id: 'dd_wolfwitch', name: 'Ведьма-волчица', tribe: 'in', tribe2: 'az', tier: 3, atk: 3, hp: 4, kw: ['were'], text: 'После вашей жертвы получает +{1}/+{1}.',
     fx: { sacr(R, m, n) { R.buff(m, n, n); } } },
   // Маги
-  { id: 'dd_spelldrake', name: 'Чародейский дракон', tribe: 'pe', tribe2: 'ce', tier: 5, atk: 4, hp: 6, text: 'После того как вы применили заклинание, поглощает случайное существо из витрины.',
-    fx: { cast(R, m) { R.consume(m); } } },
+  { id: 'dd_spelldrake', name: 'Чародейский дракон', tribe: 'pe', tribe2: 'ce', tier: 5, atk: 4, hp: 6, text: 'После того как вы применили заклинание, поглощает самое слабое существо витрины.',
+    fx: { cast(R, m) { R.consume(m, 'weak'); } } },
   { id: 'dd_moonmage', name: 'Лунный маг', tribe: 'in', tribe2: 'ce', tier: 3, atk: 3, hp: 4, kw: ['were'], text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
     fx: { cast(R, m, n) { R.buff(m, n, n); } } },
   { id: 'dd_scarlet', name: 'Алый чародей', tribe: 'ce', tribe2: 'va', tier: 4, atk: 4, hp: 6, text: 'Когда ваш герой теряет здоровье от вашей карты или силы, кладёт в вашу руку случайное заклинание. <b>Клич:</b> вы теряете 2 здоровья.',

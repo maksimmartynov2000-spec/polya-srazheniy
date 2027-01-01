@@ -439,12 +439,12 @@ function recruitCtx(G, P, src) {
     },
     // «в этом бою»: действует один бой (NF_LIST в 05-data, в бою — nf(s, k))
     fight(k) { P.nf = P.nf || {}; P.nf[k] = (P.nf[k] || 0) + 1; L({ s: 'hero', k: 'nf', id: k }); },
-    // поглотить существо из витрины: случайное или самое сильное ('best'); умеют только Драконы
+    // поглотить существо из витрины: случайное, самое сильное ('best') или самое слабое ('weak'); умеют только Драконы
     consume(m, mode) {
       if (!m || !P.board.includes(m) || !isTribe(m, 'pe')) return null;
       const list = P.shop.filter((x) => !x.sp);
       if (!list.length) return null;
-      const t = mode === 'best' ? list.reduce((b, x) => (x.atk + x.hp > b.atk + b.hp ? x : b)) : r.pick(list);
+      const t = mode === 'best' ? list.reduce((b, x) => (x.atk + x.hp > b.atk + b.hp ? x : b)) : mode === 'weak' ? list.reduce((b, x) => (x.atk + x.hp < b.atk + b.hp ? x : b)) : r.pick(list);
       P.shop.splice(P.shop.indexOf(t), 1);
       // Дар «Драконья кровь»: целиком, а не половину
       const full = perkN(P, 'f_pe2') > 0 || P.board.some((x) => x.g && x.id === 'pe_whitediv'); // и золотой Белый дракон
@@ -486,9 +486,10 @@ function recruitCtx(G, P, src) {
 }
 // надеть вещь: прибавка и свойство вещи, «когда вы надеваете вещь» (Портной, Носильщик…), Конрад,
 // Дар «Клеймо гильдии», Подвиг; Великий мастер — ещё и соседям (копией; копии дальше не копируются)
+// copy — копия (Великий мастер, Мастер-подражатель): числа вещи — вполовину, дальше не копируется
 function equipItem(G, P, t, id, src, copy, worn) {
   if (!t || !P.board.includes(t) || !ITEM[id]) return;
-  const X = ITEM[id], [xa, xh] = itemAH(id, P.tier), R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
+  const X = ITEM[id], [xa, xh] = itemAH(id, P.tier).map((v) => (copy ? Math.ceil(v / 2) : v)), R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
   // вторая такая же — сливается с первой в отличную; собрался комплект — экран скажет (k: 'set')
   const was = setsMask(t), twin = (t.eq = t.eq || []).find((x) => x.id === id && !x.lv), x3 = twin ? FINE : 0;
   if (twin) { eqOwn(twin, P.tier).lv = 1; twin.a += xa + FINE; twin.h += xh + FINE; } else t.eq.push(copy ? { id, a: xa, h: xh, c: 1 } : { id, a: xa, h: xh });
@@ -500,7 +501,7 @@ function equipItem(G, P, t, id, src, copy, worn) {
   if (worn) return;
   { const k = relLv(t, 'r_anvil'); if (k) R.buff(t, 2 * k, 2 * k); } // реликвия «Ремень оружейника»
   const pe = perkN(P, 'f2_me2');
-  if (pe) H.buff(t, 2 * pe, 2 * pe);
+  if (pe) H.buff(t, pe, 2 * pe);
   { const n = pwN(P, 'matias'); if (n) H.buff(t, 3 * n, 3 * n); }
   P.equips = (P.equips || 0) + 1;
   questEv(G, P, 'equip');

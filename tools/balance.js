@@ -2,6 +2,7 @@
 // Запуск: node tools/balance.js [партий=2000] [боты: strong|mixed|medium] [--cards] [--mods — с Подвигами, Дарами, Знамениями, ростом героя и гостями] [--relics — с Реликвиями] [--spells — по заклинаниям]
 //   [--rand — боты выбирают Подвиг, Дар и Реликвию случайно: честная цена каждой вещи, без умения бота выбирать]
 //   [--buys — по покупкам: кто купил существо хоть раз, с каким местом, оставил ли до конца] [--wipes — бои, где до первой атаки погибло 3+ существа]
+//   [--seed=N — другие партии: зёрна сдвинуты на N; числа подобраны на одних, проверять на других]
 // Фракция игрока — та, к которой относится больше всего существ его последнего стола (без нейтральных и призванных).
 // «Топ-4» — доля игроков, занявших 1–4 место. Идеал — 50% у всех.
 const os = require('os');
@@ -67,7 +68,7 @@ if (!isMainThread) {
   hookSpells(E);
   const res = [];
   const acc = { fights: 0, wipe: 0, by: {}, cards: {}, seen: {}, max: { v: 0 }, h: {} };
-  for (let s = workerData.from; s < workerData.to; s++) res.push(...play(E, 90000 + s, workerData.mode, workerData.mods, workerData.relics, acc));
+  for (let s = workerData.from; s < workerData.to; s++) res.push(...play(E, 90000 + workerData.seed + s, workerData.mode, workerData.mods, workerData.relics, acc));
   parentPort.postMessage({ res, acc });
 } else {
   const N = +(process.argv[2] || 2000);
@@ -75,13 +76,14 @@ if (!isMainThread) {
   const showCards = process.argv.includes('--cards');
   const mods = process.argv.includes('--mods');
   const relics = process.argv.includes('--relics');
+  const seed = +((process.argv.find((x) => x.startsWith('--seed=')) || '').slice(7) || 0); // сдвиг зёрен: другие партии
   const E = load();
   const W = Math.max(1, os.cpus().length);
   const t0 = Date.now();
   const parts = [];
   for (let i = 0; i < W; i++) parts.push(new Promise((ok, no) => {
     const from = Math.floor((N * i) / W), to = Math.floor((N * (i + 1)) / W);
-    const w = new Worker(__filename, { workerData: { from, to, mode, mods, relics, rnd: process.argv.includes('--rand') } });
+    const w = new Worker(__filename, { workerData: { from, to, mode, mods, relics, rnd: process.argv.includes('--rand'), seed } });
     w.on('message', ok); w.on('error', no);
   }));
   Promise.all(parts).then((chunks) => {
