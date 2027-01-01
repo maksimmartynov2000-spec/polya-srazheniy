@@ -51,7 +51,7 @@ const setsOf = (m) => { const k = setsMask(m); return SETS.filter((x, i) => k & 
 CARD_LIST.push(
   { id: 'mg_helper', name: 'Подручный кузнеца', tribe: 'me', tier: 1, atk: 4, hp: 5, text: '<b>Клич:</b> куёт Меч: +2 к атаке и ещё +1 за каждый уровень таверны.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.forge('it_sword'); } } },
-  { id: 'mg_armorer', name: 'Бронник', tribe: 'me', tier: 1, atk: 3, hp: 5, text: '<b>Клич:</b> куёт Кольчугу: +3 к здоровью и ещё +1 за каждый уровень таверны.',
+  { id: 'mg_armorer', name: 'Бронник', tribe: 'me', tier: 1, atk: 4, hp: 5, text: '<b>Клич:</b> куёт Кольчугу: +3 к здоровью и ещё +1 за каждый уровень таверны.',
     fx: { play(R, m, n) { for (let i = 0; i < n; i++) R.forge('it_mail'); } } },
   { id: 'rp_tinker', name: 'Уличный лудильщик', tribe: 'me', tier: 1, atk: 4, hp: 4, text: 'Когда вы продаёте это существо, оно куёт случайную вещь.',
     fx: { sell(R) { R.forgeRand(); } } },
@@ -59,7 +59,7 @@ CARD_LIST.push(
     fx: { eot(R, m, n) { for (let i = 0; i < n; i++) R.forgeRand(); } } },
   { id: 'mg_tailor', name: 'Портной', tribe: 'me', tier: 2, atk: 6, hp: 6, text: 'Когда вы надеваете вещь, существо получает ещё +{1}/+{2}.',
     fx: { equip(R, m, n, t) { R.buff(t, n, 2 * n); } } },
-  { id: 'rp_polish', name: 'Полировщик', tribe: 'me', tier: 2, atk: 6, hp: 6, text: '<b>В начале боя:</b> ваше существо с наибольшим числом вещей получает Щит.', gtext: '<b>В начале боя:</b> два ваших существа с наибольшим числом вещей получают Щит.',
+  { id: 'rp_polish', name: 'Полировщик', tribe: 'me', tier: 2, atk: 6, hp: 7, text: '<b>В начале боя:</b> ваше существо с наибольшим числом вещей получает Щит.', gtext: '<b>В начале боя:</b> два ваших существа с наибольшим числом вещей получают Щит.',
     fx: { soc(C, s, m) { const t = C.top(s, (x) => (x.kw.shield ? 0 : (x.eq || []).length)); if (t && !t.kw.shield && (t.eq || []).length) C.give(t, 'shield'); } } },
   { id: 'mg_bladesmith', name: 'Оружейница', tribe: 'me', tier: 3, atk: 6, hp: 8, text: '<b>Клич:</b> два раза Раскопки: вещь.',
     fx: { play(R) { R.discover({ sp: 'item' }); R.discover({ sp: 'item' }); } } },
