@@ -32,7 +32,7 @@ for (const x of SCROLL_LIST) {
 CARD_LIST.push(
   { id: 'ce_sprite', name: 'Волшебная искорка', tribe: 'ce', tier: 1, atk: 2, hp: 4, text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
     fx: { cast(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'ce_hound', name: 'Гончая мага', tribe: 'ce', tier: 1, atk: 2, hp: 3, text: '<b>Клич:</b> Раскопки: боевой свиток.',
+  { id: 'ce_hound', name: 'Гончая мага', tribe: 'ce', tier: 1, atk: 3, hp: 3, text: '<b>Клич:</b> Раскопки: боевой свиток.',
     fx: { play(R) { R.discover({ sp: 'scroll' }); } }, bv: (x) => (x.shop ? 1.9 : 0) },
   { id: 'rp_wizcat', name: 'Кот чародея', tribe: 'ce', tier: 1, atk: 2, hp: 3, text: 'Когда вы продаёте это существо, применяет случайное заклинание.',
     fx: { sell(R) { R.castRandom(); } } },
@@ -45,7 +45,7 @@ CARD_LIST.push(
     fx: { read(C, s, m, n) { C.perm(m, n, n); } }, bv: (x) => 0.35 * x.left * Math.min(4, SCROLLER(x)) },
   { id: 'ce_kelpie', name: 'Огненный элементаль', tribe: 'ce', tier: 3, atk: 5, hp: 6, text: 'После того как вы применили заклинание, получает +{1}/+{1}.',
     fx: { cast(R, m, n) { R.buff(m, n, n); } } },
-  { id: 'ce_runes', name: 'Маг-книжник', tribe: 'ce', tier: 3, atk: 4, hp: 7, text: '<b>В начале хода:</b> кладёт в вашу руку случайный боевой свиток.',
+  { id: 'ce_runes', name: 'Маг-книжник', tribe: 'ce', tier: 3, atk: 5, hp: 7, text: '<b>В начале хода:</b> кладёт в вашу руку случайный боевой свиток.',
     fx: { sot(R) { R.giveScroll(); } }, bv: (x) => 0.8 * x.left },
   { id: 'ce_sidhe', name: 'Маг-иллюзионист', tribe: 'ce', tier: 3, atk: 4, hp: 5, kw: ['stealth'], text: 'После того как вы применили заклинание, получает +{2} к атаке.',
     fx: { cast(R, m, n) { R.buff(m, 2 * n, 0); } } },

@@ -10,7 +10,7 @@ CARD_LIST.push(
   { id: 'dw_miner', name: 'Гном-забойщик', tribe: 'cn', tier: 1, atk: 2, hp: 4, kw: ['stone'], gkw: ['regen'], text: '' },
   { id: 'rp_mason', name: 'Гном-каменотёс', tribe: 'cn', tier: 1, atk: 1, hp: 4, kw: ['stone'], text: 'Когда вы продаёте это существо, случайный ваш Гном без Каменной кожи получает её, а если она есть у всех — +{1}/+{3}.',
     fx: { sell(R, m, n) { giveOr(R, R.P.board.filter(isTr('cn')), 'stone', n, 3 * n); } } },
-  { id: 'dw_brewer', name: 'Гном-пивовар', tribe: 'cn', tier: 2, atk: 3, hp: 4, text: '<b>В конце хода:</b> другое случайное ваше существо с Каменной кожей получает +{1}/+{1}.',
+  { id: 'dw_brewer', name: 'Гном-пивовар', tribe: 'cn', tier: 2, atk: 3, hp: 3, text: '<b>В конце хода:</b> другое случайное ваше существо с Каменной кожей получает +{1}/+{1}.',
     fx: { eot(R, m, n) { R.buff(R.rand(R.others(m, (x) => x.kw.stone)), n, n); } } },
   { id: 'dw_hammer', name: 'Гном-молотобоец', tribe: 'cn', tier: 2, atk: 2, hp: 5, kw: ['stone'], recX: 1, text: 'Копит вдвое больше Отдачи.', gtext: 'Копит втрое больше Отдачи.', bv: (x) => 1.5 + 0.5 * x.P.tier },
   { id: 'rp_wallgnome', name: 'Гном-щитоносец', tribe: 'cn', tier: 2, atk: 2, hp: 5, kw: ['stone', 'taunt'], text: '<b>В начале боя:</b> получает +{1}/+{1} за каждое другое ваше существо с Каменной кожей.',

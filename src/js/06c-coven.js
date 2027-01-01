@@ -25,7 +25,7 @@ CARD_LIST.push(
     fx: { play(R, m, n) { const l = R.left(m); if (!l) return; const a = l.atk, h = l.hp; if (R.sacrifice(l)) R.buff(m, a * n, h * n); } } },
   { id: 'az_priest', name: 'Гадалка', tribe: 'az', tier: 2, atk: 3, hp: 5, text: '<b>Клич:</b> приносит в жертву ваше существо слева от себя — вы получаете {2} золотых.',
     fx: { play(R, m, n) { if (sacLeft(R, m)) R.gold(2 * n); } } },
-  { id: 'az_jaguar', name: 'Жаба-фамильяр', tribe: 'az', tier: 2, atk: 3, hp: 4, text: '<b>Жертва:</b> ваши существа Ковена получают +{1}/+{1}.',
+  { id: 'az_jaguar', name: 'Жаба-фамильяр', tribe: 'az', tier: 2, atk: 3, hp: 5, text: '<b>Жертва:</b> ваши существа Ковена получают +{1}/+{1}.',
     fx: { gone(R, m, n) { for (const t of R.others(m, isTr('az'))) R.buff(t, n, n); } } },
   { id: 'az_pochteca', name: 'Торговка зельями', tribe: 'az', tier: 2, atk: 3, hp: 5, text: 'Когда ваш Котёл сварил зелье, вы получаете {2} золотых.',
     fx: { brew(R, m, n) { R.gold(2 * n); } }, bv: (x) => 0.55 * x.left },
@@ -45,19 +45,19 @@ CARD_LIST.push(
     fx: { sacr(R, m, n) { R.buff(m, n, 2 * n); } } },
   { id: 'az_huitzil', name: 'Ведьма шабаша', tribe: 'az', tier: 5, atk: 7, hp: 9, text: 'После того как вы дали зелье, ваши существа Ковена получают +{2}/+{3}.',
     fx: { drink(R, m, n) { for (const t of R.P.board) if (isTribe(t, 'az')) R.buff(t, 2 * n, 3 * n); } }, bv: (x) => 0.9 * x.k * (1 + x.tr('az')) * Math.min(4, x.left) * 0.6 },
-  { id: 'az_mictlan', name: 'Чернокнижник', tribe: 'az', tier: 5, atk: 8, hp: 11, potTwice: 1, text: 'Ваш Котёл варит сразу два одинаковых зелья.', gtext: 'Ваш Котёл варит сразу три одинаковых зелья.', bv: (x) => 2.6 * x.k * Math.min(5, x.left) },
-  { id: 'az_coatlicue', name: 'Праматерь ведьм', tribe: 'az', tier: 6, atk: 10, hp: 13, potNear: 1, text: 'Ваше зелье достаётся и соседям того, кто его выпил, — если они из Ковена.', gtext: 'Ваше зелье достаётся всем вашим существам Ковена.', bv: (x) => 2.2 * x.k * Math.min(5, x.left) * Math.min(1, x.tr('az') / 3) },
+  { id: 'az_mictlan', name: 'Чернокнижник', tribe: 'az', tier: 5, atk: 7, hp: 10, potTwice: 1, text: 'Ваш Котёл варит сразу два одинаковых зелья.', gtext: 'Ваш Котёл варит сразу три одинаковых зелья.', bv: (x) => 2.6 * x.k * Math.min(5, x.left) },
+  { id: 'az_coatlicue', name: 'Праматерь ведьм', tribe: 'az', tier: 6, atk: 9, hp: 12, potNear: 1, text: 'Ваше зелье достаётся и соседям того, кто его выпил, — если они из Ковена.', gtext: 'Ваше зелье достаётся всем вашим существам Ковена.', bv: (x) => 2.2 * x.k * Math.min(5, x.left) * Math.min(1, x.tr('az') / 3) },
   { id: 'az_tezcat', name: 'Чёрное зеркало', tribe: 'az', tier: 6, atk: 9, hp: 11, text: '<b>В начале боя:</b> уничтожает ваше существо слева от себя — ваши существа получают +{4}/+{4}.',
     fx: { soc(C, s, m, n) { const t = C.left(m); if (!t) return; C.trig(m); C.kill(m, t); for (const x of C.alive(s)) if (x !== t) C.buff(x, 4 * n, 4 * n); } } },
-  { id: 'az_mistress', name: 'Хозяйка шабаша', tribe: 'az', tier: 7, atk: 11, hp: 13, potNeed2: 1, text: 'Вашему Котлу хватает двух жертв.', gtext: 'Вашему Котлу хватает одной жертвы.', bv: (x) => 3 * Math.min(4, x.left) },
-  { id: 'rp_soulmaw', name: 'Пожирательница душ', tribe: 'az', tier: 7, atk: 10, hp: 12, text: 'Каждое зелье из вашего Котла сильнее предыдущего: дают ещё +{1}/+{1} за каждое зелье, которое вы сварили за эту партию.',
+  { id: 'az_mistress', name: 'Хозяйка шабаша', tribe: 'az', tier: 7, atk: 12, hp: 14, potNeed2: 1, text: 'Вашему Котлу хватает двух жертв.', gtext: 'Вашему Котлу хватает одной жертвы.', bv: (x) => 3 * Math.min(4, x.left) },
+  { id: 'rp_soulmaw', name: 'Пожирательница душ', tribe: 'az', tier: 7, atk: 12, hp: 14, text: 'Каждое зелье из вашего Котла сильнее предыдущего: дают ещё +{1}/+{1} за каждое зелье, которое вы сварили за эту партию.',
     fx: { brew(R, m, n, z) { const k = n * (R.P.brews || 0); z.a += k; z.h += k; } }, bv: (x) => 5 + 0.5 * x.k * (x.P.brews || 0) },
 );
 
 SPELL_LIST.push(
   // само зелье: в витрине не бывает, что в нём — в самой карточке (potText)
   { id: 'sp_potion', name: 'Зелье', tier: 1, cost: 0, hid: true, potion: true, text: 'Половина атаки и здоровья трёх жертв и подарок от каждой их фракции. Пьёт только Ковен.', tg: (P, m) => isTribe(m, 'az'), tgWhy: 'Зелье пьёт только Ковен', cast() {} },
-  { id: 'sp_knife', name: 'Ритуальный нож', tr: 'az', tier: 3, cost: 2, text: 'Выбранное существо идёт в <b>Котёл</b>, но остаётся на столе.',
+  { id: 'sp_knife', name: 'Ритуальный нож', tr: 'az', tier: 3, cost: 3, text: 'Выбранное существо идёт в <b>Котёл</b>, но остаётся на столе.',
     can: (P) => (potOn(P) ? '' : 'Котёл кипит, только пока на столе есть Ковен'), tg: () => true, cast(R, t) { R.pot(t); } },
   { id: 'sp_altar', noMirror: true, name: 'Чёрный алтарь', tr: 'az', tier: 5, cost: 2, text: 'Принесите выбранное существо в жертву. Остальные ваши существа получают +1/+1, а существа Ковена — +2/+2.',
     tg: () => true, cast(R, t) { if (!R.sacrifice(t)) return; for (const x of R.P.board.slice()) { const k = isTr('az')(x) ? 2 : 1; R.buff(x, k, k); } } },
