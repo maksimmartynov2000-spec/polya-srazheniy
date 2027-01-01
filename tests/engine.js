@@ -174,7 +174,7 @@ const poolTotal = (G) => {
   let n = 0;
   for (const id of POOL_IDS) n += G.pool[id] || 0;
   const cnt = (x) => (CARD[x.id].token ? 0 : x.g ? 3 : 1);
-  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [])) {
+  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [], (p.owe || []).filter((o) => o.m).map((o) => o.m))) {
     if (x.sp) continue;
     n += cnt(x);
     for (const y of x.mg || []) n += cnt(y);
@@ -1260,6 +1260,25 @@ console.log('Версия 44: Дары, Подвиги, реликвии, зна
   T(22011, [], (G, P) => { P.tier = 6; G.round = 9; P.gold = 30; ok(/высшем/.test(E.upLock(G, P)), 'без Ключа 7-го уровня нет'); G.omen = 'o_crown'; ok(/10-го хода/.test(act(G, 0, { t: 'up' }).err), 'знамение: 7-й — с 10-го хода'); G.omen = null; });
   // «Лестница в небо» там, где открыт 7-й: 6-й — ещё не высший
   T(22012, [], (G, P) => { P.tier = 6; G.round = 11; G.omen = 'o_crown'; E.grantPerk(G, P, 'g_tier'); eq(P.tier, 7, 'Лестница в небо: с 6-го на 7-й, если он открыт'); G.omen = null; });
+  // рука полна — ничего из полученного не пропадает, а ждёт места (Раскопки, вещи, свитки, зелья, существа)
+  T(22030, [], (G, P) => {
+    P.tier = 4; P.gold = 50; const fill = () => { P.hand = []; for (let i = 0; i < 10; i++) P.hand.push({ u: G.uid++, id: E.SPELL_LIST[0].id, sp: 1 }); }, p0 = poolTotal(G);
+    const R = E.recruitCtx(G, P, 'hero'); fill();
+    E.discover(G, P, { tier: 4 }); const want = P.disc[1].id; act(G, 0, { t: 'pick', u: P.disc[1].u });
+    ok(P.hand.length === 10 && P.owe.length === 1 && P.owe[0].m.id === want && viewFor(G, 0).me.owe === 1 && P.fxl.some((x) => x.k === 'lost'), 'Раскопки при полной руке: выбранное ждёт, экран это знает');
+    R.forge('it_sword'); R.giveScroll(); R.giveSpell(); R.drawTo(2); R.toHand('tk_thug'); eq(P.owe.length, 6, 'Вещь, свиток, заклинание и существа тоже ждут');
+    const cp = JSON.parse(JSON.stringify(G)); ok(cp.players[0].owe.length === 6, 'Ожидающие карты сохраняются вместе с партией');
+    P.hand.splice(0, 3); E.payCards(G, P); ok(P.hand.length === 10 && P.owe.length === 3 && P.hand[7].id === want && P.hand[8].id === 'it_sword', 'Место появилось — карты приходят по порядку');
+    P.hand.splice(0, 3); E.payCards(G, P); eq([P.hand.length, P.owe.length, poolTotal(G)], [10, 0, p0], 'Пришли все, пул сходится');
+  });
+  T(22031, [], (G, P) => { P.tier = 6; const g = P.gold; E.grantPerk(G, P, 'p_up'); eq(P.gold, g + 4, 'Ключ от таверны на высшем уровне: 4 золотых'); P.tier = 4; E.grantPerk(G, P, 'p_up'); eq(P.gold, g + 4, 'Ключ от таверны: до высшего — только скидка'); });
+  T(22032, ['p_res'], (G, P) => {
+    P.tier = 4; let r = E.fightSide(G, P).res; eq([r.id, r.atk, r.hp], ['tk_militia', 12, 12], 'Последний резерв: рука пуста — Ополченец 3/3 за уровень');
+    const b = put(G, P, 'ne_kraken', 0, P.hand); b.atk = b.hp = 3; eq(E.fightSide(G, P).res.id, 'tk_militia', 'Последний резерв: слабый из руки не мешает'); b.atk = b.hp = 30; eq(E.fightSide(G, P).res.u, b.u, 'Последний резерв: сильный из руки выходит сам');
+    P.hand = []; const s = E.fightSide(G, P); s.board = [dummy(0, 1)]; const k = ev(runCombat(s, sd([dummy(5, 30)]), 1), 'sum'); ok(k.length === 1 && k[0].m.id === 'tk_militia' && k[0].res, 'Последний резерв: Ополченец выходит в бою');
+  });
+  T(22033, [], (G, P) => { put(G, P, 'ne_kraken', 0); P.gold = 9; ok(/Наёмники/.test(E.dealWhy(G, P, 'minstrel', 0)), 'Менестрель: одни Наёмники — песню не продаёт'); put(G, P, 'va_bat', 0); eq(E.dealWhy(G, P, 'minstrel', 0), '', 'Менестрель: есть чья-то фракция — поёт'); });
+  T(22034, [], (G, P) => { put(G, P, E.CARD_LIST.find((c) => c.fx && c.fx.play && !c.token).id, 0); P.shop = []; ok(!E.perkOk(G, P, 'g_cry'), 'Лютня героев: уже выставленный Клич не повторится — Дар не предлагается'); });
   // таверну поднял Дар — срабатывает то же, что и при улучшении за золото
   for (const id of ['g_tier']) T(22022, [], (G, P) => {
     P.hero = 'torvald'; P.tier = 3; G.round = 11; P.quest = { id: 'q_up', n: 0, need: 2, r: 'p_gold', done: 0 }; const x = put(G, P, E.CARD_LIST.find((c) => c.fx && c.fx.up).id, 0), a = x.atk, g = P.gold;

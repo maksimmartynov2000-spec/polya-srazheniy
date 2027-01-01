@@ -62,7 +62,7 @@ const SHORT_NAME = {
   sp_ball: 'Танцы', sp_wind: 'Ветер', sp_bless: 'Милость', sp_relic: 'Находка', sp_venom: 'Яд', sp_horn: 'Рог',
   b_frost: 'Мать вьюг', b_jarl: 'Ярл битвы', b_lich: 'Владыка', b_reaper: 'Жнец', b_hag: 'Трясина', b_cauldron: 'Котёл', b_archmage: 'Магистр', b_golem: 'Рунный', b_mountain: 'Сердце', b_forge: 'Железный',
   b_tax: 'Мытарь', b_champ: 'Гладиатор', b_dragon: 'Бедствие', b_twin: 'Змей', b_wolf: 'Мать стаи', b_moon: 'Луноликий', b_shadow: 'Невидимка', b_thief: 'Сто рук', b_count: 'Вечный', b_lady: 'Госпожа', b_king: 'Король', b_queen: 'Тёмная', b_echo: 'Отражение',
-  tk_eggdrake: 'Вылупок', tk_wall: 'Крепость', tk_beast: 'Зверь',
+  tk_eggdrake: 'Вылупок', tk_wall: 'Крепость', tk_beast: 'Зверь', tk_militia: 'Ополченец',
 };
 // у кого на карточке «молния»: действует само, пока на столе (не только Клич или Посмертие); «Кровь» — цена, а не действие
 const FX_ON = new Set(CARD_LIST.filter((c) => { const h = Object.keys(c.fx); return h.length ? h.some((k) => k !== 'play' && k !== 'dr') : c.text && !(c.blood && !c.text.includes('. ')); }).map((c) => c.id));

@@ -103,7 +103,7 @@ function showGame(v) {
       </div>
       <div class="zone shop${buyLeft <= 0 ? ' nobuy' : ''}${chips.length > 2 ? ' l3' : ''}" id="zShop" data-zone="shop"><span class="lbl${chips.length ? ' tap' : ''}"${chips.length ? ' id="bState" role="button" tabindex="0" aria-label="Ваши запасы"' : ''}><span class="lbw">Таверна</span>${chips.map((x) => ' ' + x).join('')}</span>${me.shop.map((m) => cardHTML(m, m.sp ? { cost: me.spCost ? me.spCost[m.u] : null } : bloodOf(m, me) ? { blood: bloodOf(m, me) } : priceOf(me, m) === RULES.buy ? null : { cost: priceOf(me, m) })).join('') || '<span class="empty">Витрина пуста — обновите</span>'}</div>
       <div class="zone board" id="zBoard" data-zone="board">${nfLabel(me)}${me.board.map((m) => cardHTML(m)).join('') || '<span class="empty">Перетащите существо сюда</span>'}</div>
-      <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl"><span class="lbw">Рука</span></span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
+      <div class="zone hand" id="zHand" data-zone="hand"><span class="lbl"><span class="lbw">Рука</span>${me.owe ? `<b class="lbx owe" title="Рука полна: эти карты придут, как только будет место">ждут: ${me.owe}</b>` : ''}</span>${me.hand.map((m) => cardHTML(m)).join('') || '<span class="empty">Рука пуста</span>'}</div>
       ${netWait ? `<div class="wait-note">Ждём других игроков · соперник: ${esc(oppName || '—')}</div>` : ''}
     </div>
   </div>`;
@@ -478,10 +478,10 @@ function cardTap(from, u) {
     if (rq && !busy && relicFits(rq.id, m)) acts = `<button class="btn" id="aRel">Надеть «${esc(RELIC[rq.id].name)}»</button>` + acts;
   }
   if (outB) acts = `<p class="hint">Покупки на этот ход кончились (${me.buyMax}). В следующем ходу их будет больше.</p>` + acts.replace(/<button class="btn( sec)?" id="aBuy(Play|Cast|Merge)?" /g, '<button class="btn$1" id="aBuy$2" disabled ');
-  const full = me.hand.length >= RULES.maxHand && from === 'shop' && !m.sp ? '<p class="hint">Рука полна — сначала выставьте существо.</p>' : '';
+  const full = me.hand.length >= RULES.maxHand && from === 'shop' && !m.sp ? '<p class="hint">Рука полна — сначала выставьте существо.</p>' : from === 'shop' && poor && !blood && !outB ? `<p class="hint">Не хватает золота: нужно ${cost}, у вас ${me.gold}.</p>` : '';
   // Засада: выгоднее держать в руке — напомнить, сколько таких выйдет за бой
   const amb = inAmb ? `<p class="hint">${ambNote(v, m)}</p>` : '';
-  const s = openSheet(infoHTML(m) + full + (from === 'hand' || !full ? noRoom : '') + amb + `<div class="acts stick">${acts}<button class="btn sec" data-close>Закрыть</button></div>`);
+  const s = openSheet(infoHTML(m) + full + (from === 'hand' || !/Рука полна/.test(full) ? noRoom : '') + amb + `<div class="acts stick">${acts}<button class="btn sec" data-close>Закрыть</button></div>`);
   const on = (id, a) => { const b = $('#' + id); if (b) b.onclick = () => { s.close(); c.act(a); }; };
   on('aBuy', { t: 'buy', u });
   on('aBuyPlay', { t: 'buy', u, at: me.board.length });

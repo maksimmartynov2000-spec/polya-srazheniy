@@ -9,7 +9,7 @@ const poolTotal = (G) => {
   let n = 0;
   for (const id of POOL_IDS) n += G.pool[id] || 0;
   const cnt = (x) => (CARD[x.id].token ? 0 : x.g ? 3 : 1);
-  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [])) if (!x.sp) { n += cnt(x); for (const y of x.mg || []) n += cnt(y); }
+  for (const p of G.players) for (const x of p.board.concat(p.hand, p.shop, p.disc || [], (p.owe || []).filter((o) => o.m).map((o) => o.m))) if (!x.sp) { n += cnt(x); for (const y of x.mg || []) n += cnt(y); }
   return n;
 };
 const pool0 = (G) => POOL_IDS.filter((id) => E.tribesOf(CARD[id]).some((t) => t === 'ne' || G.tribes.includes(t))).reduce((s, id) => s + RULES.copies[CARD[id].tier], 0);
