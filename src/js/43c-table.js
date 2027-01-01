@@ -46,6 +46,6 @@ function bakeTable() {
     const c = document.createElement('canvas'); c.width = c.height = TABLE_PX;
     const g = c.getContext('2d');
     g.putImageData(new ImageData(woodPixels(TABLE_PX), TABLE_PX, TABLE_PX), 0, 0);
-    c.toBlob((b) => { if (b) document.documentElement.style.setProperty('--wood', `url("${URL.createObjectURL(b)}")`); ok(); }, 'image/jpeg', 0.86);
+    c.toBlob((b) => { freeCanvas(c); if (b) document.documentElement.style.setProperty('--wood', `url("${URL.createObjectURL(b)}")`); ok(); }, 'image/jpeg', 0.86);
   }).catch(() => {}));
 }

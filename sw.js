@@ -2,6 +2,7 @@
 // Запуск — сразу из копии, а сама копия тихо сверяется с сайтом: не изменилась — ничего не качается (ETag).
 // Проверка обновления (?upd=…) всегда идёт в сеть. Новую сборку страница скачивает и кладёт сюда сама (95-boot);
 // переход на неё (?v=…) — из копии, если там уже она, иначе из сети.
+// Кэш 'pan-art' — готовые рисунки карт, их кладёт и читает сама игра (43-color); здесь его не трогаем.
 const CACHE = 'pan-v1';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'vendor-qr.js', 'vendor-jsqr.js'];
 
@@ -9,7 +10,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('pan-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('pan-') && k !== CACHE && k !== 'pan-art').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 async function fromNet(cache, mode) {

@@ -27,6 +27,22 @@ function fxRun(d, frames, opts) {
   return a;
 }
 
+// Блик: раз в GLINT_MS по одной случайной карте на столе — по золотой пробегает свет, у Щита и сияний мягкая вспышка.
+// Это вместо вечных анимаций на каждой карте: пока игрок думает, экран почти всё время неподвижен и телефон не греется.
+// Не трогали экран минуту — бликов нет совсем.
+const GLINT_MS = 6000;
+function cardGlint() {
+  if (document.visibilityState !== 'visible' || (App.screen !== 'game' && App.screen !== 'fight') || sheetOpen() || RM() || performance.now() - bakeTouch > 60000) return;
+  const l = $$('#app .card.gold, #app .card.shield, #app .card.rb, #app .card.ps, #app .card.wd'), el = l[Math.floor(Math.random() * l.length)];
+  if (!el || !el.animate) return;
+  const gold = el.classList.contains('gold') && $('.scn', el);
+  try {
+    if (gold) gold.animate([{ transform: 'translateX(-40%)' }, { transform: 'translateX(40%)' }], { duration: 1500, easing: 'ease-in-out', pseudoElement: '::after' });
+    else el.animate([{}, { opacity: 1, offset: 0.4 }, {}], { duration: 1600, easing: 'ease-in-out', pseudoElement: '::before' });
+  } catch (e) { /* старый Safari: без блика */ }
+}
+if (typeof window !== 'undefined' && window.addEventListener) setInterval(cardGlint, GLINT_MS);
+
 // всплывающее число или слово: «−3», «+2/+2», «Щит»
 function fxFloat(x, y, text, cls, ms) {
   const d = fxEl('dmg ' + (cls || ''), x, y);
@@ -611,16 +627,16 @@ function fxBeam(a, b, o) {
     if (style === 'icon') fxRing(b.x, b.y, 64, col, 420, 4);
   });
 }
-// молния зигзагом
+// молния зигзагом. Рисунок — размером с саму молнию, сияние — широкой линией: во весь экран и с размытием
+// три молнии сразу занимали на телефоне больше 100 МБ видеопамяти
 function fxLightning(a, b, col, ms) {
-  const W = window.innerWidth, H = window.innerHeight;
-  const n = 9, pts = [];
+  const n = 9, pts = [], pad = 44, x0 = Math.min(a.x, b.x) - pad, y0 = Math.min(a.y, b.y) - pad, W = Math.ceil(Math.abs(a.x - b.x) + 2 * pad), H = Math.ceil(Math.abs(a.y - b.y) + 2 * pad);
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
   for (let i = 0; i <= n; i++) {
     const k = i / n, j = i === 0 || i === n ? 0 : (Math.random() * 2 - 1) * Math.min(26, len * 0.08);
-    pts.push(`${(a.x + dx * k + nx * j).toFixed(1)},${(a.y + dy * k + ny * j).toFixed(1)}`);
+    pts.push(`${(a.x - x0 + dx * k + nx * j).toFixed(1)},${(a.y - y0 + dy * k + ny * j).toFixed(1)}`);
   }
-  const d = fxEl('zz', 0, 0, `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts.join(' ')}" stroke="${col}" stroke-width="9" opacity=".55"/><polyline points="${pts.join(' ')}" stroke="#fff" stroke-width="3"/></svg>`);
+  const d = fxEl('zz', x0, y0, `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts.join(' ')}" stroke="#BFEFFF" stroke-width="20" opacity=".28"/><polyline points="${pts.join(' ')}" stroke="${col}" stroke-width="9" opacity=".55"/><polyline points="${pts.join(' ')}" stroke="#fff" stroke-width="3"/></svg>`);
   fxRun(d, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 0.25, offset: 0.2 }, { opacity: 1, offset: 0.32 }, { opacity: 0.8, offset: 0.6 }, { opacity: 0 }], { duration: ms * 1.3 });
   if (!RM()) {
     const fl = fxEl('fxflash', 0, 0);
