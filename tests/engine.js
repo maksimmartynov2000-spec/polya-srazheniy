@@ -1246,6 +1246,25 @@ console.log('Версия 44: Дары, Подвиги, реликвии, зна
   // Дары по одному
   const T = (seed, perks, f) => { const { G, P } = soloT(seed, 'odin'); clean(P); P.pw = 0; P.perks = perks; f(G, P); };
   T(22001, ['g_tier'], (G, P) => { P.perks = []; P.tier = 6; const g = P.gold; E.grantPerk(G, P, 'g_tier'); ok(P.tier === 6 && P.gold === g + 8, 'Лестница в небо на высшем уровне: 8 золотых'); });
+  // «Ключ от сокровищницы»: таверна растёт по одному уровню и за золото, зато дешевле и без ожидания 10-го хода
+  T(22010, [], (G, P) => {
+    P.tier = 4; G.round = 8; P.gold = 60; P.upDisc = 0; const c0 = E.upCost(P, G);
+    E.grantPerk(G, P, 'g_t7'); ok(P.tier === 4 && E.upCost(P, G) === c0 - 4, 'Ключ: сам таверну не поднимает, улучшение дешевле на 4');
+    const cost = [], t = [];
+    for (let i = 0; i < 3; i++) { const g = P.gold, r = act(G, 0, { t: 'up' }); ok(r.ok, `Ключ: улучшение ${i + 1} проходит до 10-го хода ${r.err || ''}`); cost.push(g - P.gold); t.push(P.tier); }
+    eq([t, cost], [[5, 6, 7], [5, 6, 8]], 'Ключ: 4 → 5 → 6 → 7, за 5, 6 и 8 золотых');
+    ok(!act(G, 0, { t: 'up' }).ok && P.tier === 7, 'Ключ: выше 7-го не бывает'); let n7 = 0;
+    for (let i = 0; i < 40; i++) { P.gold = 9; act(G, 0, { t: 'roll' }); n7 += P.shop.filter((m) => !m.sp && CARD[m.id].tier === 7).length; }
+    ok(n7 > 0, `Ключ: существа 7-го уровня в витрине (${n7})`); ok(/на 4 меньше/.test(E.PERK.g_t7.text), 'Ключ: число в тексте — то же');
+  });
+  T(22011, [], (G, P) => { P.tier = 6; G.round = 9; P.gold = 30; ok(/высшем/.test(E.upLock(G, P)), 'без Ключа 7-го уровня нет'); G.omen = 'o_crown'; ok(/10-го хода/.test(act(G, 0, { t: 'up' }).err), 'знамение: 7-й — с 10-го хода'); G.omen = null; });
+  // «Лестница в небо» там, где открыт 7-й: 6-й — ещё не высший
+  T(22012, [], (G, P) => { P.tier = 6; G.round = 11; G.omen = 'o_crown'; E.grantPerk(G, P, 'g_tier'); eq(P.tier, 7, 'Лестница в небо: с 6-го на 7-й, если он открыт'); G.omen = null; });
+  // таверну поднял Дар — срабатывает то же, что и при улучшении за золото
+  for (const id of ['g_tier']) T(22022, [], (G, P) => {
+    P.hero = 'torvald'; P.tier = 3; G.round = 11; P.quest = { id: 'q_up', n: 0, need: 2, r: 'p_gold', done: 0 }; const x = put(G, P, E.CARD_LIST.find((c) => c.fx && c.fx.up).id, 0), a = x.atk, g = P.gold;
+    E.grantPerk(G, P, id); ok(P.gold === g + 2 && x.atk === a + 2 && P.quest.n === 1, `${E.PERK[id].name}: сила Торвальда, карта и Подвиг «за улучшение таверны» срабатывают`);
+  });
   T(22002, ['g_board'], (G, P) => {
     for (let i = 0; i < 7; i++) put(G, P, 't_guard', 1);
     const x = put(G, P, 'ne_kraken', 0, P.hand), r = act(G, 0, { t: 'play', u: x.u }), y = put(G, P, 'ne_briar', 0, P.hand);

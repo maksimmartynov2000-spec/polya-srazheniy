@@ -64,6 +64,8 @@ function modsBtnHTML(v) {
   return `<button type="button" class="tb mods${v.me.choice || rq ? ' due' : ''}${q && q.done ? ' done' : ''}" id="bMods" title="${esc(t)}" aria-label="${esc(t)}">${glyph(g)}${txt ? `<small>${txt}</small>` : ''}</button>`;
 }
 
+// «Ключ от сокровищницы»: сколько улучшений осталось до 7-го уровня — таверна сама не растёт
+const keyNote = (me) => (me.tier >= 7 ? 'Ваша таверна уже 7-го уровня.' : me.tier === 6 ? `Осталось последнее улучшение: ${me.upCost} ${plural(me.upCost, 'золотой', 'золотых', 'золотых')}.` : `Осталось улучшений: ${7 - me.tier}, сейчас — ${me.upCost} ${plural(me.upCost, 'золотой', 'золотых', 'золотых')}.`);
 // сводка: знамение, подвиг, дары
 function modsSheet(v) {
   const me = v.me, q = me.quest;
@@ -88,7 +90,7 @@ function modsSheet(v) {
     for (const x of me.relq || []) h += `<div class="modrow due">${relicGlyph(x.id)}<div><b>«${esc(RELIC[x.id].name)}» ждёт</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`;
     for (const m of relicHolders(me)) for (const x of m.rel) h += `<div class="modrow">${relicGlyph(x.id)}<div><b>«${esc(RELIC[x.id].name)}» — ${esc(CARD[m.id].name)}</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`;
   }
-  if (Object.keys(cnt).length) h += '<h3 class="modh">Ваши Дары</h3>' + Object.keys(cnt).map((id) => `<div class="modrow">${perkGlyph(id)}<div><b>${esc(PERK[id].name)}${cnt[id] > 1 ? ' ×' + cnt[id] : ''}</b><span>${esc(PERK[id].text)}</span></div></div>`).join('');
+  if (Object.keys(cnt).length) h += '<h3 class="modh">Ваши Дары</h3>' + Object.keys(cnt).map((id) => `<div class="modrow">${perkGlyph(id)}<div><b>${esc(PERK[id].name)}${cnt[id] > 1 ? ' ×' + cnt[id] : ''}</b><span>${esc(PERK[id].text)}${id === 'g_t7' ? ` <b>${keyNote(me)}</b>` : ''}</span></div></div>`).join('');
   else if (v.mods && (v.mods.b || v.mods.q)) h += '<p class="muted">Даров пока нет.</p>';
   const rq = (me.relq || []).length && me.board.length;
   h += `<div class="acts">${me.choice ? '<button class="btn" id="mdPick">К выбору</button>' : ''}${rq ? '<button class="btn" id="mdRel">Надеть реликвию</button>' : ''}<button class="btn sec" data-close>Закрыть</button></div>`;

@@ -17,7 +17,7 @@ function maxTier(G, P) {
 // почему нельзя улучшить таверну (или null): высший уровень, 7-й ещё закрыт по ходу
 function upLock(G, P) {
   if (P.tier >= maxTier(G, P)) return P.tier >= 7 || maxTier(G, P) < 7 ? 'Таверна уже на высшем уровне' : null;
-  if (P.tier === 6 && G.round < RULES.t7Round) return '7-й уровень откроется с ' + RULES.t7Round + '-го хода';
+  if (P.tier === 6 && G.round < RULES.t7Round && !P.t7) return '7-й уровень откроется с ' + RULES.t7Round + '-го хода';
   return null;
 }
 // уровень для Раскопок «на уровень выше» (не выше открытого)
@@ -649,9 +649,10 @@ const bloodOf = (m, P) => (m.sp ? 0 : CARD[m.id].blood || (P && P.bn) || 0);
 // сколько даст продажа (без эффекта «когда продаёте» самого существа): Весы торговца и «Щедрый скупщик» — первые две за ход
 const sellGold = (G, P) => RULES.sell + ((P.sold || 0) < 2 ? perkN(P, 'p_sell') : 0);
 
+const KEY_OFF = 4; // «Ключ от сокровищницы»: на столько дешевле каждое улучшение (число есть и в тексте Дара)
 function upCost(P, G) {
   if (P.tier >= (G ? maxTier(G, P) : 6)) return 0;
-  return Math.max(0, RULES.upBase[P.tier + 1] - P.upDisc - pwN(P, 'athena') + (pwN(P, 'thoth') === 1 ? 2 : 0) - 2 * perkN(P, 'p_up') - (P.tier === 6 ? 2 * perkN(P, 'g_t7') : 0));
+  return Math.max(0, RULES.upBase[P.tier + 1] - P.upDisc - pwN(P, 'athena') + (pwN(P, 'thoth') === 1 ? 2 : 0) - 2 * perkN(P, 'p_up') - KEY_OFF * perkN(P, 'g_t7'));
 }
 const rollCost = (P) => (P.freeRef > 0 ? 0 : RULES.refresh);
 
@@ -734,6 +735,16 @@ function mainTribe(P, min) {
   for (const t of Object.keys(cnt)) if (cnt[t] > n) { best = t; n = cnt[t]; }
   return n >= (min || 1) ? best : null;
 }
+// таверна стала выше — за золото или Даром, всё равно: срабатывает всё, что написано про улучшение таверны
+function tierUp(G, P, to) {
+  P.tier = to; P.upDisc = 0;
+  questEv(G, P, 'up');
+  questEv(G, P, 'tier', P.tier);
+  if (pwN(P, 'athena')) fxLog(P, { s: 'hero', k: 'disc' });
+  if (pwN(P, 'torvald')) payGold(G, P, 2 * pwN(P, 'torvald'));
+  for (const x of P.board.slice()) runFx(G, P, x, 'up');
+  if (pwN(P, 'thoth')) { fxLog(P, { s: 'hero', k: 'find' }); discover(G, P, { tier: P.tier - 1 }); }
+}
 // получить Дар: в список, а «сразу» — выполнить
 function grantPerk(G, P, id, why) {
   (P.perks = P.perks || []).push(id);
@@ -744,7 +755,7 @@ function grantPerk(G, P, id, why) {
   else if (id === 'p_find') discover(G, P, { tier: P.tier });
   else if (id === 'p_tribe') { const t = mainTribe(P); discover(G, P, t ? { tribe: t } : {}); }
   else if (id === 'g_golden') discover(G, P, { tier: P.tier, gold: 1 });
-  else if (id === 'g_tier') { if (P.tier < Math.min(6, maxTier(G, P))) { P.tier++; P.upDisc = 0; questEv(G, P, 'tier', P.tier); } else payGold(G, P, 8); }
+  else if (id === 'g_tier') { if (P.tier < maxTier(G, P) && !upLock(G, P)) tierUp(G, P, P.tier + 1); else payGold(G, P, 8); }
   else if (id === 'p_twin') { const m = P.board[0] || P.hand.find((x) => !x.sp); if (m && inPool(m.id)) oweCard(G, P, { id: m.id }); else discover(G, P, { tier: P.tier }); }
   else if (id === 'g_copy') { const m = strongest(P.board.concat(P.hand)); if (m) { const x = snap(m), c = CARD[m.id], k = m.g ? 2 : 1; x.atk = Math.max(0, c.atk * k + Math.floor((m.atk - c.atk * k) / 2)); x.hp = Math.max(1, c.hp * k + Math.floor((m.hp - c.hp * k) / 2)); oweCard(G, P, x, 1); } else discover(G, P, { tier: P.tier }); }
   else if (id === 'g_touch') {
@@ -1348,13 +1359,8 @@ function act0(G, pid, a) {
       if (lock) return no(lock);
       const c = upCost(P, G);
       if (P.gold < c) return no('Не хватает золота');
-      P.gold -= c; P.tier++; P.upDisc = 0;
-      questEv(G, P, 'up');
-      questEv(G, P, 'tier', P.tier);
-      if (pwN(P, 'athena')) fxLog(P, { s: 'hero', k: 'disc' });
-      if (pwN(P, 'torvald')) recruitCtx(G, P, 'hero').gold(2 * pwN(P, 'torvald'));
-      for (const x of P.board.slice()) runFx(G, P, x, 'up');
-      if (pwN(P, 'thoth')) { fxLog(P, { s: 'hero', k: 'find' }); discover(G, P, { tier: P.tier - 1 }); }
+      P.gold -= c;
+      tierUp(G, P, P.tier + 1);
       return { ok: true };
     }
     case 'power': {

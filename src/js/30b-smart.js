@@ -97,6 +97,7 @@ function smartTurn(G, P) {
     if (c > P.gold) return -99;
     if (c === 0) return 99;
     return G.round - sw(P, 'up' + P.tier) + 0.5 + sw(P, 'upGold') * (P.gold - c - 2) + sw(P, 'upPow') * (ratio() - 1) - (hp() <= 12 ? sw(P, 'upLow') : 0)
+      + (P.t7 ? 4 : 0) // с «Ключом от сокровищницы» улучшать дёшево, а цель близко
       + (st === 'eco' ? 0.8 : st === 'tempo' ? -0.8 : 0);
   };
   const usable = (sp, inHand) => { // можно ли применить заклинание сейчас
