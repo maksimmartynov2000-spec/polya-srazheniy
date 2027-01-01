@@ -545,9 +545,9 @@ function spellValue0(G, P, sp) {
     case 'sp_highway': return P.hand.length <= 6 ? 5 + 1.5 * Math.min(6, ambFan(P)) : 0;
     case 'sp_hideout': return P.hand.some((x) => !x.sp && isTribe(x, 'rb')) ? 6 : 0;
     case 'sp_stonerune': return t ? 4 + 0.4 * t.hp : 0;
-    case 'sp_rank': return 5 * cntB(P, (x) => x.kw.stone);
+    case 'sp_rank': return 7 * cntB(P, (x) => x.kw.stone);
     case 'sp_order': return n ? 8 + 2 * fans('equip') : 0;
-    case 'sp_temper': return 2 * sum(P.board, eqN);
+    case 'sp_temper': return 2 * sum(P.board, (m) => (eqN(m) ? 1 + Math.floor(eqN(m) / 2) : 0));
     case 'sp_bloodmoon': return P.moon ? 0 : sum(P.board, (x) => (x.kw.were ? 2 + x.atk * 0.8 : 0)) + 3 * fans('turned');
     case 'sp_battue': return t ? 4 + 0.6 * t.atk : 0;
     case 'sp_cup': return t && bloodOk(P, 2) ? 5 - bloodPrice(P, 2) * 0.6 : 0;

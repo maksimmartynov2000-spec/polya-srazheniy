@@ -332,7 +332,7 @@ console.log('Каменная кожа и Отдача:');
   const two = (id, o) => { const x = m(id, Object.assign({ atk: 0, hp: 90 }, o || {})); return { x, r: runCombat(sd([x]), sd([dummy(9, 300)]), 1) }; };
   { const { x, r } = two('dw_miner'), { x: y, r: q } = two('dw_hammer'); eq([ev(r, 'rec').find((e) => e.u === x.u).n, ev(q, 'rec').find((e) => e.u === y.u).n], [4, 8], 'Гном-молотобоец копит вдвое больше'); }
   { const w = m('dw_wall', { atk: 0, hp: 90 }), n1 = dummy(0, 90), r = runCombat(sd([n1, w]), sd([dummy(9, 300)]), 1); ok(ev(r, 'rec').some((e) => e.u === n1.u && e.n === 4), 'Живая стена: соседи копят столько же'); }
-  { const s = dummy(20, 90, { kw: kwm('stone') }), o = dummy(0, 90), r = runCombat(sd([m('dw_mountain', { atk: 0 }), s, o]), sd([dummy(0, 9)]), 1), n = Math.ceil(20 / 3); ok(ev(r, 'rec').some((e) => e.u === s.u && e.n === n) && !ev(r, 'rec').some((e) => e.u === o.u), 'Король под горой: Отдача всем с Каменной кожей — треть атаки, остальным — нет'); }
+  { const s = dummy(20, 90, { kw: kwm('stone') }), o = dummy(0, 90), r = runCombat(sd([m('dw_mountain', { atk: 0 }), s, o]), sd([dummy(0, 9)]), 1), n = 10; ok(ev(r, 'rec').some((e) => e.u === s.u && e.n === n) && !ev(r, 'rec').some((e) => e.u === o.u), 'Король под горой: Отдача всем с Каменной кожей — половина атаки, остальным — нет'); }
   { const b = m('dw_brawler', { atk: 5, hp: 200 }), r = runCombat(sd([b]), sd([dummy(4, 90), dummy(4, 90, { kw: kwm('taunt') }), dummy(4, 90)]), 1); const first = r.log.findIndex((e) => e.e === 'att' && e.u === b.u), second = r.log.findIndex((e, i) => i > first && e.e === 'att' && e.u === b.u), end = r.log.findIndex((e, i) => i > second && e.e === 'att'); eq(r.log.slice(second, end).filter((e) => e.e === 'hit' && e.u !== b.u).length, 3, 'Гном-рубака: атака с Отдачей достаётся и соседям цели'); }
   { const l = m('dw_lord', { atk: 1, hp: 200 }), r = runCombat(sd([l]), sd([dummy(5, 90)]), 1); ok(!ev(r, 'rec').some((e) => e.hit) && last(ev(r, 'rec')).n > 6, 'Хозяин горы: Отдача не тратится, а растёт'); }
   { const r = runCombat(sd([dummy(0, 90, { kw: kwm('stone') })], { perk: { sh: 0, a: 0, h: 0, dr: 0, rec: 1 } }), sd([dummy(9, 90)]), 1); eq(ev(r, 'rec')[0].n, 8, 'Дар «Недра»: Отдачи вдвое больше'); }
@@ -532,7 +532,7 @@ console.log('Вещи и комплекты:');
   { const k = dt('me', 0, 90, { kw: kwm('shield'), eq: [{ id: 'it_amulet' }, { id: 'it_spiked' }] }), r = runCombat(sd([k]), sd([dummy(5, 90)]), 1); eq(ev(r, 'kw').filter((e) => e.u === k.u && e.k === 'shield').map((e) => e.v), [0, 1, 0], 'Комплект стража: Щит возвращается один раз за бой'); }
   { reset(); const y = put(G, P, 't_guard', 0), z = put(G, P, 'mg_tailor', 0), f = put(G, P, 'mg_fighter', 0), g0 = P.gold; put(G, P, 'mg_dealer', 0); wear(y, 'it_mail'); eq([y.atk - 2, P.gold - g0], [1, 1], 'Портной: ещё +1/+2; Продавец доспехов: 1 золотой'); void z; const fa = f.atk; wear(f, 'it_mail'); eq(f.atk - fa, 4, 'Гильдейский боец: на него — ещё +3/+3 (и +1/+2 Портного)'); wear(f, 'it_mail'); eq(P.gold - g0, 3, 'Продавец доспехов: золотой за каждую вещь'); }
   { reset(); const y = put(G, P, 't_guard', 0), g = put(G, P, 'mg_great', 0); wear(y, 'it_sword'); ok(E.eqN(g) === 1 && g.atk === CARD.mg_great.atk + 3, 'Великий мастер: копия вещи — соседям'); }
-  { reset(); const y = put(G, P, 't_guard', 0); wear(y, 'it_sword'); wear(y, 'it_cloak'); const c = put(G, P, 'rp_copyist', 0, P.hand); act(G, 0, { t: 'play', u: c.u }); eq(E.eqN(c), 2, 'Мастер-подражатель: копии вещей'); const e = put(G, P, 'mg_elder', 0, P.hand), b0 = y.atk; act(G, 0, { t: 'play', u: e.u }); ok(y.eq.filter((q) => q.lv).length === 1 && y.atk === b0 + 3, 'Старшина гильдии: одна вещь на каждом — отличная'); }
+  { reset(); const y = put(G, P, 't_guard', 0); wear(y, 'it_sword'); wear(y, 'it_cloak'); const c = put(G, P, 'rp_copyist', 0, P.hand); act(G, 0, { t: 'play', u: c.u }); eq(E.eqN(c), 2, 'Мастер-подражатель: копии вещей'); const e = put(G, P, 'mg_elder', 0, P.hand), b0 = y.atk; act(G, 0, { t: 'play', u: e.u }); ok(y.eq.filter((q) => q.lv).length === 1 && y.atk === b0 + E.FINE, 'Старшина гильдии: одна вещь на каждом — отличная'); }
   { reset(); const s = put(G, P, 'mg_bladesmith', 0, P.hand); act(G, 0, { t: 'play', u: s.u }); ok(P.disc && P.disc.length === 3 && P.disc.every((q) => q.sp && E.ITEM[q.id]) && P.discT === 'вещь', 'Оружейница: Раскопки — три вещи на выбор'); const id = P.disc[1].id; act(G, 0, { t: 'pick', u: P.disc[1].u }); ok(P.hand[0].id === id && P.disc, 'Выбранная вещь — в руку, и вторые Раскопки'); act(G, 0, { t: 'pick', u: P.disc[0].u }); ok(!P.disc && P.hand.length === 2, 'Две вещи'); }
   { const q = m('mg_quarter', { atk: 0 }), y = dummy(0, 50, { eq: [{ id: 'it_sword' }, { id: 'it_mail', lv: 1 }] }), c = m('mg_champion', { atk: 0 }), r = runCombat(sd([q, y, c]), sd([dummy(0, 1)]), 1); eq([atkOf(r, y.u), atkOf(r, c.u)], [3, 1], 'Интендант: +1 к атаке за вещь (отличная — за две); Чемпион: +1/+1 за каждые две'); }
   { reset(); const three = [0, 1, 2].map(() => put(G, P, 't_guard', 0, P.hand)); void three; E.checkTriple(G, P); ok(P.hand.some((q) => q.g), 'Тройка собралась'); }
@@ -580,7 +580,7 @@ console.log('Засада и кража:');
   { const t = dummy(9, 900, { kw: kwm('wind') }), r = amb([m('rb_lookout')], [dummy(0, 1)], [t]), s = ev(r, 'steal')[0]; ok(s.w === 'wind' && ev(r, 'kw').some((e) => e.u === s.u && e.k === 'wind' && e.v === 1), 'Кража: нет вещи — свойство'); }
   { const t = dummy(9, 900), r = amb([m('rb_lookout')], [dummy(0, 1)], [t], { tier: 4 }), s = ev(r, 'steal')[0]; ok(s.w === 'atk' && ev(r, 'buf').some((e) => e.u === t.u && e.atk === 5) && ev(r, 'buf').some((e) => e.u === s.u && e.atk === CARD.rb_lookout.atk + 4), 'Кража: ни вещи, ни свойства — атака за уровень таверны'); }
   { const f = m('rb_fence', { atk: 0, hp: 900 }), a = m('rb_lookout'), r = amb([a], [dummy(0, 1, { kw: kwm('taunt') }), f], [dummy(9, 900)]); eq([r.perm[0][f.u], r.perm[0][a.u]], [{ a: 4, h: 4 }, { a: 4, h: 4 }], 'Скупщик краденого: оба навсегда +4/+4'); }
-  { const k = m('rb_king', { atk: 0, hp: 900 }), a = m('rb_lookout'), r = amb([a], [dummy(0, 1, { kw: kwm('taunt') }), k], [dummy(9, 900)]); eq(r.perm[0][a.u], { a: 6, h: 6 }, 'Король разбойников: вышедший навсегда +6/+6'); }
+  { const k = m('rb_king', { atk: 0, hp: 900 }), a = m('rb_lookout'), r = amb([a], [dummy(0, 1, { kw: kwm('taunt') }), k], [dummy(9, 900)]); eq(r.perm[0][a.u], { a: 7, h: 7 }, 'Король разбойников: вышедший навсегда +7/+7'); }
   { const a = m('rb_cutthroat'), r = amb([a], [dummy(0, 1)], [dummy(9, 900)]), i = r.log.findIndex((e) => e.e === 'sum'); eq(r.log.slice(i).find((e) => e.e === 'att').u, a.u, 'Душегуб: выйдя, сразу атакует'); }
   { const a = m('rb_avenger'), r = amb([a], [dummy(7, 1)], [dummy(9, 900)]); ok(ev(r, 'buf').some((e) => e.u === a.u && e.atk >= CARD.rb_avenger.atk + 7), 'Лесной мститель: атака погибшего'); }
   { const r = amb([m('rb_brothers')], [dummy(0, 1)], [dummy(9, 900)]); ok(ev(r, 'sum').some((e) => e.m.id === 'tk_thug'), 'Братья с большой дороги: рядом Головорез'); }
@@ -1412,8 +1412,22 @@ console.log('Версия 44: Дары, Подвиги, реликвии, зна
 console.log('Версия 53: рост фракций в конце хода:');
 {
   const eot = (id, l, f) => { const { G, P } = soloT(22100, 'odin'); P.board = []; P.hand = []; P.perks = []; P.pw = 0; P.pot = []; const a = put(G, P, id, 0), b = l.map((x) => put(G, P, x, 0)); f && f(a, b); CARD[id].fx.eot(E.recruitCtx(G, P, a.u), a, 1); return [a, ...b].map((x) => [x.atk - CARD[x.id].atk, x.hp - CARD[x.id].hp]); };
-  eq(eot('va_queen', ['va_bat', 'ne_merchant']), [[4, 4], [4, 4], [0, 0]], 'Королева ночи: в конце хода Вампирам +4/+4');
+  eq(eot('va_queen', ['va_bat', 'ne_merchant']), [[3, 4], [3, 4], [0, 0]], 'Королева ночи: в конце хода Вампирам +3/+4');
   eq(eot('mg_appraiser', ['ne_merchant', 'va_bat'], (a, b) => { b[0].eq = [{ id: 'it_sword', a: 0, h: 0 }, { id: 'it_mail', a: 0, h: 0 }]; }), [[0, 0], [1, 2], [0, 0]], 'Оценщик: каждому с вещами +1/+2, сколько бы вещей ни было');
+}
+
+console.log('Версия 54: концовка без гигантов — копии, закалка, Перстень, поглощение:');
+{
+  const st = () => { const { G, P } = soloT(22400, 'odin'); P.board = []; P.hand = []; P.perks = []; P.pw = 0; P.gold = 10; P.tier = 6; return { G, P, R: E.recruitCtx(G, P, null) }; };
+  { const { G, P } = st(), y = put(G, P, 'ne_merchant', 0); E.equipItem(G, P, y, 'it_mail', null); E.equipItem(G, P, y, 'it_sword', null);
+    const full = y.eq.map((e) => [e.a, e.h]), c = put(G, P, 'rp_copyist', 0), a0 = c.atk, h0 = c.hp; CARD.rp_copyist.fx.play(E.recruitCtx(G, P, c.u), c, 1);
+    const half = full.map((l) => l.map((v) => Math.ceil(v / 2))); eq(c.eq.map((e) => [e.a, e.h]), half, 'Мастер-подражатель: числа копий — вполовину');
+    eq([c.atk - a0, c.hp - h0], [half[0][0] + half[1][0], half[0][1] + half[1][1]], 'Мастер-подражатель: прибавка — ровно числа копий'); }
+  for (const [n, k] of [[1, 1], [2, 2], [5, 3]]) { const { G, P, R } = st(), y = put(G, P, 'ne_merchant', 0), z = put(G, P, 'ne_merchant', 0); ['it_mail', 'it_sword', 'it_cloak', 'it_ring', 'it_hammer'].slice(0, n).forEach((id) => E.equipItem(G, P, y, id, null));
+    const a = y.atk, b = z.atk; E.SPELL.sp_temper.cast(R); eq([y.atk - a, z.atk - b], [k, 0], `Закалка клинков: вещей ${n} — +${k}/+${k}, без вещей — ничего`); }
+  { const { G, P, R } = st(), d = put(G, P, 'dd_spelldrake', 0); void R; P.shop = ['va_ancient', 'ne_merchant', 'iw_grey'].map((id) => E.mkMinion(G, id, 0)); const w = P.shop.reduce((x, y) => (y.atk + y.hp < x.atk + x.hp ? y : x)).id; CARD.dd_spelldrake.fx.cast(E.recruitCtx(G, P, d.u), d, 1);
+    ok(P.shop.length === 2 && !P.shop.some((x) => x.id === w), 'Чародейский дракон: поглощает самое слабое существо витрины'); }
+  { const { G, P } = st(), a = put(G, P, 'rb_chiefess', 0); CARD.rb_chiefess.fx.sot(E.recruitCtx(G, P, a.u), a, 1); const t = P.hand[0]; eq([t.id, t.atk, t.hp], ['tk_thug', CARD.tk_thug.atk + 12, CARD.tk_thug.hp + 12], 'Атаманша: Головорез сильнее на +2/+2 за уровень таверны'); }
 }
 
 console.log('Версия 49: заклинания «в этом бою» и новые заклинания фракций:');

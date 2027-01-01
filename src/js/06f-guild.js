@@ -91,8 +91,8 @@ CARD_LIST.push(
 SPELL_LIST.push(
   { id: 'sp_order', name: 'Заказ гильдии', tr: 'me', tier: 2, cost: 1, text: 'Куёт две случайные вещи.',
     can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), cast(R) { R.forgeRand(); R.forgeRand(); } },
-  { id: 'sp_temper', name: 'Закалка клинков', tr: 'me', tier: 4, cost: 2, text: 'Каждое ваше существо с вещами получает +1/+1 за каждую вещь на нём.',
-    can: (P) => (P.board.some((m) => eqN(m)) ? '' : 'Нет существ с вещами'), cast(R) { for (const t of R.P.board) if (eqN(t)) R.buff(t, eqN(t), eqN(t)); } },
+  { id: 'sp_temper', name: 'Закалка клинков', tr: 'me', tier: 4, cost: 2, text: 'Каждое ваше существо с вещами получает +1/+1 и ещё столько же за каждые две вещи на нём.',
+    can: (P) => (P.board.some((m) => eqN(m)) ? '' : 'Нет существ с вещами'), cast(R) { for (const t of R.P.board) if (eqN(t)) { const k = 1 + Math.floor(eqN(t) / 2); R.buff(t, k, k); }; } },
   { id: 'sp_melt', name: 'Переоснащение', tr: 'me', tier: 3, cost: 1, text: 'Выбранное существо отдаёт свои <b>вещи</b> вам в руку вместе с тем, что они дали. Слитая из двух — снова две. Снятые вещи больше не копируются, и эффекты «когда вы надеваете вещь» на них не действуют.',
     can: (P) => (P.hand.length >= RULES.maxHand ? 'Рука полна' : ''), tg: (P, m) => (m.eq || []).some((e) => !e.c && P.hand.length + eqParts(e) <= RULES.maxHand), tgWhy: 'Нужно существо с вещами и место в руке', noMirror: true, cast(R, t) { R.unequip(t); } },
 );
