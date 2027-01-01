@@ -302,13 +302,13 @@ function runCombat(sideA, sideB, seed, quiet) {
   // сколько числами дала вещь e (в пробных боях чисел может не быть) и какие приёмы теперь у существа
   const eqAH = (e, s) => { if (Number.isFinite(e.a) && Number.isFinite(e.h)) return [e.a, e.h]; const l = itemAH(e.id, sides[s].tier || 1), x = e.lv ? FINE : 0; return [l[0] + x, l[1] + x]; };
   const remask = (m) => { m.set = setsMask(m); m.its = itsMask(m); };
-  // Фамильный перстень: вещи погибшего d (кроме самого перстня) — случайному из своих, числа — вполовину
+  // Фамильный перстень: вещи погибшего d (кроме самого перстня) — случайному из своих, от чисел — треть
   function inherit(d) {
     const l = (d.eq || []).filter((e) => e.id !== 'it_ring'), t = l.length ? C.rand(C.alive(d.s).filter((x) => x !== d)) : null;
     if (!t) return;
     d.eq = undefined;
     log.push({ e: 'heir', u: d.u, t: t.u, l: l.map((e) => ({ id: e.id, lv: e.lv || 0 })) });
-    for (const e of l) { const [a, h] = eqAH(e, d.s).map((v) => Math.ceil(v / 2)); (t.eq || (t.eq = [])).push(Object.assign({}, e, { a, h })); C.buff(t, a, h, 1); if (ITEM[e.id].kw) C.give(t, ITEM[e.id].kw); }
+    for (const e of l) { const [a, h] = eqAH(e, d.s).map((v) => Math.ceil(v / 3)); (t.eq || (t.eq = [])).push(Object.assign({}, e, { a, h })); C.buff(t, a, h, 1); if (ITEM[e.id].kw) C.give(t, ITEM[e.id].kw); }
     remask(t);
   }
 
@@ -615,8 +615,8 @@ function runCombat(sideA, sideB, seed, quiet) {
     const safe = a.free || free1[s];
     if (a.free) a.free--; else free1[s] = false;
     const rec = a.rec, da = Math.ceil(blow(a) * dark), dt = safe ? 0 : blow(t);
-    // бьёт и обоих соседей цели: рубака с Отдачей, Проклятый рыцарь зверем; Рыцарский комплект — одного соседа вполсилы
-    const full = (rec && flag(a, 'recCleave')) || (a.beast && flag(a, 'beastCleave')), dn = full ? da : Math.ceil(da / 2);
+    // бьёт и обоих соседей цели: рубака с Отдачей, Проклятый рыцарь зверем; Рыцарский комплект — одного соседа, треть урона
+    const full = (rec && flag(a, 'recCleave')) || (a.beast && flag(a, 'beastCleave')), dn = full ? da : Math.ceil(da / 3);
     const nb = rec && a.g && flag(a, 'recCleave') ? C.alive(1 - s).filter((x) => x !== t) : full ? C.near(t) : a.set & 1 ? [r.pick(C.near(t))].filter(Boolean) : []; // золотой рубака с Отдачей — всех
     a.kc = 0;
     const pr = a.its & 2;

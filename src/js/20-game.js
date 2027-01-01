@@ -486,10 +486,10 @@ function recruitCtx(G, P, src) {
 }
 // надеть вещь: прибавка и свойство вещи, «когда вы надеваете вещь» (Портной, Носильщик…), Конрад,
 // Дар «Клеймо гильдии», Подвиг; Великий мастер — ещё и соседям (копией; копии дальше не копируются)
-// copy: 1 — копия (Великий мастер), 2 — копия с числами вполовину (Мастер-подражатель)
+// copy — копия (Великий мастер, Мастер-подражатель): числа вещи — вполовину, дальше не копируется
 function equipItem(G, P, t, id, src, copy, worn) {
   if (!t || !P.board.includes(t) || !ITEM[id]) return;
-  const X = ITEM[id], [xa, xh] = itemAH(id, P.tier).map((v) => (copy === 2 ? Math.ceil(v / 2) : v)), R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
+  const X = ITEM[id], [xa, xh] = itemAH(id, P.tier).map((v) => (copy ? Math.ceil(v / 2) : v)), R = recruitCtx(G, P, src), H = recruitCtx(G, P, 'hero');
   // вторая такая же — сливается с первой в отличную; собрался комплект — экран скажет (k: 'set')
   const was = setsMask(t), twin = (t.eq = t.eq || []).find((x) => x.id === id && !x.lv), x3 = twin ? FINE : 0;
   if (twin) { eqOwn(twin, P.tier).lv = 1; twin.a += xa + FINE; twin.h += xh + FINE; } else t.eq.push(copy ? { id, a: xa, h: xh, c: 1 } : { id, a: xa, h: xh });
