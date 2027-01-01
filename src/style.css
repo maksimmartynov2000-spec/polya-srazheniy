@@ -573,12 +573,12 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
   box-shadow: inset 0 1px 0 rgba(255, 226, 170, .4), inset 0 0 0 1px rgba(255, 205, 120, .3), 0 0 0 1px rgba(20, 9, 2, .8), 0 3px 6px rgba(0, 0, 0, .4);
   font-weight: 700; cursor: pointer; touch-action: manipulation; white-space: nowrap; transition: transform .16s var(--ease), opacity .2s;
 }
-.tb:active:not([disabled]) { transform: scale(.95); }
+.tb:active:not([disabled]):not([aria-disabled]) { transform: scale(.95); }
 .tb .gl { width: 22px; height: 22px; }
 .tb small { font-size: 13px; color: var(--muted); font-weight: 600; }
 .tb .cost { display: inline-flex; align-items: center; gap: 2px; font-size: 15px; color: var(--gold); }
 .tb .cost .gl { width: 16px; height: 16px; }
-.tb[disabled] { opacity: .5; }
+.tb[disabled], .tb[aria-disabled] { opacity: .5; }
 .tb.on { background: linear-gradient(180deg, #D9F2FF, #8FC7EA); color: #0E3450; }
 .tb.go { background: linear-gradient(180deg, #FFEFB4, #F3BE4A 48%, #C98A1E); color: #40260A; padding: 4px 18px; font: 700 19px/1 var(--fd); text-shadow: 0 1px 0 rgba(255, 255, 255, .45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 0 0 1px rgba(255, 246, 210, .5), 0 0 0 1.5px #5A3608, 0 3px 8px rgba(0, 0, 0, .45); }
 .tb.go.wait { background: linear-gradient(180deg, #7A6A55, #54473A); color: #E6D8BC; text-shadow: none; }

@@ -333,9 +333,12 @@ function animateTable(prev, v) {
   if (!prev || prev.round !== v.round || prev.other) {
     const turn = !!(prev && prev.round !== v.round);
     if (turn) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm); }
+    // таверну подняла награда за Подвиг, выполненный в бою: звёзды — после «Ход N»
+    const up = turn && me.tier > prev.tier;
+    if (up) setTimeout(() => { if ($('#game') && App.view && App.view.round === v.round) { fxTierUp(me.tier, rm); sfx('up'); } }, rm ? 300 : 1000);
     // окна выбора ждут конца показа (gameSheets): сначала «Ход N» и эффекты начала хода, потом окно
-    const r0 = FXL_RUN, end = sheetsWait(turn ? (rm ? 700 : 1250) : 0, rm ? 5000 : 9000);
-    playFxl(me, null, rm ? 300 : 950, end); // «В начале хода» и сила героя — после того, как выложится витрина
+    const r0 = FXL_RUN, end = sheetsWait(turn ? (rm ? 700 : 1250) + (up ? 1300 : 0) : 0, rm ? 5000 : 9000);
+    playFxl(me, null, (rm ? 300 : 950) + (up ? 1100 : 0), end); // «В начале хода» и сила героя — после того, как выложится витрина
     if (FXL_RUN === r0) end(); // показывать нечего
     return;
   }
@@ -758,7 +761,8 @@ function fxlHit(x, el, opt) {
     sfx('discover');
   } else if (x.k === 'perk' && c) {
     fxRing(c.x, c.y, 60, 'rgba(255,214,102,.95)', 650, 4);
-    fxFloat(c.x, c.y + 24, PERK[x.id] ? PERK[x.id].name : 'Дар', 'coin', 1500);
+    if (x.id !== 'g_t7') fxFloat(c.x, c.y + 24, PERK[x.id] ? PERK[x.id].name : 'Дар', 'coin', 1500);
+    else if (App.view) { const b = $('#bUp'); if (b) fxGlow(b, 'rgba(255,214,102,.9)', 1400); toast(`7-й уровень открыт. ${keyNote(App.view.me)}`, 4000); }
     sfx('coin');
   } else if (x.k === 'eat' && c) {
     fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);

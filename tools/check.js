@@ -1676,7 +1676,7 @@ async function anim() {
   const duel = async ([w, h]) => {
     const { ctx, page, errs } = await open(w, h), nm = `${w}×${h}: дуэль Вампиров`; await prep(page);
     await page.evaluate(() => {
-      SET.speed = 3; const G = App.ctrl.G, o = G.players[nextOpp(G, 0)], one = () => [Object.assign(mkMinion(G, 'va_fencer', 0), { atk: 4, hp: 60 })]; set({ tier: 4, board: [['va_fencer', { atk: 4, hp: 60 }]] }); o.board = one();
+      SET.speed = 3; const G = App.ctrl.G, o = G.players[nextOpp(G, 0)], one = () => [Object.assign(mkMinion(G, 'va_fencer', 0), { atk: 4, hp: 60 })]; set({ tier: 4, board: [['va_fencer', { atk: 4, hp: 60 }]] }); o.board = one(); o.hero = 'gretta'; o.pw = 1; // соперник — всегда один: сила случайного героя могла закончить дуэль раньше
       for (const x of G.players) { x.hand = []; if (x !== G.players[0]) x.ready = true; }
       window.DU = { t: [], x: [] }; let last = 0; const f = () => { if (FX && FX.calm !== last) { last = FX.calm; if (last) DU.t[last] = performance.now(); } const l = document.querySelector('#fxl'); for (const e of l ? l.children : []) if (/Вампиризм/.test(e.textContent) && !DU.x.includes(e.textContent)) { DU.x.push(e.textContent); const b = e.getBoundingClientRect(); if (b.left < 0 || b.right > innerWidth) DU.out = [b.left, b.right]; } if (!window.STOP) requestAnimationFrame(f); }; f();
       App.ctrl.act({ t: 'ready' });
@@ -1727,6 +1727,24 @@ async function bonus() {
     ok(!errs.length, `${nm}: без ошибок JS ${errs.join('; ')}`); await ctx.close();
   };
   for (let i = 0; i < SIZES.length; i += 3) await Promise.all(SIZES.slice(i, i + 3).map(one));
+  // «Ключ от сокровищницы»: после него улучшение дешевле, 7-й уровень покупается сразу; кнопка, которая не работает, говорит почему
+  const key = async ([w, h]) => {
+    const { ctx, page, errs } = await open(w, h), nm = `${w}×${h}`;
+    await page.evaluate(() => { startSolo(); const G = App.ctrl.G; App.ctrl.act({ t: 'hero', id: G.players[0].heroOpts[0], pw: 0 }); closeSheet();
+      const P = G.players[0]; G.omen = null; G.mods = { q: 0, b: 1, o: 0, r: 0, h: 0, g: 0 }; P.hero = 'gretta'; P.pw = 0; P.disc = null; P.tier = 5; P.upDisc = 0; G.round = 9; P.gold = 1;
+      P.choice = { k: 'boon', lv: 2, opts: [{ id: 'g_t7', cost: PERK.g_t7.cost }, { id: 'g_roll', cost: 2 }] }; App.choiceMin = null; App.update(); });
+    await until(page, () => document.querySelectorAll('#sheet .chopt').length === 2, null, 4000); await sleep(500); await shot(page, `key-pick-${w}x${h}`);
+    await page.click('#sheet .chopt'); await page.click('#chTake'); const said = await until(page, () => !document.querySelector('#toast').hidden && /7-й уровень открыт\. Осталось улучшений: 2, сейчас — 6 золотых/.test(document.querySelector('#toast').textContent), null, 5000);
+    ok(said, `${nm}: взяли Ключ — игра говорит, сколько улучшений осталось и почём`); await shot(page, `key-took-${w}x${h}`); await sleep(1500);
+    const say = async (sel) => { await page.click(sel, { force: true }); await sleep(250); return page.evaluate(() => (document.querySelector('#toast').hidden ? '' : document.querySelector('#toast').textContent)); };
+    const t1 = await say('#bUp'); ok(/Не хватает золота: нужно 6, у вас 0/.test(t1), `${nm}: улучшение без золота: «${t1}»`);
+    const t2 = await say('#bRoll'); ok(/Не хватает золота: нужно 1, у вас 0/.test(t2), `${nm}: «Обновить» без золота: «${t2}»`);
+    await page.click('#bMods'); await sleep(500); ok(await page.evaluate(() => /Осталось улучшений: 2/.test(document.querySelector('#sheet').textContent)), `${nm}: в «Ваших Дарах» видно, сколько осталось`); await shot(page, `key-mods-${w}x${h}`); await page.evaluate(() => closeSheet());
+    for (const t of [6, 7]) { await page.evaluate(() => { App.ctrl.G.players[0].gold = 9; App.update(); }); await page.click('#bUp'); await until(page, (t) => document.querySelectorAll('#fxl .tierup .stars i').length === t, t, 3000); ok(await page.evaluate((t) => App.ctrl.G.players[0].tier === t && document.querySelector('#bUp .tnum').textContent.startsWith('★' + t), t), `${nm}: улучшили до ${t}-го`); await sleep(1600); }
+    const t3 = await say('#bUp'); ok(/высший уровень/.test(t3), `${nm}: на высшем уровне кнопка говорит об этом`); await shot(page, `key-seven-${w}x${h}`);
+    ok(!errs.length, `${nm}: ключ — без ошибок JS ${errs.join('; ')}`); await ctx.close();
+  };
+  await Promise.all([[393, 852], [667, 375], [1194, 834]].map(key));
   // у каждого Дара, реликвии и Подвига есть знак и текст; справочник их показывает
   const { ctx, page, errs } = await open(1194, 834);
   const no = await page.evaluate(() => PERK_LIST.filter((p) => !p.tr && !PERK_GLYPH[p.id]).map((p) => p.id).concat(Object.values(PERK_GLYPH).filter((g) => !GLYPH[g]), RELIC_LIST.filter((x) => !GLYPH['rl_' + x.id.slice(2)]).map((x) => x.id)));

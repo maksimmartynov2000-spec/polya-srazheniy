@@ -82,14 +82,16 @@ function showGame(v) {
   const chips = stateChips(v);
   const lay = App.lay && App.lay.key === innerWidth + 'x' + innerHeight + (pp ? 'p' : '') ? App.lay : null;
   const topT = me.upMax || 6; // высший уровень таверны для меня: 6 или 7
+  const upNo = me.tier >= topT ? (topT < 7 ? 'Это высший уровень таверны в этой партии' : 'Это высший уровень таверны') : me.upLock || (me.gold < me.upCost ? `Не хватает золота: нужно ${me.upCost}, у вас ${me.gold}` : '');
+  const rollNo = me.gold < me.rollCost ? `Не хватает золота: нужно ${me.rollCost}, у вас ${me.gold}` : '';
   const upTitle = me.tier >= topT ? 'Это высший уровень' : me.upLock ? esc(me.upLock) : `Улучшить до ${me.tier + 1}-го уровня за ${me.upCost} ${plural(me.upCost, 'золотой', 'золотых', 'золотых')}`;
   const html = `<div class="game${portrait ? ' portrait two' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}${lay ? ' ' + lay.cls : ''}" id="game"${lay ? ` style="${lay.st}"` : ''}>
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
         <button type="button" class="tb mnb" id="bMenu" aria-label="Меню, ход ${v.round}">${ICON_MENU}<small class="rnd">ход ${v.round}</small></button>
-        <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${me.tier >= topT || me.upLock || me.gold < me.upCost || netWait ? 'disabled' : ''} title="${upTitle}" aria-label="Таверна ${me.tier}-го уровня. ${upTitle}">${tierLabel(me.tier, topT)}${me.tier < topT ? goldCost(me.upCost) : ''}</button>
-        <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
+        <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${netWait ? 'disabled' : upNo ? 'aria-disabled="true"' : ''} title="${upTitle}" aria-label="Таверна ${me.tier}-го уровня. ${upTitle}">${tierLabel(me.tier, topT)}${me.tier < topT ? goldCost(me.upCost) : ''}</button>
+        <button type="button" class="tb" id="bRoll" ${netWait ? 'disabled' : rollNo ? 'aria-disabled="true"' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
         ${modsBtnHTML(v)}
@@ -114,8 +116,9 @@ function showGame(v) {
   for (const u of me.flash || []) { const el = $(`#game .card[data-u="${u}"]`); if (el) el.classList.add('flash'); }
 
   $('#bMenu').onclick = gameMenu;
-  $('#bUp').onclick = () => c.act({ t: 'up' });
-  $('#bRoll').onclick = () => c.act({ t: 'roll' });
+  // кнопка не работает — по нажатию говорит почему: на телефоне подсказки по наведению нет
+  $('#bUp').onclick = () => (upNo ? toast(upNo) : c.act({ t: 'up' }));
+  $('#bRoll').onclick = () => (rollNo ? toast(rollNo) : c.act({ t: 'roll' }));
   $('#bFreeze').onclick = () => c.act({ t: 'freeze' });
   $('#bPow').onclick = () => heroInfo(me.hero, true, me.pw, me.grow);
   $('#bGo').onclick = () => {

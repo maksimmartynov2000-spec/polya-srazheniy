@@ -303,7 +303,7 @@ function perkValue(G, P, id) {
     case 'p_tribe': return 4 + P.tier * 1.5;
     case 'g_golden': return 10 + P.tier * 3;
     case 'g_tier': return P.tier >= 6 ? 6 : 9;
-    case 'g_t7': return P.tier >= 5 ? 10 : 6;
+    case 'g_t7': return 9;
     case 'p_war': return 1.3 * left;
     case 'g_war': return 1.1 * Math.max(4, n) * Math.min(left, 6);
     case 'p_twin': return P.board.length ? 3 + 1.2 * CARD[P.board[0].id].tier : 6;

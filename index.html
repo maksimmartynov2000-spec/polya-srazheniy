@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-31·10d64fbb">
+<meta name="app-build" content="2027-01-01·3059182b">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1B1008">
@@ -599,12 +599,12 @@ body.ingame { overflow: hidden; position: fixed; inset: 0; }
   box-shadow: inset 0 1px 0 rgba(255, 226, 170, .4), inset 0 0 0 1px rgba(255, 205, 120, .3), 0 0 0 1px rgba(20, 9, 2, .8), 0 3px 6px rgba(0, 0, 0, .4);
   font-weight: 700; cursor: pointer; touch-action: manipulation; white-space: nowrap; transition: transform .16s var(--ease), opacity .2s;
 }
-.tb:active:not([disabled]) { transform: scale(.95); }
+.tb:active:not([disabled]):not([aria-disabled]) { transform: scale(.95); }
 .tb .gl { width: 22px; height: 22px; }
 .tb small { font-size: 13px; color: var(--muted); font-weight: 600; }
 .tb .cost { display: inline-flex; align-items: center; gap: 2px; font-size: 15px; color: var(--gold); }
 .tb .cost .gl { width: 16px; height: 16px; }
-.tb[disabled] { opacity: .5; }
+.tb[disabled], .tb[aria-disabled] { opacity: .5; }
 .tb.on { background: linear-gradient(180deg, #D9F2FF, #8FC7EA); color: #0E3450; }
 .tb.go { background: linear-gradient(180deg, #FFEFB4, #F3BE4A 48%, #C98A1E); color: #40260A; padding: 4px 18px; font: 700 19px/1 var(--fd); text-shadow: 0 1px 0 rgba(255, 255, 255, .45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 0 0 1px rgba(255, 246, 210, .5), 0 0 0 1.5px #5A3608, 0 3px 8px rgba(0, 0, 0, .45); }
 .tb.go.wait { background: linear-gradient(180deg, #7A6A55, #54473A); color: #E6D8BC; text-shadow: none; }
@@ -2795,8 +2795,8 @@ const PERK_LIST = [
   { id: 'g_war', lv: 2, cost: 5, name: 'Знамя войны', text: 'После победы в бою все ваши существа навсегда получают +1/+1. За каждую победу подряд прибавка больше на 1.' },
   { id: 'g_shield', lv: 2, cost: 3, name: 'Небесный щит', text: 'В начале боя два крайних левых ваших существа получают Щит.' },
   { id: 'g_dr', lv: 2, cost: 3, name: 'Нить судьбы', text: 'Посмертия ваших существ срабатывают ещё раз.', ok: (G, P) => P.board.concat(P.hand).some((m) => !m.sp && hasDr(m)) },
-  { id: 'g_tier', lv: 2, cost: 1, name: 'Лестница в небо', text: 'Сразу: таверна на уровень выше. Если она уже высшего уровня — 8 золотых.', ok: (G, P) => P.tier < Math.min(6, maxTier(G, P)) },
-  { id: 'g_t7', lv: 2, cost: 0, name: 'Ключ от сокровищницы', text: 'Открывает вам 7-й уровень таверны (с 10-го хода); улучшение до него на 2 дешевле.', one: 1, ok: (G, P) => maxTier(G, P) < 7 && P.tier >= 4 },
+  { id: 'g_tier', lv: 2, cost: 1, name: 'Лестница в небо', text: 'Сразу: таверна на уровень выше. Если она уже высшего уровня — 8 золотых.', ok: (G, P) => P.tier < maxTier(G, P) && !upLock(G, P) },
+  { id: 'g_t7', lv: 2, cost: 1, name: 'Ключ от сокровищницы', text: 'Открывает вам 7-й уровень таверны, и 10-го хода ждать не нужно. Каждое улучшение таверны стоит на 4 меньше.', one: 1, ok: (G, P) => maxTier(G, P) < 7 && P.tier >= 4 },
   // ---- «Версия 44»: Дары, которые меняют правила, растут с партией или дают что-то яркое сразу ----
   // one — второй такой ничего не даст: дважды не предлагается; ok(G, P) — есть ли от него польза сейчас (perkOk в 20-game)
   { id: 'p_twin', lv: 1, cost: 1, name: 'Брат-близнец', text: 'Сразу: в вашу руку попадает обычная копия вашего крайнего левого существа.', ok: (G, P) => !!P.board.length },
@@ -4097,7 +4097,7 @@ function maxTier(G, P) {
 // почему нельзя улучшить таверну (или null): высший уровень, 7-й ещё закрыт по ходу
 function upLock(G, P) {
   if (P.tier >= maxTier(G, P)) return P.tier >= 7 || maxTier(G, P) < 7 ? 'Таверна уже на высшем уровне' : null;
-  if (P.tier === 6 && G.round < RULES.t7Round) return '7-й уровень откроется с ' + RULES.t7Round + '-го хода';
+  if (P.tier === 6 && G.round < RULES.t7Round && !P.t7) return '7-й уровень откроется с ' + RULES.t7Round + '-го хода';
   return null;
 }
 // уровень для Раскопок «на уровень выше» (не выше открытого)
@@ -4729,9 +4729,10 @@ const bloodOf = (m, P) => (m.sp ? 0 : CARD[m.id].blood || (P && P.bn) || 0);
 // сколько даст продажа (без эффекта «когда продаёте» самого существа): Весы торговца и «Щедрый скупщик» — первые две за ход
 const sellGold = (G, P) => RULES.sell + ((P.sold || 0) < 2 ? perkN(P, 'p_sell') : 0);
 
+const KEY_OFF = 4; // «Ключ от сокровищницы»: на столько дешевле каждое улучшение (число есть и в тексте Дара)
 function upCost(P, G) {
   if (P.tier >= (G ? maxTier(G, P) : 6)) return 0;
-  return Math.max(0, RULES.upBase[P.tier + 1] - P.upDisc - pwN(P, 'athena') + (pwN(P, 'thoth') === 1 ? 2 : 0) - 2 * perkN(P, 'p_up') - (P.tier === 6 ? 2 * perkN(P, 'g_t7') : 0));
+  return Math.max(0, RULES.upBase[P.tier + 1] - P.upDisc - pwN(P, 'athena') + (pwN(P, 'thoth') === 1 ? 2 : 0) - 2 * perkN(P, 'p_up') - KEY_OFF * perkN(P, 'g_t7'));
 }
 const rollCost = (P) => (P.freeRef > 0 ? 0 : RULES.refresh);
 
@@ -4814,6 +4815,16 @@ function mainTribe(P, min) {
   for (const t of Object.keys(cnt)) if (cnt[t] > n) { best = t; n = cnt[t]; }
   return n >= (min || 1) ? best : null;
 }
+// таверна стала выше — за золото или Даром, всё равно: срабатывает всё, что написано про улучшение таверны
+function tierUp(G, P, to) {
+  P.tier = to; P.upDisc = 0;
+  questEv(G, P, 'up');
+  questEv(G, P, 'tier', P.tier);
+  if (pwN(P, 'athena')) fxLog(P, { s: 'hero', k: 'disc' });
+  if (pwN(P, 'torvald')) payGold(G, P, 2 * pwN(P, 'torvald'));
+  for (const x of P.board.slice()) runFx(G, P, x, 'up');
+  if (pwN(P, 'thoth')) { fxLog(P, { s: 'hero', k: 'find' }); discover(G, P, { tier: P.tier - 1 }); }
+}
 // получить Дар: в список, а «сразу» — выполнить
 function grantPerk(G, P, id, why) {
   (P.perks = P.perks || []).push(id);
@@ -4824,7 +4835,7 @@ function grantPerk(G, P, id, why) {
   else if (id === 'p_find') discover(G, P, { tier: P.tier });
   else if (id === 'p_tribe') { const t = mainTribe(P); discover(G, P, t ? { tribe: t } : {}); }
   else if (id === 'g_golden') discover(G, P, { tier: P.tier, gold: 1 });
-  else if (id === 'g_tier') { if (P.tier < Math.min(6, maxTier(G, P))) { P.tier++; P.upDisc = 0; questEv(G, P, 'tier', P.tier); } else payGold(G, P, 8); }
+  else if (id === 'g_tier') { if (P.tier < maxTier(G, P) && !upLock(G, P)) tierUp(G, P, P.tier + 1); else payGold(G, P, 8); }
   else if (id === 'p_twin') { const m = P.board[0] || P.hand.find((x) => !x.sp); if (m && inPool(m.id)) oweCard(G, P, { id: m.id }); else discover(G, P, { tier: P.tier }); }
   else if (id === 'g_copy') { const m = strongest(P.board.concat(P.hand)); if (m) { const x = snap(m), c = CARD[m.id], k = m.g ? 2 : 1; x.atk = Math.max(0, c.atk * k + Math.floor((m.atk - c.atk * k) / 2)); x.hp = Math.max(1, c.hp * k + Math.floor((m.hp - c.hp * k) / 2)); oweCard(G, P, x, 1); } else discover(G, P, { tier: P.tier }); }
   else if (id === 'g_touch') {
@@ -5428,13 +5439,8 @@ function act0(G, pid, a) {
       if (lock) return no(lock);
       const c = upCost(P, G);
       if (P.gold < c) return no('Не хватает золота');
-      P.gold -= c; P.tier++; P.upDisc = 0;
-      questEv(G, P, 'up');
-      questEv(G, P, 'tier', P.tier);
-      if (pwN(P, 'athena')) fxLog(P, { s: 'hero', k: 'disc' });
-      if (pwN(P, 'torvald')) recruitCtx(G, P, 'hero').gold(2 * pwN(P, 'torvald'));
-      for (const x of P.board.slice()) runFx(G, P, x, 'up');
-      if (pwN(P, 'thoth')) { fxLog(P, { s: 'hero', k: 'find' }); discover(G, P, { tier: P.tier - 1 }); }
+      P.gold -= c;
+      tierUp(G, P, P.tier + 1);
       return { ok: true };
     }
     case 'power': {
@@ -6346,7 +6352,7 @@ function perkValue(G, P, id) {
     case 'p_tribe': return 4 + P.tier * 1.5;
     case 'g_golden': return 10 + P.tier * 3;
     case 'g_tier': return P.tier >= 6 ? 6 : 9;
-    case 'g_t7': return P.tier >= 5 ? 10 : 6;
+    case 'g_t7': return 9;
     case 'p_war': return 1.3 * left;
     case 'g_war': return 1.1 * Math.max(4, n) * Math.min(left, 6);
     case 'p_twin': return P.board.length ? 3 + 1.2 * CARD[P.board[0].id].tier : 6;
@@ -6978,6 +6984,7 @@ function smartTurn(G, P) {
     if (c > P.gold) return -99;
     if (c === 0) return 99;
     return G.round - sw(P, 'up' + P.tier) + 0.5 + sw(P, 'upGold') * (P.gold - c - 2) + sw(P, 'upPow') * (ratio() - 1) - (hp() <= 12 ? sw(P, 'upLow') : 0)
+      + (P.t7 ? 4 : 0) // с «Ключом от сокровищницы» улучшать дёшево, а цель близко
       + (st === 'eco' ? 0.8 : st === 'tempo' ? -0.8 : 0);
   };
   const usable = (sp, inHand) => { // можно ли применить заклинание сейчас
@@ -9252,7 +9259,7 @@ function confirmSheet(title, text, yes, onYes, danger) {
 }
 
 // номер версии приложения: +1 с каждым обновлением (правила — отдельно, GAME_V)
-const APP_VER = 50;
+const APP_VER = 51;
 
 const BACK = '<button type="button" class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
@@ -9564,14 +9571,16 @@ function showGame(v) {
   const chips = stateChips(v);
   const lay = App.lay && App.lay.key === innerWidth + 'x' + innerHeight + (pp ? 'p' : '') ? App.lay : null;
   const topT = me.upMax || 6; // высший уровень таверны для меня: 6 или 7
+  const upNo = me.tier >= topT ? (topT < 7 ? 'Это высший уровень таверны в этой партии' : 'Это высший уровень таверны') : me.upLock || (me.gold < me.upCost ? `Не хватает золота: нужно ${me.upCost}, у вас ${me.gold}` : '');
+  const rollNo = me.gold < me.rollCost ? `Не хватает золота: нужно ${me.rollCost}, у вас ${me.gold}` : '';
   const upTitle = me.tier >= topT ? 'Это высший уровень' : me.upLock ? esc(me.upLock) : `Улучшить до ${me.tier + 1}-го уровня за ${me.upCost} ${plural(me.upCost, 'золотой', 'золотых', 'золотых')}`;
   const html = `<div class="game${portrait ? ' portrait two' : ''}${pp ? ' pp' : ''}${me.frozen ? ' frozen' : ''}${lay ? ' ' + lay.cls : ''}" id="game"${lay ? ` style="${lay.st}"` : ''}>
     <div class="lb" id="lb">${lb}</div>
     <div class="tav" id="tav">
       <div class="bar">
         <button type="button" class="tb mnb" id="bMenu" aria-label="Меню, ход ${v.round}">${ICON_MENU}<small class="rnd">ход ${v.round}</small></button>
-        <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${me.tier >= topT || me.upLock || me.gold < me.upCost || netWait ? 'disabled' : ''} title="${upTitle}" aria-label="Таверна ${me.tier}-го уровня. ${upTitle}">${tierLabel(me.tier, topT)}${me.tier < topT ? goldCost(me.upCost) : ''}</button>
-        <button type="button" class="tb" id="bRoll" ${me.gold < me.rollCost || netWait ? 'disabled' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
+        <button type="button" class="tb tierb${me.tier >= 7 ? ' t7' : ''}" id="bUp" ${netWait ? 'disabled' : upNo ? 'aria-disabled="true"' : ''} title="${upTitle}" aria-label="Таверна ${me.tier}-го уровня. ${upTitle}">${tierLabel(me.tier, topT)}${me.tier < topT ? goldCost(me.upCost) : ''}</button>
+        <button type="button" class="tb" id="bRoll" ${netWait ? 'disabled' : rollNo ? 'aria-disabled="true"' : ''} title="Обновить витрину">${glyph('i_roll')}${goldCost(me.rollCost)}${me.freeRef > 1 ? `<small>×${me.freeRef}</small>` : ''}</button>
         <button type="button" class="tb${me.frozen ? ' on' : ''}" id="bFreeze" ${netWait ? 'disabled' : ''} title="Заморозить витрину" aria-pressed="${me.frozen}">${glyph('i_freeze')}</button>
         <span class="sp"></span>
         ${modsBtnHTML(v)}
@@ -9596,8 +9605,9 @@ function showGame(v) {
   for (const u of me.flash || []) { const el = $(`#game .card[data-u="${u}"]`); if (el) el.classList.add('flash'); }
 
   $('#bMenu').onclick = gameMenu;
-  $('#bUp').onclick = () => c.act({ t: 'up' });
-  $('#bRoll').onclick = () => c.act({ t: 'roll' });
+  // кнопка не работает — по нажатию говорит почему: на телефоне подсказки по наведению нет
+  $('#bUp').onclick = () => (upNo ? toast(upNo) : c.act({ t: 'up' }));
+  $('#bRoll').onclick = () => (rollNo ? toast(rollNo) : c.act({ t: 'roll' }));
   $('#bFreeze').onclick = () => c.act({ t: 'freeze' });
   $('#bPow').onclick = () => heroInfo(me.hero, true, me.pw, me.grow);
   $('#bGo').onclick = () => {
@@ -10244,6 +10254,8 @@ function modsBtnHTML(v) {
   return `<button type="button" class="tb mods${v.me.choice || rq ? ' due' : ''}${q && q.done ? ' done' : ''}" id="bMods" title="${esc(t)}" aria-label="${esc(t)}">${glyph(g)}${txt ? `<small>${txt}</small>` : ''}</button>`;
 }
 
+// «Ключ от сокровищницы»: сколько улучшений осталось до 7-го уровня — таверна сама не растёт
+const keyNote = (me) => (me.tier >= 7 ? 'Ваша таверна уже 7-го уровня.' : me.tier === 6 ? `Осталось последнее улучшение: ${me.upCost} ${plural(me.upCost, 'золотой', 'золотых', 'золотых')}.` : `Осталось улучшений: ${7 - me.tier}, сейчас — ${me.upCost} ${plural(me.upCost, 'золотой', 'золотых', 'золотых')}.`);
 // сводка: знамение, подвиг, дары
 function modsSheet(v) {
   const me = v.me, q = me.quest;
@@ -10268,7 +10280,7 @@ function modsSheet(v) {
     for (const x of me.relq || []) h += `<div class="modrow due">${relicGlyph(x.id)}<div><b>«${esc(RELIC[x.id].name)}» ждёт</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`;
     for (const m of relicHolders(me)) for (const x of m.rel) h += `<div class="modrow">${relicGlyph(x.id)}<div><b>«${esc(RELIC[x.id].name)}» — ${esc(CARD[m.id].name)}</b><span>${esc(relicText(x.id, x.lv))}</span></div></div>`;
   }
-  if (Object.keys(cnt).length) h += '<h3 class="modh">Ваши Дары</h3>' + Object.keys(cnt).map((id) => `<div class="modrow">${perkGlyph(id)}<div><b>${esc(PERK[id].name)}${cnt[id] > 1 ? ' ×' + cnt[id] : ''}</b><span>${esc(PERK[id].text)}</span></div></div>`).join('');
+  if (Object.keys(cnt).length) h += '<h3 class="modh">Ваши Дары</h3>' + Object.keys(cnt).map((id) => `<div class="modrow">${perkGlyph(id)}<div><b>${esc(PERK[id].name)}${cnt[id] > 1 ? ' ×' + cnt[id] : ''}</b><span>${esc(PERK[id].text)}${id === 'g_t7' ? ` <b>${keyNote(me)}</b>` : ''}</span></div></div>`).join('');
   else if (v.mods && (v.mods.b || v.mods.q)) h += '<p class="muted">Даров пока нет.</p>';
   const rq = (me.relq || []).length && me.board.length;
   h += `<div class="acts">${me.choice ? '<button class="btn" id="mdPick">К выбору</button>' : ''}${rq ? '<button class="btn" id="mdRel">Надеть реликвию</button>' : ''}<button class="btn sec" data-close>Закрыть</button></div>`;
@@ -10759,9 +10771,12 @@ function animateTable(prev, v) {
   if (!prev || prev.round !== v.round || prev.other) {
     const turn = !!(prev && prev.round !== v.round);
     if (turn) { $$('#zShop .card').forEach((el, i) => dealIn(el, i, rm)); sfx('roll'); fxTurn(v.round, rm); }
+    // таверну подняла награда за Подвиг, выполненный в бою: звёзды — после «Ход N»
+    const up = turn && me.tier > prev.tier;
+    if (up) setTimeout(() => { if ($('#game') && App.view && App.view.round === v.round) { fxTierUp(me.tier, rm); sfx('up'); } }, rm ? 300 : 1000);
     // окна выбора ждут конца показа (gameSheets): сначала «Ход N» и эффекты начала хода, потом окно
-    const r0 = FXL_RUN, end = sheetsWait(turn ? (rm ? 700 : 1250) : 0, rm ? 5000 : 9000);
-    playFxl(me, null, rm ? 300 : 950, end); // «В начале хода» и сила героя — после того, как выложится витрина
+    const r0 = FXL_RUN, end = sheetsWait(turn ? (rm ? 700 : 1250) + (up ? 1300 : 0) : 0, rm ? 5000 : 9000);
+    playFxl(me, null, (rm ? 300 : 950) + (up ? 1100 : 0), end); // «В начале хода» и сила героя — после того, как выложится витрина
     if (FXL_RUN === r0) end(); // показывать нечего
     return;
   }
@@ -11184,7 +11199,8 @@ function fxlHit(x, el, opt) {
     sfx('discover');
   } else if (x.k === 'perk' && c) {
     fxRing(c.x, c.y, 60, 'rgba(255,214,102,.95)', 650, 4);
-    fxFloat(c.x, c.y + 24, PERK[x.id] ? PERK[x.id].name : 'Дар', 'coin', 1500);
+    if (x.id !== 'g_t7') fxFloat(c.x, c.y + 24, PERK[x.id] ? PERK[x.id].name : 'Дар', 'coin', 1500);
+    else if (App.view) { const b = $('#bUp'); if (b) fxGlow(b, 'rgba(255,214,102,.9)', 1400); toast(`7-й уровень открыт. ${keyNote(App.view.me)}`, 4000); }
     sfx('coin');
   } else if (x.k === 'eat' && c) {
     fxFloat(c.x, c.y, `+${x.a}/+${x.h}`, 'buf', 1200);
@@ -13530,7 +13546,7 @@ function showRules(back) {
       <li>Золото: 3 в первый ход, потом на 1 больше (до 10). Каждый ход — снова полное.</li>
       <li>Существо стоит 3, продажа приносит 1, обновить витрину — 1, заморозить — бесплатно (витрина останется на следующий ход).</li>
       <li>Улучшение таверны открывает существ следующего уровня и увеличивает витрину. Каждый ход, пока не улучшаете, оно дешевеет на 1.</li>
-      <li><b>7-й уровень таверны</b> открыт не всегда: всем — со знамением «Седьмая таверна», себе — с Даром «Ключ от сокровищницы» (бывает и наградой Подвига) или у героев Эдгар, Изольда и Отец Бенедикт. Улучшить до 7-го можно с ${RULES.t7Round}-го хода, стоит ${RULES.upBase[7]}. Там — по два могучих существа у каждой фракции и у Наёмников, и каждое меняет какое-то правило боя или таверны. Золотое существо на 6-м уровне тогда даёт Раскопки 7-го.</li>
+      <li><b>7-й уровень таверны</b> открыт не всегда: всем — со знамением «Седьмая таверна», себе — у героев Эдгар, Изольда и Отец Бенедикт или с Даром «Ключ от сокровищницы» (бывает и наградой Подвига). Улучшить до 7-го можно с ${RULES.t7Round}-го хода, стоит ${RULES.upBase[7]}; с Ключом — с любого хода и на ${KEY_OFF} дешевле. Там — по два могучих существа у каждой фракции и у Наёмников, и каждое меняет какое-то правило боя или таверны. Золотое существо на 6-м уровне тогда даёт Раскопки 7-го.</li>
       <li><b>Покупок за ход</b> — не больше, чем показано под золотом (существа и заклинания вместе): 4 в первый ход, дальше всё больше — 5, 5, 6, 7, 8, 9, 11, 12, 14, 16, 19, с 13-го хода 20. Так ни одна связка не даёт бесконечных покупок за один ход.</li>
       <li>Цвет карточки и знак внизу — фракция существа, число на вымпеле слева — его уровень.</li>
       <li>На столе до 7 существ (с Даром «Длинный стол» — 8), в руке до 10. Купленное попадает в руку — выставьте его на стол.</li>
