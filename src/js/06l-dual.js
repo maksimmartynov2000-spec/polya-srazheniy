@@ -39,7 +39,7 @@ CARD_LIST.push(
     fx: { equip(R, m, n, t) { if (!isTribe(t, 'va')) return; R.give(t, 'leech'); R.buff(t, 3 * n, 3 * n); } }, bv: (x) => 0.7 * x.k * Math.min(5, x.left) * Math.min(3, 1 + x.tr('va')) * 0.6 },
   { id: 'dd_forgedrake', name: 'Дракон-кузнец', tribe: 'me', tribe2: 'pe', tier: 4, atk: 5, hp: 6, text: 'Когда ваше существо что-то поглотило, куёт случайную вещь.', gtext: 'Когда ваше существо что-то поглотило, куёт две случайные вещи.',
     fx: { ate(R, m, n) { for (let i = 0; i < n; i++) R.forgeRand(); } }, bv: (x) => Math.min(6, x.left) * (x.tr('pe') ? 1 : 0.2) },
-  { id: 'dd_fence', name: 'Беглый подмастерье', tribe: 'me', tribe2: 'rb', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> куёт Плащ (Скрытность, +1/+1, удар из Скрытности — вдвое сильнее).',
+  { id: 'dd_fence', name: 'Беглый подмастерье', tribe: 'me', tribe2: 'rb', tier: 2, atk: 3, hp: 4, text: '<b>Клич:</b> куёт Плащ (Скрытность, +1/+1, удар из Скрытности — в полтора раза сильнее).',
     fx: { play(R) { R.forge('it_cloak'); } } },
   // Оборотни, Разбойники, Вампиры
   { id: 'dd_bloodwolf', name: 'Кровавый волк', tribe: 'va', tribe2: 'in', tier: 4, atk: 4, hp: 6, kw: ['were', 'leech'], gkw: ['wind'], text: '' },

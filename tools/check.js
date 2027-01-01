@@ -1538,12 +1538,12 @@ async function gear() {
       }
       // не дуэль двух Вампиров, которые лечат друг друга до предела в 400 атак (такой бой — один из тысячи, но здесь столы одинаковые)
       // бой, в котором видны сразу все приёмы: примеряем зёрна на копии партии (кого и когда атаковать — дело случая)
-      const all = (l) => l && l.some((e) => e.t === 'Удар из тени ×2') && l.some((e) => e.t === 'Пробивает Щит') && l.some((e) => e.e === 'heir');
+      const all = (l) => l && l.some((e) => e.t === 'Удар из тени ×1,5') && l.some((e) => e.t === 'Пробивает Щит') && l.some((e) => e.e === 'heir');
       for (let i = 1; i < 60; i++) { const c = JSON.parse(JSON.stringify(G)); c.rs = i * 7919; c.players[0].ready = true; act(c, 0, { t: 'ready' }); if (c.phase !== 'fight') resolveRound(c); const f = viewFor(c, 0).fight; if (all(f && f.log) && f.log.filter((e) => e.e === 'att').length < 40) { G.rs = i * 7919; break; } }
       SET.speed = 3; App.update(); App.ctrl.act({ t: 'ready' });
     });
     ok(await until(page, () => App.screen === 'fight', null, 14000), `${L}: бой начался`);
-    const log = await page.evaluate(() => { const l = App.view.fight.log, rd = {}; for (const e of l) if (e.e === 'read') rd[e.id] = 1; return { read: Object.keys(rd).length, dark: l.some((e) => e.t === 'Удар из тени ×2'), ham: l.some((e) => e.t === 'Пробивает Щит'), heir: l.some((e) => e.e === 'heir') }; });
+    const log = await page.evaluate(() => { const l = App.view.fight.log, rd = {}; for (const e of l) if (e.e === 'read') rd[e.id] = 1; return { read: Object.keys(rd).length, dark: l.some((e) => e.t === 'Удар из тени ×1,5'), ham: l.some((e) => e.t === 'Пробивает Щит'), heir: l.some((e) => e.e === 'heir') }; });
     ok(log.read === 9 && log.dark && log.ham && log.heir, `${L}: в бою прочитано девять разных свитков, сработали Плащ, Молот и Перстень ${JSON.stringify(log)}`);
     for (let i = 0; i < 4; i++) { await sleep(900); await shot(page, `gear-${L}-f${i}`); }
     ok(await until(page, () => !!document.querySelector('#fNext'), null, 45000), `${L}: бой доигран`);
