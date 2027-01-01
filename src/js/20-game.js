@@ -181,7 +181,7 @@ function drinkPotion(G, P, z, t) {
     if (!P.board.includes(x) || !isTribe(x, 'az')) continue; // пьёт только Ковен
     const R = recruitCtx(G, P, x === t ? z.u : t.u);
     fxLog(P, { s: x === t ? z.u : t.u, t: x.u, k: 'drink' });
-    const ld = 4 * relLv(x, 'r_ladle'); // реликвия «Половник ведьмы»
+    const ld = 6 * relLv(x, 'r_ladle'); // реликвия «Половник ведьмы»
     R.buff(x, z.a + ld, z.h + ld);
     for (const k of z.kx || []) R.give(x, k);
     for (const f of z.br || []) if (BREW[f]) { if (BREW[f].kw) R.give(x, BREW[f].kw); else BREW[f].run(R, x); }
