@@ -137,10 +137,10 @@ const BV = {
   dw_warden: (x) => (x.P.hp <= 15 ? 6 : 3),
   // Гильдия
   mg_helper: SHOP(() => 3.5), mg_armorer: SHOP(() => 3.5), mg_bladesmith: SHOP((x) => 8 * x.k), dd_dwarfsmith: SHOP(() => 4), dd_fence: SHOP(() => 3.5), rp_tinker: () => 2.5,
-  mg_smith: (x) => 2 * x.k * last7(x) * 0.7, mg_client: (x) => 3.6 * x.k * last7(x) * 0.5, mg_hall: (x) => 7 * x.k * last7(x) * 0.4,
+  mg_smith: (x) => 2 * x.k * last7(x) * 0.7, mg_client: (x) => 3.6 * x.k * last7(x) * 0.5, mg_hall: (x) => 3.5 * x.k * last7(x) * 0.4,
   mg_tailor: (x) => 2.5 * x.k * last7(x) * 0.4 * x.forge, mg_fighter: (x) => 3 * x.k * last7(x) * 0.3 * x.forge, mg_dealer: (x) => 1.6 * last7(x) * 0.6 * x.forge,
   mg_great: (x) => 8 * x.k * Math.min(5, x.left) * 0.4 * x.forge,
-  mg_appraiser: (x) => 1.5 * Math.max(1, x.P.board.filter(eqN).length) * x.k * last7(x) * 0.6, mg_quarter: (x) => 1.7 * x.k * x.items, mg_champion: (x) => 1.6 * x.k * (x.items + 1),
+  mg_appraiser: (x) => 1.5 * Math.max(1, x.P.board.filter(eqN).length) * x.k * last7(x) * 0.6, mg_quarter: (x) => 1.7 * x.k * x.items, mg_champion: (x) => 1.1 * x.k * (x.items + 1),
   rp_polish: (x) => (x.items ? 4 : 0.5), rp_copyist: SHOP((x) => 4 * Math.min(3, x.topEq)), mg_treasurer: (x) => (x.left > 3 ? 4 : 1),
   // Драконы: сытость — это и дыхание в бою
   pe_light: (x) => 1.2 * x.k * Math.min(3, x.eat) * last7(x) * 0.4, pe_peri: (x) => 1.8 * x.k * Math.min(3, x.eat) * last7(x) * 0.4,
@@ -169,7 +169,7 @@ const BV = {
   rp_mimic: SHOP((x) => (x.mates.length ? 4 + Math.max(...x.mates.map((m) => (CARD[m.id].token ? 0 : 2 * CARD[m.id].tier))) : 0)), ne_jack: (x) => (x.left > 1 ? 6 : 2), ne_double: (x) => 8 + x.P.tier,
 };
 // вещь куют почти каждый ход? 0,5 — вещи случайны, 1 и больше — есть, кому ковать
-const FORGERS = { mg_smith: 0.7, mg_client: 0.7, mg_hall: 1.4, mg_helper: 0.3, mg_armorer: 0.3, mg_bladesmith: 0.5, dd_forgedrake: 0.6 };
+const FORGERS = { mg_smith: 0.7, mg_client: 0.7, mg_hall: 0.7, mg_helper: 0.3, mg_armorer: 0.3, mg_bladesmith: 0.5, dd_forgedrake: 0.6 };
 const EATERS = { pe_ghoul: 1, pe_serpent: 1, pe_simurgh: 2, dd_stonedrake: 1, dd_spelldrake: 1.5, pe_glutton: 0.3, pe_knight: 0.4, pe_mountain: 0.8, pe_cupbearer: 0.5, dd_bonewyrm: 0.3, rp_spark: 0.3 };
 // чего ждать от карты m игроку P: x для bv и BV
 function cardCtx(G, P, m, inShop) {

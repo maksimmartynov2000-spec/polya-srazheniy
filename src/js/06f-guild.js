@@ -80,10 +80,10 @@ CARD_LIST.push(
     fx: { play(R, m) { for (const t of R.P.board) for (let j = m.g ? (t.eq || []).length : 1; j > 0; j--) R.refine(t); } }, bv: (x) => (x.shop ? 3 * x.mates.filter((y) => (y.eq || []).some((e) => !e.lv)).length : 0) },
   { id: 'mg_client', name: 'Рыцарь-заказчик', tribe: 'me', tier: 5, atk: 6, hp: 7, text: '<b>В начале хода:</b> куёт случайную вещь и надевает её на себя.',
     fx: { sot(R, m, n) { for (let i = 0; i < n; i++) R.equip(m, R.rand(ITEM_RAND)); } } },
-  { id: 'mg_hall', name: 'Глава цеха', tribe: 'me', tier: 6, atk: 6, hp: 7, text: '<b>В конце хода:</b> куёт две случайные вещи и надевает их на случайных ваших существ.',
-    fx: { eot(R, m, n) { for (let i = 0; i < 2 * n; i++) R.equip(R.rand(R.P.board), R.rand(ITEM_RAND)); } } },
-  { id: 'mg_champion', name: 'Чемпион гильдии', tribe: 'me', tier: 6, atk: 6, hp: 7, text: '<b>В начале боя:</b> получает +{1}/+{1} за каждые две вещи на ваших существах (только на этот бой).',
-    fx: { soc(C, s, m, n) { const k = Math.floor(sum(C.alive(s), eqN) / 2); if (!k) return; C.trig(m); C.buff(m, k * n, k * n, 1); } } },
+  { id: 'mg_hall', name: 'Глава цеха', tribe: 'me', tier: 6, atk: 7, hp: 8, text: '<b>В конце хода:</b> куёт случайную вещь и надевает её на случайное ваше существо.',
+    fx: { eot(R, m, n) { for (let i = 0; i < n; i++) R.equip(R.rand(R.P.board), R.rand(ITEM_RAND)); } } },
+  { id: 'mg_champion', name: 'Чемпион гильдии', tribe: 'me', tier: 6, atk: 6, hp: 7, text: '<b>В начале боя:</b> получает +{1}/+{1} за каждые три вещи на ваших существах (только на этот бой).',
+    fx: { soc(C, s, m, n) { const k = Math.floor(sum(C.alive(s), eqN) / 3); if (!k) return; C.trig(m); C.buff(m, k * n, k * n, 1); } } },
   { id: 'mg_great', name: 'Великий мастер', tribe: 'me', tier: 7, atk: 8, hp: 10, text: 'Вещь, которую вы надеваете, надевается ещё и на соседей этого существа (копией, числа — вполовину).', gtext: 'Вещь, которую вы надеваете, надевается ещё и на соседей этого существа (по две копии, числа — вполовину).', eqCopy: 1 }, // копия дальше не копируется — и копии Мастера-подражателя тоже (иначе вещи умножались бы)
   { id: 'mg_treasurer', name: 'Хранитель казны', tribe: 'me', tier: 7, atk: 7, hp: 12, text: 'Неистраченное золото остаётся на следующий ход.', gtext: 'Неистраченное золото остаётся на следующий ход, и к нему — ещё 3 золотых.' },
 );
